@@ -24,7 +24,9 @@ function guardar(clave, valor) {
 }
 const claveTanda = (slug) => `pfc:carrera:${slug}:tanda`;
 const CLAVE_RELOJ = 'pfc:carrera:reloj';
-const RELOJES = [[0, 'Sin reloj'], [15, '15 s'], [30, '30 s']];
+const CLAVE_OTRO = 'pfc:carrera:reloj-otro';
+const CLAVE_MODO = 'pfc:carrera:reloj-modo';
+const OTRO_MIN = 15, OTRO_MAX = 300, OTRO_PASO = 15;
 
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -90,7 +92,17 @@ export function carreraTanda(app, slug) {
   <span class="datos"><b>${esc(j.nombre)}</b><small>${clubes}${j.foto ? ' · con foto' : ''}</small></span>
 </button>`;
     }).join('');
-    const relojes = RELOJES.map(([v, t]) => `<button class="${reloj === v ? 'activo' : ''}" data-reloj="${v}">${t}</button>`).join('');
+    // El reloj: sin reloj, 30 segundos u otro tiempo, de 15 en 15 (de 15 a 300).
+    const otro = leer(CLAVE_OTRO, 60);
+    const esOtro = leer(CLAVE_MODO, reloj === 0 || reloj === 30 ? '' : 'otro') === 'otro';
+    const relojes = `<button class="${reloj === 0 ? 'activo' : ''}" data-reloj="0">Sin reloj</button>`
+        + `<button class="${reloj === 30 ? 'activo' : ''}" data-reloj="30">30 s</button>`
+        + `<button class="${esOtro ? 'activo' : ''}" data-reloj="otro">${esOtro ? `${reloj} s` : 'Otro'}</button>`;
+    const ajuste = esOtro ? `<div class="reloj-otro">
+    <button data-otro="-" aria-label="Menos tiempo"${reloj <= OTRO_MIN ? ' disabled' : ''}>−</button>
+    <p><b>${reloj}</b> segundos</p>
+    <button data-otro="+" aria-label="Más tiempo"${reloj >= OTRO_MAX ? ' disabled' : ''}>+</button>
+  </div>` : '';
 
     app.innerHTML = `
 <section class="pagina">
@@ -103,6 +115,7 @@ export function carreraTanda(app, slug) {
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
   <div class="reloj-elegir"><span>RELOJ</span><div>${relojes}</div></div>
+  ${ajuste}
   <div class="barra-fila">
     <p class="contador"><b>${tanda.length}</b><br>carreras</p>
     ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
@@ -122,7 +135,14 @@ export function carreraTanda(app, slug) {
         } else if (chip) {
             nivelAbierto[slug] = Number(chip.dataset.nivel);
         } else if (r) {
-            guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+            const elegido = r.dataset.reloj;
+            guardar(CLAVE_MODO, elegido === 'otro' ? 'otro' : '');
+            guardar(CLAVE_RELOJ, elegido === 'otro' ? otro : Number(elegido));
+        } else if (e.target.closest('[data-otro]')) {
+            const paso = e.target.closest('[data-otro]').dataset.otro === '+' ? OTRO_PASO : -OTRO_PASO;
+            const nuevo = Math.min(OTRO_MAX, Math.max(OTRO_MIN, reloj + paso));
+            guardar(CLAVE_OTRO, nuevo);
+            guardar(CLAVE_RELOJ, nuevo);
         } else if (e.target.closest('[data-vaciar]')) {
             guardar(claveTanda(slug), []);
         } else {
