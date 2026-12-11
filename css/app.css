@@ -179,3 +179,116 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .cara.nueva, .centro-jugador .aro, .centro-jugador .nombre { animation: none; }
 }
+
+/* ---------- ¿De quién es esta carrera? ---------- */
+.chip .cuantos { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--queda); color: var(--fondo); font-size: 11px; line-height: 18px; text-align: center; }
+.chip.activo .cuantos { background: var(--fondo); color: var(--queda); }
+.nivel-desc { margin: 0 0 12px; font-size: 13px; line-height: 1.35; color: var(--apagado); }
+.lista-carreras { padding-bottom: 170px; }
+.fila-carrera {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 7px 12px 7px 8px;
+  border: 0; border-radius: 12px; background: #0d1410; color: var(--texto); text-align: left; cursor: pointer;
+}
+.fila-carrera.si { background: #13241a; }
+.fila-carrera .turno {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; box-sizing: border-box; border: 2px solid #415f4b;
+  display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: var(--apagado);
+}
+.fila-carrera.si .turno { border-color: var(--queda); background: var(--queda); color: var(--fondo); }
+.fila-carrera .datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fila-carrera .datos b { font-size: 15px; font-weight: 600; }
+.fila-carrera .datos small { font-size: 12px; color: var(--apagado); }
+.barra-tanda { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
+.barra-fila { display: flex; align-items: center; gap: 12px; }
+.barra-fila .boton { flex: 1; }
+.vaciar { border: 1px solid var(--borde); background: var(--panel); color: var(--suave); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.reloj-elegir { display: flex; align-items: center; gap: 10px; }
+.reloj-elegir > span { width: 52px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--suave); }
+.reloj-elegir > div { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
+.reloj-elegir button { height: 38px; border: 0; border-radius: 9px; background: transparent; color: #dfe4de; font-size: 14px; font-weight: 800; cursor: pointer; }
+.reloj-elegir button.activo { background: var(--queda); color: var(--fondo); }
+
+.escena-h { position: fixed; inset: 0; overflow: hidden; background: #050807; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.lienzo-h { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: top left; }
+.placa-video { position: absolute; left: 75px; top: 0; width: 694px; height: 390px; overflow: hidden; background-color: #0b0b0b; }
+.placa-video .tira { position: absolute; }
+.placa-video .tira.izq { left: 0; top: 0; bottom: 0; width: 10px; }
+.placa-video .tira.der { right: 0; top: 0; bottom: 0; width: 10px; }
+.placa-video .tira.arr { left: 0; right: 0; top: 0; height: 10px; }
+.placa-video .tira.aba { left: 0; right: 0; bottom: 0; height: 10px; }
+.tablero { position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px; overflow: hidden; background-color: #d9d9d9; background-size: cover; background-position: center 35%; }
+.figura { position: absolute; left: 185px; top: 0; width: 300px; height: 190px; }
+.figura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; transition: filter 0.6s ease-out; }
+.figura img.aparece { animation: aparece 0.45s ease-out both; }
+.zocalo { position: absolute; left: 0; right: 0; top: 168px; display: flex; justify-content: center; }
+.zocalo p {
+  margin: 0; min-width: 340px; height: 44px; box-sizing: border-box; padding: 0 20px; transform: skewX(-10deg);
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.zocalo p.entra { animation: zocalo 0.4s ease-out both; }
+.zocalo span { display: inline-flex; align-items: center; gap: 10px; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; line-height: 1; letter-spacing: 1px; }
+.fila-escudos { position: absolute; left: 0; right: 0; top: 228px; display: flex; justify-content: center; }
+.paso-carrera { display: flex; animation: escudo 0.35s ease-out both; }
+.paso-carrera .escudo { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.paso-carrera img { width: 98px; height: 98px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35)); }
+.paso-carrera span {
+  font-weight: 800; font-size: 17px; line-height: 1.15; letter-spacing: -0.2px; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 4px #000; paint-order: stroke fill;
+}
+.flecha-carrera { flex: none; margin-top: 104px; }
+.sello {
+  position: absolute; left: 18px; top: 18px; margin: 0; padding: 4px 14px 2px; border: 3px solid #0b0b0b; color: #0b0b0b;
+  font-weight: 800; font-size: 22px; box-shadow: 4px 4px 0 #0b0b0b; animation: sello 0.35s ease-out both;
+}
+.reloj { position: absolute; right: 16px; top: 14px; width: 56px; height: 56px; border-radius: 50%; padding: 5px; box-sizing: border-box; }
+.reloj span { width: 100%; height: 100%; border-radius: 50%; background: #0b0b0b; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; }
+.final-carrera { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 0 16px; }
+.final-placa { margin: 0; padding: 4px 26px 2px; transform: skewX(-10deg); background: #0b0b0b; color: #fff; animation: zocalo 0.4s ease-out both; }
+.final-placa span { display: inline-block; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; font-size: 44px; line-height: 1.15; letter-spacing: 1px; }
+.final-placa b { font-weight: 400; }
+.final-tarjetas { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 12px; }
+.tarjeta-final {
+  position: relative; box-sizing: border-box; padding: 12px 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.78);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.18); display: flex; flex-direction: column; align-items: center; gap: 9px; animation: escudo 0.35s ease-out both;
+}
+.mini-escudos { display: flex; justify-content: center; gap: 2px; }
+.mini-escudos img { width: var(--mini, 22px); height: var(--mini, 22px); object-fit: contain; }
+.mini-placa { margin: 0; max-width: 100%; padding: 3px 9px 2px; box-sizing: border-box; transform: skewX(-10deg); }
+.mini-placa span { display: block; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; font-size: 15px; line-height: 1.15; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tilde-final {
+  position: absolute; right: -10px; top: -10px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #0b0b0b; box-sizing: border-box;
+  color: #0b0b0b; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.costado { position: absolute; top: 10px; bottom: 10px; width: 59px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.costado.izq { left: 8px; }
+.costado.der { right: 8px; }
+.costado .cuadrado {
+  margin: 0; width: 59px; height: 44px; flex: none; box-sizing: border-box; border: 1px solid var(--borde); border-radius: 10px;
+  background: var(--panel); color: var(--texto); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.costado .tanteo { margin: 0; font-size: 12px; font-weight: 800; }
+.tanteo.bien { color: #5cf09a; }
+.tanteo.mal { color: #ff8a94; }
+.club-corto { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-align: center; line-height: 1.2; }
+.costado .grande {
+  flex: 1; width: 59px; border: 0; border-radius: 14px; color: #0a0f0c; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center;
+}
+.costado .grande.si { background: var(--queda); }
+.costado .grande.no { background: var(--va); }
+.costado .grande.sigue { background: #fff; }
+.costado .grande.volver { background: var(--panel); border: 1px solid var(--borde); color: var(--suave); }
+.costado .relleno { flex: 1; }
+.girar { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--texto); }
+.girar[hidden] { display: none; }
+.girar p { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 32px; }
+.girar small { font-size: 15px; color: var(--suave); }
+.girar a { margin-top: 12px; color: var(--queda); font-weight: 700; }
+@keyframes escudo { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes zocalo { from { opacity: 0; transform: skewX(-10deg) translateY(-10px) scale(1.15); } to { opacity: 1; transform: skewX(-10deg); } }
+@keyframes aparece { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes sello { from { opacity: 0; transform: rotate(-6deg) scale(1.8); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+@keyframes sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .paso-carrera, .zocalo p.entra, .figura img.aparece, .sello, .final-placa, .tarjeta-final { animation: none; }
+}

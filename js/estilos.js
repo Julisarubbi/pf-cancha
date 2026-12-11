@@ -64,3 +64,18 @@ export function estiloDe(slug, club) {
         placa: a, placaTxt: '#ffffff', placaSombra: b
     };
 }
+
+// El marco del juego «¿De quién es esta carrera?», con los colores del club en los cuatro lados.
+// `tiras`: franjas que van por los costados (arriba y abajo, verticales). `marco`: una sola imagen de fondo
+// que se ve en el borde (Boca: azul con la franja dorada; River: blanco con la banda roja en diagonal).
+const franjas = (a, b, grados) => `repeating-linear-gradient(${grados}deg, ${a} 0 39px, ${b} 39px 78px)`;
+const MARCOS = {
+    'celeste-y-blanca': { tiras: true, lado: franjas('#5bc0f8', '#ffffff', 180), borde: franjas('#5bc0f8', '#ffffff', 90), marco: 'none' },
+    'azul-y-oro': { tiras: false, marco: 'linear-gradient(180deg, #003399 0 31%, #f5c400 31% 69%, #003399 69% 100%)' },
+    'banda-roja': { tiras: false, marco: 'linear-gradient(to bottom right, #ffffff 0 42%, #e1001a 42% 58%, #ffffff 58% 100%)' },
+    'el-ciclon': { tiras: true, lado: franjas('#1d3a8a', '#d4002a', 180), borde: franjas('#1d3a8a', '#d4002a', 90), marco: 'none' },
+    'el-rojo': { tiras: false, marco: 'linear-gradient(#c8102e, #c8102e)' }
+};
+export function marcoDe(slug, estilo) {
+    return MARCOS[slug] ?? { tiras: false, marco: `linear-gradient(${estilo.placa}, ${estilo.placa})` };
+}

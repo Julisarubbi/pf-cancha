@@ -1,0 +1,85 @@
+"""Achica los escudos y los estadios que pidió importar-carreras.mjs, y arma la lista para andar sin señal.
+
+Uso, desde la carpeta pf-cancha, después de los dos importadores:
+    python3 scripts/preparar-imagenes.py
+
+- Escudos: 300 x 300, en WebP, en img/escudos/. Los originales no se tocan.
+- Estadios: 1280 de ancho, en WebP, en img/estadios/.
+- sw-archivos.js: las pantallas, las letras y todas las imágenes de img/, con una versión nueva,
+  para que los celulares bajen lo nuevo la próxima vez que abran la página con señal.
+Hace falta Pillow (pip install pillow).
+"""
+import json
+import os
+import time
+from pathlib import Path
+
+from PIL import Image
+
+RAIZ = Path(__file__).resolve().parent.parent
+PEDIDAS = RAIZ / 'scripts' / 'imagenes-pedidas.json'
+HECHAS = RAIZ / 'scripts' / 'imagenes-hechas.json'
+BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js',
+        'fonts/anton.woff2', 'fonts/plus-jakarta-sans-latin.woff2', 'manifest.webmanifest']
+
+
+def preparar(origen: Path, destino: Path) -> None:
+    with Image.open(origen) as im:
+        if destino.parts[-2] == 'escudos':
+            if max(im.size) > 1200:
+                im.draft(None, (600, 600))
+                im = im.reduce(max(1, max(im.size) // 600))
+            im = im.convert('RGBA')
+            lado = max(im.size)
+            cuadro = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
+            cuadro.paste(im, ((lado - im.width) // 2, (lado - im.height) // 2))
+            cuadro.resize((300, 300), Image.LANCZOS).save(destino, 'WEBP', quality=88, method=4)
+        else:
+            im = im.convert('RGB')
+            if im.width > 1280:
+                im = im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+            im.save(destino, 'WEBP', quality=72, method=4)
+
+
+def main() -> None:
+    pedidas = json.loads(PEDIDAS.read_text(encoding='utf-8')) if PEDIDAS.exists() else []
+    antes = json.loads(HECHAS.read_text(encoding='utf-8')) if HECHAS.exists() else {}
+    ahora = {}
+    hechas = nuevas = 0
+    queridas = set()
+    for p in pedidas:
+        destino = RAIZ / p['destino']
+        origen = Path(p['origen'])
+        queridas.add(destino)
+        ahora[p['destino']] = p['origen']
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        if destino.exists() and antes.get(p['destino']) == p['origen'] and destino.stat().st_mtime >= origen.stat().st_mtime:
+            hechas += 1
+            continue
+        preparar(origen, destino)
+        nuevas += 1
+        HECHAS.write_text(json.dumps({**antes, **ahora}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    # Los escudos que ya no usa ninguna carrera se van.
+    sobran = 0
+    carpeta = RAIZ / 'img' / 'escudos'
+    if carpeta.exists():
+        for f in carpeta.iterdir():
+            if f.is_file() and f not in queridas:
+                f.unlink()
+                sobran += 1
+    HECHAS.write_text(json.dumps(ahora, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(f'Imágenes: {nuevas} nuevas, {hechas} ya estaban, {sobran} borradas.')
+
+    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for f in (RAIZ / 'img').rglob('*')
+                      if f.is_file() and not f.name.startswith('.'))
+    version = time.strftime('%Y%m%d%H%M')
+    (RAIZ / 'sw-archivos.js').write_text(
+        '// Lo escribe scripts/preparar-imagenes.py. No se edita a mano.\n'
+        f"self.VERSION = 'pfc-{version}';\n"
+        f'self.ARCHIVOS = {json.dumps(BASE + imagenes, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+    peso = sum((RAIZ / a).stat().st_size for a in imagenes)
+    print(f'Para andar sin señal: {len(BASE) + len(imagenes)} archivos, {peso / 1e6:.1f} MB.')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,364 @@
+// «¿De quién es esta carrera?»: los escudos de la carrera de un jugador, en orden, y el hincha adivina quién es.
+// Se juega con el celular acostado. Lo que se graba es el 16:9 del medio (694 × 390 en un lienzo de 844 × 390);
+// los botones van en los costados, fuera de lo que se recorta para el video.
+
+import { PLANTELES } from './planteles.js';
+import { CARRERAS } from './carreras.js';
+import { estiloDe, marcoDe } from './estilos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function leer(clave, porDefecto) {
+    try {
+        const v = localStorage.getItem(clave);
+        return v ? JSON.parse(v) : porDefecto;
+    } catch {
+        return porDefecto;
+    }
+}
+function guardar(clave, valor) {
+    try {
+        localStorage.setItem(clave, JSON.stringify(valor));
+    } catch {
+        /* sin lugar para guardar: no pasa nada */
+    }
+}
+const claveTanda = (slug) => `pfc:carrera:${slug}:tanda`;
+const CLAVE_RELOJ = 'pfc:carrera:reloj';
+const RELOJES = [[0, 'Sin reloj'], [15, '15 s'], [30, '30 s']];
+
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const iconoNo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
+const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
+const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
+
+const estiloClub = (slug) => estiloDe(slug, PLANTELES[slug] ?? { nombre: slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
+const nombreClub = (slug) => PLANTELES[slug]?.nombre ?? slug;
+
+function precargar(jugadores) {
+    for (const j of jugadores) {
+        for (const e of j.esc) new Image().src = e.src;
+        if (j.foto) new Image().src = j.foto;
+        if (j.negra) new Image().src = j.negra;
+    }
+}
+
+// ---------- Elegir el club ----------
+export function carreraClubes(app) {
+    app.onclick = null;
+    const tarjetas = Object.entries(CARRERAS).map(([slug, c]) => {
+        const franjas = (PLANTELES[slug]?.colores.franjas ?? []).map((col) => `<span style="background: ${col}"></span>`).join('');
+        return `<a class="club" href="#/carrera/${slug}">
+  <span class="franjas">${franjas}</span>
+  <strong>${esc(estiloClub(slug).corto)}</strong>
+  <small>${c.jugadores.length} carreras</small>
+</a>`;
+    }).join('');
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <p class="paso">PASO 1 DE 2</p>
+  <h1 class="titulo">Elegí el club</h1>
+  <p class="bajada">Salen carreras de jugadores que pasaron por ese club. Las trae MapaFut.</p>
+  <div class="clubes">${tarjetas}</div>
+</section>`;
+}
+
+// ---------- Armar la tanda ----------
+const nivelAbierto = {};
+export function carreraTanda(app, slug) {
+    const datos = CARRERAS[slug];
+    if (!datos) return (location.hash = '#/carrera');
+    const porId = new Map(datos.jugadores.map((j) => [j.id, j]));
+    const tanda = leer(claveTanda(slug), []).filter((id) => porId.has(id));
+    const reloj = leer(CLAVE_RELOJ, 0);
+    const nivel = nivelAbierto[slug] ?? datos.niveles[0]?.id ?? 1;
+    const delNivel = datos.jugadores.filter((j) => j.nivel === nivel);
+    const info = datos.niveles.find((n) => n.id === nivel);
+
+    const chips = datos.niveles.map((n) => {
+        const cuantos = datos.jugadores.filter((j) => j.nivel === n.id && tanda.includes(j.id)).length;
+        return `<button class="chip${n.id === nivel ? ' activo' : ''}" data-nivel="${n.id}">${esc(n.titulo)}${cuantos ? ` <span class="cuantos">${cuantos}</span>` : ''}</button>`;
+    }).join('');
+    const filas = delNivel.map((j) => {
+        const t = tanda.indexOf(j.id);
+        const clubes = j.clubes > 5 ? `${j.clubes} clubes · se ven los 5 principales` : `${j.clubes} clubes`;
+        return `<button class="fila-carrera${t >= 0 ? ' si' : ''}" data-id="${j.id}">
+  <span class="turno">${t >= 0 ? t + 1 : '+'}</span>
+  <span class="datos"><b>${esc(j.nombre)}</b><small>${clubes}${j.foto ? ' · con foto' : ''}</small></span>
+</button>`;
+    }).join('');
+    const relojes = RELOJES.map(([v, t]) => `<button class="${reloj === v ? 'activo' : ''}" data-reloj="${v}">${t}</button>`).join('');
+
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/carrera">${flecha} Clubes</a><p class="paso" style="margin:0">${esc(estiloClub(slug).corto)}</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Armá la tanda</h1>
+  <p class="bajada">Tocá las carreras en el orden en que van a salir. El número es su turno.</p>
+  <div class="filtros">${chips}</div>
+  <p class="nivel-desc">${esc(info?.desc ?? '')}</p>
+  <div class="lista lista-carreras">${filas}</div>
+</section>
+<div class="barra-abajo"><div class="barra-tanda">
+  <div class="reloj-elegir"><span>RELOJ</span><div>${relojes}</div></div>
+  <div class="barra-fila">
+    <p class="contador"><b>${tanda.length}</b><br>carreras</p>
+    ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
+    <a class="boton${tanda.length ? '' : ' apagado'}" href="#/carrera/${slug}/jugar">A jugar</a>
+  </div>
+</div></div>`;
+
+    app.onclick = (e) => {
+        const fila = e.target.closest('[data-id]');
+        const chip = e.target.closest('[data-nivel]');
+        const r = e.target.closest('[data-reloj]');
+        if (fila) {
+            const id = fila.dataset.id;
+            const i = tanda.indexOf(id);
+            i >= 0 ? tanda.splice(i, 1) : tanda.push(id);
+            guardar(claveTanda(slug), tanda);
+        } else if (chip) {
+            nivelAbierto[slug] = Number(chip.dataset.nivel);
+        } else if (r) {
+            guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+        } else if (e.target.closest('[data-vaciar]')) {
+            guardar(claveTanda(slug), []);
+        } else {
+            return;
+        }
+        const y = window.scrollY;
+        carreraTanda(app, slug);
+        window.scrollTo(0, chip ? 0 : y);
+    };
+    precargar(tanda.map((id) => porId.get(id)));
+}
+
+// ---------- El juego ----------
+let juego = null;
+
+export function salirDeCarrera() {
+    if (!juego) return;
+    clearInterval(juego.intervalo);
+    removeEventListener('resize', acomodar);
+    visualViewport?.removeEventListener('resize', acomodar);
+    document.body.style.overflow = '';
+    juego = null;
+}
+
+export function carreraJugar(app, slug) {
+    const datos = CARRERAS[slug];
+    if (!datos) return (location.hash = '#/carrera');
+    const porId = new Map(datos.jugadores.map((j) => [j.id, j]));
+    const lista = leer(claveTanda(slug), []).map((id) => porId.get(id)).filter(Boolean);
+    if (!lista.length) return (location.hash = `#/carrera/${slug}`);
+    precargar(lista);
+    const estilo = estiloClub(slug);
+    juego = { slug, datos, lista, estilo, marco: marcoDe(slug, estilo), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0 };
+    juego.t = juego.seg;
+    document.body.style.overflow = 'hidden';
+    const m = juego.marco;
+    app.innerHTML = `
+<div class="escena-h">
+  <div class="lienzo-h" id="lienzo-h">
+    <div class="placa-video" style="background-image: ${m.marco}">
+      ${m.tiras ? `<i class="tira izq" style="background-image:${m.lado}"></i><i class="tira der" style="background-image:${m.lado}"></i><i class="tira arr" style="background-image:${m.borde}"></i><i class="tira aba" style="background-image:${m.borde}"></i>` : ''}
+      <div class="tablero" id="tablero" style="background-image: linear-gradient(rgba(255,255,255,0.64), rgba(255,255,255,0.64)), url('${datos.estadio}')"></div>
+    </div>
+    <div class="costado izq" id="izq"></div>
+    <div class="costado der" id="der"></div>
+  </div>
+  <div class="girar" id="girar">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 004 9M21 15a9 9 0 00-4-9"/></svg>
+    <p>Girá el celular</p>
+    <small>Este juego se graba con el celular acostado.</small>
+    <a href="#/carrera/${slug}">Volver a la tanda</a>
+  </div>
+</div>`;
+    app.onclick = tocar;
+    addEventListener('resize', acomodar);
+    visualViewport?.addEventListener('resize', acomodar);
+    acomodar();
+    pintarCarrera();
+    juego.intervalo = setInterval(tic, 1000);
+}
+
+// El lienzo de 844 × 390 se escala para ocupar la pantalla acostada, centrado.
+function acomodar() {
+    const lienzo = document.getElementById('lienzo-h');
+    const girar = document.getElementById('girar');
+    if (!juego || !lienzo) return;
+    const W = visualViewport?.width ?? innerWidth;
+    const H = visualViewport?.height ?? innerHeight;
+    const parado = H > W;
+    girar.hidden = !parado;
+    lienzo.style.visibility = parado ? 'hidden' : 'visible';
+    const s = Math.min(W / 844, H / 390);
+    lienzo.style.transform = `translate(${(W - 844 * s) / 2}px, ${(H - 390 * s) / 2}px) scale(${s})`;
+}
+
+function tic() {
+    const g = juego;
+    if (!g || !g.seg || g.rev || g.i >= g.lista.length || g.t <= 0 || !document.getElementById('girar')?.hidden) return;
+    g.t -= 1;
+    if (g.t <= 0) {
+        g.res[g.lista[g.i].id] = 'tiempo';
+        g.rev = true;
+        pintarRespuesta();
+    } else {
+        pintarReloj();
+    }
+}
+
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    const cur = g.lista[g.i];
+    if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
+        g.res[cur.id] = accion;
+        g.rev = true;
+        pintarRespuesta();
+    } else if (accion === 'sigue' && g.rev) {
+        g.i += 1;
+        g.rev = false;
+        g.t = g.seg;
+        pintarCarrera();
+    } else if (accion === 'volver' && g.rev) {
+        delete g.res[cur.id];
+        g.rev = false;
+        g.t = g.seg;
+        pintarRespuesta();
+    } else if (accion === 'otro') {
+        g.i = 0;
+        g.res = {};
+        g.rev = false;
+        g.t = g.seg;
+        pintarCarrera();
+    }
+}
+
+// Una carrera nueva: se arma el tablero entero (los escudos entran de a uno).
+function pintarCarrera() {
+    const g = juego;
+    const tablero = document.getElementById('tablero');
+    if (!g || !tablero) return;
+    if (g.i >= g.lista.length) return pintarFinal();
+    const cur = g.lista[g.i];
+    const escudos = cur.esc.map((e, j) => `
+<div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
+  <div class="escudo"><img src="${e.src}" alt="${esc(e.club)}"><span>${esc(e.anios)}</span></div>
+  ${j < cur.esc.length - 1 ? '<svg class="flecha-carrera" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7h25M20 1.5L27 7l-7 5.5" fill="none" stroke="#0b0b0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
+</div>`).join('');
+    tablero.innerHTML = `
+<div class="figura" id="figura"></div>
+<div class="zocalo" id="zocalo"></div>
+<div class="fila-escudos">${escudos}</div>
+<div id="sello"></div>
+<div id="reloj"></div>`;
+    pintarRespuesta();
+}
+
+// Lo que cambia dentro de una carrera: la foto, la placa, el sello, el reloj y los botones.
+function pintarRespuesta() {
+    const g = juego;
+    if (!g || g.i >= g.lista.length) return;
+    const k = g.estilo;
+    const cur = g.lista[g.i];
+    const r = g.res[cur.id];
+    const acerto = g.rev && r === 'si';
+
+    const figura = document.getElementById('figura');
+    if (cur.foto) {
+        const src = !acerto && cur.negra ? cur.negra : cur.foto;
+        const negro = !acerto && !cur.negra;
+        figura.innerHTML = `<img src="${src}" alt="" class="${acerto ? 'aparece' : ''}" style="filter:${negro ? 'brightness(0)' : 'none'}">`;
+    } else {
+        figura.innerHTML = '';
+    }
+
+    const z = acerto
+        ? { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cur.placa, tam: cur.placa.length > 16 ? 28 : cur.placa.length > 12 ? 31 : 34, icono: false, anim: true }
+        : g.rev
+            ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true }
+            : { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: '¿QUIÉN ES?', tam: 30, icono: false, anim: false };
+    document.getElementById('zocalo').innerHTML = `<p class="${z.anim ? 'entra' : ''}" style="background:${z.bg};color:${z.txt};box-shadow:5px 5px 0 ${z.sombra}"><span style="font-size:${z.tam}px">${z.icono ? iconoComentario : ''}${esc(z.texto)}</span></p>`;
+
+    const sello = acerto ? ['¡ACERTÓ!', '#19e065'] : g.rev && r === 'tiempo' ? ['¡TIEMPO!', '#ffb020'] : null;
+    document.getElementById('sello').innerHTML = sello ? `<p class="sello" style="background:${sello[1]}">${sello[0]}</p>` : '';
+    pintarReloj();
+    pintarCostados();
+}
+
+function pintarReloj() {
+    const g = juego;
+    const caja = document.getElementById('reloj');
+    if (!g || !caja) return;
+    if (!g.seg || g.rev) {
+        caja.innerHTML = '';
+        return;
+    }
+    const urgente = g.t <= 5;
+    const color = urgente ? '#ff4757' : g.estilo.acento;
+    caja.innerHTML = `<div class="reloj" style="background: conic-gradient(${color} ${Math.round((g.t / g.seg) * 360)}deg, #3a3a3a 0)"><span style="color:${urgente ? '#ff8a94' : '#fff'}">${g.t}</span></div>`;
+}
+
+function pintarCostados() {
+    const g = juego;
+    const valores = Object.values(g.res);
+    const bien = valores.filter((v) => v === 'si').length;
+    const mal = valores.length - bien;
+    const fin = g.i >= g.lista.length;
+    const izq = fin
+        ? '<span class="relleno"></span>'
+        : g.rev
+            ? `<button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
+            : `<button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
+    const der = fin
+        ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
+        : g.rev
+            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button>`
+            : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button>`;
+    document.getElementById('izq').innerHTML = `
+<a class="cuadrado" href="#/carrera/${g.slug}" aria-label="Volver a la tanda">${flecha}</a>
+<p class="tanteo bien">✓ ${bien}</p><p class="tanteo mal">✗ ${mal}</p>${izq}`;
+    document.getElementById('der').innerHTML = `
+<p class="cuadrado">${Math.min(g.i + 1, g.lista.length)}/${g.lista.length}</p>
+<p class="club-corto" style="color:${g.estilo.acento}">${esc(g.estilo.corto)}</p>${der}`;
+}
+
+// El resultado: «ACERTÓ 2 DE 3» en la placa negra y una tarjeta por carrera, con sus escudos y el nombre
+// (en la placa del club si lo adivinó; si no, «¿ ? ?», para no arruinar la pregunta de los comentarios).
+const corto = (placa) => {
+    if (placa.length <= 14) return placa;
+    const partes = placa.split(' ');
+    return partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1]}` : placa;
+};
+function pintarFinal() {
+    const g = juego;
+    const k = g.estilo;
+    const bien = Object.values(g.res).filter((v) => v === 'si').length;
+    const n = g.lista.length;
+    const cols = n <= 4 ? n : n <= 8 ? 4 : 5;
+    const ancho = Math.floor((640 - (cols - 1) * 12) / cols);
+    const mini = ancho >= 140 ? 26 : 22;
+    const tarjetas = g.lista.map((j, i) => {
+        const si = g.res[j.id] === 'si';
+        const escudos = j.esc.map((e) => `<img src="${e.src}" alt="">`).join('');
+        const placa = si
+            ? `<p class="mini-placa" style="background:${k.placa};color:${k.placaTxt};box-shadow:3px 3px 0 ${k.placaSombra}"><span>${esc(corto(j.placa))}</span></p>`
+            : '<p class="mini-placa" style="background:#0b0b0b;color:#fff;box-shadow:3px 3px 0 #0b0b0b55"><span>¿ ? ?</span></p>';
+        return `<div class="tarjeta-final" style="width:${ancho}px;animation-delay:${(0.25 + i * 0.08).toFixed(2)}s">
+  <span class="tilde-final" style="background:${si ? '#19e065' : '#ff4757'}">${si ? '✓' : '✗'}</span>
+  <div class="mini-escudos" style="--mini:${mini}px">${escudos}</div>
+  ${placa}
+</div>`;
+    }).join('');
+    document.getElementById('tablero').innerHTML = `
+<div class="final-carrera">
+  <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>
+  <div class="final-tarjetas" style="max-width:${cols * ancho + (cols - 1) * 12}px">${tarjetas}</div>
+</div>`;
+    pintarCostados();
+}

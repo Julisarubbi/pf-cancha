@@ -1,8 +1,11 @@
-// PF Cancha: las pantallas y el juego «¿Se va o se queda?» para grabar en la cancha.
-// Direcciones: #/ (juegos) · #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar (el juego).
+// PF Cancha: las pantallas y los juegos para grabar en la cancha.
+// Direcciones: #/ (juegos)
+//   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
+//   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
+import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -54,7 +57,11 @@ function inicio() {
       <p>El hincha decide, jugador por jugador, quién sigue y quién se va.</p>
       <div class="etiquetas"><span style="background: var(--queda)">SE QUEDA</span><span style="background: var(--va)">SE VA</span></div>
     </a>
-    <div class="juego-tarjeta pronto"><h2>Más juegos</h2><p>Pronto.</p></div>
+    <a class="juego-tarjeta" href="#/carrera">
+      <h2>¿De quién es esta carrera?</h2>
+      <p>Los escudos de la carrera de un jugador, en orden. El hincha tiene que adivinar quién es.</p>
+      <div class="etiquetas"><span style="background: var(--queda)">ACERTÓ</span><span style="background: var(--va)">NO SUPO</span></div>
+    </a>
   </div>
   <p class="nota" id="sin-senal"></p>
 </section>`;
@@ -175,6 +182,7 @@ function jugar(slug) {
 }
 
 function salirDelJuego() {
+    salirDeCarrera();
     if (!partida) return;
     partida = null;
     document.body.style.overflow = '';
@@ -281,6 +289,12 @@ function avisarSinSenal() {
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     window.scrollTo(0, 0);
+    if (partes[0] === 'carrera') {
+        salirDelJuego();
+        if (!partes[1]) return carreraClubes(app);
+        if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
+        return carreraTanda(app, partes[1]);
+    }
     if (partes[0] !== 'svsq') return inicio();
     if (!partes[1]) return clubes();
     if (partes[2] === 'jugar') return jugar(partes[1]);
