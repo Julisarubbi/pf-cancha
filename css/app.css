@@ -1,0 +1,181 @@
+/* PF Cancha: los juegos de MapaFut para grabar en la cancha. Las letras van en la carpeta fonts/ para que anden sin señal. */
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Anton';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/anton.woff2') format('woff2');
+}
+
+:root {
+    --fondo: #0a0f0c;
+    --panel: #111a14;
+    --borde: #2a3d30;
+    --texto: #ffffff;
+    --suave: #bacbb8;
+    --apagado: #8fa596;
+    --queda: #19e065;
+    --va: #ff4757;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); }
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+.anton { font-family: Anton, Impact, sans-serif; font-weight: 400; }
+
+/* Las pantallas de antes de grabar: una columna que baja. */
+.pagina {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+}
+.arriba { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.marca { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 18px; letter-spacing: 1px; }
+.volver { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--suave); text-decoration: none; padding: 10px 0; }
+.paso { margin: 22px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--apagado); }
+.titulo { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: 1.05; }
+.bajada { margin: 8px 0 20px; font-size: 15px; line-height: 1.45; color: var(--suave); }
+.nota { margin: 18px 0 0; font-size: 13px; color: var(--apagado); text-align: center; }
+
+/* Inicio: los juegos. */
+.juegos { display: flex; flex-direction: column; gap: 12px; }
+.juego-tarjeta {
+    display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px;
+    background: var(--panel); border: 1px solid var(--borde); text-decoration: none;
+}
+.juego-tarjeta h2 { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 26px; }
+.juego-tarjeta p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--suave); }
+.juego-tarjeta .etiquetas { display: flex; gap: 6px; margin-top: 6px; }
+.juego-tarjeta .etiquetas span { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--fondo); }
+.juego-tarjeta.pronto { opacity: 0.45; pointer-events: none; }
+
+/* Elegir el club. */
+.clubes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.club {
+    display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; min-height: 108px;
+    background: var(--panel); border: 1px solid var(--borde); text-decoration: none;
+}
+.club .franjas { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.club .franjas span { flex: 1; }
+.club strong { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 21px; line-height: 1.1; }
+.club small { font-size: 13px; color: var(--apagado); }
+
+/* Elegir los jugadores. */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip { border: 0; padding: 8px 12px; border-radius: 999px; background: #17231b; color: #dfe4de; font-size: 13px; font-weight: 600; cursor: pointer; }
+.chip.activo { background: var(--queda); color: var(--fondo); font-weight: 800; }
+.acciones { display: flex; gap: 8px; margin-bottom: 12px; }
+.acciones button { flex: 1; border: 1px solid var(--borde); background: var(--panel); border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.lista { display: flex; flex-direction: column; gap: 6px; padding-bottom: 96px; }
+.fila-jugador {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 10px 6px 6px; border-radius: 12px;
+    border: 0; background: #0d1410; text-align: left; cursor: pointer; min-height: 54px;
+}
+.fila-jugador.si { background: #13241a; }
+.fila-jugador img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: #fff; }
+.fila-jugador .datos { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.fila-jugador .datos b { font-size: 15px; font-weight: 600; }
+.fila-jugador .datos small { font-size: 12px; color: var(--apagado); letter-spacing: 0.5px; }
+.tilde {
+    width: 26px; height: 26px; border-radius: 8px; border: 2px solid #415f4b;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--fondo);
+}
+.fila-jugador.si .tilde { background: var(--queda); border-color: var(--queda); }
+.barra-abajo {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+    background: var(--fondo); box-shadow: 0 -16px 24px var(--fondo);
+}
+.barra-abajo > div { max-width: 444px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+.contador { margin: 0; font-size: 14px; line-height: 1.25; color: var(--suave); }
+.contador b { font-size: 22px; color: var(--texto); }
+.boton {
+    flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 14px; border: 0;
+    background: var(--queda); color: var(--fondo); font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer;
+}
+.boton.apagado { opacity: 0.35; pointer-events: none; }
+
+/* El juego: un lienzo de 390 de ancho que se escala al ancho del celular. */
+.escena { position: fixed; inset: 0; overflow: hidden; background: var(--fondo); touch-action: manipulation; }
+.lienzo { position: absolute; top: 0; width: 390px; transform-origin: top left; }
+.cabeza { position: absolute; left: 12px; right: 12px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
+.cabeza .icono {
+    width: 44px; height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none;
+}
+.cabeza .centro { text-align: center; }
+.cabeza .centro p { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.15; }
+.cabeza .centro small { display: block; margin-top: 1px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; }
+.cabeza .cuenta { margin: 0; width: 58px; text-align: center; padding: 6px 0; border: 1px solid var(--borde); border-radius: 999px; background: var(--panel); font-size: 14px; font-weight: 800; }
+
+/* El cuadro que se graba: 1080 × 875. */
+.cuadro { position: absolute; left: 0; width: 390px; height: 316px; overflow: hidden; background-color: var(--fondo); }
+.cuadro .borde { position: absolute; left: 0; right: 0; height: 6px; background-size: 390px 316px; }
+.fila {
+    position: absolute; left: 10px; right: 10px; height: 146px; display: flex; flex-direction: column;
+    border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; background: rgba(13, 20, 16, 0.78);
+}
+.fila.queda { top: 8px; }
+.fila.va { top: 162px; }
+.pestana { position: absolute; left: 0; right: 0; margin: 0; display: flex; justify-content: center; }
+.pestana span { padding: 3px 18px 5px; color: var(--fondo); font-size: 13px; font-weight: 800; letter-spacing: 2px; }
+.queda .pestana { top: 0; }
+.queda .pestana span { background: var(--queda); border-radius: 0 0 10px 10px; }
+.va .pestana { bottom: 0; }
+.va .pestana span { background: var(--va); border-radius: 10px 10px 0 0; padding: 5px 18px 3px; }
+.caras { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 10px; }
+.queda .caras { margin-top: 24px; }
+.va .caras { margin-bottom: 24px; }
+.caras > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cara {
+    border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid var(--borde);
+    transition: width 0.3s, height 0.3s;
+}
+.cara.nueva { border-color: #fff; animation: cae 0.35s ease-out; }
+
+.centro-jugador { position: absolute; inset: 0; background: rgba(10, 15, 12, 0.68); }
+.centro-jugador .brillo { position: absolute; left: 75px; top: 20px; width: 240px; height: 240px; border-radius: 50%; }
+.centro-jugador .aro {
+    position: absolute; left: 117px; top: 62px; width: 156px; height: 156px; border-radius: 50%; padding: 9px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); animation: entra 0.3s ease-out;
+}
+.centro-jugador .aro img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #fff; display: block; border: 3px solid; }
+.centro-jugador .nombre { position: absolute; left: 0; right: 0; top: 228px; display: flex; justify-content: center; animation: entra 0.3s ease-out; }
+.placa { margin: 0; padding: 2px 18px 0; transform: skewX(-10deg); font-family: Anton, Impact, sans-serif; font-size: 28px; line-height: 1.15; letter-spacing: 1px; white-space: nowrap; }
+.placa span { display: inline-block; transform: skewX(10deg); }
+.elegir {
+    position: absolute; top: 84px; width: 92px; height: 112px; border: 1px solid var(--borde); border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+}
+.elegir:active { transform: scale(0.96); }
+.elegir.queda { left: 10px; border-left: 5px solid var(--queda); background: #13241a; color: var(--queda); }
+.elegir.va { right: 10px; border-right: 5px solid var(--va); background: #26161a; color: #ff6b78; }
+
+.pie { position: absolute; left: 12px; right: 12px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.pie .icono { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pie .icono[hidden] { display: flex; visibility: hidden; }
+.pie p { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 16px; letter-spacing: 2px; color: #68806f; }
+.otro { position: absolute; left: 12px; right: 12px; height: 54px; border-radius: 12px; border: 0; background: var(--queda); color: var(--fondo); font-size: 17px; font-weight: 800; letter-spacing: 1px; cursor: pointer; }
+
+@keyframes entra { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes cae { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+    .cara.nueva, .centro-jugador .aro, .centro-jugador .nombre { animation: none; }
+}

@@ -1,0 +1,47 @@
+// Para que PF Cancha ande sin señal en la cancha.
+// La primera vez que se abre con internet guarda todo (pantallas, letras y fotos). Después:
+// - las pantallas se piden a internet y, si no hay señal, salen de lo guardado;
+// - las fotos y las letras salen de lo guardado, sin esperar a internet.
+
+importScripts('sw-archivos.js');
+
+const CACHE = self.VERSION;
+const FIJOS = /\.(webp|png|jpg|woff2)$/;
+
+self.addEventListener('install', (e) => {
+    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(self.ARCHIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+    e.waitUntil(
+        caches.keys()
+            .then((nombres) => Promise.all(nombres.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('fetch', (e) => {
+    const pedido = e.request;
+    if (pedido.method !== 'GET' || new URL(pedido.url).origin !== location.origin) return;
+
+    if (FIJOS.test(new URL(pedido.url).pathname)) {
+        e.respondWith(
+            caches.match(pedido).then((guardado) => guardado || fetch(pedido).then((r) => {
+                const copia = r.clone();
+                caches.open(CACHE).then((c) => c.put(pedido, copia));
+                return r;
+            }))
+        );
+        return;
+    }
+
+    e.respondWith(
+        fetch(pedido)
+            .then((r) => {
+                const copia = r.clone();
+                caches.open(CACHE).then((c) => c.put(pedido, copia));
+                return r;
+            })
+            .catch(() => caches.match(pedido).then((g) => g || caches.match('index.html')))
+    );
+});
