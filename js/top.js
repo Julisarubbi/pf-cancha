@@ -321,9 +321,10 @@ function pintar() {
     // En el iPhone la página va por debajo de la hora y la batería, y ahí el sistema pone un difuminado:
     // todo baja lo que mide esa franja, más un margen, para que el cuadro que se graba quede limpio.
     const seguro = medirSeguro();
-    const tope = Math.round(seguro.arriba / s) + (seguro.arriba ? 4 : 14);
+    // Aunque el celular no avise cuánto tapa, nunca menos de 64: con la isla del iPhone la franja mide unos 59.
+    const tope = Math.max(64, Math.round(seguro.arriba / s) + 6);
     const cuadro = tope + 56;
-    const arriba = cuadro + 414;
+    const arriba = cuadro + 410;
     const barra = H - 66 - Math.round(seguro.abajo / s);
     const filasBotones = Math.ceil(n / 2);
     const altoBoton = Math.max(32, Math.min(48, Math.floor((barra - 8 - arriba - (filasBotones - 1) * 6) / filasBotones)));
@@ -360,7 +361,7 @@ function pintar() {
   </div>
   <div class="top-filas">${filas}</div>
 </div>
-<p class="top-ayuda" style="top:${cuadro + 396}px">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
+<p class="top-ayuda" style="top:${cuadro + 394}px">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
 <div class="top-botones" style="top:${arriba}px;grid-template-rows:repeat(${filasBotones}, ${altoBoton}px)">${botones}</div>
 <div class="top-barra-abajo" style="top:${barra}px">${efectos}<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button></div>`;
 }
