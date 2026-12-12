@@ -1,0 +1,349 @@
+// «El top»: el hincha nombra a los que están en una lista (los goleadores, los más ganadores…) contra reloj,
+// y el notero toca los que acierta. Se graba el cuadro de arriba (1080 × 1080); los botones quedan abajo, afuera.
+// Rutas: #/top (clubes) · #/top/<club> (elegir la lista, cuántos y el reloj) · #/top/<club>/<lista> (el juego)
+//        · #/top/<club>/<lista>/corregir (sumar o restar a mano, por ejemplo un gol de hoy, sin internet)
+
+import { LISTAS } from './listas.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const leer = (clave, def) => {
+    try {
+        const v = JSON.parse(localStorage.getItem(clave));
+        return v ?? def;
+    } catch {
+        return def;
+    }
+};
+const guardar = (clave, v) => {
+    try {
+        localStorage.setItem(clave, JSON.stringify(v));
+    } catch {
+        /* no pasa nada */
+    }
+};
+const CLAVE_CANTIDAD = 'pfc:top:cantidad';
+const CLAVE_RELOJ = 'pfc:top:reloj';
+const CANTIDADES = [5, 7, 10];
+const RELOJES = [0, 60, 90, 120, 180];
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
+const iconoDeshacer = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
+const reloj = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+
+// Las correcciones hechas en el celular: { nombre: cuánto se suma o resta }. Quedan solo en ese celular.
+const claveAjustes = (slug, id) => `pfc:top:ajustes:${slug}:${id}`;
+
+// La lista con las correcciones, ordenada de nuevo. Los empatados comparten puesto (1, 2, 3, 3, 5…).
+export function itemsDe(lista, ajustes = {}) {
+    const items = lista.items.map((x, i) => ({ ...x, valor: x.valor + (ajustes[x.nombre] ?? 0), orden: i }));
+    items.sort((a, b) => b.valor - a.valor || a.orden - b.orden);
+    return items.map(({ orden, ...x }) => ({ ...x, puesto: 1 + items.filter((y) => y.valor > x.valor).length }));
+}
+
+// Los primeros `n` de la lista. Si en el último lugar hay empate, entran todos los empatados.
+export function recortar(items, n) {
+    const orden = [...items].sort((a, b) => a.puesto - b.puesto);
+    if (orden.length <= n) return orden;
+    const corte = orden[n - 1].puesto;
+    return orden.filter((x) => x.puesto <= corte);
+}
+
+// ---------- Elegir el club ----------
+export function topClubes(app) {
+    const tarjetas = Object.entries(LISTAS).map(([slug, c]) => `<a class="club" href="#/top/${slug}">
+  <span class="franjas">${c.franjas.map((col) => `<span style="background: ${col}"></span>`).join('')}</span>
+  <strong>${esc(c.corto)}</strong>
+  <small>${c.listas.length} ${c.listas.length === 1 ? 'lista' : 'listas'}</small>
+</a>`).join('');
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <p class="paso" style="margin-top: 14px">PASO 1 DE 2</p>
+  <h1 class="titulo">Elegí el club</h1>
+  <p class="bajada">El hincha nombra a los que están en la lista, contra reloj.</p>
+  <div class="clubes">${tarjetas}</div>
+</section>`;
+    app.onclick = null;
+}
+
+// ---------- Elegir la lista, cuántos nombres y el reloj ----------
+export function topListas(app, slug) {
+    const club = LISTAS[slug];
+    if (!club) return (location.hash = '#/top');
+    const cant = leer(CLAVE_CANTIDAD, 10);
+    const seg = leer(CLAVE_RELOJ, 90);
+    const tarjetas = club.listas.map((l) => {
+        const ajustes = leer(claveAjustes(slug, l.id), {});
+        const n = recortar(itemsDe(l, ajustes), cant).length;
+        const cambios = Object.values(ajustes).filter(Boolean).length;
+        return `<div class="lista-y-corregir">
+<a class="tarjeta-lista" href="#/top/${slug}/${l.id}">
+  <span class="datos"><b>${esc(l.titulo)}</b><small>${esc(l.fechas)}</small></span>
+  <span class="cuantos">${n} ${l.unidadJugadores ?? 'jugadores'}</span>
+</a>
+<a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a>
+</div>`;
+    }).join('');
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/top">${flecha} Clubes</a><p class="marca">${esc(club.corto)}</p></div>
+  <p class="paso" style="margin-top: 14px">PASO 2 DE 2</p>
+  <h1 class="titulo">¿Qué lista jugamos?</h1>
+  <p class="bajada">El hincha nombra a los que están en la lista. Vos tocás los que acierta.</p>
+  <div class="reloj-elegir"><span>CUÁNTOS</span><div>${CANTIDADES.map((n) => `<button class="${n === cant ? 'activo' : ''}" data-cantidad="${n}">${n}</button>`).join('')}</div></div>
+  <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
+  <div class="listas-top">${tarjetas}</div>
+  <p class="nota">Si hay empate en el último lugar, entran todos los empatados.</p>
+</section>`;
+    app.onclick = (e) => {
+        const c = e.target.closest('[data-cantidad]');
+        const r = e.target.closest('[data-reloj]');
+        if (c) guardar(CLAVE_CANTIDAD, Number(c.dataset.cantidad));
+        else if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+        else return;
+        topListas(app, slug);
+    };
+}
+
+// ---------- Corregir números (por ejemplo, un gol de hoy) ----------
+export function topCorregir(app, slug, id) {
+    const club = LISTAS[slug];
+    const lista = club?.listas.find((l) => l.id === id);
+    if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
+    const clave = claveAjustes(slug, id);
+    const ajustes = leer(clave, {});
+    const filas = itemsDe(lista, ajustes).map((x) => {
+        const d = ajustes[x.nombre] ?? 0;
+        return `<div class="fila-corregir">
+  <span class="puesto">${x.puesto}</span>
+  <span class="datos"><b>${esc(x.nombre)}</b>${d ? `<small class="${d > 0 ? 'mas' : 'menos'}">${d > 0 ? '+' : ''}${d} en este celular</small>` : ''}</span>
+  <button data-menos="${esc(x.nombre)}" aria-label="Restar uno a ${esc(x.nombre)}">−</button>
+  <span class="valor">${x.valor}</span>
+  <button data-mas="${esc(x.nombre)}" aria-label="Sumar uno a ${esc(x.nombre)}">+</button>
+</div>`;
+    }).join('');
+    const hay = Object.values(ajustes).some(Boolean);
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/top/${slug}">${flecha} Listas</a><p class="marca">${esc(club.corto)}</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Corregir números</h1>
+  <p class="bajada">${esc(lista.titulo)}. Si hoy hizo un gol, tocá + y la lista se ordena sola. Queda guardado en este celular y anda sin señal.</p>
+  <div class="lista-corregir">${filas}</div>
+  ${hay ? '<button class="boton gris" data-limpiar>Volver a los números de la lista</button>' : ''}
+  <p class="nota">Solo están los de la lista. Si alguien de afuera entra al top, avisá para sumarlo.</p>
+</section>`;
+    app.onclick = (e) => {
+        const mas = e.target.closest('[data-mas]');
+        const menos = e.target.closest('[data-menos]');
+        if (mas || menos) {
+            const nombre = (mas || menos).dataset[mas ? 'mas' : 'menos'];
+            const actual = leer(clave, {});
+            const d = (actual[nombre] ?? 0) + (mas ? 1 : -1);
+            if (d) actual[nombre] = d;
+            else delete actual[nombre];
+            guardar(clave, actual);
+        } else if (e.target.closest('[data-limpiar]')) {
+            guardar(clave, {});
+        } else {
+            return;
+        }
+        const y = window.scrollY;
+        topCorregir(app, slug, id);
+        window.scrollTo(0, y);
+    };
+}
+
+// ---------- El juego ----------
+let juego = null;
+
+export function salirDeTop() {
+    if (!juego) return;
+    clearInterval(juego.intervalo);
+    removeEventListener('resize', pintar);
+    visualViewport?.removeEventListener('resize', pintar);
+    document.body.style.overflow = '';
+    juego = null;
+}
+
+export function topJugar(app, slug, id) {
+    const club = LISTAS[slug];
+    const lista = club?.listas.find((l) => l.id === id);
+    if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
+    const items = recortar(itemsDe(lista, leer(claveAjustes(slug, id), {})), leer(CLAVE_CANTIDAD, 10));
+    const seg = leer(CLAVE_RELOJ, 90);
+    juego = { slug, club, lista, items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
+    document.body.style.overflow = 'hidden';
+    app.innerHTML = '<div class="escena"><div class="lienzo" id="lienzo"></div></div>';
+    app.onclick = tocar;
+    addEventListener('resize', pintar);
+    visualViewport?.addEventListener('resize', pintar);
+    juego.intervalo = setInterval(correr, 1000);
+    pintar();
+}
+
+function correr() {
+    const g = juego;
+    if (!g || !g.corriendo || g.fin || !g.seg) return;
+    g.t -= 1;
+    if (g.t <= 0) {
+        g.t = 0;
+        sonar('tiempo');
+        terminar();
+        return;
+    }
+    if (g.t <= 5) sonar('tic');
+    pintarCabeza();
+}
+
+function arrancar() {
+    const g = juego;
+    g.corriendo = true;
+    empezarPista(g.slug);
+    mostrarMarca();
+}
+
+function terminar() {
+    const g = juego;
+    g.corriendo = false;
+    g.fin = true;
+    anotarResultado(`${g.lista.cabecera} · nombró ${g.dichos.length} de ${g.items.length}`);
+    prepararPista(g);
+    pintar();
+}
+
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const boton = e.target.closest('[data-item]');
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    if (boton) {
+        const i = Number(boton.dataset.item);
+        if (g.fin || g.dichos.includes(i)) return;
+        if (!g.corriendo) arrancar();
+        g.dichos.push(i);
+        sonar('si');
+        if (g.dichos.length === g.items.length) return terminar();
+    } else if (accion === 'deshacer') {
+        if (g.fin || !g.dichos.length) return;
+        g.dichos.pop();
+        deshacerSonido();
+    } else if (accion === 'principal') {
+        if (g.fin) {
+            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
+        } else if (g.corriendo) {
+            return terminar();
+        } else {
+            arrancar();
+        }
+    } else if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+        return;
+    } else {
+        return;
+    }
+    pintar();
+}
+
+// La pista se arma apenas termina, para que BAJAR y ENVIAR la tengan lista en el mismo toque.
+function prepararPista(g) {
+    const p = pistaActual();
+    if (g.efectos || !p) return;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(p)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintar();
+        });
+}
+
+function pintarCabeza() {
+    const el = document.getElementById('top-reloj');
+    if (el && juego) el.outerHTML = pildora(juego);
+}
+
+function pildora(g) {
+    if (g.fin) return '<p class="top-pildora" id="top-reloj" style="background:#19e065;color:#0b0b0b"><span>TERMINÓ</span></p>';
+    if (!g.seg) return '<p class="top-pildora" id="top-reloj" hidden></p>';
+    const urgente = g.t <= 15;
+    return `<p class="top-pildora" id="top-reloj" style="background:${urgente ? '#ff4757' : '#0b0b0b'}"><span>${reloj(g.t)}</span></p>`;
+}
+
+function pintar() {
+    const g = juego;
+    const lienzo = document.getElementById('lienzo');
+    if (!g || !lienzo) return;
+    const c = g.club.colores;
+
+    const s = Math.min(innerWidth, 520) / 390;
+    const H = Math.min(innerHeight, visualViewport?.height ?? innerHeight) / s;
+    lienzo.style.transform = `scale(${s})`;
+    lienzo.style.left = `${(innerWidth - 390 * s) / 2}px`;
+    lienzo.style.height = `${H}px`;
+
+    const n = g.items.length;
+    const max = Math.max(...g.items.map((x) => x.valor));
+    // Con menos nombres, filas más altas y letra más grande.
+    const alto = Math.min(n <= 5 ? 52 : n <= 7 ? 46 : 40, Math.floor((390 - 92 - 12 - (n - 1) * 4) / n));
+    const letra = n <= 5 ? 24 : n <= 8 ? 20 : 15;
+    const filas = g.items.map((x, i) => {
+        const dicho = g.dichos.includes(i);
+        const visto = dicho || g.fin;
+        const nuevo = dicho && i === g.dichos[g.dichos.length - 1] && !g.fin;
+        return `<div class="top-fila${nuevo ? ' nuevo' : ''}" style="height:${alto}px">
+  <span class="top-num" style="width:${alto}px;font-size:${letra}px">${x.puesto}</span>
+  <div class="top-pista">
+    <div class="top-barra" style="width:${visto ? Math.max(38, Math.round((x.valor / max) * 100)) : 0}%;background:${dicho ? c.barra : '#9a9a9a'}"></div>
+    <p class="top-nombre" style="font-size:${letra}px;color:${visto ? '#ffffff' : 'rgba(11,11,11,0.35)'}">${visto ? esc(x.corto) : '?'}</p>
+    ${visto ? `<p class="top-valor" style="font-size:${letra}px">${x.valor}</p>` : ''}
+  </div>
+</div>`;
+    }).join('');
+
+    // Abajo, lo que no se graba: los nombres para tocar, en dos columnas, y la barra.
+    const arriba = 492;
+    const barra = H - 66;
+    const filasBotones = Math.ceil(n / 2);
+    const altoBoton = Math.max(36, Math.min(48, Math.floor((barra - 10 - arriba - (filasBotones - 1) * 6) / filasBotones)));
+    const botones = g.items.map((x, i) => {
+        const dicho = g.dichos.includes(i);
+        return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
+  <span><b>${esc(x.nombre)}</b><small>#${x.puesto} · ${x.valor} ${esc(g.lista.unidad)}</small></span><i>${dicho ? '✓' : ''}</i>
+</button>`;
+    }).join('');
+    const ef = g.efectos;
+    const efectos = g.fin
+        ? ef?.archivo
+            ? `<button class="top-chico" data-accion="bajar" aria-label="Bajar los efectos">${iconoBajar}</button>${puedeCompartir(ef.archivo) ? `<button class="top-chico" data-accion="compartir" aria-label="Enviar los efectos">${iconoCompartir}</button>` : ''}`
+            : ef?.estado === 'armando' ? '<button class="top-chico" disabled>…</button>' : ''
+        : g.dichos.length ? `<button class="top-chico" data-accion="deshacer" aria-label="Deshacer">${iconoDeshacer}</button>` : '';
+    const principal = g.fin ? ['OTRO HINCHA', '#19e065'] : g.corriendo ? ['TERMINAR', '#ff4757'] : [g.seg ? 'ARRANCAR EL RELOJ' : 'ARRANCAR', '#19e065'];
+
+    lienzo.innerHTML = `
+<div class="top-arriba">
+  <a class="top-volver" href="#/top/${g.slug}" aria-label="Volver a las listas">${flecha}</a>
+  <div><p>${esc(g.lista.titulo)}</p><small style="color:${c.acento}">${esc(g.club.nombre.toUpperCase())}</small></div>
+  <span></span>
+</div>
+<div class="top-cuadro" style="background:${c.fondo}">
+  <div class="top-sombra"></div>
+  <img class="top-escudo" src="${g.club.escudo}" alt="${esc(g.club.nombre)}">
+  <div class="top-placa" style="box-shadow:5px 5px 0 ${c.sombra}">
+    <span class="titulo">${esc(g.lista.cabecera)}</span>
+    <span class="cuenta">${g.dichos.length}<span style="color:${c.acento}">/${n}</span></span>
+  </div>
+  <div class="top-tiras">
+    <p class="top-epoca" style="background:${c.tira};color:${c.tiraTxt};box-shadow:3px 3px 0 ${c.sombraTira}"><span>${esc(g.lista.corta)}</span></p>
+    ${pildora(g)}
+  </div>
+  <div class="top-filas">${filas}</div>
+</div>
+<p class="top-ayuda">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
+<div class="top-botones" style="top:${arriba}px;grid-template-rows:repeat(${filasBotones}, ${altoBoton}px)">${botones}</div>
+<div class="top-barra-abajo" style="top:${barra}px">${efectos}<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button></div>`;
+}

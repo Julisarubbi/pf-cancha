@@ -1,40 +1,50 @@
 # Clubes de las carreras que todavía usan el escudo de MapaFut, de más a menos usado.
 8	Ferro Carril Oeste
-5	Quilmes
+7	Quilmes
+5	All Boys
 4	Atlanta
-4	All Boys
+4	Veracruz
 4	Catania
+4	Tenerife
 4	Olympiacos
+3	Atlético de Rafaela
 3	Nueva Chicago
 3	Deportivo La Coruña
+3	Emirates Club
+3	Sportivo Belgrano
+3	9 de Julio
 2	AZ Alkmaar
 2	Al-Shabab
+2	Barranquilla
 2	Temperley
 2	Palermo
-2	Veracruz
+2	Racing de París
 2	Tristán Suárez
-2	Tenerife
 2	Tiro Federal
 2	Dock Sud
 2	Juventud Unida (G)
+2	Brighton
 2	Deportes Quindío
+2	Argentino de Rosario
 2	Deportivo Merlo
 2	Defensores de Belgrano
 2	Gimnasia (Jujuy)
 2	Los Andes
-2	Metalist Járkov
 2	Deportivo Maipú
+2	Hamburgo
+2	Pelita Jaya
+2	Metalist Járkov
 2	Bursaspor
-2	Sportivo Belgrano
 2	Anderlecht
 2	CAI (Comodoro Rivadavia)
+2	Toros Neza
 2	Cambaceres
+2	Betis
+2	Derby County
 1	Racing de Córdoba
 1	Defensores Unidos
 1	Pisa
-1	Atlético de Rafaela
 1	Jiangsu Suning
-1	Barranquilla
 1	Córdoba
 1	AEK Atenas
 1	Dinamo Zagreb
@@ -46,13 +56,11 @@
 1	SPAL
 1	Alacranes de Durango
 1	San Telmo
-1	Brighton
 1	Sampdoria
 1	Al-Qadsiah
 1	Huracán de Tres Arroyos
 1	Brescia
 1	Basilea
-1	Argentino de Rosario
 1	Shanghái Shenhua
 1	Beşiktaş
 1	Spartak de Moscú
@@ -70,14 +78,11 @@
 1	Pune City
 1	Al-Nassr
 1	Atlético Rafaela
-1	Racing de París
-1	Pelita Jaya
 1	New York Red Bulls
 1	Avellino
 1	Yokohama Marinos
 1	Rangers de Talca
 1	España (México)
-1	Emirates Club
 1	Estudiantes de Buenos Aires
 1	Hebei China Fortune
 1	Olimpia de Minas
@@ -92,11 +97,11 @@
 1	CSKA Moscú
 1	Çaykur Rizespor
 1	Deportivo Rionegro
+1	Morelia
 1	Shandong Luneng
 1	Swarovski Tirol
 1	FC Moscú
 1	Jorge Newbery (Comodoro Rivadavia)
-1	Hamburgo
 1	New York United
 1	Laguna
 1	Jalisco
@@ -119,11 +124,42 @@
 1	AEL Larissa
 1	Juventud Unida (San Luis)
 1	Almagro
-1	Toros Neza
+1	Saturn
 1	Valenciennes
+1	General Paz Juniors
+1	Celaya
 1	San Martín de Tucumán
 1	Sion
 1	Central Córdoba (Rosario)
 1	Austria Viena
 1	Martín Güemes
 1	Correcaminos
+1	SKN St. Pölten
+1	Deportivo Maldonado
+1	Celta
+1	Murcia
+1	Núremberg
+1	New York Generals
+1	Juventus de San Pablo
+1	Gimnasia y Tiro
+1	Cádiz
+1	CSKA de Moscú
+1	Crucero del Norte
+1	Herediano
+1	Lyon
+1	Johor Darul Ta'zim
+1	Puerto Rico Islanders
+1	Desamparados
+1	Siena
+1	Sportivo La Consulta
+1	El Porvenir
+1	Panathinaikos
+1	CAI
+1	Coventry
+1	Sportivo Rivadavia
+1	Deportes Antofagasta
+1	Ludogorets
+1	Cartagena
+1	Alumni de Villa María
+1	Boca Unidos
+1	Destroyers

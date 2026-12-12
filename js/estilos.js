@@ -45,6 +45,12 @@ const ESTILOS = {
         aro: '#c8102e', aroInt: '#ffffff',
         placa: '#c8102e', placaTxt: '#ffffff', placaSombra: '#ffffff'
     },
+    'el-canalla': {
+        corto: 'CENTRAL', acento: '#ffd100', brillo: '#ffd10040',
+        fondo: bastones('#003d7d', '#ffd100'),
+        aro: aroBastones('#003d7d', '#ffd100'), aroInt: '#0a0f0c',
+        placa: '#ffd100', placaTxt: '#003d7d', placaSombra: '#003d7d'
+    },
     seleccion: {
         corto: 'SELECCIÓN', acento: '#75aadb', brillo: '#75aadb40',
         fondo: bastones('#75aadb', '#ffffff'),
@@ -74,7 +80,8 @@ const MARCOS = {
     'azul-y-oro': { tiras: false, marco: 'linear-gradient(180deg, #003399 0 31%, #f5c400 31% 69%, #003399 69% 100%)' },
     'banda-roja': { tiras: false, marco: 'linear-gradient(to bottom right, #ffffff 0 42%, #e1001a 42% 58%, #ffffff 58% 100%)' },
     'el-ciclon': { tiras: true, lado: franjas('#1d3a8a', '#d4002a', 180), borde: franjas('#1d3a8a', '#d4002a', 90), marco: 'none' },
-    'el-rojo': { tiras: false, marco: 'linear-gradient(#c8102e, #c8102e)' }
+    'el-rojo': { tiras: false, marco: 'linear-gradient(#c8102e, #c8102e)' },
+    'el-canalla': { tiras: true, lado: franjas('#003d7d', '#ffd100', 180), borde: franjas('#003d7d', '#ffd100', 90), marco: 'none' }
 };
 export function marcoDe(slug, estilo) {
     return MARCOS[slug] ?? { tiras: false, marco: `linear-gradient(${estilo.placa}, ${estilo.placa})` };

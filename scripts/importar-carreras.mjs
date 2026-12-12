@@ -32,7 +32,13 @@ const PAGINAS = {
     'azul-y-oro': 'Boca Juniors',
     'banda-roja': 'River Plate',
     'el-ciclon': 'San Lorenzo',
-    'el-rojo': 'Independiente'
+    'el-rojo': 'Independiente',
+    'el-canalla': 'Rosario Central'
+};
+
+// Los clubes que no están en «¿Se va o se queda?»: nombre y colores para la lista de clubes.
+const CLUBES_SOLO_CARRERA = {
+    'el-canalla': { nombre: 'Rosario Central', franjas: ['#003d7d', '#ffd100'] }
 };
 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[´'`’]/g, '').replace(/[^a-z0-9]/g, '');
@@ -119,7 +125,8 @@ function etapas(j) {
     return out;
 }
 // Como en las placas de Canva: 5 escudos como mucho. Quedan el primero, el último, el del club (su etapa más
-// larga) y, para completar, donde estuvo más tiempo. Siempre en orden.
+// larga) y, para completar, donde estuvo más tiempo. Siempre en orden, y sin el mismo escudo dos veces seguidas
+// si se puede evitar (al saltear el club del medio, dos etapas en el mismo club quedarían pegadas).
 function cinco(lista, clubPagina) {
     if (lista.length <= 5) return lista;
     const dura = (e) => e.hasta - e.desde + 1;
@@ -127,9 +134,17 @@ function cinco(lista, clubPagina) {
     const delClub = lista.map((e, i) => [e, i]).filter(([e]) => e.club === clubPagina).sort((a, b) => dura(b[0]) - dura(a[0]));
     if (delClub.length) elegidos.add(delClub[0][1]);
     const resto = lista.map((e, i) => [e, i]).filter(([, i]) => !elegidos.has(i)).sort((a, b) => dura(b[0]) - dura(a[0]) || a[1] - b[1]);
-    for (const [, i] of resto) {
-        if (elegidos.size >= 5) break;
-        elegidos.add(i);
+    const pegados = (set) => {
+        const v = [...set].sort((a, b) => a - b);
+        return v.filter((x, k) => k && lista[x].club === lista[v[k - 1]].club).length;
+    };
+    // Primero las que despegan dos iguales, después las que no pegan ninguna, y si falta, cualquiera.
+    for (const vale of [(a, d) => d < a, (a, d) => d <= a, () => true]) {
+        for (const [, i] of resto) {
+            if (elegidos.size >= 5) break;
+            if (elegidos.has(i)) continue;
+            if (vale(pegados(elegidos), pegados(new Set([...elegidos, i])))) elegidos.add(i);
+        }
     }
     return lista.filter((_, i) => elegidos.has(i));
 }
@@ -165,6 +180,7 @@ for (const [slug, clubPagina] of Object.entries(PAGINAS)) {
     const ficha = SVSQ_CLUBES[slug];
     if (ficha?.fondo) pedidos.set(`img/estadios/${slug}.webp`, join(mapafut, 'public', ficha.fondo));
     carreras[slug] = {
+        ...(CLUBES_SOLO_CARRERA[slug] ?? {}),
         niveles: nivelesClub(slug).map((n) => ({ id: n.id, titulo: n.titulo, desc: n.desc })),
         estadio: ficha?.fondo ? `img/estadios/${slug}.webp` : '',
         jugadores

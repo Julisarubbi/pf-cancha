@@ -12,10 +12,9 @@ const dos = (x) => String(x).padStart(2, '0');
 
 const archivos = new Map(); // id → File, o 'armando' / 'no'
 
+// Central no está en «¿Se va o se queda?»: sus colores salen de estilos.js igual.
 function clubDe(slug) {
-    const p = PLANTELES[slug];
-    if (!p) return { corto: slug.toUpperCase(), acento: '#ffffff' };
-    return estiloDe(slug, p);
+    return estiloDe(slug, PLANTELES[slug] ?? { nombre: slug.toUpperCase(), colores: { principal: '#444', secundario: '#fff', letra: '#ffffff' } });
 }
 
 function dia(fecha) {

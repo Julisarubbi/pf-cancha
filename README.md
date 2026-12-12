@@ -17,7 +17,14 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. NO SUPO va a la izquierda y ACERTÓ a la derecha;
   después de ACERTÓ, en el mismo lugar, aparece OTRA. Si acierta se ve la foto y el nombre en la placa del club;
-  si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó.
+  si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó. Clubes: Racing, Boca, River,
+  San Lorenzo, Independiente y Central.
+- **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
+  (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
+  el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
+  El reloj arranca con el primer nombre o con el botón. Al terminar, los que faltaron aparecen en gris.
+  Las listas están en `js/listas.js`, con una nota de cómo se armó cada una. Bajo cada lista, «Corregir números»
+  suma o resta a mano (por ejemplo, un gol de hoy): la lista se reordena sola, queda en ese celular y anda sin señal.
 
 ## Pista de efectos
 
@@ -77,6 +84,7 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
   `error` para no supo y `woosh` para pasar a la siguiente. `dinero` y `cheek-pop` quedan para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
+- `js/top.js` y `js/listas.js`: El top y sus listas. `js/marca.js`: la pantalla marca, que usan los dos juegos.
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.

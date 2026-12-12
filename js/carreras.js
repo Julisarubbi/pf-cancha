@@ -601,9 +601,9 @@ export const CARRERAS = {
       "src": "img/escudos/racing-club.webp"
      },
      {
-      "club": "Junior",
-      "anios": "2017-2021",
-      "src": "img/escudos/junior.webp"
+      "club": "River Plate",
+      "anios": "2013-2015",
+      "src": "img/escudos/river-plate.webp"
      },
      {
       "club": "Junior",
@@ -1004,9 +1004,9 @@ export const CARRERAS = {
       "src": "img/escudos/atalanta.webp"
      },
      {
-      "club": "New York City",
-      "anios": "2017-2022",
-      "src": "img/escudos/new-york-city.webp"
+      "club": "Club León",
+      "anios": "2016-2017",
+      "src": "img/escudos/club-leon.webp"
      },
      {
       "club": "New York City",
@@ -1135,9 +1135,9 @@ export const CARRERAS = {
       "src": "img/escudos/internacional.webp"
      },
      {
-      "club": "Racing Club",
-      "anios": "1987-1989",
-      "src": "img/escudos/racing-club.webp"
+      "club": "Racing de París",
+      "anios": "1986-1987",
+      "src": "img/escudos/racing-de-paris.webp"
      },
      {
       "club": "Racing Club",
@@ -1567,9 +1567,9 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
-      "club": "Racing Club",
-      "anios": "1952-1954",
-      "src": "img/escudos/racing-club.webp"
+      "club": "Boca Juniors",
+      "anios": "1955",
+      "src": "img/escudos/boca-juniors.webp"
      },
      {
       "club": "Racing Club",
@@ -1730,11 +1730,6 @@ export const CARRERAS = {
       "src": "img/escudos/estudiantes-lp.webp"
      },
      {
-      "club": "Boca Juniors",
-      "anios": "1997-2000",
-      "src": "img/escudos/boca-juniors.webp"
-     },
-     {
       "club": "Villarreal",
       "anios": "2001-2003",
       "src": "img/escudos/villarreal.webp"
@@ -1743,6 +1738,11 @@ export const CARRERAS = {
       "club": "Real Betis",
       "anios": "2003",
       "src": "img/escudos/real-betis.webp"
+     },
+     {
+      "club": "Deportivo Alavés",
+      "anios": "2004",
+      "src": "img/escudos/deportivo-alaves.webp"
      },
      {
       "club": "Boca Juniors",
@@ -2069,9 +2069,9 @@ export const CARRERAS = {
       "src": "img/escudos/newell-s-old-boys.webp"
      },
      {
-      "club": "Newell's Old Boys",
-      "anios": "2011-2014",
-      "src": "img/escudos/newell-s-old-boys.webp"
+      "club": "Emelec",
+      "anios": "2009-2010",
+      "src": "img/escudos/emelec.webp"
      },
      {
       "club": "Boca Juniors",
@@ -2292,19 +2292,19 @@ export const CARRERAS = {
       "src": "img/escudos/colon.webp"
      },
      {
-      "club": "Boca Juniors",
-      "anios": "1998-2001",
-      "src": "img/escudos/boca-juniors.webp"
-     },
-     {
       "club": "Porto",
       "anios": "2001-2002",
       "src": "img/escudos/porto.webp"
      },
      {
-      "club": "Boca Juniors",
-      "anios": "2002-2003",
-      "src": "img/escudos/boca-juniors.webp"
+      "club": "Mónaco",
+      "anios": "2003-2004",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Espanyol",
+      "anios": "2004-2005",
+      "src": "img/escudos/espanyol.webp"
      },
      {
       "club": "Boca Juniors",
@@ -2637,9 +2637,9 @@ export const CARRERAS = {
       "src": "img/escudos/spartak-de-moscu.webp"
      },
      {
-      "club": "Boca Juniors",
-      "anios": "2010-2013",
-      "src": "img/escudos/boca-juniors.webp"
+      "club": "Espanyol",
+      "anios": "2007-2008",
+      "src": "img/escudos/espanyol.webp"
      },
      {
       "club": "Colón",
@@ -2884,11 +2884,6 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "1986-1988",
-      "src": "img/escudos/san-lorenzo.webp"
-     },
-     {
       "club": "Boca Juniors",
       "anios": "1989-1993",
       "src": "img/escudos/boca-juniors.webp"
@@ -2897,6 +2892,11 @@ export const CARRERAS = {
       "club": "Toluca",
       "anios": "1993-1995",
       "src": "img/escudos/toluca.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1995-1997",
+      "src": "img/escudos/boca-juniors.webp"
      },
      {
       "club": "Defensores de Belgrano",
@@ -3221,14 +3221,14 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
-      "club": "Parma",
-      "anios": "1996-2000",
-      "src": "img/escudos/parma.webp"
-     },
-     {
       "club": "Lazio",
       "anios": "2000-2002",
       "src": "img/escudos/lazio.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2003-2004",
+      "src": "img/escudos/chelsea.webp"
      },
      {
       "club": "Inter de Milán",
@@ -3498,14 +3498,14 @@ export const CARRERAS = {
       "src": "img/escudos/boca-juniors.webp"
      },
      {
-      "club": "Metalist Járkov",
-      "anios": "2008-2010",
-      "src": "img/escudos/metalist-jarkov.webp"
-     },
-     {
       "club": "River Plate",
       "anios": "2010-2018",
       "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Toluca",
+      "anios": "2019-2020",
+      "src": "img/escudos/toluca.webp"
      },
      {
       "club": "River Plate",
@@ -3663,9 +3663,9 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
-      "club": "River Plate",
-      "anios": "2000-2002",
-      "src": "img/escudos/river-plate.webp"
+      "club": "Valencia",
+      "anios": "1997-1998",
+      "src": "img/escudos/valencia.webp"
      },
      {
       "club": "Newell's Old Boys",
@@ -3838,14 +3838,14 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
-      "club": "Cruzeiro",
-      "anios": "2000-2002",
-      "src": "img/escudos/cruzeiro.webp"
-     },
-     {
       "club": "Villarreal",
       "anios": "2004-2006",
       "src": "img/escudos/villarreal.webp"
+     },
+     {
+      "club": "Hamburgo",
+      "anios": "2006-2008",
+      "src": "img/escudos/hamburgo.webp"
      },
      {
       "club": "Cruzeiro",
@@ -3872,13 +3872,13 @@ export const CARRERAS = {
       "src": "img/escudos/wolfsburgo.webp"
      },
      {
-      "club": "Internacional de Porto Alegre",
-      "anios": "2008-2016",
-      "src": "img/escudos/internacional-de-porto-alegre.webp"
+      "club": "Real Zaragoza",
+      "anios": "2006-2008",
+      "src": "img/escudos/real-zaragoza.webp"
      },
      {
       "club": "Internacional de Porto Alegre",
-      "anios": "2017-2020",
+      "anios": "2008-2016",
       "src": "img/escudos/internacional-de-porto-alegre.webp"
      },
      {
@@ -4265,14 +4265,14 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
+      "club": "Huracán",
+      "anios": "1946",
+      "src": "img/escudos/huracan.webp"
+     },
+     {
       "club": "River Plate",
       "anios": "1947-1949",
       "src": "img/escudos/river-plate.webp"
-     },
-     {
-      "club": "Millonarios",
-      "anios": "1949-1953",
-      "src": "img/escudos/millonarios.webp"
      },
      {
       "club": "Real Madrid",
@@ -4338,14 +4338,14 @@ export const CARRERAS = {
       "src": "img/escudos/los-andes.webp"
      },
      {
-      "club": "Rosario Central",
-      "anios": "1986-1989",
-      "src": "img/escudos/rosario-central.webp"
-     },
-     {
       "club": "River Plate",
       "anios": "1989-1999",
       "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Colón",
+      "anios": "2000",
+      "src": "img/escudos/colon.webp"
      },
      {
       "club": "River Plate",
@@ -5222,9 +5222,9 @@ export const CARRERAS = {
       "src": "img/escudos/olimpo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2016-2018",
-      "src": "img/escudos/san-lorenzo.webp"
+      "club": "Estudiantes",
+      "anios": "2014-2015",
+      "src": "img/escudos/estudiantes.webp"
      },
      {
       "club": "San Lorenzo",
@@ -5460,9 +5460,9 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2022-2024",
-      "src": "img/escudos/san-lorenzo.webp"
+      "club": "Colo-Colo",
+      "anios": "2020-2021",
+      "src": "img/escudos/colo-colo.webp"
      },
      {
       "club": "Barracas Central",
@@ -5547,9 +5547,9 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "Universidad de Chile",
-      "anios": "2008-2010",
-      "src": "img/escudos/universidad-de-chile.webp"
+      "club": "Morelia",
+      "anios": "2006-2007",
+      "src": "img/escudos/morelia.webp"
      },
      {
       "club": "Cruzeiro",
@@ -5615,6 +5615,11 @@ export const CARRERAS = {
       "src": "img/escudos/river-plate.webp"
      },
      {
+      "club": "San Lorenzo",
+      "anios": "1988-1989",
+      "src": "img/escudos/san-lorenzo.webp"
+     },
+     {
       "club": "Swarovski Tirol",
       "anios": "1989-1992",
       "src": "img/escudos/swarovski-tirol.webp"
@@ -5622,11 +5627,6 @@ export const CARRERAS = {
      {
       "club": "San Lorenzo",
       "anios": "1992-1994",
-      "src": "img/escudos/san-lorenzo.webp"
-     },
-     {
-      "club": "San Lorenzo",
-      "anios": "1997-1999",
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
@@ -5761,9 +5761,9 @@ export const CARRERAS = {
       "src": "img/escudos/real-zaragoza.webp"
      },
      {
-      "club": "Vélez Sarsfield",
-      "anios": "1991-2000",
-      "src": "img/escudos/velez-sarsfield.webp"
+      "club": "Estrasburgo",
+      "anios": "2000-2002",
+      "src": "img/escudos/estrasburgo.webp"
      },
      {
       "club": "Vélez Sarsfield",
@@ -5790,9 +5790,9 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "1991-1993",
-      "src": "img/escudos/san-lorenzo.webp"
+      "club": "Toulouse",
+      "anios": "1990-1991",
+      "src": "img/escudos/toulouse.webp"
      },
      {
       "club": "Sporting de Lisboa",
@@ -5863,9 +5863,9 @@ export const CARRERAS = {
       "src": "img/escudos/hamburgo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2007-2010",
-      "src": "img/escudos/san-lorenzo.webp"
+      "club": "Osasuna",
+      "anios": "2005-2007",
+      "src": "img/escudos/osasuna.webp"
      },
      {
       "club": "San Lorenzo",
@@ -6724,11 +6724,6 @@ export const CARRERAS = {
       "src": "img/escudos/newell-s-old-boys.webp"
      },
      {
-      "club": "Newell's Old Boys",
-      "anios": "2011-2014",
-      "src": "img/escudos/newell-s-old-boys.webp"
-     },
-     {
       "club": "Boca Juniors",
       "anios": "2015-2019",
       "src": "img/escudos/boca-juniors.webp"
@@ -6737,6 +6732,11 @@ export const CARRERAS = {
       "club": "Independiente",
       "anios": "2019-2020",
       "src": "img/escudos/independiente.webp"
+     },
+     {
+      "club": "Newell's Old Boys",
+      "anios": "2020-2023",
+      "src": "img/escudos/newell-s-old-boys.webp"
      },
      {
       "club": "Sarmiento",
@@ -6826,9 +6826,9 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "1996-2001",
-      "src": "img/escudos/san-lorenzo.webp"
+      "club": "Quilmes",
+      "anios": "1995-1996",
+      "src": "img/escudos/quilmes.webp"
      },
      {
       "club": "River Plate",
@@ -6938,9 +6938,9 @@ export const CARRERAS = {
       "src": "img/escudos/flamengo.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "2023-2026",
-      "src": "img/escudos/independiente.webp"
+      "club": "Toluca",
+      "anios": "2019-2020",
+      "src": "img/escudos/toluca.webp"
      },
      {
       "club": "Argentinos Juniors",
@@ -7074,9 +7074,9 @@ export const CARRERAS = {
       "src": "img/escudos/independiente.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "2011-2012",
-      "src": "img/escudos/independiente.webp"
+      "club": "Argentinos Juniors",
+      "anios": "2012-2013",
+      "src": "img/escudos/argentinos-juniors.webp"
      },
      {
       "club": "Nueva Chicago",
@@ -7171,9 +7171,9 @@ export const CARRERAS = {
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "2002-2003",
-      "src": "img/escudos/independiente.webp"
+      "club": "Saturn",
+      "anios": "2003-2004",
+      "src": "img/escudos/saturn.webp"
      },
      {
       "club": "Independiente",
@@ -7274,13 +7274,13 @@ export const CARRERAS = {
      },
      {
       "club": "Independiente",
-      "anios": "1986-1988",
+      "anios": "1990-1994",
       "src": "img/escudos/independiente.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "1990-1994",
-      "src": "img/escudos/independiente.webp"
+      "club": "Toluca",
+      "anios": "1996-1997",
+      "src": "img/escudos/toluca.webp"
      },
      {
       "club": "Independiente",
@@ -7433,19 +7433,19 @@ export const CARRERAS = {
       "src": "img/escudos/america-de-cali.webp"
      },
      {
-      "club": "América de Cali",
-      "anios": "1991-1993",
-      "src": "img/escudos/america-de-cali.webp"
-     },
-     {
       "club": "Independiente",
       "anios": "1994-1995",
       "src": "img/escudos/independiente.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "1996-1997",
-      "src": "img/escudos/independiente.webp"
+      "club": "General Paz Juniors",
+      "anios": "1999-2000",
+      "src": "img/escudos/general-paz-juniors.webp"
+     },
+     {
+      "club": "All Boys",
+      "anios": "2000-2001",
+      "src": "img/escudos/all-boys.webp"
      },
      {
       "club": "Carabobo",
@@ -7472,14 +7472,14 @@ export const CARRERAS = {
       "src": "img/escudos/independiente.webp"
      },
      {
-      "club": "Boca Juniors",
-      "anios": "1996-1999",
-      "src": "img/escudos/boca-juniors.webp"
-     },
-     {
       "club": "Villarreal",
       "anios": "2000-2002",
       "src": "img/escudos/villarreal.webp"
+     },
+     {
+      "club": "Celaya",
+      "anios": "2002",
+      "src": "img/escudos/celaya.webp"
      },
      {
       "club": "Boca Juniors",
@@ -7632,14 +7632,14 @@ export const CARRERAS = {
       "src": "img/escudos/santos-laguna.webp"
      },
      {
-      "club": "Santos Laguna",
-      "anios": "2007-2010",
-      "src": "img/escudos/santos-laguna.webp"
-     },
-     {
       "club": "América",
       "anios": "2010-2012",
       "src": "img/escudos/america.webp"
+     },
+     {
+      "club": "Atlas",
+      "anios": "2012-2013",
+      "src": "img/escudos/atlas.webp"
      },
      {
       "club": "Correcaminos",
@@ -7695,9 +7695,9 @@ export const CARRERAS = {
       "src": "img/escudos/independiente.webp"
      },
      {
-      "club": "Independiente",
-      "anios": "1981-1985",
-      "src": "img/escudos/independiente.webp"
+      "club": "Nantes",
+      "anios": "1979-1981",
+      "src": "img/escudos/nantes.webp"
      },
      {
       "club": "Estudiantes",
@@ -7790,6 +7790,1644 @@ export const CARRERAS = {
       "club": "Arsenal de Sarandí",
       "anios": "2002-2003",
       "src": "img/escudos/arsenal-de-sarandi.webp"
+     }
+    ]
+   }
+  ]
+ },
+ "el-canalla": {
+  "nombre": "Rosario Central",
+  "franjas": [
+   "#003d7d",
+   "#ffd100"
+  ],
+  "niveles": [
+   {
+    "id": 1,
+    "titulo": "Fácil",
+    "desc": "Los que cualquier hincha reconoce."
+   },
+   {
+    "id": 2,
+    "titulo": "Media-fácil",
+    "desc": "Ídolos de la casa: con dos escudos ya está."
+   },
+   {
+    "id": 3,
+    "titulo": "Media",
+    "desc": "Hay que haberlos visto, o habérselos escuchado contar a alguien."
+   },
+   {
+    "id": 4,
+    "titulo": "Media-difícil",
+    "desc": "Campeones de otras épocas y carreras que dieron vueltas."
+   },
+   {
+    "id": 5,
+    "titulo": "Difícil",
+    "desc": "Pasaron por el club, y no todos se acuerdan."
+   }
+  ],
+  "estadio": "",
+  "jugadores": [
+   {
+    "id": "di-maria",
+    "nombre": "Ángel Di María",
+    "placa": "ÁNGEL DI MARÍA",
+    "nivel": 1,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2005-2007",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Benfica",
+      "anios": "2007-2010",
+      "src": "img/escudos/benfica.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2010-2014",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Paris Saint-Germain",
+      "anios": "2015-2022",
+      "src": "img/escudos/paris-saint-germain.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2025-2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "giovani-lo-celso",
+    "nombre": "Giovani Lo Celso",
+    "placa": "GIOVANI LO CELSO",
+    "nivel": 1,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2015-2016",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2016-2018",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Betis",
+      "anios": "2018-2019",
+      "src": "img/escudos/betis.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2019-2022",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Betis",
+      "anios": "2024-2026",
+      "src": "img/escudos/betis.webp"
+     }
+    ]
+   },
+   {
+    "id": "kempes",
+    "nombre": "Mario Alberto Kempes",
+    "placa": "MARIO ALBERTO KEMPES",
+    "nivel": 1,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Instituto",
+      "anios": "1970-1973",
+      "src": "img/escudos/instituto.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1973-1976",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "1976-1981",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "SKN St. Pölten",
+      "anios": "1987-1990",
+      "src": "img/escudos/skn-st-polten.webp"
+     },
+     {
+      "club": "Pelita Jaya",
+      "anios": "1995-1996",
+      "src": "img/escudos/pelita-jaya.webp"
+     }
+    ]
+   },
+   {
+    "id": "kily-gonzalez",
+    "nombre": "Cristian «Kily» González",
+    "placa": "CRISTIAN GONZÁLEZ",
+    "nivel": 1,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1993-1995",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "1999-2003",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2006-2009",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2009-2010",
+      "src": "img/escudos/san-lorenzo.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2010-2011",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "abbondanzieri",
+    "nombre": "Roberto Abbondanzieri",
+    "placa": "ROBERTO ABBONDANZIERI",
+    "nivel": 1,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1994-1996",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1997-2006",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Getafe",
+      "anios": "2006-2009",
+      "src": "img/escudos/getafe.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2009-2010",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Internacional",
+      "anios": "2010",
+      "src": "img/escudos/internacional.webp"
+     }
+    ]
+   },
+   {
+    "id": "juan-antonio-pizzi",
+    "nombre": "Juan Antonio Pizzi",
+    "placa": "JUAN ANTONIO PIZZI",
+    "nivel": 1,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1987-1990",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Toluca",
+      "anios": "1990-1991",
+      "src": "img/escudos/toluca.webp"
+     },
+     {
+      "club": "Tenerife",
+      "anios": "1991-1993",
+      "src": "img/escudos/tenerife.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1996-1998",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Villarreal",
+      "anios": "2002",
+      "src": "img/escudos/villarreal.webp"
+     }
+    ]
+   },
+   {
+    "id": "marco-ruben",
+    "nombre": "Marco Ruben",
+    "placa": "MARCO RUBEN",
+    "nivel": 1,
+    "clubes": 13,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2004-2006",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Villarreal",
+      "anios": "2009-2012",
+      "src": "img/escudos/villarreal.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2015-2019",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Deportivo Maldonado",
+      "anios": "2023-2024",
+      "src": "img/escudos/deportivo-maldonado.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2024-2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "teofilo-gutierrez",
+    "nombre": "Teófilo Gutiérrez",
+    "placa": "TEÓFILO GUTIÉRREZ",
+    "nivel": 1,
+    "clubes": 15,
+    "esc": [
+     {
+      "club": "Barranquilla",
+      "anios": "2006",
+      "src": "img/escudos/barranquilla.webp"
+     },
+     {
+      "club": "Junior",
+      "anios": "2007-2009",
+      "src": "img/escudos/junior.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2013-2015",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2016-2017",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Junior",
+      "anios": "2025-2026",
+      "src": "img/escudos/junior.webp"
+     }
+    ]
+   },
+   {
+    "id": "facundo-buonanotte",
+    "nombre": "Facundo Buonanotte",
+    "placa": "FACUNDO BUONANOTTE",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2022-2023",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Brighton",
+      "anios": "2023-2024",
+      "src": "img/escudos/brighton.webp"
+     },
+     {
+      "club": "Leicester",
+      "anios": "2024-2025",
+      "src": "img/escudos/leicester.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2025-2026",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Elche",
+      "anios": "2026",
+      "src": "img/escudos/elche.webp"
+     }
+    ]
+   },
+   {
+    "id": "alejo-veliz",
+    "nombre": "Alejo Véliz",
+    "placa": "ALEJO VÉLIZ",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2021-2023",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2023-2024",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Espanyol",
+      "anios": "2024-2025",
+      "src": "img/escudos/espanyol.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2025-2026",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Bahia",
+      "anios": "2026",
+      "src": "img/escudos/bahia.webp"
+     }
+    ]
+   },
+   {
+    "id": "franco-cervi",
+    "nombre": "Franco Cervi",
+    "placa": "FRANCO CERVI",
+    "nivel": 2,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2014-2016",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Benfica",
+      "anios": "2016-2021",
+      "src": "img/escudos/benfica.webp"
+     },
+     {
+      "club": "Celta",
+      "anios": "2021-2026",
+      "src": "img/escudos/celta.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "roberto-bonano",
+    "nombre": "Roberto Bonano",
+    "placa": "ROBERTO BONANO",
+    "nivel": 2,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1991-1996",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "1996-2001",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2001-2003",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Murcia",
+      "anios": "2004",
+      "src": "img/escudos/murcia.webp"
+     },
+     {
+      "club": "Alavés",
+      "anios": "2004-2008",
+      "src": "img/escudos/alaves.webp"
+     }
+    ]
+   },
+   {
+    "id": "pinola",
+    "nombre": "Javier Pinola",
+    "placa": "JAVIER PINOLA",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Chacarita Juniors",
+      "anios": "2000-2002",
+      "src": "img/escudos/chacarita-juniors.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2002-2005",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Núremberg",
+      "anios": "2005-2015",
+      "src": "img/escudos/nuremberg.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2015-2017",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2017-2022",
+      "src": "img/escudos/river-plate.webp"
+     }
+    ]
+   },
+   {
+    "id": "cesar-luis-menotti",
+    "nombre": "César Luis Menotti",
+    "placa": "CÉSAR LUIS MENOTTI",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1960-1963",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "1964",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1965-1966",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "New York Generals",
+      "anios": "1967-1968",
+      "src": "img/escudos/new-york-generals.webp"
+     },
+     {
+      "club": "Juventus de San Pablo",
+      "anios": "1969-1970",
+      "src": "img/escudos/juventus-de-san-pablo.webp"
+     }
+    ]
+   },
+   {
+    "id": "coudet",
+    "nombre": "Eduardo Coudet",
+    "placa": "EDUARDO COUDET",
+    "nivel": 2,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Platense",
+      "anios": "1993-1995",
+      "src": "img/escudos/platense.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1995-1998",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "1999-2004",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2004-2007",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Philadelphia Union",
+      "anios": "2010",
+      "src": "img/escudos/philadelphia-union.webp"
+     }
+    ]
+   },
+   {
+    "id": "walter-montoya",
+    "nombre": "Walter Montoya",
+    "placa": "WALTER MONTOYA",
+    "nivel": 2,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2014-2017",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Cruz Azul",
+      "anios": "2018-2019",
+      "src": "img/escudos/cruz-azul.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "2019-2020",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "Cruz Azul",
+      "anios": "2020-2021",
+      "src": "img/escudos/cruz-azul.webp"
+     },
+     {
+      "club": "Gimnasia y Tiro",
+      "anios": "2026",
+      "src": "img/escudos/gimnasia-y-tiro.webp"
+     }
+    ]
+   },
+   {
+    "id": "lautaro-blanco",
+    "nombre": "Lautaro Blanco",
+    "placa": "LAUTARO BLANCO",
+    "nivel": 2,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2020-2022",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Elche",
+      "anios": "2023-2024",
+      "src": "img/escudos/elche.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2024-2026",
+      "src": "img/escudos/boca-juniors.webp"
+     }
+    ]
+   },
+   {
+    "id": "conan-ledesma",
+    "nombre": "Conan Ledesma",
+    "placa": "CONAN LEDESMA",
+    "nivel": 2,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2013-2020",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Cádiz",
+      "anios": "2020-2024",
+      "src": "img/escudos/cadiz.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2024-2026",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "rodrigo-villagra",
+    "nombre": "Rodrigo Villagra",
+    "placa": "RODRIGO VILLAGRA",
+    "nivel": 2,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2019-2021",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Talleres",
+      "anios": "2021-2024",
+      "src": "img/escudos/talleres.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2024-2025",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "CSKA de Moscú",
+      "anios": "2025-2026",
+      "src": "img/escudos/cska-de-moscu.webp"
+     },
+     {
+      "club": "Internacional",
+      "anios": "2026",
+      "src": "img/escudos/internacional.webp"
+     }
+    ]
+   },
+   {
+    "id": "fernando-zampedri",
+    "nombre": "Fernando Zampedri",
+    "placa": "FERNANDO ZAMPEDRI",
+    "nivel": 2,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Atlético de Rafaela",
+      "anios": "2008-2010",
+      "src": "img/escudos/atletico-de-rafaela.webp"
+     },
+     {
+      "club": "Sportivo Belgrano",
+      "anios": "2010-2011",
+      "src": "img/escudos/sportivo-belgrano.webp"
+     },
+     {
+      "club": "Crucero del Norte",
+      "anios": "2011-2012",
+      "src": "img/escudos/crucero-del-norte.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2017-2020",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Universidad Católica",
+      "anios": "2020-2026",
+      "src": "img/escudos/universidad-catolica.webp"
+     }
+    ]
+   },
+   {
+    "id": "paulo-wanchope",
+    "nombre": "Paulo Wanchope",
+    "placa": "PAULO WANCHOPE",
+    "nivel": 3,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Herediano",
+      "anios": "1993-1997",
+      "src": "img/escudos/herediano.webp"
+     },
+     {
+      "club": "Derby County",
+      "anios": "1997-1999",
+      "src": "img/escudos/derby-county.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2000-2004",
+      "src": "img/escudos/manchester-city.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2006",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Chicago Fire",
+      "anios": "2007",
+      "src": "img/escudos/chicago-fire.webp"
+     }
+    ]
+   },
+   {
+    "id": "cesar-delgado",
+    "nombre": "César Delgado",
+    "placa": "CÉSAR DELGADO",
+    "nivel": 3,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2001-2003",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Cruz Azul",
+      "anios": "2003-2008",
+      "src": "img/escudos/cruz-azul.webp"
+     },
+     {
+      "club": "Lyon",
+      "anios": "2008-2011",
+      "src": "img/escudos/lyon.webp"
+     },
+     {
+      "club": "Monterrey",
+      "anios": "2011-2014",
+      "src": "img/escudos/monterrey.webp"
+     },
+     {
+      "club": "Central Córdoba",
+      "anios": "2017-2019",
+      "src": "img/escudos/central-cordoba.webp"
+     }
+    ]
+   },
+   {
+    "id": "luciano-figueroa",
+    "nombre": "Luciano Figueroa",
+    "placa": "LUCIANO FIGUEROA",
+    "nivel": 3,
+    "clubes": 12,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2001-2003",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Villarreal",
+      "anios": "2004-2006",
+      "src": "img/escudos/villarreal.webp"
+     },
+     {
+      "club": "Genoa",
+      "anios": "2006-2008",
+      "src": "img/escudos/genoa.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2010-2012",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Johor Darul Ta'zim",
+      "anios": "2014-2018",
+      "src": "img/escudos/johor-darul-ta-zim.webp"
+     }
+    ]
+   },
+   {
+    "id": "gustavo-barros-schelotto",
+    "nombre": "Gustavo Barros Schelotto",
+    "placa": "GUSTAVO BARROS SCHELOTTO",
+    "nivel": 3,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Gimnasia",
+      "anios": "1992-1997",
+      "src": "img/escudos/gimnasia.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1998-2000",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "2001-2002",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2002-2004",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Puerto Rico Islanders",
+      "anios": "2006-2007",
+      "src": "img/escudos/puerto-rico-islanders.webp"
+     }
+    ]
+   },
+   {
+    "id": "nestor-ortigoza",
+    "nombre": "Néstor Ortigoza",
+    "placa": "NÉSTOR ORTIGOZA",
+    "nivel": 3,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Argentinos Juniors",
+      "anios": "2004-2011",
+      "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2011-2017",
+      "src": "img/escudos/san-lorenzo.webp"
+     },
+     {
+      "club": "Emirates Club",
+      "anios": "2012-2013",
+      "src": "img/escudos/emirates-club.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2018-2020",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2021-2022",
+      "src": "img/escudos/san-lorenzo.webp"
+     }
+    ]
+   },
+   {
+    "id": "matias-caruzzo",
+    "nombre": "Matías Caruzzo",
+    "placa": "MATÍAS CARUZZO",
+    "nivel": 3,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Argentinos Juniors",
+      "anios": "2006-2010",
+      "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2010-2014",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2015-2018",
+      "src": "img/escudos/san-lorenzo.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2018-2019",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Argentinos Juniors",
+      "anios": "2020-2021",
+      "src": "img/escudos/argentinos-juniors.webp"
+     }
+    ]
+   },
+   {
+    "id": "marcelo-larrondo",
+    "nombre": "Marcelo Larrondo",
+    "placa": "MARCELO LARRONDO",
+    "nivel": 3,
+    "clubes": 16,
+    "esc": [
+     {
+      "club": "Desamparados",
+      "anios": "2006-2007",
+      "src": "img/escudos/desamparados.webp"
+     },
+     {
+      "club": "Siena",
+      "anios": "2009-2013",
+      "src": "img/escudos/siena.webp"
+     },
+     {
+      "club": "Torino",
+      "anios": "2013-2015",
+      "src": "img/escudos/torino.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2015-2016",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Sportivo La Consulta",
+      "anios": "2026",
+      "src": "img/escudos/sportivo-la-consulta.webp"
+     }
+    ]
+   },
+   {
+    "id": "federico-carrizo",
+    "nombre": "Federico Carrizo",
+    "placa": "FEDERICO CARRIZO",
+    "nivel": 3,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2010-2014",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2014-2015",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Cruz Azul",
+      "anios": "2015",
+      "src": "img/escudos/cruz-azul.webp"
+     },
+     {
+      "club": "Peñarol",
+      "anios": "2022",
+      "src": "img/escudos/penarol.webp"
+     },
+     {
+      "club": "Cerro Porteño",
+      "anios": "2022-2026",
+      "src": "img/escudos/cerro-porteno.webp"
+     }
+    ]
+   },
+   {
+    "id": "guillermo-burdisso",
+    "nombre": "Guillermo Burdisso",
+    "placa": "GUILLERMO BURDISSO",
+    "nivel": 3,
+    "clubes": 14,
+    "esc": [
+     {
+      "club": "El Porvenir",
+      "anios": "2005-2006",
+      "src": "img/escudos/el-porvenir.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2007-2010",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2012-2014",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "León",
+      "anios": "2015-2018",
+      "src": "img/escudos/leon.webp"
+     },
+     {
+      "club": "Huracán",
+      "anios": "2024",
+      "src": "img/escudos/huracan.webp"
+     }
+    ]
+   },
+   {
+    "id": "gino-infantino",
+    "nombre": "Gino Infantino",
+    "placa": "GINO INFANTINO",
+    "nivel": 3,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2020-2023",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Fiorentina",
+      "anios": "2023-2024",
+      "src": "img/escudos/fiorentina.webp"
+     },
+     {
+      "club": "Al Ain",
+      "anios": "2024-2025",
+      "src": "img/escudos/al-ain.webp"
+     },
+     {
+      "club": "Argentinos Juniors",
+      "anios": "2026",
+      "src": "img/escudos/argentinos-juniors.webp"
+     }
+    ]
+   },
+   {
+    "id": "ezequiel-gonzalez",
+    "nombre": "Ezequiel González",
+    "placa": "EZEQUIEL GONZÁLEZ",
+    "nivel": 4,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1997-2001",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Fiorentina",
+      "anios": "2001-2002",
+      "src": "img/escudos/fiorentina.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2002-2003",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Panathinaikos",
+      "anios": "2004-2008",
+      "src": "img/escudos/panathinaikos.webp"
+     },
+     {
+      "club": "Liga de Quito",
+      "anios": "2011",
+      "src": "img/escudos/liga-de-quito.webp"
+     }
+    ]
+   },
+   {
+    "id": "german-herrera",
+    "nombre": "Germán Herrera",
+    "placa": "GERMÁN HERRERA",
+    "nivel": 4,
+    "clubes": 12,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2002-2004",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2004-2006",
+      "src": "img/escudos/san-lorenzo.webp"
+     },
+     {
+      "club": "Botafogo",
+      "anios": "2010-2012",
+      "src": "img/escudos/botafogo.webp"
+     },
+     {
+      "club": "Emirates Club",
+      "anios": "2012-2015",
+      "src": "img/escudos/emirates-club.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2016-2019",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "jaminton-campaz",
+    "nombre": "Jáminton Campaz",
+    "placa": "JÁMINTON CAMPAZ",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Deportes Tolima",
+      "anios": "2017-2021",
+      "src": "img/escudos/deportes-tolima.webp"
+     },
+     {
+      "club": "Grêmio",
+      "anios": "2021-2023",
+      "src": "img/escudos/gremio.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2023-2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "enzo-copetti",
+    "nombre": "Enzo Copetti",
+    "placa": "ENZO COPETTI",
+    "nivel": 4,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Atlético de Rafaela",
+      "anios": "2016-2021",
+      "src": "img/escudos/atletico-de-rafaela.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "2021-2022",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "Charlotte FC",
+      "anios": "2023-2024",
+      "src": "img/escudos/charlotte-fc.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2024-2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "ignacio-malcorra",
+    "nombre": "Ignacio Malcorra",
+    "placa": "IGNACIO MALCORRA",
+    "nivel": 4,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "CAI",
+      "anios": "2008-2011",
+      "src": "img/escudos/cai.webp"
+     },
+     {
+      "club": "Aldosivi",
+      "anios": "2011-2014",
+      "src": "img/escudos/aldosivi.webp"
+     },
+     {
+      "club": "Unión",
+      "anios": "2014-2016",
+      "src": "img/escudos/union.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2022-2026",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Unión",
+      "anios": "2026",
+      "src": "img/escudos/union.webp"
+     }
+    ]
+   },
+   {
+    "id": "horacio-carbonari",
+    "nombre": "Horacio Carbonari",
+    "placa": "HORACIO CARBONARI",
+    "nivel": 4,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1993-1998",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Derby County",
+      "anios": "1998-2002",
+      "src": "img/escudos/derby-county.webp"
+     },
+     {
+      "club": "Coventry",
+      "anios": "2002",
+      "src": "img/escudos/coventry.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2003-2005",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "federico-lussenhoff",
+    "nombre": "Federico Lussenhoff",
+    "placa": "FEDERICO LUSSENHOFF",
+    "nivel": 4,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1992-1995",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Toros Neza",
+      "anios": "1996-1997",
+      "src": "img/escudos/toros-neza.webp"
+     },
+     {
+      "club": "Tenerife",
+      "anios": "1999-2002",
+      "src": "img/escudos/tenerife.webp"
+     },
+     {
+      "club": "Mallorca",
+      "anios": "2002-2004",
+      "src": "img/escudos/mallorca.webp"
+     },
+     {
+      "club": "Sportivo Rivadavia",
+      "anios": "2010-2013",
+      "src": "img/escudos/sportivo-rivadavia.webp"
+     }
+    ]
+   },
+   {
+    "id": "paulo-ferrari",
+    "nombre": "Paulo Ferrari",
+    "placa": "PAULO FERRARI",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1999-2006",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2006-2011",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2011-2018",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "cristian-villagra",
+    "nombre": "Cristian Villagra",
+    "placa": "CRISTIAN VILLAGRA",
+    "nivel": 4,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "9 de Julio",
+      "anios": "2003-2004",
+      "src": "img/escudos/9-de-julio.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2007-2010",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Metalist Járkov",
+      "anios": "2010-2015",
+      "src": "img/escudos/metalist-jarkov.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2015-2017",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "9 de Julio",
+      "anios": "2018-2021",
+      "src": "img/escudos/9-de-julio.webp"
+     }
+    ]
+   },
+   {
+    "id": "tomas-costa",
+    "nombre": "Tomás Costa",
+    "placa": "TOMÁS COSTA",
+    "nivel": 4,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2005-2008",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2008-2010",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Colón",
+      "anios": "2011-2012",
+      "src": "img/escudos/colon.webp"
+     },
+     {
+      "club": "Universidad Católica",
+      "anios": "2012-2015",
+      "src": "img/escudos/universidad-catolica.webp"
+     },
+     {
+      "club": "Alianza Lima",
+      "anios": "2018-2019",
+      "src": "img/escudos/alianza-lima.webp"
+     }
+    ]
+   },
+   {
+    "id": "edgardo-bauza",
+    "nombre": "Edgardo Bauza",
+    "placa": "EDGARDO BAUZA",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1977-1982",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Junior",
+      "anios": "1983-1985",
+      "src": "img/escudos/junior.webp"
+     },
+     {
+      "club": "Independiente",
+      "anios": "1985-1986",
+      "src": "img/escudos/independiente.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1986-1989",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Veracruz",
+      "anios": "1990-1991",
+      "src": "img/escudos/veracruz.webp"
+     }
+    ]
+   },
+   {
+    "id": "omar-palma",
+    "nombre": "Omar Palma",
+    "placa": "OMAR PALMA",
+    "nivel": 5,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1979-1985",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Colón",
+      "anios": "1986",
+      "src": "img/escudos/colon.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "1987-1989",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Veracruz",
+      "anios": "1989-1992",
+      "src": "img/escudos/veracruz.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1992-1998",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "ruben-da-silva",
+    "nombre": "Rubén da Silva",
+    "placa": "RUBÉN DA SILVA",
+    "nivel": 5,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Danubio",
+      "anios": "1986-1989",
+      "src": "img/escudos/danubio.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "1989-1991",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1993-1995",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1995-1998",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Danubio",
+      "anios": "2001-2004",
+      "src": "img/escudos/danubio.webp"
+     }
+    ]
+   },
+   {
+    "id": "jorge-broun",
+    "nombre": "Jorge Broun",
+    "placa": "JORGE BROUN",
+    "nivel": 5,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2005-2013",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Deportes Antofagasta",
+      "anios": "2013-2014",
+      "src": "img/escudos/deportes-antofagasta.webp"
+     },
+     {
+      "club": "Colón",
+      "anios": "2014-2017",
+      "src": "img/escudos/colon.webp"
+     },
+     {
+      "club": "Ludogorets",
+      "anios": "2017-2019",
+      "src": "img/escudos/ludogorets.webp"
+     },
+     {
+      "club": "Universidad de Concepción",
+      "anios": "2026",
+      "src": "img/escudos/universidad-de-concepcion.webp"
+     }
+    ]
+   },
+   {
+    "id": "damian-musto",
+    "nombre": "Damián Musto",
+    "placa": "DAMIÁN MUSTO",
+    "nivel": 5,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Quilmes",
+      "anios": "2006-2008",
+      "src": "img/escudos/quilmes.webp"
+     },
+     {
+      "club": "Olimpo",
+      "anios": "2011-2014",
+      "src": "img/escudos/olimpo.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2014-2017",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Cartagena",
+      "anios": "2022-2025",
+      "src": "img/escudos/cartagena.webp"
+     },
+     {
+      "club": "Alumni de Villa María",
+      "anios": "2025-2026",
+      "src": "img/escudos/alumni-de-villa-maria.webp"
+     }
+    ]
+   },
+   {
+    "id": "alejandro-donatti",
+    "nombre": "Alejandro Donatti",
+    "placa": "ALEJANDRO DONATTI",
+    "nivel": 5,
+    "clubes": 12,
+    "esc": [
+     {
+      "club": "9 de Julio",
+      "anios": "2004-2007",
+      "src": "img/escudos/9-de-julio.webp"
+     },
+     {
+      "club": "Boca Unidos",
+      "anios": "2008-2012",
+      "src": "img/escudos/boca-unidos.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2013-2016",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "2018-2020",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2020-2022",
+      "src": "img/escudos/san-lorenzo.webp"
+     }
+    ]
+   },
+   {
+    "id": "ronald-raldes",
+    "nombre": "Ronald Raldes",
+    "placa": "RONALD RALDES",
+    "nivel": 5,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Destroyers",
+      "anios": "1998-1999",
+      "src": "img/escudos/destroyers.webp"
+     },
+     {
+      "club": "Oriente Petrolero",
+      "anios": "2000-2003",
+      "src": "img/escudos/oriente-petrolero.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2004-2008",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Colón",
+      "anios": "2010-2013",
+      "src": "img/escudos/colon.webp"
+     },
+     {
+      "club": "Oriente Petrolero",
+      "anios": "2019",
+      "src": "img/escudos/oriente-petrolero.webp"
+     }
+    ]
+   },
+   {
+    "id": "daniel-killer",
+    "nombre": "Daniel Killer",
+    "placa": "DANIEL KILLER",
+    "nivel": 5,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "1970-1976",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "1977-1978",
+      "src": "img/escudos/racing-club.webp"
+     },
+     {
+      "club": "Newell's",
+      "anios": "1979-1981",
+      "src": "img/escudos/newell-s.webp"
+     },
+     {
+      "club": "Unión",
+      "anios": "1984-1986",
+      "src": "img/escudos/union.webp"
+     },
+     {
+      "club": "Argentino de Rosario",
+      "anios": "1986-1987",
+      "src": "img/escudos/argentino-de-rosario.webp"
+     }
+    ]
+   },
+   {
+    "id": "jorge-carrascosa",
+    "nombre": "Jorge Carrascosa",
+    "placa": "JORGE CARRASCOSA",
+    "nivel": 5,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Banfield",
+      "anios": "1967-1969",
+      "src": "img/escudos/banfield.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "1970-1972",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Huracán",
+      "anios": "1973-1979",
+      "src": "img/escudos/huracan.webp"
      }
     ]
    }

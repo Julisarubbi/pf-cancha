@@ -5,7 +5,8 @@
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
-import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, marcarInicio, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -39,8 +40,9 @@ const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" 
 const iconoCompartir = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
 
-const estiloClub = (slug) => estiloDe(slug, PLANTELES[slug] ?? { nombre: slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
-const nombreClub = (slug) => PLANTELES[slug]?.nombre ?? slug;
+// Central no está en «¿Se va o se queda?»: su nombre y sus colores vienen con las carreras.
+const estiloClub = (slug) => estiloDe(slug, PLANTELES[slug] ?? { nombre: nombreClub(slug), colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
+const nombreClub = (slug) => PLANTELES[slug]?.nombre ?? CARRERAS[slug]?.nombre ?? slug;
 
 function precargar(jugadores) {
     for (const j of jugadores) {
@@ -54,7 +56,7 @@ function precargar(jugadores) {
 export function carreraClubes(app) {
     app.onclick = null;
     const tarjetas = Object.entries(CARRERAS).map(([slug, c]) => {
-        const franjas = (PLANTELES[slug]?.colores.franjas ?? []).map((col) => `<span style="background: ${col}"></span>`).join('');
+        const franjas = (PLANTELES[slug]?.colores.franjas ?? c.franjas ?? []).map((col) => `<span style="background: ${col}"></span>`).join('');
         return `<a class="club" href="#/carrera/${slug}">
   <span class="franjas">${franjas}</span>
   <strong>${esc(estiloClub(slug).corto)}</strong>
@@ -424,21 +426,4 @@ function prepararPista(g) {
             g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
             pintarCostados();
         });
-}
-
-// ---------- La pantalla marca ----------
-// Blanca, con ▶ EFECTOS, una décima de segundo: queda en la grabación de pantalla y en la edición marca dónde
-// empieza la pista de efectos. El segundo 0 de la pista es el cuadro en que se dibuja.
-const MARCA_MS = 120;
-function mostrarMarca() {
-    document.querySelector('.marca-inicio')?.remove();
-    const marca = document.createElement('div');
-    marca.className = 'marca-inicio';
-    marca.setAttribute('aria-hidden', 'true');
-    marca.innerHTML = '<span class="marca-circulo"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></span><span class="marca-texto">EFECTOS</span>';
-    document.body.append(marca);
-    requestAnimationFrame((t) => {
-        marcarInicio(t);
-        setTimeout(() => marca.remove(), MARCA_MS);
-    });
 }

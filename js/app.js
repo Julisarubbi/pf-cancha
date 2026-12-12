@@ -2,12 +2,14 @@
 // Direcciones: #/ (juegos)
 //   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
+//   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Pistas de efectos: #/efectos
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 import { pantallaEfectos } from './efectos.js';
+import { topClubes, topListas, topJugar, topCorregir, salirDeTop } from './top.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -63,6 +65,11 @@ function inicio() {
       <h2>¿De quién es esta carrera?</h2>
       <p>Los escudos de la carrera de un jugador, en orden. El hincha tiene que adivinar quién es.</p>
       <div class="etiquetas"><span style="background: var(--queda)">ACERTÓ</span><span style="background: var(--va)">NO SUPO</span></div>
+    </a>
+    <a class="juego-tarjeta" href="#/top">
+      <h2>El top</h2>
+      <p>El hincha nombra a los que están en la lista, contra reloj: los goleadores, los más ganadores.</p>
+      <div class="etiquetas"><span style="background: var(--queda)">5</span><span style="background: var(--queda)">7</span><span style="background: var(--queda)">10</span></div>
     </a>
   </div>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${flecha.replace('M19 12H5M11 6l-6 6 6 6', 'M5 12h14M13 6l6 6-6 6')}</a>
@@ -186,6 +193,7 @@ function jugar(slug) {
 
 function salirDelJuego() {
     salirDeCarrera();
+    salirDeTop();
     if (!partida) return;
     partida = null;
     document.body.style.overflow = '';
@@ -292,6 +300,13 @@ function avisarSinSenal() {
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     window.scrollTo(0, 0);
+    if (partes[0] === 'top') {
+        salirDelJuego();
+        if (!partes[1]) return topClubes(app);
+        if (partes[3] === 'corregir') return topCorregir(app, partes[1], partes[2]);
+        if (partes[2]) return topJugar(app, partes[1], partes[2]);
+        return topListas(app, partes[1]);
+    }
     if (partes[0] === 'efectos') {
         salirDelJuego();
         return pantallaEfectos(app);

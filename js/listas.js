@@ -1,0 +1,52 @@
+// Las listas de «El top», por club. Cada lista: los nombres en orden, con su puesto (los empatados comparten
+// puesto) y su número. Se juega con los primeros 5, 7 o 10; si hay empate en el último lugar, entran todos.
+//
+// Cómo se armó cada lista, para poder revisarla:
+// - Central, goleadores desde 2020 (partidos oficiales, hasta la semifinal con Boca del 6/12/2026):
+//   la lista «Últimos años» de MapaFut (documento «PAGINA ROSARIO CENTRAL» de PF, de julio de 2019 al 22/11/2026),
+//   menos los 3 goles de Lucas Gamba en el segundo semestre de 2019 (Racing, River y Aldosivi: los 3 que hizo en
+//   la Superliga 2019-20) y más los goles de los playoffs que vinieron después: Sández y Ávila a Barracas
+//   (29/11) y Di María y Pizarro a Boca (6/12). Ruben volvió en enero de 2020 y Vecchio en agosto de 2020:
+//   no tienen goles en 2019. Si cambia algo, se corrige acá y se vuelve a correr preparar-imagenes.py.
+
+const bastones = (a, b) => `repeating-linear-gradient(90deg, ${a} 0 39px, ${b} 39px 78px)`;
+
+export const LISTAS = {
+    'el-canalla': {
+        nombre: 'Rosario Central',
+        corto: 'CENTRAL',
+        escudo: 'img/escudos/rosario-central.webp',
+        franjas: ['#003d7d', '#ffd100'],
+        colores: {
+            fondo: bastones('#003d7d', '#ffd100'),
+            acento: '#ffd100',
+            barra: '#003d7d',
+            sombra: '#ffd100',
+            tira: '#ffd100',
+            tiraTxt: '#003d7d',
+            sombraTira: '#003d7d'
+        },
+        listas: [
+            {
+                id: 'goles-desde-2020',
+                titulo: 'Goleadores desde 2020',
+                fechas: 'enero 2020 – 6 de diciembre de 2026 · partidos oficiales',
+                cabecera: 'GOLEADORES',
+                corta: 'DESDE 2020',
+                unidad: 'goles',
+                items: [
+                    { puesto: 1, nombre: 'Marco Ruben', corto: 'RUBEN', valor: 32 },
+                    { puesto: 2, nombre: 'Alejo Véliz', corto: 'VÉLIZ', valor: 30 },
+                    { puesto: 3, nombre: 'Jáminton Campaz', corto: 'CAMPAZ', valor: 24 },
+                    { puesto: 4, nombre: 'Ángel Di María', corto: 'DI MARÍA', valor: 23 },
+                    { puesto: 5, nombre: 'Ignacio Malcorra', corto: 'MALCORRA', valor: 22 },
+                    { puesto: 6, nombre: 'Emiliano Vecchio', corto: 'VECCHIO', valor: 14 },
+                    { puesto: 7, nombre: 'Luca Martínez Dupuy', corto: 'MARTÍNEZ DUPUY', valor: 13 },
+                    { puesto: 8, nombre: 'Enzo Copetti', corto: 'COPETTI', valor: 12 },
+                    { puesto: 9, nombre: 'Lucas Gamba', corto: 'GAMBA', valor: 11 },
+                    { puesto: 9, nombre: 'Gastón Ávila', corto: 'ÁVILA', valor: 11 }
+                ]
+            }
+        ]
+    }
+};
