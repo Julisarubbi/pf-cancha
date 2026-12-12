@@ -11,6 +11,7 @@ Hace falta Pillow (pip install pillow).
 """
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -77,6 +78,9 @@ def main() -> None:
         '// Lo escribe scripts/preparar-imagenes.py. No se edita a mano.\n'
         f"self.VERSION = 'pfc-{version}';\n"
         f'self.ARCHIVOS = {json.dumps(BASE + imagenes, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+    # sw.js también cambia en cada versión (una línea con la versión): así el celular la nota seguro.
+    sw = (RAIZ / 'sw.js').read_text(encoding='utf-8')
+    (RAIZ / 'sw.js').write_text(re.sub(r'// versión: pfc-\S+', f'// versión: pfc-{version}', sw), encoding='utf-8')
     peso = sum((RAIZ / a).stat().st_size for a in imagenes)
     print(f'Para andar sin señal: {len(BASE) + len(imagenes)} archivos, {peso / 1e6:.1f} MB.')
 

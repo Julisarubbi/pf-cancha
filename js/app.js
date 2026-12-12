@@ -305,8 +305,13 @@ function avisarSinSenal() {
 }
 
 // ---------- Direcciones ----------
+// Si mientras la app estaba abierta llegó una versión nueva, se recarga al volver al inicio (nunca en medio de un
+// juego): así todo lo que se ve, escudos incluidos, sale de la versión nueva.
+let versionNueva = false;
+
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    if (versionNueva && !partes.length) return location.reload();
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {
         salirDelJuego();
@@ -339,5 +344,9 @@ addEventListener('hashchange', ir);
 ir();
 
 if ('serviceWorker' in navigator) {
+    const habia = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (habia) versionNueva = true;
+    });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
