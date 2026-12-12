@@ -1,0 +1,95 @@
+// «Pistas de efectos»: las pistas de las últimas tandas, guardadas en el celular, por si alguna no se bajó en la cancha.
+// Se toca una para armarla y aparecen BAJAR y ENVIAR. Para encontrar la tuya: el club y la hora en que grabaste.
+
+import { PLANTELES } from './planteles.js';
+import { estiloDe } from './estilos.js';
+import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const dos = (x) => String(x).padStart(2, '0');
+
+const archivos = new Map(); // id → File, o 'armando' / 'no'
+
+function clubDe(slug) {
+    const p = PLANTELES[slug];
+    if (!p) return { corto: slug.toUpperCase(), acento: '#ffffff' };
+    return estiloDe(slug, p);
+}
+
+function dia(fecha) {
+    const d = new Date(fecha);
+    const hoy = new Date();
+    const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
+    if (d.toDateString() === hoy.toDateString()) return 'Hoy';
+    if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+    return `${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+function duracion(p) {
+    const s = Math.round(duracionDePista(p));
+    return `${Math.floor(s / 60)}:${dos(s % 60)}`;
+}
+
+function fila(p) {
+    const club = clubDe(p.slug);
+    const d = new Date(p.fecha);
+    const estado = archivos.get(p.id);
+    const acciones = estado instanceof File
+        ? `<div class="pista-acciones"><button class="boton" data-bajar="${p.id}">Bajar</button>${puedeCompartir(estado) ? `<button class="boton blanco" data-enviar="${p.id}">Enviar</button>` : ''}</div>`
+        : estado === 'armando'
+            ? '<p class="pista-aviso">Armando…</p>'
+            : estado === 'no'
+                ? '<p class="pista-aviso">Este navegador no puede armarla. Probá desde Safari o Chrome.</p>'
+                : '';
+    return `<div class="fila-pista${estado ? ' abierta' : ''}">
+  <button class="pista-datos" data-pista="${p.id}">
+    <span class="pista-hora">${dos(d.getHours())}:${dos(d.getMinutes())}</span>
+    <span class="datos"><b style="color:${club.acento}">${esc(club.corto)}</b><small>${esc(p.resultado || 'Sin terminar')} · ${duracion(p)}</small></span>
+    <span class="pista-mas">${estado ? '' : 'Armar'}</span>
+  </button>
+  ${acciones}
+</div>`;
+}
+
+export function pantallaEfectos(app) {
+    const pistas = listaDePistas();
+    let ultimoDia = '';
+    const filas = pistas.map((p) => {
+        const d = dia(p.fecha);
+        const titulo = d !== ultimoDia ? `<h2 class="pista-dia">${d}</h2>` : '';
+        ultimoDia = d;
+        return titulo + fila(p);
+    }).join('');
+
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Pistas de efectos</h1>
+  <p class="bajada">Cada hincha deja su pista guardada acá, aunque no la hayas bajado en la cancha. Se guardan las últimas 60. Para encontrar la tuya, fijate el club y la hora en que grabaste.</p>
+  <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen cuando se juega ¿De quién es esta carrera?.</p>'}</div>
+</section>`;
+
+    app.onclick = (e) => {
+        const bajar = e.target.closest('[data-bajar]');
+        const enviar = e.target.closest('[data-enviar]');
+        const abrir = e.target.closest('[data-pista]');
+        if (bajar || enviar) {
+            const archivo = archivos.get((bajar || enviar).dataset[bajar ? 'bajar' : 'enviar']);
+            if (archivo instanceof File) bajar ? bajarArchivo(archivo) : compartirArchivo(archivo);
+            return;
+        }
+        if (!abrir) return;
+        const p = pistas.find((x) => x.id === abrir.dataset.pista);
+        if (!p || archivos.has(p.id)) return;
+        archivos.set(p.id, 'armando');
+        pantallaEfectos(app);
+        archivoDePista(p)
+            .catch(() => null)
+            .then((archivo) => {
+                archivos.set(p.id, archivo ?? 'no');
+                if (location.hash === '#/efectos') pantallaEfectos(app);
+            });
+    };
+}

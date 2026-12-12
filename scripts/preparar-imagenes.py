@@ -19,7 +19,7 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 PEDIDAS = RAIZ / 'scripts' / 'imagenes-pedidas.json'
 HECHAS = RAIZ / 'scripts' / 'imagenes-hechas.json'
-BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js',
+BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js',
         'fonts/anton.woff2', 'fonts/plus-jakarta-sans-latin.woff2', 'manifest.webmanifest']
 
 

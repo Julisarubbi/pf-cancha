@@ -5,7 +5,7 @@
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
-import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, archivoDePista } from './sonidos.js';
+import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -36,6 +36,7 @@ const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" 
 const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
 const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
 const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+const iconoCompartir = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
 
 const estiloClub = (slug) => estiloDe(slug, PLANTELES[slug] ?? { nombre: slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
@@ -206,7 +207,7 @@ export function carreraJugar(app, slug) {
     addEventListener('resize', acomodar);
     visualViewport?.addEventListener('resize', acomodar);
     acomodar();
-    empezarPista();
+    empezarPista(slug);
     pintarCarrera();
     juego.intervalo = setInterval(tic, 1000);
 }
@@ -245,8 +246,9 @@ function tocar(e) {
     if (!g) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const cur = g.lista[g.i];
-    if (accion === 'efectos') {
-        compartirPista();
+    if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
     } else if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
         g.res[cur.id] = accion;
         g.rev = true;
@@ -265,7 +267,7 @@ function tocar(e) {
         g.t = g.seg;
         pintarRespuesta();
     } else if (accion === 'otro') {
-        empezarPista();
+        empezarPista(g.slug);
         g.efectos = null;
         g.i = 0;
         g.res = {};
@@ -284,7 +286,7 @@ function pintarCarrera() {
     const cur = g.lista[g.i];
     const escudos = cur.esc.map((e, j) => `
 <div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
-  <div class="escudo"><img src="${e.src}" alt="${esc(e.club)}"><span>${esc(e.anios)}</span></div>
+  <div class="escudo"><img src="${e.src}" alt="${esc(e.club)}"><svg class="anios" width="104" height="22" viewBox="0 0 104 22" role="img" aria-label="${esc(e.anios)}"><text x="52" y="17" text-anchor="middle">${esc(e.anios)}</text></svg></div>
   ${j < cur.esc.length - 1 ? '<svg class="flecha-carrera" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7h25M20 1.5L27 7l-7 5.5" fill="none" stroke="#0b0b0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
 </div>`).join('');
     tablero.innerHTML = `
@@ -349,9 +351,9 @@ function pintarCostados() {
     const ef = g.efectos;
     const izq = fin
         ? ef?.archivo
-            ? `<button class="grande efectos" data-accion="efectos">${iconoBajar}EFECTOS</button>`
+            ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : ef?.estado === 'armando'
-                ? `<button class="grande efectos" disabled>${iconoBajar}ARMANDO</button>`
+                ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" disabled>${iconoBajar}…</button>`
                 : '<span class="relleno"></span>'
         : g.rev
             ? `<button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
@@ -401,42 +403,23 @@ function pintarFinal() {
   <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>
   <div class="final-tarjetas" style="max-width:${cols * ancho + (cols - 1) * 12}px">${tarjetas}</div>
 </div>`;
+    anotarResultado(`Acertó ${bien} de ${n}`);
     prepararPista(g);
     pintarCostados();
 }
 
 // ---------- La pista de efectos ----------
-// Se arma apenas aparece el resultado, para que al tocar «Efectos» el archivo ya esté listo
-// (el iPhone solo deja compartir si se hace en el mismo toque).
+// Se arma apenas aparece el resultado, para que al tocar BAJAR o ENVIAR el archivo ya esté listo
+// (el iPhone solo deja compartir si se hace en el mismo toque). Igual queda guardada en «Pistas de efectos».
 function prepararPista(g) {
-    if (g.efectos) return;
-    const d = new Date();
-    const dos = (x) => String(x).padStart(2, '0');
-    const nombre = `efectos-${g.slug}-${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}.wav`;
+    const p = pistaActual();
+    if (g.efectos || !p) return;
     g.efectos = { estado: 'armando' };
-    archivoDePista(nombre)
+    archivoDePista(p)
         .catch(() => null)
         .then((archivo) => {
             if (juego !== g || g.efectos?.estado !== 'armando') return;
             g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
             pintarCostados();
         });
-}
-
-// En el iPhone abre «Compartir» (Guardar en Archivos, AirDrop, WhatsApp…); en la compu, lo descarga.
-function compartirPista() {
-    const archivo = juego?.efectos?.archivo;
-    if (!archivo) return;
-    if (navigator.canShare?.({ files: [archivo] })) {
-        navigator.share({ files: [archivo] }).catch(() => { /* lo cerró sin elegir: no pasa nada */ });
-        return;
-    }
-    const url = URL.createObjectURL(archivo);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = archivo.name;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

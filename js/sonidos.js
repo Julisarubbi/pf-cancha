@@ -4,9 +4,12 @@
 // parlante. Por eso la página anota en qué momento pasó cada cosa y, al final, arma la «pista de efectos»:
 // un archivo de audio con los sonidos en su lugar, que en la edición va en una pista aparte, debajo del video.
 // La pista arranca en el momento en que aparece el juego (al tocar «A jugar» o «Otro hincha»).
+// Cada pista se guarda sola en el celular mientras se juega: si nadie la bajó en la cancha, está en «Pistas de efectos».
 // Si alguien quiere que además suenen en el celular, se prende en la pantalla de la tanda.
 
 const CLAVE = 'pfc:sonidos';
+const CLAVE_PISTAS = 'pfc:efectos:pistas';
+const MAX_PISTAS = 60; // las últimas, una por hincha
 const MUESTRAS = 44100; // por segundo: lo que usa CapCut y cualquier editor
 const COLA = 1.5; // segundos de silencio después del último sonido
 let ctx = null;
@@ -100,17 +103,53 @@ function dibujar(c, t, tipo) {
 }
 
 // ---------- La pista de efectos ----------
-let pista = null; // { inicio, eventos: [{ tipo, t }] }, con t en segundos desde el inicio
+// { id, slug, fecha (hora de arranque), eventos: [{ tipo, t }], resultado }, con t en segundos desde el arranque
+let pista = null;
+let inicio = 0;
 
 // Arranca una pista nueva: va en el mismo momento en que aparece el juego en la pantalla.
-export function empezarPista() {
-    pista = { inicio: performance.now(), eventos: [] };
+export function empezarPista(slug) {
+    pista = { id: String(Date.now()), slug, fecha: Date.now(), eventos: [], resultado: '' };
+    inicio = performance.now();
+}
+
+export function listaDePistas() {
+    try {
+        const v = JSON.parse(localStorage.getItem(CLAVE_PISTAS));
+        return Array.isArray(v) ? v : [];
+    } catch {
+        return [];
+    }
+}
+
+// Se guarda en cada sonido, así no se pierde aunque se cierre la página o se apague el celular.
+function guardarPista() {
+    if (!pista?.eventos.length) return;
+    const todas = [pista, ...listaDePistas().filter((p) => p.id !== pista.id)].slice(0, MAX_PISTAS);
+    try {
+        localStorage.setItem(CLAVE_PISTAS, JSON.stringify(todas));
+    } catch {
+        /* sin lugar para guardar: queda la de ahora, en la memoria */
+    }
+}
+
+export function pistaActual() {
+    return pista;
+}
+
+export function anotarResultado(texto) {
+    if (!pista) return;
+    pista.resultado = texto;
+    guardarPista();
 }
 
 // Anota el sonido en la pista y, si están prendidos, lo hace sonar en el celular.
 export function sonar(tipo) {
     if (!TIPOS.includes(tipo)) return;
-    if (pista) pista.eventos.push({ tipo, t: (performance.now() - pista.inicio) / 1000 });
+    if (pista) {
+        pista.eventos.push({ tipo, t: Math.round(performance.now() - inicio) / 1000 });
+        guardarPista();
+    }
     if (!sonidosPrendidos()) return;
     const c = contexto();
     if (c) dibujar(c, c.currentTime, tipo);
@@ -119,11 +158,20 @@ export function sonar(tipo) {
 // «Volver» deshace la respuesta: su sonido sale de la pista.
 export function deshacerSonido() {
     const ev = pista?.eventos;
-    if (ev?.length && ['si', 'no', 'tiempo'].includes(ev[ev.length - 1].tipo)) ev.pop();
+    if (ev?.length && ['si', 'no', 'tiempo'].includes(ev[ev.length - 1].tipo)) {
+        ev.pop();
+        guardarPista();
+    }
 }
 
-export function eventosDePista() {
-    return pista ? pista.eventos.map((e) => ({ ...e })) : [];
+export function duracionDePista(p) {
+    return p.eventos.length ? Math.max(...p.eventos.map((e) => e.t)) + COLA : COLA;
+}
+
+export function nombreDePista(p) {
+    const d = new Date(p.fecha);
+    const dos = (x) => String(x).padStart(2, '0');
+    return `efectos-${p.slug}-${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}.wav`;
 }
 
 // Cada sonido se arma una sola vez, aparte, y después se copia en cada momento en que pasó.
@@ -137,8 +185,7 @@ async function grabarSonido(tipo) {
 
 // Mezcla los sonidos en su lugar y devuelve los datos de un WAV (mono, 16 bits, 44,1 kHz).
 export function mezclarWav(eventos, sonidos) {
-    const fin = eventos.length ? Math.max(...eventos.map((e) => e.t)) + COLA : COLA;
-    const n = Math.ceil(fin * MUESTRAS);
+    const n = Math.ceil(duracionDePista({ eventos }) * MUESTRAS);
     const mezcla = new Float32Array(n);
     for (const e of eventos) {
         const s = sonidos[e.tipo];
@@ -167,12 +214,34 @@ export function mezclarWav(eventos, sonidos) {
     return wav.buffer;
 }
 
-// El archivo de la pista, listo para compartir o descargar. null si el navegador no puede armarlo.
-export async function archivoDePista(nombre) {
+// El archivo de una pista, listo para bajar o compartir. null si el navegador no puede armarlo.
+export async function archivoDePista(p) {
     if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return null;
-    const eventos = eventosDePista();
     const sonidos = {};
-    for (const tipo of new Set(eventos.map((e) => e.tipo))) sonidos[tipo] = await grabarSonido(tipo);
-    const datos = mezclarWav(eventos, sonidos);
-    return new File([datos], nombre, { type: 'audio/wav' });
+    for (const tipo of new Set(p.eventos.map((e) => e.tipo))) sonidos[tipo] = await grabarSonido(tipo);
+    return new File([mezclarWav(p.eventos, sonidos)], nombreDePista(p), { type: 'audio/wav' });
+}
+
+// Compartir: en el iPhone y en la Mac abre el menú de compartir (AirDrop, Guardar en Archivos, WhatsApp…).
+export function puedeCompartir(archivo) {
+    try {
+        return !!navigator.canShare?.({ files: [archivo] });
+    } catch {
+        return false;
+    }
+}
+export function compartirArchivo(archivo) {
+    navigator.share({ files: [archivo] }).catch(() => { /* lo cerró sin elegir: no pasa nada */ });
+}
+
+// Bajar: en la compu va a Descargas; en el iPhone, a Archivos › Descargas.
+export function bajarArchivo(archivo) {
+    const url = URL.createObjectURL(archivo);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = archivo.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

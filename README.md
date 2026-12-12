@@ -22,9 +22,12 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 ## Pista de efectos
 
 En la cancha los efectos no suenan: el iPhone no deja que un sonido quede en la grabación de pantalla sin salir
-por el parlante. La página anota cuándo pasó cada cosa, y en la pantalla del resultado el botón EFECTOS da un
-archivo de audio, `efectos-<club>-<fecha>-<hora>.wav`, con el sonido de acertó, no supo, tiempo, los últimos
+por el parlante. La página anota cuándo pasó cada cosa, y en la pantalla del resultado, bajo EFECTOS, BAJAR y ENVIAR
+dan un archivo de audio, `efectos-<club>-<fecha>-<hora>.wav`, con el sonido de acertó, no supo, tiempo, los últimos
 segundos del reloj y el paso a la siguiente, cada uno en su lugar. VOLVER saca de la pista el sonido que deshace.
+
+Cada pista se guarda sola en el celular mientras se juega, aunque se corte la tanda o se cierre la página. Las últimas
+60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una.
 
 En la edición va en una pista aparte, debajo de la grabación de pantalla, que puede llevar el micrófono prendido
 con el sonido ambiente. La pista arranca en el momento en que aparece el juego, al tocar «A jugar» u «Otro hincha»;
@@ -69,6 +72,7 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
 - `js/sonidos.js`: los efectos, hechos con el sintetizador del navegador, y la pista de efectos.
+- `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.
