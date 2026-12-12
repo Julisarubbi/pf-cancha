@@ -1,5 +1,5 @@
 // Lo escribe scripts/preparar-imagenes.py. No se edita a mano.
-self.VERSION = 'pfc-202612121601';
+self.VERSION = 'pfc-202612121607';
 self.ARCHIVOS = [
  "./",
  "index.html",

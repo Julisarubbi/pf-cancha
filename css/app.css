@@ -471,15 +471,19 @@ a { color: inherit; }
 .campeon .torneo { height: 14px; padding: 0 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; line-height: 14px; white-space: nowrap; color: #75aadb; text-align: center; }
 .campeon .torneo.largo { font-size: 8.5px; letter-spacing: 0; }
 .campeon .anio { margin-top: 4px; font-family: Anton, Impact, sans-serif; font-size: 30px; line-height: 1; text-align: center; }
-.escudo-campeon { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.escudo-campeon { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .escudo-campeon img { width: 74px; height: 74px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
 .escudo-campeon img.trofeo { width: 76px; height: 104px; }
 .escudo-campeon i {
+  position: absolute; left: 50%; top: 50%; margin: -31px 0 0 -31px;
   width: 62px; height: 62px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center;
   font-style: normal; font-family: Anton, Impact, sans-serif; font-size: 32px; color: rgba(255,255,255,0.35);
 }
 .nombre-campeon { height: 34px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.08); font-family: Anton, Impact, sans-serif; font-size: 15px; letter-spacing: 0.5px; white-space: nowrap; }
 .campeon.visto { background: rgba(20,28,44,0.7); border-color: rgba(255,255,255,0.35); }
 .campeon.falto .escudo-campeon img { filter: grayscale(1); opacity: 0.45; }
-.campeon.nuevo .escudo-campeon img { animation: campeon-llega 0.5s cubic-bezier(.2,1.4,.4,1); }
-@keyframes campeon-llega { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+/* El escudo está siempre dibujado y escondido; destapar es solo mostrarlo, sin esperar nada. */
+.campeon:not(.visto) .escudo-campeon img { visibility: hidden; }
+.campeon.visto .escudo-campeon i { display: none; }
+.campeon.nuevo .escudo-campeon img { animation: campeon-llega 0.22s cubic-bezier(.2,1.5,.4,1); }
+@keyframes campeon-llega { from { transform: scale(0.75); } to { transform: none; } }

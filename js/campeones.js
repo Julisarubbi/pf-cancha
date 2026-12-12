@@ -29,8 +29,22 @@ const iconoBajar = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" 
 const iconoCompartir = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const reloj = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
+// Los escudos se cargan y se decodifican apenas se entra al juego, y quedan guardados acá: cuando el hincha acierta,
+// el escudo ya está listo en memoria y aparece en el mismo instante en que se toca el casillero.
+const precargados = [];
+function precargarEscudos() {
+    if (precargados.length) return;
+    for (const x of CAMPEONES.items) {
+        const im = new Image();
+        im.src = x.escudo;
+        im.decode?.().catch(() => {});
+        precargados.push(im);
+    }
+}
+
 // ---------- Antes de jugar: el reloj y la lista ----------
 export function campeonesInicio(app) {
+    precargarEscudos();
     const seg = leer(CLAVE_RELOJ, 0);
     const filas = CAMPEONES.items.map((x, i) => `<div class="fila-carrera">
   <span class="turno">${i + 1}</span>
@@ -67,6 +81,7 @@ export function salirDeCampeones() {
 }
 
 export function campeonesJugar(app) {
+    precargarEscudos();
     const seg = leer(CLAVE_RELOJ, 0);
     juego = { items: CAMPEONES.items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
     document.body.style.overflow = 'hidden';
@@ -121,6 +136,7 @@ function arrancar() {
     juego.corriendo = true;
     empezarPista('campeones');
     mostrarMarca();
+    pintarCostados();
 }
 
 function terminar() {
@@ -141,8 +157,21 @@ function prepararPista(g) {
         .then((archivo) => {
             if (juego !== g || g.efectos?.estado !== 'armando') return;
             g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
-            pintar();
+            pintarCostados();
         });
+}
+
+// Destapar y tapar tocan solo ese casillero: el escudo ya está dibujado (escondido) desde el principio.
+function destapar(i, si) {
+    const g = juego;
+    const casillero = document.querySelector(`.campeon[data-item="${i}"]`);
+    if (!casillero) return;
+    document.querySelector('.campeon.nuevo')?.classList.remove('nuevo');
+    casillero.classList.toggle('visto', si);
+    casillero.classList.toggle('nuevo', si);
+    const nombre = casillero.querySelector('.nombre-campeon');
+    nombre.textContent = si ? g.items[i].corto : '';
+    nombre.style.background = si ? g.items[i].color : '';
 }
 
 function tocar(e) {
@@ -154,28 +183,28 @@ function tocar(e) {
         if (g.fin) return;
         const i = Number(boton.dataset.item);
         if (g.dichos.includes(i)) {
-            // Tocar de nuevo el último que acertó lo deshace (si fue sin querer).
+            // Tocar de nuevo el último que acertó lo tapa (si fue sin querer).
             if (g.dichos[g.dichos.length - 1] !== i) return;
             g.dichos.pop();
             deshacerSonido();
-        } else {
-            if (!g.corriendo) arrancar();
-            g.dichos.push(i);
-            sonar('si');
-            if (g.dichos.length === g.items.length) return terminar();
+            destapar(i, false);
+            return;
         }
+        g.dichos.push(i);
+        destapar(i, true);
+        if (!g.corriendo) arrancar();
+        sonar('si');
+        if (g.dichos.length === g.items.length) terminar();
     } else if (accion === 'principal') {
-        if (g.fin) Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
-        else if (g.corriendo) return terminar();
+        if (g.fin) {
+            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
+            pintar();
+        } else if (g.corriendo) terminar();
         else arrancar();
     } else if (accion === 'bajar' || accion === 'compartir') {
         const archivo = g.efectos?.archivo;
         if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
-        return;
-    } else {
-        return;
     }
-    pintar();
 }
 
 function pildora(g) {
@@ -183,36 +212,39 @@ function pildora(g) {
     return `<p class="campeones-pildora" id="campeones-reloj" style="background:${g.t <= 10 ? '#ff4757' : '#0b0b0b'}"><span>${reloj(g.t)}</span></p>`;
 }
 
+// Los costados (no se graban): volver y la pista a la izquierda, el botón grande a la derecha.
+function pintarCostados() {
+    const g = juego;
+    const izq = document.getElementById('costado-izq');
+    const der = document.getElementById('costado-der');
+    if (!g || !izq || !der) return;
+    const ef = g.efectos;
+    const pista = !g.fin ? ''
+        : ef?.archivo
+            ? `<button class="costado-grande" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="costado-grande" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : ef?.estado === 'armando' ? '<button class="costado-grande" disabled>…</button>' : '';
+    izq.innerHTML = `<a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>${pista}`;
+    const [texto, color] = g.fin ? ['OTRO<br>HINCHA', '#19e065'] : g.corriendo ? ['TERMI-<br>NAR', '#ff4757'] : ['ARRAN-<br>CAR', '#19e065'];
+    der.innerHTML = `<button class="costado-principal" data-accion="principal" style="background:${color}">${texto}</button>`;
+}
+
 function pintar() {
     const g = juego;
     const lienzo = document.getElementById('lienzo-h');
     if (!g || !lienzo) return;
-    const ultimo = g.dichos[g.dichos.length - 1];
-
     const tarjeta = (x, i) => {
         const dicho = g.dichos.includes(i);
         const visto = dicho || g.fin;
-        const clases = ['campeon', visto && 'visto', !dicho && g.fin && 'falto', dicho && i === ultimo && !g.fin && 'nuevo'].filter(Boolean).join(' ');
+        const clases = ['campeon', visto && 'visto', !dicho && g.fin && 'falto'].filter(Boolean).join(' ');
         return `<button class="${clases}" data-item="${i}"${g.fin ? ' disabled' : ''}>
   <span class="torneo${x.torneo.length > 10 ? ' largo' : ''}">${esc(x.torneo)}</span>
   <span class="anio">${x.anio}</span>
-  <span class="escudo-campeon">${visto ? `<img src="${x.escudo}" alt="${esc(x.club)}">` : CAMPEONES.trofeo ? `<img class="trofeo" src="${CAMPEONES.trofeo}" alt="">` : '<i>?</i>'}</span>
+  <span class="escudo-campeon"><img src="${x.escudo}" alt="${esc(x.club)}" decoding="sync"><i>?</i></span>
   <span class="nombre-campeon" style="${visto ? `background:${dicho ? x.color : '#5d6470'}` : ''}">${visto ? esc(x.corto) : ''}</span>
 </button>`;
     };
-    const ef = g.efectos;
-    const principal = g.fin ? ['OTRO<br>HINCHA', '#19e065'] : g.corriendo ? ['TERMI-<br>NAR', '#ff4757'] : ['ARRAN-<br>CAR', '#19e065'];
-    const pista = g.fin
-        ? (ef?.archivo
-            ? `<button class="costado-grande" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="costado-grande" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
-            : ef?.estado === 'armando' ? '<button class="costado-grande" disabled>…</button>' : '')
-        : '';
-
     lienzo.innerHTML = `
-<div class="costado-c izq">
-  <a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>
-  ${pista}
-</div>
+<div class="costado-c izq" id="costado-izq"></div>
 <div class="video-campeones">
   <div class="campeones-cabeza">
     <p class="campeones-placa"><span>LOS ÚLTIMOS 7 CAMPEONES</span></p>
@@ -220,7 +252,6 @@ function pintar() {
   </div>
   <div class="campeones-fila">${g.items.map(tarjeta).join('')}</div>
 </div>
-<div class="costado-c der">
-  <button class="costado-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button>
-</div>`;
+<div class="costado-c der" id="costado-der"></div>`;
+    pintarCostados();
 }
