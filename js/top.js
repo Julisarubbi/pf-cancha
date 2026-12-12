@@ -263,6 +263,17 @@ function prepararPista(g) {
         });
 }
 
+// Lo que tapan la hora y la batería arriba, y la barra de inicio abajo, en píxeles de la pantalla.
+function medirSeguro() {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.append(p);
+    const cs = getComputedStyle(p);
+    const r = { arriba: parseFloat(cs.paddingTop) || 0, abajo: parseFloat(cs.paddingBottom) || 0 };
+    p.remove();
+    return r;
+}
+
 function pintarCabeza() {
     const el = document.getElementById('top-reloj');
     if (el && juego) el.outerHTML = pildora(juego);
@@ -307,10 +318,15 @@ function pintar() {
     }).join('');
 
     // Abajo, lo que no se graba: los nombres para tocar, en dos columnas, y la barra.
-    const arriba = 492;
-    const barra = H - 66;
+    // En el iPhone la página va por debajo de la hora y la batería, y ahí el sistema pone un difuminado:
+    // todo baja lo que mide esa franja, más un margen, para que el cuadro que se graba quede limpio.
+    const seguro = medirSeguro();
+    const tope = Math.round(seguro.arriba / s) + (seguro.arriba ? 4 : 14);
+    const cuadro = tope + 56;
+    const arriba = cuadro + 414;
+    const barra = H - 66 - Math.round(seguro.abajo / s);
     const filasBotones = Math.ceil(n / 2);
-    const altoBoton = Math.max(36, Math.min(48, Math.floor((barra - 10 - arriba - (filasBotones - 1) * 6) / filasBotones)));
+    const altoBoton = Math.max(32, Math.min(48, Math.floor((barra - 8 - arriba - (filasBotones - 1) * 6) / filasBotones)));
     const botones = g.items.map((x, i) => {
         const dicho = g.dichos.includes(i);
         return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
@@ -326,12 +342,12 @@ function pintar() {
     const principal = g.fin ? ['OTRO HINCHA', '#19e065'] : g.corriendo ? ['TERMINAR', '#ff4757'] : [g.seg ? 'ARRANCAR EL RELOJ' : 'ARRANCAR', '#19e065'];
 
     lienzo.innerHTML = `
-<div class="top-arriba">
+<div class="top-arriba" style="top:${tope}px">
   <a class="top-volver" href="#/top/${g.slug}" aria-label="Volver a las listas">${flecha}</a>
   <div><p>${esc(g.lista.titulo)}</p><small style="color:${c.acento}">${esc(g.club.nombre.toUpperCase())}</small></div>
   <span></span>
 </div>
-<div class="top-cuadro" style="background:${c.fondo}">
+<div class="top-cuadro" style="top:${cuadro}px;background:${c.fondo}">
   <div class="top-sombra"></div>
   <img class="top-escudo" src="${g.club.escudo}" alt="${esc(g.club.nombre)}">
   <div class="top-placa" style="box-shadow:5px 5px 0 ${c.sombra}">
@@ -344,7 +360,7 @@ function pintar() {
   </div>
   <div class="top-filas">${filas}</div>
 </div>
-<p class="top-ayuda">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
+<p class="top-ayuda" style="top:${cuadro + 396}px">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
 <div class="top-botones" style="top:${arriba}px;grid-template-rows:repeat(${filasBotones}, ${altoBoton}px)">${botones}</div>
 <div class="top-barra-abajo" style="top:${barra}px">${efectos}<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button></div>`;
 }

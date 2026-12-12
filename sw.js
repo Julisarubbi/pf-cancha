@@ -9,7 +9,11 @@ const CACHE = self.VERSION;
 const FIJOS = /\.(webp|png|jpg|woff2)$/;
 
 self.addEventListener('install', (e) => {
-    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(self.ARCHIVOS)).then(() => self.skipWaiting()));
+    // cache: 'reload' pide cada archivo de nuevo a internet, sin usar lo que el navegador ya tenía guardado:
+    // si no, una foto o un escudo que cambió con el mismo nombre podía quedar el viejo.
+    e.waitUntil(caches.open(CACHE)
+        .then((c) => c.addAll(self.ARCHIVOS.map((a) => new Request(a, { cache: 'reload' }))))
+        .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
