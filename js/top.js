@@ -293,7 +293,13 @@ function pintar() {
     const c = g.club.colores;
 
     const s = Math.min(innerWidth, 520) / 390;
-    const H = Math.min(innerHeight, visualViewport?.height ?? innerHeight) / s;
+    // El alto de la pantalla. Con PF Cancha abierta desde el inicio del iPhone (sin Safari), la página ocupa toda la
+    // pantalla, pero innerHeight no cuenta la franja de la hora: se usa el alto de la pantalla, y la escena se estira
+    // hasta ahí. Si no, los botones de abajo quedaban tapados por ARRANCAR.
+    const escena = lienzo.parentElement;
+    const sinSafari = navigator.standalone === true && innerHeight > innerWidth;
+    escena.style.height = sinSafari ? `${screen.height}px` : '';
+    const H = (sinSafari ? screen.height : escena.getBoundingClientRect().height || innerHeight) / s;
     lienzo.style.transform = `scale(${s})`;
     lienzo.style.left = `${(innerWidth - 390 * s) / 2}px`;
     lienzo.style.height = `${H}px`;
@@ -327,7 +333,7 @@ function pintar() {
     const arriba = cuadro + 410;
     const barra = H - 66 - Math.round(seguro.abajo / s);
     const filasBotones = Math.ceil(n / 2);
-    const altoBoton = Math.max(32, Math.min(48, Math.floor((barra - 8 - arriba - (filasBotones - 1) * 6) / filasBotones)));
+    const altoBoton = Math.max(30, Math.min(48, Math.floor((barra - 8 - arriba - (filasBotones - 1) * 6) / filasBotones)));
     const botones = g.items.map((x, i) => {
         const dicho = g.dichos.includes(i);
         return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
