@@ -434,3 +434,52 @@ a { color: inherit; }
   box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 0 6px #0a0f0c;
 }
 .top-botones.detras { opacity: 0.35; }
+
+/* Los últimos 7 campeones: lienzo acostado de 844 × 390; se graba el 16:9 del medio (694 × 390, desde el 75).
+   Los casilleros se tocan directo; a los costados, volver, ARRANCAR/TERMINAR y la pista. */
+.costado-c { position: absolute; top: 0; width: 75px; height: 390px; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px; box-sizing: border-box; }
+.costado-c.izq { left: 0; }
+.costado-c.der { right: 0; }
+.costado-volver { height: 40px; flex: none; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); color: #fff; display: flex; align-items: center; justify-content: center; }
+.costado-principal { flex: 1; border: 0; border-radius: 12px; color: var(--fondo); font-size: 13px; font-weight: 800; line-height: 1.15; letter-spacing: 0.5px; cursor: pointer; }
+.costado-grande { flex: 1; max-height: 140px; border-radius: 12px; border: 1px solid var(--borde); background: #fff; color: var(--fondo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.costado-grande:disabled { opacity: 0.5; }
+.video-campeones {
+  position: absolute; left: 75px; top: 0; width: 694px; height: 390px; overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,0.82) 100%),
+    url('../img/campeones/fondo.webp') center / cover no-repeat, #070b14;
+}
+/* El borde es la bandera: celeste arriba y abajo, y la franja blanca cruza por el medio de los costados. */
+.video-campeones::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border: 7px solid; border-image: linear-gradient(180deg, #75aadb 0 33.4%, #fff 33.4% 66.6%, #75aadb 66.6%) 1;
+}
+.campeones-cabeza { position: absolute; left: 28px; right: 28px; top: 22px; height: 52px; display: flex; align-items: center; gap: 12px; }
+.campeones-placa { margin: 0; flex: 1; height: 52px; transform: skewX(-10deg); background: #fff; box-shadow: 5px 5px 0 #75aadb; display: flex; align-items: center; justify-content: center; }
+.campeones-placa span { display: inline-block; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; font-size: 40px; letter-spacing: 2px; color: #0b0b0b; white-space: nowrap; }
+.campeones-pildora { margin: 0; height: 52px; padding: 0 12px; transform: skewX(-10deg); display: flex; align-items: center; color: #fff; }
+.campeones-pildora[hidden] { display: none; }
+.campeones-pildora span { display: inline-block; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; font-size: 26px; letter-spacing: 1px; }
+.campeones-fila { position: absolute; left: 25px; right: 25px; top: 100px; bottom: 27px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.campeon {
+  padding: 10px 0 0; border-radius: 10px; overflow: hidden; cursor: pointer; font: inherit; color: #fff;
+  background: rgba(8,12,20,0.55); border: 1px solid rgba(255,255,255,0.18); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: flex; flex-direction: column; align-items: stretch; -webkit-tap-highlight-color: transparent;
+}
+.campeon:disabled { cursor: default; }
+.campeon .torneo { height: 14px; padding: 0 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; line-height: 14px; white-space: nowrap; color: #75aadb; text-align: center; }
+.campeon .torneo.largo { font-size: 8.5px; letter-spacing: 0; }
+.campeon .anio { margin-top: 4px; font-family: Anton, Impact, sans-serif; font-size: 30px; line-height: 1; text-align: center; }
+.escudo-campeon { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.escudo-campeon img { width: 74px; height: 74px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
+.escudo-campeon img.trofeo { width: 76px; height: 104px; }
+.escudo-campeon i {
+  width: 62px; height: 62px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-family: Anton, Impact, sans-serif; font-size: 32px; color: rgba(255,255,255,0.35);
+}
+.nombre-campeon { height: 34px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.08); font-family: Anton, Impact, sans-serif; font-size: 15px; letter-spacing: 0.5px; white-space: nowrap; }
+.campeon.visto { background: rgba(20,28,44,0.7); border-color: rgba(255,255,255,0.35); }
+.campeon.falto .escudo-campeon img { filter: grayscale(1); opacity: 0.45; }
+.campeon.nuevo .escudo-campeon img { animation: campeon-llega 0.5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes campeon-llega { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }

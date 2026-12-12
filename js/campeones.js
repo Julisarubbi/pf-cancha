@@ -1,0 +1,227 @@
+// «Los últimos 7 campeones»: el hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo
+// y el año, con el campeón tapado: cuando acierta, el que maneja el celular toca ese casillero y se destapa el escudo.
+// Se juega con el celular acostado: se graba el 16:9 del medio; a los costados van volver, ARRANCAR/TERMINAR y la pista.
+// Rutas: #/campeones (el reloj y la lista) · #/campeones/jugar
+
+import { CAMPEONES } from './listas.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const leer = (clave, def) => {
+    try {
+        return JSON.parse(localStorage.getItem(clave)) ?? def;
+    } catch {
+        return def;
+    }
+};
+const guardar = (clave, v) => {
+    try {
+        localStorage.setItem(clave, JSON.stringify(v));
+    } catch {
+        /* no pasa nada */
+    }
+};
+const CLAVE_RELOJ = 'pfc:campeones:reloj';
+const RELOJES = [0, 30, 60, 90, 120];
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const iconoBajar = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+const iconoCompartir = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
+const reloj = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+
+// ---------- Antes de jugar: el reloj y la lista ----------
+export function campeonesInicio(app) {
+    const seg = leer(CLAVE_RELOJ, 0);
+    const filas = CAMPEONES.items.map((x, i) => `<div class="fila-carrera">
+  <span class="turno">${i + 1}</span>
+  <span class="datos"><b>${esc(x.club)}</b><small>${esc(x.torneo.charAt(0) + x.torneo.slice(1).toLowerCase())} ${x.anio}</small></span>
+</div>`).join('');
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo" style="margin-top: 14px">${esc(CAMPEONES.titulo)}</h1>
+  <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
+  <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
+  <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
+  <div class="lista lista-pistas">${filas}</div>
+  <a class="boton" href="#/campeones/jugar" style="margin-top: 18px">A jugar</a>
+</section>`;
+    app.onclick = (e) => {
+        const r = e.target.closest('[data-reloj]');
+        if (!r) return;
+        guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+        campeonesInicio(app);
+    };
+}
+
+// ---------- El juego ----------
+let juego = null;
+
+export function salirDeCampeones() {
+    if (!juego) return;
+    clearInterval(juego.intervalo);
+    removeEventListener('resize', acomodar);
+    visualViewport?.removeEventListener('resize', acomodar);
+    document.body.style.overflow = '';
+    juego = null;
+}
+
+export function campeonesJugar(app) {
+    const seg = leer(CLAVE_RELOJ, 0);
+    juego = { items: CAMPEONES.items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
+    document.body.style.overflow = 'hidden';
+    app.innerHTML = `
+<div class="escena-h">
+  <div class="lienzo-h" id="lienzo-h"></div>
+  <div class="girar" id="girar" hidden>
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 004 9M21 15a9 9 0 00-4-9"/></svg>
+    <p>Girá el celular</p>
+    <small>Este juego se graba con el celular acostado.</small>
+    <a href="#/campeones">Volver</a>
+  </div>
+</div>`;
+    app.onclick = tocar;
+    addEventListener('resize', acomodar);
+    visualViewport?.addEventListener('resize', acomodar);
+    juego.intervalo = setInterval(correr, 1000);
+    pintar();
+    acomodar();
+}
+
+// El lienzo de 844 × 390 se escala para ocupar la pantalla acostada, centrado.
+function acomodar() {
+    const lienzo = document.getElementById('lienzo-h');
+    const girar = document.getElementById('girar');
+    if (!juego || !lienzo) return;
+    const W = visualViewport?.width ?? innerWidth;
+    const H = visualViewport?.height ?? innerHeight;
+    const parado = H > W;
+    girar.hidden = !parado;
+    lienzo.style.visibility = parado ? 'hidden' : 'visible';
+    const s = Math.min(W / 844, H / 390);
+    lienzo.style.transform = `translate(${(W - 844 * s) / 2}px, ${(H - 390 * s) / 2}px) scale(${s})`;
+}
+
+function correr() {
+    const g = juego;
+    if (!g || !g.corriendo || g.fin || !g.seg || !document.getElementById('girar')?.hidden) return;
+    g.t -= 1;
+    if (g.t <= 0) {
+        g.t = 0;
+        sonar('tiempo');
+        terminar();
+        return;
+    }
+    if (g.t <= 5) sonar('tic');
+    const el = document.getElementById('campeones-reloj');
+    if (el) el.outerHTML = pildora(g);
+}
+
+function arrancar() {
+    juego.corriendo = true;
+    empezarPista('campeones');
+    mostrarMarca();
+}
+
+function terminar() {
+    const g = juego;
+    g.corriendo = false;
+    g.fin = true;
+    anotarResultado(`CAMPEONES · nombró ${g.dichos.length} de ${g.items.length}`);
+    prepararPista(g);
+    pintar();
+}
+
+function prepararPista(g) {
+    const p = pistaActual();
+    if (g.efectos || !p) return;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(p)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintar();
+        });
+}
+
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const boton = e.target.closest('[data-item]');
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    if (boton) {
+        if (g.fin) return;
+        const i = Number(boton.dataset.item);
+        if (g.dichos.includes(i)) {
+            // Tocar de nuevo el último que acertó lo deshace (si fue sin querer).
+            if (g.dichos[g.dichos.length - 1] !== i) return;
+            g.dichos.pop();
+            deshacerSonido();
+        } else {
+            if (!g.corriendo) arrancar();
+            g.dichos.push(i);
+            sonar('si');
+            if (g.dichos.length === g.items.length) return terminar();
+        }
+    } else if (accion === 'principal') {
+        if (g.fin) Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
+        else if (g.corriendo) return terminar();
+        else arrancar();
+    } else if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+        return;
+    } else {
+        return;
+    }
+    pintar();
+}
+
+function pildora(g) {
+    if (g.fin) return '<p class="campeones-pildora" id="campeones-reloj" style="background:#19e065;color:#0b0b0b"><span>TERMINÓ</span></p>';
+    if (!g.seg) return '<p class="campeones-pildora" id="campeones-reloj" hidden></p>';
+    return `<p class="campeones-pildora" id="campeones-reloj" style="background:${g.t <= 10 ? '#ff4757' : '#0b0b0b'}"><span>${reloj(g.t)}</span></p>`;
+}
+
+function pintar() {
+    const g = juego;
+    const lienzo = document.getElementById('lienzo-h');
+    if (!g || !lienzo) return;
+    const ultimo = g.dichos[g.dichos.length - 1];
+
+    const tarjeta = (x, i) => {
+        const dicho = g.dichos.includes(i);
+        const visto = dicho || g.fin;
+        const clases = ['campeon', visto && 'visto', !dicho && g.fin && 'falto', dicho && i === ultimo && !g.fin && 'nuevo'].filter(Boolean).join(' ');
+        return `<button class="${clases}" data-item="${i}"${g.fin ? ' disabled' : ''}>
+  <span class="torneo${x.torneo.length > 10 ? ' largo' : ''}">${esc(x.torneo)}</span>
+  <span class="anio">${x.anio}</span>
+  <span class="escudo-campeon">${visto ? `<img src="${x.escudo}" alt="${esc(x.club)}">` : CAMPEONES.trofeo ? `<img class="trofeo" src="${CAMPEONES.trofeo}" alt="">` : '<i>?</i>'}</span>
+  <span class="nombre-campeon" style="${visto ? `background:${dicho ? x.color : '#5d6470'}` : ''}">${visto ? esc(x.corto) : ''}</span>
+</button>`;
+    };
+    const ef = g.efectos;
+    const principal = g.fin ? ['OTRO<br>HINCHA', '#19e065'] : g.corriendo ? ['TERMI-<br>NAR', '#ff4757'] : ['ARRAN-<br>CAR', '#19e065'];
+    const pista = g.fin
+        ? (ef?.archivo
+            ? `<button class="costado-grande" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="costado-grande" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : ef?.estado === 'armando' ? '<button class="costado-grande" disabled>…</button>' : '')
+        : '';
+
+    lienzo.innerHTML = `
+<div class="costado-c izq">
+  <a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>
+  ${pista}
+</div>
+<div class="video-campeones">
+  <div class="campeones-cabeza">
+    <p class="campeones-placa"><span>LOS ÚLTIMOS 7 CAMPEONES</span></p>
+    ${pildora(g)}
+  </div>
+  <div class="campeones-fila">${g.items.map(tarjeta).join('')}</div>
+</div>
+<div class="costado-c der">
+  <button class="costado-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button>
+</div>`;
+}

@@ -3,6 +3,7 @@
 //   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
+//   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
 
 import { PLANTELES } from './planteles.js';
@@ -10,6 +11,7 @@ import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, salirDeTop } from './top.js';
+import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -65,6 +67,11 @@ function inicio() {
       <h2>¿De quién es esta carrera?</h2>
       <p>Los escudos de la carrera de un jugador, en orden. El hincha tiene que adivinar quién es.</p>
       <div class="etiquetas"><span style="background: var(--queda)">ACERTÓ</span><span style="background: var(--va)">NO SUPO</span></div>
+    </a>
+    <a class="juego-tarjeta" href="#/campeones">
+      <h2>Los últimos 7 campeones</h2>
+      <p>El hincha nombra a los últimos 7 campeones de Primera. Cada acierto hace aparecer el escudo con el torneo y el año.</p>
+      <div class="etiquetas"><span style="background: #75aadb">CON EL CELULAR ACOSTADO</span></div>
     </a>
     <a class="juego-tarjeta" href="#/top">
       <h2>El top</h2>
@@ -194,6 +201,7 @@ function jugar(slug) {
 function salirDelJuego() {
     salirDeCarrera();
     salirDeTop();
+    salirDeCampeones();
     if (!partida) return;
     partida = null;
     document.body.style.overflow = '';
@@ -300,6 +308,10 @@ function avisarSinSenal() {
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     window.scrollTo(0, 0);
+    if (partes[0] === 'campeones') {
+        salirDelJuego();
+        return partes[1] === 'jugar' ? campeonesJugar(app) : campeonesInicio(app);
+    }
     if (partes[0] === 'top') {
         salirDelJuego();
         if (!partes[1]) return topClubes(app);

@@ -25,6 +25,11 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
   El reloj arranca con el primer nombre o con el botón. Al terminar, los que faltaron aparecen en gris.
   Las listas están en `js/listas.js`, con una nota de cómo se armó cada una. Bajo cada lista, «Corregir números»
   suma o resta a mano (por ejemplo, un gol de hoy): la lista se reordena sola, queda en ese celular y anda sin señal.
+- **Los últimos 7 campeones.** El hincha nombra a los últimos 7 campeones de Primera, torneos jugados y sin la
+  tabla anual. Se juega con el celular acostado: lo que se graba es el 16:9 del medio, con la copa de fondo y 7
+  casilleros con el torneo y el año. Cuando acierta, tocás ese casillero y se destapa el escudo; si tocaste mal,
+  tocalo de nuevo. A los costados, afuera: volver, ARRANCAR/TERMINAR/OTRO HINCHA y, al final, la pista de efectos.
+  La lista está en `CAMPEONES`, en `js/listas.js`; la foto de fondo, en `img/campeones/fondo.webp`.
 
 ## Pista de efectos
 
