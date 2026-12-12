@@ -21,8 +21,6 @@ export const LISTAS = {
             fondo: bastones('#003d7d', '#ffd100'),
             acento: '#ffd100',
             barra: '#003d7d',
-            pista: '#ffd100', // lo que queda atrás de la barra (y de los «?»)
-            pregunta: 'rgba(0,61,125,0.45)',
             sombra: '#ffd100',
             tira: '#ffd100',
             tiraTxt: '#003d7d',
