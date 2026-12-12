@@ -416,6 +416,13 @@ a { color: inherit; }
 /* El top: corregir números. */
 .lista-y-corregir { display: flex; flex-direction: column; gap: 4px; }
 .corregir { align-self: flex-end; padding: 6px 4px; font-size: 13px; font-weight: 700; color: var(--queda); text-decoration: none; }
+.lista-acciones { display: flex; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.grupo-elegir { margin: 12px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--apagado); }
+.fila-elegir { width: 100%; border: 1px solid transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.fila-elegir .datos small { color: var(--apagado); }
+.fila-elegir.si { border-color: var(--queda); background: #13241a; }
+.fila-elegir.si .datos small { color: #5cf09a; }
+.fila-elegir i { width: 36px; flex: none; text-align: center; font-style: normal; font-size: 20px; font-weight: 800; color: var(--queda); }
 .lista-corregir { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .fila-corregir { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 8px 6px 12px; border-radius: 12px; background: #0d1410; }
 .fila-corregir .puesto { width: 24px; font-size: 16px; font-weight: 800; color: var(--apagado); text-align: center; }

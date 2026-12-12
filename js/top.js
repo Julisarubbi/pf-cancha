@@ -2,6 +2,7 @@
 // y el notero toca los que acierta. Se graba el cuadro de arriba (1080 × 1080); los botones quedan abajo, afuera.
 // Rutas: #/top (clubes) · #/top/<club> (elegir la lista, cuántos y el reloj) · #/top/<club>/<lista> (el juego)
 //        · #/top/<club>/<lista>/corregir (sumar o restar a mano, por ejemplo un gol de hoy, sin internet)
+//        · #/top/<club>/<lista>/elegir (marcar a mano quiénes van, por ejemplo entre empatados)
 
 import { LISTAS } from './listas.js';
 import { mostrarMarca } from './marca.js';
@@ -38,10 +39,23 @@ const claveAjustes = (slug, id) => `pfc:top:ajustes:${slug}:${id}`;
 
 // La lista con las correcciones, ordenada de nuevo. Los empatados comparten puesto (1, 2, 3, 3, 5…) para decidir
 // quién entra en el top; en pantalla se numeran 1, 2, 3, 4… igual, y el empate se ve en el número de goles.
+// Si los ítems traen `partidos`, desempatan: con el mismo número, va primero el que jugó más partidos en el club.
 export function itemsDe(lista, ajustes = {}) {
+    const pj = (x) => x.partidos ?? 0;
     const items = lista.items.map((x, i) => ({ ...x, valor: x.valor + (ajustes[x.nombre] ?? 0), orden: i }));
-    items.sort((a, b) => b.valor - a.valor || a.orden - b.orden);
-    return items.map(({ orden, ...x }) => ({ ...x, puesto: 1 + items.filter((y) => y.valor > x.valor).length }));
+    items.sort((a, b) => b.valor - a.valor || pj(b) - pj(a) || a.orden - b.orden);
+    const antes = (y, x) => y.valor > x.valor || (y.valor === x.valor && pj(y) > pj(x));
+    return items.map(({ orden, ...x }) => ({ ...x, puesto: 1 + items.filter((y) => antes(y, x)).length }));
+}
+
+// Quiénes van al top, elegidos a mano en este celular: una lista de nombres, o nada si no se eligió.
+const claveElegidos = (slug, id) => `pfc:top:elegidos:${slug}:${id}`;
+
+// Los nombres que se juegan: si se eligieron a mano, los elegidos en el orden de la lista (los primeros `n`);
+// si no, el corte automático de `recortar`.
+export function enJuego(items, elegidos, n) {
+    if (!Array.isArray(elegidos)) return recortar(items, n);
+    return items.filter((x) => elegidos.includes(x.nombre)).slice(0, n);
 }
 
 // Los primeros `n` de la lista. Si en el último lugar hay empate, entran todos los empatados.
@@ -78,14 +92,18 @@ export function topListas(app, slug) {
     const seg = leer(CLAVE_RELOJ, 90);
     const tarjetas = club.listas.map((l) => {
         const ajustes = leer(claveAjustes(slug, l.id), {});
-        const n = recortar(itemsDe(l, ajustes), cant).length;
+        const elegidos = leer(claveElegidos(slug, l.id), null);
+        const n = enJuego(itemsDe(l, ajustes), elegidos, cant).length;
         const cambios = Object.values(ajustes).filter(Boolean).length;
         return `<div class="lista-y-corregir">
 <a class="tarjeta-lista" href="#/top/${slug}/${l.id}">
   <span class="datos"><b>${esc(l.titulo)}</b><small>${esc(l.fechas)}</small></span>
   <span class="cuantos">${n} ${l.unidadJugadores ?? 'jugadores'}</span>
 </a>
-<a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a>
+<div class="lista-acciones">
+  <a class="corregir" href="#/top/${slug}/${l.id}/elegir">${Array.isArray(elegidos) ? `Elegidos a mano (${elegidos.length}) · cambiar` : 'Elegir jugadores'}</a>
+  <a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a>
+</div>
 </div>`;
     }).join('');
     app.innerHTML = `
@@ -106,6 +124,59 @@ export function topListas(app, slug) {
         else if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
         else return;
         topListas(app, slug);
+    };
+}
+
+// ---------- Elegir jugadores (por ejemplo, entre empatados) ----------
+// Están todos los de la lista, agrupados por número. Se marca quién va; se juegan en el orden de la lista.
+export function topElegir(app, slug, id) {
+    const club = LISTAS[slug];
+    const lista = club?.listas.find((l) => l.id === id);
+    if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
+    const clave = claveElegidos(slug, id);
+    const cant = leer(CLAVE_CANTIDAD, 10);
+    const items = itemsDe(lista, leer(claveAjustes(slug, id), {}));
+    const guardados = leer(clave, null);
+    const elegidos = Array.isArray(guardados) ? guardados : recortar(items, cant).map((x) => x.nombre);
+    const enTop = enJuego(items, elegidos, cant).map((x) => x.nombre);
+    let grupo = null;
+    const filas = items.map((x, i) => {
+        const titulo = x.valor !== grupo ? `<p class="grupo-elegir">${x.valor} ${esc(lista.unidad).toUpperCase()}</p>` : '';
+        grupo = x.valor;
+        const si = elegidos.includes(x.nombre);
+        const juega = enTop.includes(x.nombre);
+        return `${titulo}<button class="fila-corregir fila-elegir${si ? ' si' : ''}" data-elegir="${esc(x.nombre)}">
+  <span class="puesto">${i + 1}</span>
+  <span class="datos"><b>${esc(x.nombre)}</b><small>${si ? (juega ? `Va · #${enTop.indexOf(x.nombre) + 1} en el top de ${cant}` : `Elegido, pero queda afuera del top de ${cant}`) : 'Afuera'}</small></span>
+  <i>${si ? '✓' : ''}</i>
+</button>`;
+    }).join('');
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/top/${slug}">${flecha} Listas</a><p class="marca">${esc(club.corto)}</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Elegir jugadores</h1>
+  <p class="bajada">${esc(lista.titulo)}. Marcá quiénes van. Se juegan en este orden: con ${cant} se toman los primeros ${cant} marcados. Queda guardado en este celular.</p>
+  <p class="nota" style="margin-top: 10px">Van ${enTop.length} de ${cant}${elegidos.length > cant ? ` · hay ${elegidos.length} marcados: sacá ${elegidos.length - cant} para que entren todos` : ''}</p>
+  <div class="lista-corregir">${filas}</div>
+  ${Array.isArray(guardados) ? '<button class="boton gris" data-automatico style="flex: none; margin-top: 18px">Volver a la elección automática</button>' : ''}
+</section>`;
+    app.onclick = (e) => {
+        const fila = e.target.closest('[data-elegir]');
+        if (fila) {
+            const nombre = fila.dataset.elegir;
+            guardar(clave, elegidos.includes(nombre) ? elegidos.filter((n) => n !== nombre) : [...elegidos, nombre]);
+        } else if (e.target.closest('[data-automatico]')) {
+            try {
+                localStorage.removeItem(clave);
+            } catch {
+                /* no pasa nada */
+            }
+        } else {
+            return;
+        }
+        const y = window.scrollY;
+        topElegir(app, slug, id);
+        window.scrollTo(0, y);
     };
 }
 
@@ -173,7 +244,7 @@ export function topJugar(app, slug, id) {
     const club = LISTAS[slug];
     const lista = club?.listas.find((l) => l.id === id);
     if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
-    const items = recortar(itemsDe(lista, leer(claveAjustes(slug, id), {})), leer(CLAVE_CANTIDAD, 10));
+    const items = enJuego(itemsDe(lista, leer(claveAjustes(slug, id), {})), leer(claveElegidos(slug, id), null), leer(CLAVE_CANTIDAD, 10));
     const seg = leer(CLAVE_RELOJ, 90);
     juego = { slug, club, lista, items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
     document.body.style.overflow = 'hidden';

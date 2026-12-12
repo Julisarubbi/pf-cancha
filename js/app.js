@@ -10,7 +10,7 @@ import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 import { pantallaEfectos } from './efectos.js';
-import { topClubes, topListas, topJugar, topCorregir, salirDeTop } from './top.js';
+import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 
 const app = document.getElementById('app');
@@ -316,6 +316,7 @@ function ir() {
         salirDelJuego();
         if (!partes[1]) return topClubes(app);
         if (partes[3] === 'corregir') return topCorregir(app, partes[1], partes[2]);
+        if (partes[3] === 'elegir') return topElegir(app, partes[1], partes[2]);
         if (partes[2]) return topJugar(app, partes[1], partes[2]);
         return topListas(app, partes[1]);
     }
