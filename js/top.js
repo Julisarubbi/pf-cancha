@@ -36,7 +36,8 @@ const reloj = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 // Las correcciones hechas en el celular: { nombre: cuánto se suma o resta }. Quedan solo en ese celular.
 const claveAjustes = (slug, id) => `pfc:top:ajustes:${slug}:${id}`;
 
-// La lista con las correcciones, ordenada de nuevo. Los empatados comparten puesto (1, 2, 3, 3, 5…).
+// La lista con las correcciones, ordenada de nuevo. Los empatados comparten puesto (1, 2, 3, 3, 5…) para decidir
+// quién entra en el top; en pantalla se numeran 1, 2, 3, 4… igual, y el empate se ve en el número de goles.
 export function itemsDe(lista, ajustes = {}) {
     const items = lista.items.map((x, i) => ({ ...x, valor: x.valor + (ajustes[x.nombre] ?? 0), orden: i }));
     items.sort((a, b) => b.valor - a.valor || a.orden - b.orden);
@@ -115,10 +116,10 @@ export function topCorregir(app, slug, id) {
     if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
     const clave = claveAjustes(slug, id);
     const ajustes = leer(clave, {});
-    const filas = itemsDe(lista, ajustes).map((x) => {
+    const filas = itemsDe(lista, ajustes).map((x, i) => {
         const d = ajustes[x.nombre] ?? 0;
         return `<div class="fila-corregir">
-  <span class="puesto">${x.puesto}</span>
+  <span class="puesto">${i + 1}</span>
   <span class="datos"><b>${esc(x.nombre)}</b>${d ? `<small class="${d > 0 ? 'mas' : 'menos'}">${d > 0 ? '+' : ''}${d} en este celular</small>` : ''}</span>
   <button data-menos="${esc(x.nombre)}" aria-label="Restar uno a ${esc(x.nombre)}">−</button>
   <span class="valor">${x.valor}</span>
@@ -296,10 +297,10 @@ function pintar() {
         const visto = dicho || g.fin;
         const nuevo = dicho && i === g.dichos[g.dichos.length - 1] && !g.fin;
         return `<div class="top-fila${nuevo ? ' nuevo' : ''}" style="height:${alto}px">
-  <span class="top-num" style="width:${alto}px;font-size:${letra}px">${x.puesto}</span>
-  <div class="top-pista">
+  <span class="top-num" style="width:${alto}px;font-size:${letra}px">${i + 1}</span>
+  <div class="top-pista" style="background:${c.pista ?? '#f3f3f3'}">
     <div class="top-barra" style="width:${visto ? Math.max(38, Math.round((x.valor / max) * 100)) : 0}%;background:${dicho ? c.barra : '#9a9a9a'}"></div>
-    <p class="top-nombre" style="font-size:${letra}px;color:${visto ? '#ffffff' : 'rgba(11,11,11,0.35)'}">${visto ? esc(x.corto) : '?'}</p>
+    <p class="top-nombre" style="font-size:${letra}px;color:${visto ? '#ffffff' : c.pregunta ?? 'rgba(11,11,11,0.35)'}">${visto ? esc(x.corto) : '?'}</p>
     ${visto ? `<p class="top-valor" style="font-size:${letra}px">${x.valor}</p>` : ''}
   </div>
 </div>`;
@@ -313,7 +314,7 @@ function pintar() {
     const botones = g.items.map((x, i) => {
         const dicho = g.dichos.includes(i);
         return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
-  <span><b>${esc(x.nombre)}</b><small>#${x.puesto} · ${x.valor} ${esc(g.lista.unidad)}</small></span><i>${dicho ? '✓' : ''}</i>
+  <span><b>${esc(x.nombre)}</b><small>#${i + 1} · ${x.valor} ${esc(g.lista.unidad)}</small></span><i>${dicho ? '✓' : ''}</i>
 </button>`;
     }).join('');
     const ef = g.efectos;

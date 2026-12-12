@@ -107,6 +107,12 @@ function escudoPF(club) {
     const a = archivosPF.find((x) => claves.has(x.n)) ?? archivosPF.find((x) => claves.has(x.n2));
     return a ? a.ruta : null;
 }
+// Los escudos que PF mandó aparte, en la carpeta escudos/ del repo (nombre: el club en minúsculas y con guiones,
+// en PNG): van antes que los de la carpeta de PF y los de MapaFut.
+function escudoPropio(club) {
+    const ruta = join(raiz, 'escudos', `${slugDe(club)}.png`);
+    return existsSync(ruta) ? ruta : null;
+}
 function escudoMapaFut(club) {
     const ruta = alias[norm(club)]?.ruta;
     return ruta ? join(mapafut, 'public', ruta) : null;
@@ -163,7 +169,7 @@ for (const [slug, clubPagina] of Object.entries(PAGINAS)) {
         const esc = [];
         for (const e of cinco(todas, clubPagina)) {
             usos.set(e.club, (usos.get(e.club) ?? 0) + 1);
-            const pf = escudoPF(e.club);
+            const pf = escudoPropio(e.club) ?? escudoPF(e.club);
             const origen = pf ?? escudoMapaFut(e.club);
             if (!origen || !existsSync(origen)) {
                 faltan.set(e.club, (faltan.get(e.club) ?? 0) + 1);

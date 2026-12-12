@@ -84,6 +84,8 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
   `error` para no supo y `woosh` para pasar a la siguiente. `dinero` y `cheek-pop` quedan para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
+- `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
+  de la carpeta de PF y los de MapaFut.
 - `js/top.js` y `js/listas.js`: El top y sus listas. `js/marca.js`: la pantalla marca, que usan los dos juegos.
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
