@@ -5,6 +5,7 @@
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
+import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, archivoDePista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -34,6 +35,7 @@ const iconoNo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" str
 const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
 const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
+const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
 
 const estiloClub = (slug) => estiloDe(slug, PLANTELES[slug] ?? { nombre: slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
@@ -116,14 +118,16 @@ export function carreraTanda(app, slug) {
 <div class="barra-abajo"><div class="barra-tanda">
   <div class="reloj-elegir"><span>RELOJ</span><div>${relojes}</div></div>
   ${ajuste}
+  <div class="reloj-elegir"><span>SONIDOS</span><div class="dos"><button class="${sonidosPrendidos() ? '' : 'activo'}" data-sonidos="no">Solo en el video</button><button class="${sonidosPrendidos() ? 'activo' : ''}" data-sonidos="si">Video y celu</button></div></div>
   <div class="barra-fila">
     <p class="contador"><b>${tanda.length}</b><br>carreras</p>
     ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
-    <a class="boton${tanda.length ? '' : ' apagado'}" href="#/carrera/${slug}/jugar">A jugar</a>
+    <a class="boton${tanda.length ? '' : ' apagado'}" href="#/carrera/${slug}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
 
     app.onclick = (e) => {
+        if (e.target.closest('[data-jugar]')) return;
         const fila = e.target.closest('[data-id]');
         const chip = e.target.closest('[data-nivel]');
         const r = e.target.closest('[data-reloj]');
@@ -143,6 +147,8 @@ export function carreraTanda(app, slug) {
             const nuevo = Math.min(OTRO_MAX, Math.max(OTRO_MIN, reloj + paso));
             guardar(CLAVE_OTRO, nuevo);
             guardar(CLAVE_RELOJ, nuevo);
+        } else if (e.target.closest('[data-sonidos]')) {
+            prenderSonidos(e.target.closest('[data-sonidos]').dataset.sonidos === 'si');
         } else if (e.target.closest('[data-vaciar]')) {
             guardar(claveTanda(slug), []);
         } else {
@@ -175,7 +181,7 @@ export function carreraJugar(app, slug) {
     if (!lista.length) return (location.hash = `#/carrera/${slug}`);
     precargar(lista);
     const estilo = estiloClub(slug);
-    juego = { slug, datos, lista, estilo, marco: marcoDe(slug, estilo), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0 };
+    juego = { slug, datos, lista, estilo, marco: marcoDe(slug, estilo), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null };
     juego.t = juego.seg;
     document.body.style.overflow = 'hidden';
     const m = juego.marco;
@@ -200,6 +206,7 @@ export function carreraJugar(app, slug) {
     addEventListener('resize', acomodar);
     visualViewport?.addEventListener('resize', acomodar);
     acomodar();
+    empezarPista();
     pintarCarrera();
     juego.intervalo = setInterval(tic, 1000);
 }
@@ -225,8 +232,10 @@ function tic() {
     if (g.t <= 0) {
         g.res[g.lista[g.i].id] = 'tiempo';
         g.rev = true;
+        sonar('tiempo');
         pintarRespuesta();
     } else {
+        if (g.t <= 5) sonar('tic');
         pintarReloj();
     }
 }
@@ -236,21 +245,28 @@ function tocar(e) {
     if (!g) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const cur = g.lista[g.i];
-    if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
+    if (accion === 'efectos') {
+        compartirPista();
+    } else if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
         g.res[cur.id] = accion;
         g.rev = true;
+        sonar(accion);
         pintarRespuesta();
     } else if (accion === 'sigue' && g.rev) {
+        sonar('otra');
         g.i += 1;
         g.rev = false;
         g.t = g.seg;
         pintarCarrera();
     } else if (accion === 'volver' && g.rev) {
+        deshacerSonido();
         delete g.res[cur.id];
         g.rev = false;
         g.t = g.seg;
         pintarRespuesta();
     } else if (accion === 'otro') {
+        empezarPista();
+        g.efectos = null;
         g.i = 0;
         g.res = {};
         g.rev = false;
@@ -330,8 +346,13 @@ function pintarCostados() {
     const bien = valores.filter((v) => v === 'si').length;
     const mal = valores.length - bien;
     const fin = g.i >= g.lista.length;
+    const ef = g.efectos;
     const izq = fin
-        ? '<span class="relleno"></span>'
+        ? ef?.archivo
+            ? `<button class="grande efectos" data-accion="efectos">${iconoBajar}EFECTOS</button>`
+            : ef?.estado === 'armando'
+                ? `<button class="grande efectos" disabled>${iconoBajar}ARMANDO</button>`
+                : '<span class="relleno"></span>'
         : g.rev
             ? `<button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
             : `<button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
@@ -380,5 +401,42 @@ function pintarFinal() {
   <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>
   <div class="final-tarjetas" style="max-width:${cols * ancho + (cols - 1) * 12}px">${tarjetas}</div>
 </div>`;
+    prepararPista(g);
     pintarCostados();
+}
+
+// ---------- La pista de efectos ----------
+// Se arma apenas aparece el resultado, para que al tocar «Efectos» el archivo ya esté listo
+// (el iPhone solo deja compartir si se hace en el mismo toque).
+function prepararPista(g) {
+    if (g.efectos) return;
+    const d = new Date();
+    const dos = (x) => String(x).padStart(2, '0');
+    const nombre = `efectos-${g.slug}-${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}.wav`;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(nombre)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintarCostados();
+        });
+}
+
+// En el iPhone abre «Compartir» (Guardar en Archivos, AirDrop, WhatsApp…); en la compu, lo descarga.
+function compartirPista() {
+    const archivo = juego?.efectos?.archivo;
+    if (!archivo) return;
+    if (navigator.canShare?.({ files: [archivo] })) {
+        navigator.share({ files: [archivo] }).catch(() => { /* lo cerró sin elegir: no pasa nada */ });
+        return;
+    }
+    const url = URL.createObjectURL(archivo);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = archivo.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

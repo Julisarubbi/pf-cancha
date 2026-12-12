@@ -14,10 +14,23 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
-  salir, y si va con reloj (15 o 30 segundos). Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
+  salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. NO SUPO va a la izquierda y ACERTÓ a la derecha;
   después de ACERTÓ, en el mismo lugar, aparece OTRA. Si acierta se ve la foto y el nombre en la placa del club;
   si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó.
+
+## Pista de efectos
+
+En la cancha los efectos no suenan: el iPhone no deja que un sonido quede en la grabación de pantalla sin salir
+por el parlante. La página anota cuándo pasó cada cosa, y en la pantalla del resultado el botón EFECTOS da un
+archivo de audio, `efectos-<club>-<fecha>-<hora>.wav`, con el sonido de acertó, no supo, tiempo, los últimos
+segundos del reloj y el paso a la siguiente, cada uno en su lugar. VOLVER saca de la pista el sonido que deshace.
+
+En la edición va en una pista aparte, debajo de la grabación de pantalla, que puede llevar el micrófono prendido
+con el sonido ambiente. La pista arranca en el momento en que aparece el juego, al tocar «A jugar» u «Otro hincha»;
+para ajustar, el primer sonido cae justo cuando aparece el primer sello o la primera placa.
+
+Si alguien quiere que además suenen en el celular, en la tanda está «Video y celu».
 
 ## Sin señal
 
@@ -55,6 +68,7 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
+- `js/sonidos.js`: los efectos, hechos con el sintetizador del navegador, y la pista de efectos.
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.
