@@ -293,13 +293,9 @@ function pintar() {
     const c = g.club.colores;
 
     const s = Math.min(innerWidth, 520) / 390;
-    // El alto de la pantalla. Con PF Cancha abierta desde el inicio del iPhone (sin Safari), la página ocupa toda la
-    // pantalla, pero innerHeight no cuenta la franja de la hora: se usa el alto de la pantalla, y la escena se estira
-    // hasta ahí. Si no, los botones de abajo quedaban tapados por ARRANCAR.
-    const escena = lienzo.parentElement;
-    const sinSafari = navigator.standalone === true && innerHeight > innerWidth;
-    escena.style.height = sinSafari ? `${screen.height}px` : '';
-    const H = (sinSafari ? screen.height : escena.getBoundingClientRect().height || innerHeight) / s;
+    // Los mismos límites que ¿Se va o se queda?, que andan bien en el iPhone: el alto que se ve es el menor entre
+    // innerHeight y visualViewport, sin sumar ni restar franjas.
+    const H = Math.min(innerHeight, visualViewport?.height ?? innerHeight) / s;
     lienzo.style.transform = `scale(${s})`;
     lienzo.style.left = `${(innerWidth - 390 * s) / 2}px`;
     lienzo.style.height = `${H}px`;
@@ -323,17 +319,24 @@ function pintar() {
 </div>`;
     }).join('');
 
-    // Abajo, lo que no se graba: los nombres para tocar, en dos columnas, y la barra.
+    // Abajo, lo que no se graba: los nombres para tocar, en dos columnas. ARRANCAR / TERMINAR / OTRO HINCHA va arriba
+    // a la derecha, y deshacer y la pista de efectos, a la derecha de la frase de ayuda: así abajo hay lugar para todos.
     // En el iPhone la página va por debajo de la hora y la batería, y ahí el sistema pone un difuminado:
     // todo baja lo que mide esa franja, más un margen, para que el cuadro que se graba quede limpio.
-    const seguro = medirSeguro();
-    // Aunque el celular no avise cuánto tapa, nunca menos de 64: con la isla del iPhone la franja mide unos 59.
-    const tope = Math.max(64, Math.round(seguro.arriba / s) + 6);
-    const cuadro = tope + 56;
-    const arriba = cuadro + 410;
-    const barra = H - 66 - Math.round(seguro.abajo / s);
+    // Todo va pegado abajo (los nombres terminan 12 antes del final de lo que se ve) y lo que sobra queda arriba,
+    // como en ¿Se va o se queda?, donde el cuadro queda lejos de la hora. Arriba, nunca menos de 64 (la franja de
+    // la hora mide unos 59 en el iPhone con isla), ni menos de lo que el celular dice que tapa.
     const filasBotones = Math.ceil(n / 2);
-    const altoBoton = Math.max(30, Math.min(48, Math.floor((barra - 8 - arriba - (filasBotones - 1) * 6) / filasBotones)));
+    // TERMINAR va arriba a la derecha mientras se juega. ARRANCAR y OTRO HINCHA van en el centro, encima de los
+    // nombres (que quedan atrás, apagados): así los nombres tienen siempre todo el lugar de abajo.
+    const enElCentro = !g.corriendo;
+    const necesita = 56 + 390 + 40 + filasBotones * 44 + (filasBotones - 1) * 6 + 12;
+    const franja = medirSeguro().arriba;
+    const tope = Math.max(franja ? Math.round(franja / s) + 6 : 64, Math.round(H - necesita));
+    const cuadro = tope + 56;
+    const arriba = cuadro + 430;
+    const fondo = H - 12;
+    const altoBoton = Math.max(28, Math.min(52, Math.floor((fondo - arriba - (filasBotones - 1) * 6) / filasBotones)));
     const botones = g.items.map((x, i) => {
         const dicho = g.dichos.includes(i);
         return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
@@ -341,18 +344,19 @@ function pintar() {
 </button>`;
     }).join('');
     const ef = g.efectos;
-    const efectos = g.fin
+    const acciones = g.fin
         ? ef?.archivo
-            ? `<button class="top-chico" data-accion="bajar" aria-label="Bajar los efectos">${iconoBajar}</button>${puedeCompartir(ef.archivo) ? `<button class="top-chico" data-accion="compartir" aria-label="Enviar los efectos">${iconoCompartir}</button>` : ''}`
-            : ef?.estado === 'armando' ? '<button class="top-chico" disabled>…</button>' : ''
-        : g.dichos.length ? `<button class="top-chico" data-accion="deshacer" aria-label="Deshacer">${iconoDeshacer}</button>` : '';
+            ? `<button class="top-accion" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="top-accion" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : ef?.estado === 'armando' ? '<button class="top-accion" disabled>…</button>' : ''
+        : g.dichos.length ? `<button class="top-accion" data-accion="deshacer">${iconoDeshacer}DESHACER</button>` : '';
     const principal = g.fin ? ['OTRO HINCHA', '#19e065'] : g.corriendo ? ['TERMINAR', '#ff4757'] : [g.seg ? 'ARRANCAR EL RELOJ' : 'ARRANCAR', '#19e065'];
+    const ayuda = g.fin ? 'TERMINÓ · EN GRIS, LOS QUE FALTARON' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO' : 'ARRANCA CON EL PRIMER NOMBRE';
 
     lienzo.innerHTML = `
 <div class="top-arriba" style="top:${tope}px">
   <a class="top-volver" href="#/top/${g.slug}" aria-label="Volver a las listas">${flecha}</a>
   <div><p>${esc(g.lista.titulo)}</p><small style="color:${c.acento}">${esc(g.club.nombre.toUpperCase())}</small></div>
-  <span></span>
+  ${enElCentro ? '<span class="top-hueco"></span>' : `<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button>`}
 </div>
 <div class="top-cuadro" style="top:${cuadro}px;background:${c.fondo}">
   <div class="top-sombra"></div>
@@ -367,7 +371,7 @@ function pintar() {
   </div>
   <div class="top-filas">${filas}</div>
 </div>
-<p class="top-ayuda" style="top:${cuadro + 394}px">${g.fin ? 'TERMINÓ · LOS QUE FALTARON QUEDAN EN GRIS' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO EL HINCHA' : 'EL RELOJ ARRANCA CON EL PRIMER NOMBRE'}</p>
-<div class="top-botones" style="top:${arriba}px;grid-template-rows:repeat(${filasBotones}, ${altoBoton}px)">${botones}</div>
-<div class="top-barra-abajo" style="top:${barra}px">${efectos}<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button></div>`;
+<div class="top-ayuda" style="top:${cuadro + 396}px"><p>${ayuda}</p><div>${acciones}</div></div>
+<div class="top-botones${altoBoton < 36 ? ' compactos' : ''}${enElCentro ? ' detras' : ''}" style="top:${arriba}px;grid-template-rows:repeat(${filasBotones}, ${altoBoton}px)">${botones}</div>
+${enElCentro ? `<button class="top-principal centro" data-accion="principal" style="top:${Math.round((arriba + fondo) / 2 - 30)}px;background:${principal[1]}">${principal[0]}</button>` : ''}`;
 }
