@@ -256,7 +256,7 @@ function tocar(e) {
         sonar(accion);
         pintarRespuesta();
     } else if (accion === 'sigue' && g.rev) {
-        sonar('otra');
+        if (g.i + 1 < g.lista.length) sonar('otra'); // al resultado se pasa sin woosh
         g.i += 1;
         g.rev = false;
         g.t = g.seg;
