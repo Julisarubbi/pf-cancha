@@ -34,7 +34,7 @@ export function campeonesInicio(app) {
     const seg = leer(CLAVE_RELOJ, 0);
     const filas = CAMPEONES.items.map((x, i) => `<div class="fila-carrera">
   <span class="turno">${i + 1}</span>
-  <span class="datos"><b>${esc(x.club)}</b><small>${esc(x.torneo.charAt(0) + x.torneo.slice(1).toLowerCase())} ${x.anio}</small></span>
+  <span class="datos"><b>${esc(x.club)}</b><small>${esc(x.torneo.charAt(0) + x.torneo.slice(1).toLowerCase()).replace(' liga', ' Liga')} ${x.anio}</small></span>
 </div>`).join('');
     app.innerHTML = `
 <section class="pagina">
@@ -43,8 +43,8 @@ export function campeonesInicio(app) {
   <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
   <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
   <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
-  <div class="lista lista-pistas">${filas}</div>
-  <a class="boton" href="#/campeones/jugar" style="margin-top: 18px">A jugar</a>
+  <div class="lista lista-pistas" style="padding-bottom: 0">${filas}</div>
+  <a class="boton" href="#/campeones/jugar" style="flex: none; margin-top: 18px">A jugar</a>
 </section>`;
     app.onclick = (e) => {
         const r = e.target.closest('[data-reloj]');
@@ -179,8 +179,7 @@ function tocar(e) {
 }
 
 function pildora(g) {
-    if (g.fin) return '<p class="campeones-pildora" id="campeones-reloj" style="background:#19e065;color:#0b0b0b"><span>TERMINÓ</span></p>';
-    if (!g.seg) return '<p class="campeones-pildora" id="campeones-reloj" hidden></p>';
+    if (g.fin || !g.seg) return '<p class="campeones-pildora" id="campeones-reloj" hidden></p>';
     return `<p class="campeones-pildora" id="campeones-reloj" style="background:${g.t <= 10 ? '#ff4757' : '#0b0b0b'}"><span>${reloj(g.t)}</span></p>`;
 }
 
