@@ -70,8 +70,8 @@ def main() -> None:
     HECHAS.write_text(json.dumps(ahora, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'Imágenes: {nuevas} nuevas, {hechas} ya estaban, {sobran} borradas.')
 
-    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for f in (RAIZ / 'img').rglob('*')
-                      if f.is_file() and not f.name.startswith('.'))
+    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos')
+                      for f in (RAIZ / carpeta).rglob('*') if f.is_file() and not f.name.startswith('.'))
     version = time.strftime('%Y%m%d%H%M')
     (RAIZ / 'sw-archivos.js').write_text(
         '// Lo escribe scripts/preparar-imagenes.py. No se edita a mano.\n'

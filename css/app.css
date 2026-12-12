@@ -329,3 +329,13 @@ a { color: inherit; }
 .pista-acciones .boton { height: 46px; font-size: 16px; }
 .boton.blanco { background: #fff; }
 .pista-aviso { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--suave); }
+
+/* La pantalla marca del arranque de la pista de efectos: una décima de segundo, encima de todo. */
+.marca-inicio {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 28px;
+  background: #fff; pointer-events: none;
+}
+.marca-circulo { width: 130px; height: 130px; border-radius: 50%; background: #000; display: flex; align-items: center; justify-content: center; }
+.marca-circulo svg { margin-left: 8px; }
+.marca-texto { font-family: Anton, Impact, sans-serif; font-size: 96px; line-height: 1; letter-spacing: 2px; color: #000; }
+@media (orientation: portrait) { .marca-inicio { flex-direction: column; } .marca-texto { font-size: 72px; } }

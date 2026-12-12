@@ -30,8 +30,9 @@ Cada pista se guarda sola en el celular mientras se juega, aunque se corte la ta
 60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una.
 
 En la edición va en una pista aparte, debajo de la grabación de pantalla, que puede llevar el micrófono prendido
-con el sonido ambiente. La pista arranca en el momento en que aparece el juego, al tocar «A jugar» u «Otro hincha»;
-para ajustar, el primer sonido cae justo cuando aparece el primer sello o la primera placa.
+con el sonido ambiente. Al tocar «A jugar» u «Otro hincha», la pantalla se pone blanca con ▶ EFECTOS durante una
+décima de segundo: el primer cuadro en que aparece, en la grabación de pantalla, es el segundo 0 de la pista. Ahí
+va el comienzo del archivo de efectos, y de ahí en adelante cada sonido cae solo en su lugar.
 
 Si alguien quiere que además suenen en el celular, en la tanda está «Video y celu».
 
@@ -71,7 +72,10 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
-- `js/sonidos.js`: los efectos, hechos con el sintetizador del navegador, y la pista de efectos.
+- `js/sonidos.js`: los efectos y la pista de efectos.
+- `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
+  `error` para no supo y `woosh` para pasar a la siguiente. `dinero` y `cheek-pop` quedan para otros juegos.
+  Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.

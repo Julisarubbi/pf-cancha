@@ -1,5 +1,5 @@
 // Lo escribe scripts/preparar-imagenes.py. No se edita a mano.
-self.VERSION = 'pfc-202612120029';
+self.VERSION = 'pfc-202612121423';
 self.ARCHIVOS = [
  "./",
  "index.html",
@@ -530,5 +530,10 @@ self.ARCHIVOS = [
  "img/seleccion/tobias-andrada.webp",
  "img/seleccion/tomas-palacios.webp",
  "img/seleccion/valentin-barco.webp",
- "img/seleccion/valentin-gomez.webp"
+ "img/seleccion/valentin-gomez.webp",
+ "sonidos/cheek-pop.wav",
+ "sonidos/correcto.wav",
+ "sonidos/dinero.wav",
+ "sonidos/error.wav",
+ "sonidos/woosh.wav"
 ];

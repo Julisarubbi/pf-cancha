@@ -1,9 +1,12 @@
-// Los efectos de sonido de los juegos, hechos con el sintetizador del navegador (sin archivos).
+// Los efectos de sonido de los juegos. Acertó, no supo y otra son los de Punto Fútbol, en sonidos/ (WAV mono,
+// sin el silencio del principio); tiempo y tic se hacen con el sintetizador del navegador.
+// En sonidos/ también están dinero.wav y cheek-pop.wav, que todavía no usa ningún juego.
 //
 // En la cancha no suenan: el iPhone no deja que un sonido quede en la grabación de pantalla sin salir por el
 // parlante. Por eso la página anota en qué momento pasó cada cosa y, al final, arma la «pista de efectos»:
 // un archivo de audio con los sonidos en su lugar, que en la edición va en una pista aparte, debajo del video.
-// La pista arranca en el momento en que aparece el juego (al tocar «A jugar» o «Otro hincha»).
+// La pista arranca con la pantalla marca (blanca, con ▶ EFECTOS), que aparece una décima de segundo al tocar
+// «A jugar» u «Otro hincha»: en la edición, el primer cuadro en que se ve es el segundo 0 de la pista.
 // Cada pista se guarda sola en el celular mientras se juega: si nadie la bajó en la cancha, está en «Pistas de efectos».
 // Si alguien quiere que además suenen en el celular, se prende en la pantalla de la tanda.
 
@@ -12,6 +15,7 @@ const CLAVE_PISTAS = 'pfc:efectos:pistas';
 const MAX_PISTAS = 60; // las últimas, una por hincha
 const MUESTRAS = 44100; // por segundo: lo que usa CapCut y cualquier editor
 const COLA = 1.5; // segundos de silencio después del último sonido
+const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav' };
 let ctx = null;
 
 // ---------- Que suenen también en el celular (de entrada, no) ----------
@@ -107,10 +111,17 @@ function dibujar(c, t, tipo) {
 let pista = null;
 let inicio = 0;
 
-// Arranca una pista nueva: va en el mismo momento en que aparece el juego en la pantalla.
+// Arranca una pista nueva. El segundo 0 se ajusta con marcarInicio, al dibujarse la pantalla marca.
 export function empezarPista(slug) {
     pista = { id: String(Date.now()), slug, fecha: Date.now(), eventos: [], resultado: '' };
     inicio = performance.now();
+}
+
+// t: el momento (de performance.now) del cuadro en que aparece la pantalla marca.
+export function marcarInicio(t) {
+    if (!pista) return;
+    for (const e of pista.eventos) e.t = Math.max(0, Math.round((e.t * 1000 + inicio - t)) / 1000);
+    inicio = t;
 }
 
 export function listaDePistas() {
@@ -152,7 +163,36 @@ export function sonar(tipo) {
     }
     if (!sonidosPrendidos()) return;
     const c = contexto();
-    if (c) dibujar(c, c.currentTime, tipo);
+    if (!c) return;
+    const datos = enVivo.get(tipo);
+    if (datos instanceof AudioBuffer) {
+        const fuente = c.createBufferSource();
+        fuente.buffer = datos;
+        fuente.connect(c.destination);
+        fuente.start();
+    } else {
+        dibujar(c, c.currentTime, tipo);
+        if (ARCHIVOS[tipo] && !enVivo.has(tipo)) cargarEnVivo(c);
+    }
+}
+
+// Los archivos, listos para sonar en el celular (solo si se prendió «Video y celu»).
+const enVivo = new Map();
+function cargarEnVivo(c) {
+    for (const tipo of Object.keys(ARCHIVOS)) {
+        if (enVivo.has(tipo)) continue;
+        enVivo.set(tipo, 'cargando');
+        bajarSonido(tipo)
+            .then((datos) => c.decodeAudioData(datos))
+            .then((buffer) => enVivo.set(tipo, buffer))
+            .catch(() => enVivo.delete(tipo));
+    }
+}
+
+async function bajarSonido(tipo) {
+    const r = await fetch(ARCHIVOS[tipo]);
+    if (!r.ok) throw new Error(`No está ${ARCHIVOS[tipo]}`);
+    return r.arrayBuffer();
 }
 
 // «Volver» deshace la respuesta: su sonido sale de la pista.
@@ -175,8 +215,22 @@ export function nombreDePista(p) {
 }
 
 // Cada sonido se arma una sola vez, aparte, y después se copia en cada momento en que pasó.
+// Los de archivo se pasan a 44,1 kHz y a mono; si alguno no carga, va el del sintetizador.
 async function grabarSonido(tipo) {
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (ARCHIVOS[tipo]) {
+        try {
+            const buffer = await new Offline(1, 1, MUESTRAS).decodeAudioData(await bajarSonido(tipo));
+            const mono = new Float32Array(buffer.length);
+            for (let k = 0; k < buffer.numberOfChannels; k++) {
+                const canal = buffer.getChannelData(k);
+                for (let i = 0; i < mono.length; i++) mono[i] += canal[i] / buffer.numberOfChannels;
+            }
+            return mono;
+        } catch {
+            /* sigue con el del sintetizador */
+        }
+    }
     const c = new Offline(1, MUESTRAS, MUESTRAS); // un segundo alcanza para cualquiera
     dibujar(c, 0, tipo);
     const buffer = await c.startRendering();

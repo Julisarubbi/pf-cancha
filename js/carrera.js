@@ -5,7 +5,7 @@
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
-import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, marcarInicio, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -208,6 +208,7 @@ export function carreraJugar(app, slug) {
     visualViewport?.addEventListener('resize', acomodar);
     acomodar();
     empezarPista(slug);
+    mostrarMarca();
     pintarCarrera();
     juego.intervalo = setInterval(tic, 1000);
 }
@@ -268,6 +269,7 @@ function tocar(e) {
         pintarRespuesta();
     } else if (accion === 'otro') {
         empezarPista(g.slug);
+        mostrarMarca();
         g.efectos = null;
         g.i = 0;
         g.res = {};
@@ -422,4 +424,21 @@ function prepararPista(g) {
             g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
             pintarCostados();
         });
+}
+
+// ---------- La pantalla marca ----------
+// Blanca, con ▶ EFECTOS, una décima de segundo: queda en la grabación de pantalla y en la edición marca dónde
+// empieza la pista de efectos. El segundo 0 de la pista es el cuadro en que se dibuja.
+const MARCA_MS = 120;
+function mostrarMarca() {
+    document.querySelector('.marca-inicio')?.remove();
+    const marca = document.createElement('div');
+    marca.className = 'marca-inicio';
+    marca.setAttribute('aria-hidden', 'true');
+    marca.innerHTML = '<span class="marca-circulo"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></span><span class="marca-texto">EFECTOS</span>';
+    document.body.append(marca);
+    requestAnimationFrame((t) => {
+        marcarInicio(t);
+        setTimeout(() => marca.remove(), MARCA_MS);
+    });
 }
