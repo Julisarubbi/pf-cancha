@@ -45,7 +45,23 @@ let rondaPedida = false; // se pidió guardar la ronda entera (puede llegar ante
 export const microfonoAndando = () => !!mic && mic.ac.state === 'running';
 
 // Pide el micrófono. Llamarlo desde un toque (el iPhone solo deja arrancar el audio así). Devuelve true si anda.
-export async function prenderMicrofono() {
+// Si ya hay un pedido esperando el permiso, devuelve ese: en el iPhone, un segundo getUserMedia corta el micrófono
+// del primero (pasaba en la carrera y en ¿Se va o se queda?, que lo piden al tocar «A jugar» y otra vez al entrar).
+let pidiendo = null; // { vez, promesa }
+export function prenderMicrofono() {
+    if (!mic && pidiendo?.vez === vez) return pidiendo.promesa;
+    const promesa = pedirMicrofono();
+    if (!mic) {
+        const este = { vez, promesa };
+        pidiendo = este;
+        promesa.then(() => {
+            if (pidiendo === este) pidiendo = null;
+        });
+    }
+    return promesa;
+}
+
+async function pedirMicrofono() {
     try {
         if (mic) {
             if (mic.ac.state !== 'running') await mic.ac.resume();

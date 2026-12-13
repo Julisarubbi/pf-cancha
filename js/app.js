@@ -18,8 +18,9 @@ import { htmlInicio, pantallaClub } from './inicio.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
-import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -113,7 +114,7 @@ function jugadores(slug) {
   <div class="lista lista-svsq">${filas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <div class="reloj-elegir"><span>MICRÓFONO</span><div class="dos"><button class="${conMicrofono() ? 'activo' : ''}" data-mic="si">Con micrófono</button><button class="${conMicrofono() ? '' : 'activo'}" data-mic="no">Sin micrófono</button></div></div>
+  ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
     <p class="contador"><b>${n}</b><br>elegidos</p>
     <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar" data-jugar>Listo, a jugar</a>
@@ -126,12 +127,17 @@ function jugadores(slug) {
             if (conMicrofono()) prenderMicrofono();
             return;
         }
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (ajuste) {
+            return abrirAjusteComun(app, ajuste, () => {
+                const y = window.scrollY;
+                jugadores(slug);
+                window.scrollTo(0, y);
+            });
+        }
         const fila = e.target.closest('[data-id]');
         const chip = e.target.closest('[data-filtro]');
-        const mic = e.target.closest('[data-mic]');
-        if (mic) {
-            elegirMicrofono(mic.dataset.mic === 'si');
-        } else if (fila) {
+        if (fila) {
             const id = fila.dataset.id;
             elegidos.has(id) ? elegidos.delete(id) : elegidos.add(id);
         } else if (chip) {

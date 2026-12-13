@@ -20,8 +20,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
-  Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos». Abajo de los jugadores se elige
-  «Con micrófono» o «Sin micrófono»; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
+  Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos». Abajo de los jugadores están las
+  fichas de SONIDOS y MICRÓFONO; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
+- **Los ajustes de antes de jugar** (en la tanda de la carrera: RELOJ, SONIDOS y MICRÓFONO; en ¿Se va o se queda?, los
+  dos últimos) van en una fila de fichas en la barra de abajo, cada una con su valor. Al tocar una se abre una hoja
+  desde abajo con las opciones explicadas (`js/ajustes.js`). Con el celular acostado, la hoja gira con la pantalla.
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. ACERTÓ y NO SUPO van los dos a la derecha, uno arriba
@@ -143,7 +146,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
-- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/juegos-ronda.js`: lo de cada juego
+- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. Si el micrófono ya se pidió y espera
+  el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero. `js/juegos-ronda.js`: lo de cada juego
   para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
   cuadro de ¿Se va o se queda? para el video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.

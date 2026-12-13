@@ -241,7 +241,7 @@ a { color: inherit; }
 .chip .cuantos { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--queda); color: var(--fondo); font-size: 11px; line-height: 18px; text-align: center; }
 .chip.activo .cuantos { background: var(--fondo); color: var(--queda); }
 .nivel-desc { margin: 0 0 12px; font-size: 13px; line-height: 1.35; color: var(--apagado); }
-.lista-carreras { padding-bottom: 340px; }
+.lista-carreras { padding-bottom: 170px; }
 .fila-carrera {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 7px 12px 7px 8px;
   border: 0; border-radius: 12px; background: #0d1410; color: var(--texto); text-align: left; cursor: pointer;
@@ -362,6 +362,49 @@ a { color: inherit; }
 .reloj-otro button { width: 48px; height: 40px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font-size: 22px; font-weight: 800; cursor: pointer; }
 .reloj-otro button:disabled { opacity: 0.35; }
 .reloj-elegir > div.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------- Ajustes de antes de jugar (js/ajustes.js) ---------- */
+.ajustes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.ajuste {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 8px 10px 9px;
+    border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); text-align: left; cursor: pointer;
+}
+.ajuste:active { transform: scale(0.97); border-color: var(--queda); }
+.ajuste-rotulo { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--apagado); }
+.ajuste b { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ajuste b.prendido::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--queda); box-shadow: 0 0 6px var(--queda); }
+.ajuste b.apagado { color: var(--suave); }
+
+.hoja-fondo {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(0, 0, 0, 0.55); animation: hoja-fondo 0.18s ease-out;
+}
+.hoja {
+    width: 100%; max-width: 480px; box-sizing: border-box; padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0; border: 1px solid var(--borde); border-bottom: 0; background: var(--panel);
+    display: flex; flex-direction: column; gap: 8px; animation: hoja-sube 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.hoja-tira { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--borde); margin-bottom: 4px; }
+.hoja-titulo { margin: 0 0 4px; font-family: Anton, Impact, sans-serif; font-size: 26px; letter-spacing: 0.5px; }
+.hoja-opcion {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 14px;
+    background: #0d1410; color: var(--texto); text-align: left; cursor: pointer;
+}
+.hoja-opcion > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.hoja-opcion b { font-size: 16px; font-weight: 800; }
+.hoja-opcion small { font-size: 13px; line-height: 1.35; color: var(--suave); }
+.hoja-opcion.activo { border-color: var(--queda); background: #13241a; }
+.hoja-tilde {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; box-sizing: border-box; border: 2px solid #415f4b;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--fondo);
+}
+.hoja-opcion.activo .hoja-tilde { border-color: var(--queda); background: var(--queda); }
+.hoja .reloj-otro { justify-content: center; margin-top: 4px; }
+.hoja-listo { flex: none; height: 50px; margin-top: 4px; }
+.hoja-nota { margin: 2px 2px 0; font-size: 12.5px; color: var(--apagado); }
+@keyframes hoja-fondo { from { opacity: 0; } }
+@keyframes hoja-sube { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .hoja-fondo, .hoja { animation: none; } }
 
 /* Pistas de efectos. */
 .enlace-pistas {

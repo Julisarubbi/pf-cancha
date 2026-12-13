@@ -9,9 +9,10 @@ import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
 import { mostrarMarca } from './marca.js';
-import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
-import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
+import { conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, ICONOS, opcion, abrirHoja, abrirAjusteComun } from './ajustes.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -103,17 +104,12 @@ export function carreraTanda(app, slug) {
   <span class="datos"><b>${esc(j.nombre)}</b><small>${clubes}${j.foto ? ' · con foto' : ''}</small></span>
 </button>`;
     }).join('');
-    // El reloj: sin reloj, 30 segundos u otro tiempo, de 15 en 15 (de 15 a 300).
-    const otro = leer(CLAVE_OTRO, 60);
-    const esOtro = leer(CLAVE_MODO, reloj === 0 || reloj === 30 ? '' : 'otro') === 'otro';
-    const relojes = `<button class="${reloj === 0 ? 'activo' : ''}" data-reloj="0">Sin reloj</button>`
-        + `<button class="${reloj === 30 ? 'activo' : ''}" data-reloj="30">30 s</button>`
-        + `<button class="${esOtro ? 'activo' : ''}" data-reloj="otro">${esOtro ? `${reloj} s` : 'Otro'}</button>`;
-    const ajuste = esOtro ? `<div class="reloj-otro">
-    <button data-otro="-" aria-label="Menos tiempo"${reloj <= OTRO_MIN ? ' disabled' : ''}>−</button>
-    <p><b>${reloj}</b> segundos</p>
-    <button data-otro="+" aria-label="Más tiempo"${reloj >= OTRO_MAX ? ' disabled' : ''}>+</button>
-  </div>` : '';
+    // Los ajustes: una ficha por cada uno en la barra; al tocarla se abre su hoja (ver js/ajustes.js).
+    const fichas = htmlFichas([
+        { clave: 'reloj', rotulo: 'RELOJ', valor: reloj ? `${reloj} segundos` : 'Sin reloj', icono: ICONOS.reloj },
+        fichaSonidos(),
+        fichaMicrofono()
+    ]);
 
     app.innerHTML = `
 <section class="pagina">
@@ -125,10 +121,7 @@ export function carreraTanda(app, slug) {
   <div class="lista lista-carreras">${filas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <div class="reloj-elegir"><span>RELOJ</span><div>${relojes}</div></div>
-  ${ajuste}
-  <div class="reloj-elegir"><span>SONIDOS</span><div class="dos"><button class="${sonidosPrendidos() ? '' : 'activo'}" data-sonidos="no">Solo en el video</button><button class="${sonidosPrendidos() ? 'activo' : ''}" data-sonidos="si">Video y celu</button></div></div>
-  <div class="reloj-elegir"><span>MICRÓFONO</span><div class="dos"><button class="${conMicrofono() ? 'activo' : ''}" data-mic="si">Con micrófono</button><button class="${conMicrofono() ? '' : 'activo'}" data-mic="no">Sin micrófono</button></div></div>
+  ${fichas}
   <div class="barra-fila">
     <p class="contador"><b>${tanda.length}</b><br>carreras</p>
     ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
@@ -142,9 +135,16 @@ export function carreraTanda(app, slug) {
             if (conMicrofono()) prenderMicrofono();
             return;
         }
+        const repintar = () => {
+            const y = window.scrollY;
+            carreraTanda(app, slug);
+            window.scrollTo(0, y);
+        };
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (ajuste === 'reloj') return abrirReloj(app, repintar);
+        if (ajuste) return abrirAjusteComun(app, ajuste, repintar);
         const fila = e.target.closest('[data-id]');
         const chip = e.target.closest('[data-nivel]');
-        const r = e.target.closest('[data-reloj]');
         if (fila) {
             const id = fila.dataset.id;
             const i = tanda.indexOf(id);
@@ -152,19 +152,6 @@ export function carreraTanda(app, slug) {
             guardar(claveTanda(slug), tanda);
         } else if (chip) {
             nivelAbierto[slug] = Number(chip.dataset.nivel);
-        } else if (r) {
-            const elegido = r.dataset.reloj;
-            guardar(CLAVE_MODO, elegido === 'otro' ? 'otro' : '');
-            guardar(CLAVE_RELOJ, elegido === 'otro' ? otro : Number(elegido));
-        } else if (e.target.closest('[data-otro]')) {
-            const paso = e.target.closest('[data-otro]').dataset.otro === '+' ? OTRO_PASO : -OTRO_PASO;
-            const nuevo = Math.min(OTRO_MAX, Math.max(OTRO_MIN, reloj + paso));
-            guardar(CLAVE_OTRO, nuevo);
-            guardar(CLAVE_RELOJ, nuevo);
-        } else if (e.target.closest('[data-sonidos]')) {
-            prenderSonidos(e.target.closest('[data-sonidos]').dataset.sonidos === 'si');
-        } else if (e.target.closest('[data-mic]')) {
-            elegirMicrofono(e.target.closest('[data-mic]').dataset.mic === 'si');
         } else if (e.target.closest('[data-vaciar]')) {
             guardar(claveTanda(slug), []);
         } else {
@@ -175,6 +162,48 @@ export function carreraTanda(app, slug) {
         window.scrollTo(0, chip ? 0 : y);
     };
     precargar(tanda.map((id) => porId.get(id)));
+}
+
+// La hoja del reloj: sin reloj, 30 segundos u otro tiempo, de 15 en 15 (de 15 a 300). Con «Otro tiempo», la hoja
+// queda abierta con el − y el +, y LISTO.
+function abrirReloj(app, alCerrar) {
+    abrirHoja(app, {
+        armar: () => {
+            const reloj = leer(CLAVE_RELOJ, 0);
+            const esOtro = leer(CLAVE_MODO, reloj === 0 || reloj === 30 ? '' : 'otro') === 'otro';
+            const ajuste = esOtro ? `<div class="reloj-otro">
+  <button data-otro="-" aria-label="Menos tiempo"${reloj <= OTRO_MIN ? ' disabled' : ''}>−</button>
+  <p><b>${reloj}</b> segundos</p>
+  <button data-otro="+" aria-label="Más tiempo"${reloj >= OTRO_MAX ? ' disabled' : ''}>+</button>
+</div>
+<button class="boton hoja-listo" data-cerrar>Listo</button>` : '';
+            return {
+                titulo: 'Reloj',
+                cuerpo: opcion('data-reloj="0"', 'Sin reloj', 'El hincha piensa lo que necesite.', !esOtro && reloj === 0)
+                    + opcion('data-reloj="30"', '30 segundos', 'La cuenta regresiva de siempre.', !esOtro && reloj === 30)
+                    + opcion('data-reloj="otro"', 'Otro tiempo', `De ${OTRO_MIN} a ${OTRO_MAX} segundos, de a ${OTRO_PASO}.`, esOtro)
+                    + ajuste
+            };
+        },
+        tocar: (e) => {
+            const r = e.target.closest('[data-reloj]');
+            const mas = e.target.closest('[data-otro]');
+            if (r) {
+                const elegido = r.dataset.reloj;
+                guardar(CLAVE_MODO, elegido === 'otro' ? 'otro' : '');
+                guardar(CLAVE_RELOJ, elegido === 'otro' ? leer(CLAVE_OTRO, 60) : Number(elegido));
+                return elegido === 'otro' ? 'pintar' : 'cerrar';
+            }
+            if (mas) {
+                const paso = mas.dataset.otro === '+' ? OTRO_PASO : -OTRO_PASO;
+                const nuevo = Math.min(OTRO_MAX, Math.max(OTRO_MIN, leer(CLAVE_RELOJ, 0) + paso));
+                guardar(CLAVE_OTRO, nuevo);
+                guardar(CLAVE_RELOJ, nuevo);
+                return 'pintar';
+            }
+        },
+        alCerrar
+    });
 }
 
 // ---------- El juego ----------
