@@ -52,19 +52,20 @@ export const LISTAS = {
 };
 
 // «Los últimos 7 campeones»: los campeones de los torneos de Primera que se jugaron (Apertura, Clausura, Liga
-// Profesional y Copa de la Liga; no cuenta el campeón por tabla anual), del más nuevo al más viejo, hasta el
-// Apertura 2026. El Clausura 2026 se define el 12/12/2026: cuando haya campeón, entra primero y sale el último.
+// Profesional y Copa de la Liga; no cuenta el campeón por tabla anual), del más nuevo al más viejo. Cada campeón
+// nuevo entra primero y sale el último. El 13/12/2026 entró River, campeón del Clausura 2026, y salió River, Liga 2023.
+// Las rondas ya guardadas traen su propia lista: no cambian.
 export const CAMPEONES = {
     titulo: 'Los últimos 7 campeones',
-    fechas: 'De la Liga 2023 al Apertura 2026 · torneos jugados, sin la tabla anual',
+    fechas: 'De la Copa de la Liga 2023 al Clausura 2026 · torneos jugados, sin la tabla anual',
     items: [
+        { torneo: 'CLAUSURA', anio: 2026, club: 'River', corto: 'RIVER', escudo: 'img/escudos/river-plate.webp', color: '#e1001a' },
         { torneo: 'APERTURA', anio: 2026, club: 'Belgrano', corto: 'BELGRANO', escudo: 'img/escudos/belgrano.webp', color: '#3fa9f5' },
         { torneo: 'CLAUSURA', anio: 2025, club: 'Estudiantes', corto: 'ESTUDIANTES', escudo: 'img/escudos/estudiantes-lp.webp', color: '#e1001a' },
         { torneo: 'APERTURA', anio: 2025, club: 'Platense', corto: 'PLATENSE', escudo: 'img/escudos/platense.webp', color: '#5a4630' },
         { torneo: 'LIGA', anio: 2024, club: 'Vélez', corto: 'VÉLEZ', escudo: 'img/escudos/velez-sarsfield.webp', color: '#1d4ea3' },
         { torneo: 'COPA DE LA LIGA', anio: 2024, club: 'Estudiantes', corto: 'ESTUDIANTES', escudo: 'img/escudos/estudiantes-lp.webp', color: '#e1001a' },
-        { torneo: 'COPA DE LA LIGA', anio: 2023, club: 'Rosario Central', corto: 'CENTRAL', escudo: 'img/escudos/rosario-central.webp', color: '#003d7d' },
-        { torneo: 'LIGA', anio: 2023, club: 'River', corto: 'RIVER', escudo: 'img/escudos/river-plate.webp', color: '#e1001a' }
+        { torneo: 'COPA DE LA LIGA', anio: 2023, club: 'Rosario Central', corto: 'CENTRAL', escudo: 'img/escudos/rosario-central.webp', color: '#003d7d' }
     ]
 };
 
