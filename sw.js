@@ -5,7 +5,7 @@
 // Cada versión lee solo lo que guardó ella: si quedó guardado algo de una versión vieja (por ejemplo, el escudo
 // anterior), no se usa. La línea de abajo la cambia scripts/preparar-imagenes.py en cada versión, para que el
 // celular note que hay una nueva aunque sw.js no cambie.
-// versión: pfc-202612132213
+// versión: pfc-202612132225
 
 importScripts('sw-archivos.js');
 

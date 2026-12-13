@@ -20,7 +20,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
-  Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos».
+  Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos». Abajo de los jugadores se elige
+  «Con micrófono» o «Sin micrófono»; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. ACERTÓ y NO SUPO van los dos a la derecha, uno arriba
@@ -50,7 +51,7 @@ pista el sonido que deshace.
 
 ## Rondas guardadas y video limpio
 
-Se guardan las rondas de «Los últimos 7 campeones» y de «¿De quién es esta carrera?» (en la carrera, al llegar al
+Se guardan las rondas de «Los últimos 7 campeones», de «¿De quién es esta carrera?» y de «¿Se va o se queda?» (en la carrera, al llegar al
 resultado, con cuándo apareció cada carrera y cada respuesta; MARCAR aparece en la columna de la izquierda). Lo que
 cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) está en `js/juegos-ronda.js`. En la
 carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
@@ -58,6 +59,11 @@ carrera, cada respuesta se marca entre que aparece su carrera y que aparece la s
 Fotos: en una ronda de la carrera, «Poner foto» elige una imagen del celular (se achica a 700 px; mejor un recorte
 en PNG con fondo transparente). Va en la ronda y queda guardada en el celular para ese jugador (IndexedDB,
 almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha acierta.
+En «¿Se va o se queda?», la ronda se guarda 4,6 s después de la última elección (si se deshace antes, se espera a
+que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el mismo nombre). Cada marca es una
+elección: en su momento cae la cara en su fila, suena el pop y aparece el que sigue. Cada una va al menos 0,3 s
+después de la anterior, para que se vea al jugador. El video (`js/svsq-video.js`) copia el cuadro del juego en
+1080 × 875, hasta 2,5 s después de la última elección.
 
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
@@ -138,7 +144,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/juegos-ronda.js`: lo de cada juego
-  para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/rondas.js`: cómo se guardan las
+  para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
+  cuadro de ¿Se va o se queda? para el video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los

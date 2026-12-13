@@ -7,6 +7,7 @@
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
+import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
 
@@ -73,7 +74,35 @@ const carrera = {
     fotos: true
 };
 
-const JUEGOS = { campeones, carrera };
+// ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const svsq = {
+    titulo: '¿Se va o se queda?',
+    ancho: 1080,
+    alto: 875,
+    preparar: (r) => prepararSvsq(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarSvsq(c, t, r, marcas),
+    // Hasta 2,5 segundos después de la última elección.
+    duracion: (r) => decima(Math.max(r.final ?? 0, ...r.aciertos.map((a) => a.momento)) + 2.5),
+    // Cada pop suena en su marca.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...r.aciertos.map((a) => ({ tipo: 'pop', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const j = r.jugadores.find((x) => x.id === a.id);
+        const queda = a.zona === 'q';
+        return { corto: j?.apellido ?? '?', detalle: queda ? 'SE QUEDA' : 'SE VA', color: queda ? '#19e065' : '#ff4757', frase: 'la cara cae en su fila' };
+    },
+    resumen: (r) => {
+        const q = r.aciertos.filter((a) => a.zona === 'q').length;
+        return `${plural(q, 'se queda', 'se quedan')} · ${plural(r.aciertos.length - q, 'se va', 'se van')}`;
+    },
+    // Cada elección va al menos 0,3 s después de la anterior, para que se vea al jugador antes de que caiga.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        return [k > 0 ? r.aciertos[k - 1].momento + 0.3 : 0.3, Infinity];
+    }
+};
+
+const JUEGOS = { campeones, carrera, svsq };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).titulo;

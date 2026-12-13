@@ -219,6 +219,17 @@ a { color: inherit; }
 .pie .icono[hidden] { display: flex; visibility: hidden; }
 .pie p { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 16px; letter-spacing: 2px; color: #68806f; }
 .otro { position: absolute; left: 12px; right: 12px; height: 54px; border-radius: 12px; border: 0; background: var(--queda); color: var(--fondo); font-size: 17px; font-weight: 800; letter-spacing: 1px; cursor: pointer; }
+/* Al terminar: MARCAR Y VIDEO (si quedó la ronda) al lado de OTRO HINCHA. */
+.fin-svsq { position: absolute; left: 12px; right: 12px; height: 54px; display: flex; gap: 8px; }
+.fin-svsq .otro { position: static; flex: 1; height: 54px; }
+.marcar-svsq {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 1px solid var(--borde);
+    background: var(--panel); color: #fff; text-decoration: none; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+}
+.marcar-svsq span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.marcar-svsq small { font-size: 11px; letter-spacing: 1.5px; color: var(--suave); }
+.marcar-svsq[disabled] { color: var(--suave); cursor: default; }
+.lista-svsq { padding-bottom: 170px; }
 
 @keyframes entra { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
 @keyframes cae { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }

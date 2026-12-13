@@ -119,7 +119,7 @@ export async function pantallaRondas(app) {
     <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
   </span>
 </a>`;
-    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones o ¿De quién es esta carrera?.</p>';
+    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones, ¿De quién es esta carrera? o ¿Se va o se queda?.</p>';
 
     const total = rondas.reduce((a, r) => a + r.peso, 0);
     const conVideo = rondas.filter((r) => r.video);

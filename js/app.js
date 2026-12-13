@@ -17,7 +17,9 @@ import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.j
 import { htmlInicio, pantallaClub } from './inicio.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
-import { sonar, empezarPista, deshacerSonido, anotarResultado } from './sonidos.js';
+import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
+import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -108,17 +110,28 @@ function jugadores(slug) {
   <p class="bajada">${esc(estiloDe(slug, club).corto)} · tocá para sumar o sacar. Lo ideal: entre 10 y 15.</p>
   <div class="filtros">${chips}</div>
   <div class="acciones"><button data-todos>Sumar ${filtro === 'TODOS' ? 'todos' : 'estos'}</button><button data-ninguno>Sacar ${filtro === 'TODOS' ? 'todos' : 'estos'}</button></div>
-  <div class="lista">${filas}</div>
+  <div class="lista lista-svsq">${filas}</div>
 </section>
-<div class="barra-abajo"><div>
-  <p class="contador"><b>${n}</b><br>elegidos</p>
-  <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar">Listo, a jugar</a>
+<div class="barra-abajo"><div class="barra-tanda">
+  <div class="reloj-elegir"><span>MICRÓFONO</span><div class="dos"><button class="${conMicrofono() ? 'activo' : ''}" data-mic="si">Con micrófono</button><button class="${conMicrofono() ? '' : 'activo'}" data-mic="no">Sin micrófono</button></div></div>
+  <div class="barra-fila">
+    <p class="contador"><b>${n}</b><br>elegidos</p>
+    <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar" data-jugar>Listo, a jugar</a>
+  </div>
 </div></div>`;
 
     app.onclick = (e) => {
+        // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque).
+        if (e.target.closest('[data-jugar]')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
         const fila = e.target.closest('[data-id]');
         const chip = e.target.closest('[data-filtro]');
-        if (fila) {
+        const mic = e.target.closest('[data-mic]');
+        if (mic) {
+            elegirMicrofono(mic.dataset.mic === 'si');
+        } else if (fila) {
             const id = fila.dataset.id;
             elegidos.has(id) ? elegidos.delete(id) : elegidos.add(id);
         } else if (chip) {
@@ -142,6 +155,8 @@ function jugadores(slug) {
 // mide 390 × 316 (1080 × 875) y va centrado en lo que se ve de la pantalla.
 // Cada elección (se queda o se va) anota un pop en la pista de efectos, que arranca con la pantalla marca al entrar
 // y con cada OTRO HINCHA. La pista queda en «Pistas de efectos».
+// Con micrófono, cada hincha queda además como ronda (ver guardarSvsq): al final, MARCAR Y VIDEO lleva a la
+// pantalla de marcar, que arma el video limpio del cuadro (js/svsq-video.js).
 const ANCHO = 346, ALTO = 108, GAP = 6, TOPE = 104;
 
 // El tamaño de las caras de una fila: el reparto que las deja más grandes. Si empatan, el más ancho,
@@ -159,6 +174,63 @@ function medida(n) {
 }
 
 let partida = null;
+let guardandoSvsq = 0; // hinchas que todavía esperan su audio
+
+// Lo que se anota de cada hincha: cada elección (con su momento, de performance.now) y cuándo terminó.
+const anotacionSvsq = () => ({ elecciones: [], final: 0, ronda: null, espera: 0, id: null, nombre: null });
+
+// Si se entró a otro juego que usa el micrófono, ese lo maneja.
+const enOtroJuego = () => /^#\/(carrera\/[^/]+\/jugar|campeones\/jugar)/.test(location.hash);
+function apagarSvsqSiSeFue() {
+    if (!partida && !guardandoSvsq && !enOtroJuego()) apagarMicrofono();
+}
+
+// Guarda al hincha como ronda 4,6 segundos después de la última elección (para que el audio tenga la cola). Si se
+// deshace antes, se cancela; si se deshace y se vuelve a terminar, se guarda de nuevo encima, con el mismo nombre.
+// Las marcas arrancan ADELANTO antes de cada toque, y cada una al menos 0,3 s después de la anterior (para que
+// se vea al jugador antes de que caiga su cara).
+function guardarSvsq(p) {
+    const a = p.anota;
+    if (a.espera) {
+        clearTimeout(a.espera);
+        guardandoSvsq -= 1;
+    }
+    const inicio = inicioDePista();
+    const pista = pistaActual();
+    const fecha = pista?.fecha ?? Date.now();
+    const seg = (h) => Math.round(h - inicio) / 1000;
+    let anterior = 0;
+    const aciertos = a.elecciones.map((x) => {
+        const toque = seg(x.hora);
+        const momento = Math.round(Math.max(toque - ADELANTO, anterior + 0.3, 0.3) * 1000) / 1000;
+        anterior = momento;
+        return { id: x.id, zona: x.zona, toque, momento, movido: false };
+    });
+    const final = seg(a.final);
+    const eventos = (pista?.eventos ?? []).map((e) => ({ ...e }));
+    const jugadores = p.lista.map((j) => ({ id: j.id, nombre: j.nombre, apellido: j.apellido, foto: j.foto }));
+    const esta = { estado: 'guardando' };
+    a.ronda = esta;
+    guardandoSvsq += 1;
+    const finHora = a.final;
+    a.espera = setTimeout(async () => {
+        a.espera = 0;
+        const audio = conMicrofono() ? audioEntre(inicio - 4000, finHora + 4500) : null;
+        guardandoSvsq -= 1;
+        if (partida ? partida.anota === a : !enOtroJuego()) terminarRondaMicrofono(); // con OTRO HINCHA sigue con ese
+        apagarSvsqSiSeFue();
+        a.id ??= `svsq-${fecha}`;
+        a.nombre ??= await nombreNuevo(fecha);
+        const ronda = { id: a.id, juego: 'svsq', fecha, pista: pista?.id ?? null, nombre: a.nombre, slug: p.slug, estilo: p.estilo, jugadores, aciertos, final, fin: final, eventos, video: false };
+        try {
+            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (partida === p && p.anota === a) pintarJuego();
+    }, 4600);
+}
 
 function jugar(slug) {
     const club = PLANTELES[slug];
@@ -167,7 +239,11 @@ function jugar(slug) {
     const lista = club.jugadores.filter((j) => ids.has(j.id));
     if (!lista.length) return (location.hash = `#/svsq/${slug}`);
     precargar(club);
-    partida = { slug, club, estilo: estiloDe(slug, club), lista, zona: {}, hist: [], cur: lista[0].id };
+    partida = { slug, club, estilo: estiloDe(slug, club), lista, zona: {}, hist: [], cur: lista[0].id, anota: anotacionSvsq() };
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
     document.body.style.overflow = 'hidden';
     app.innerHTML = '<div class="escena"><div class="lienzo" id="lienzo"></div></div>';
     app.onclick = tocarJuego;
@@ -185,6 +261,7 @@ function salirDelJuego() {
     salirDeRonda();
     if (!partida) return;
     partida = null;
+    apagarSvsqSiSeFue();
     document.body.style.overflow = '';
     removeEventListener('resize', pintarJuego);
     visualViewport?.removeEventListener('resize', pintarJuego);
@@ -197,6 +274,7 @@ function tocarJuego(e) {
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     if (accion === 'q' || accion === 'v') {
         if (!p.cur) return;
+        p.anota.elecciones.push({ id: p.cur, zona: accion, hora: performance.now() });
         p.zona[p.cur] = accion;
         p.hist.push(p.cur);
         const i = p.lista.findIndex((j) => j.id === p.cur);
@@ -208,6 +286,8 @@ function tocarJuego(e) {
             const quedan = p.hist.filter((id) => p.zona[id] === 'q').length;
             const van = p.hist.length - quedan;
             anotarResultado(`${quedan} ${quedan === 1 ? 'se queda' : 'se quedan'} · ${van} ${van === 1 ? 'se va' : 'se van'}`);
+            p.anota.final = performance.now();
+            guardarSvsq(p);
         }
     } else if (accion === 'deshacer') {
         const id = p.hist.pop();
@@ -215,10 +295,24 @@ function tocarJuego(e) {
         delete p.zona[id];
         p.cur = id;
         deshacerSonido();
+        const a = p.anota;
+        a.elecciones.pop();
+        if (a.espera) {
+            // Todavía no se había guardado: se cancela (se guarda cuando vuelva a terminar).
+            clearTimeout(a.espera);
+            a.espera = 0;
+            guardandoSvsq -= 1;
+        }
+        a.ronda = null;
     } else if (accion === 'otro') {
         p.zona = {};
         p.hist = [];
         p.cur = p.lista[0].id;
+        p.anota = anotacionSvsq();
+        if (conMicrofono()) {
+            prenderMicrofono();
+            empezarRondaMicrofono();
+        }
         empezarPista(p.slug);
         mostrarMarca();
     } else {
@@ -254,6 +348,9 @@ function pintarJuego() {
     const q = fila('q');
     const v = fila('v');
     const cur = p.lista.find((j) => j.id === p.cur);
+    const r = termino ? p.anota.ronda : null;
+    const marcar = r?.estado === 'guardada' ? `<a class="marcar-svsq" href="#/rondas/${encodeURIComponent(r.id)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>MARCAR<small>Y VIDEO</small></span></a>`
+        : r?.estado === 'guardando' ? `<button class="marcar-svsq" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>GUARDANDO</span></button>` : '';
 
     const centro = cur ? `
 <div class="centro-jugador">
@@ -282,7 +379,7 @@ function pintarJuego() {
   <p>PUNTO FÚTBOL</p>
   <span style="width:44px"></span>
 </div>
-${termino ? `<button class="otro" data-accion="otro" style="top:${top + 316 + 76}px">OTRO HINCHA</button>` : ''}`;
+${termino ? `<div class="fin-svsq" style="top:${top + 316 + 76}px">${marcar}<button class="otro" data-accion="otro">OTRO HINCHA</button></div>` : ''}`;
 }
 
 // ---------- Sin señal ----------
