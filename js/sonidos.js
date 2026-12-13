@@ -152,6 +152,18 @@ export function pistaActual() {
     return pista;
 }
 
+// Saca una pista de «Pistas de efectos» (al borrar su ronda, para que no quede nada de ella): la del id, o la que
+// arrancó en esa fecha (el id y la fecha se toman por separado y pueden diferir en un milisegundo).
+export function borrarPista({ id, fecha }) {
+    const es = (p) => (id && p.id === id) || (fecha && p.fecha === fecha);
+    if (pista && es(pista)) pista = null;
+    try {
+        localStorage.setItem(CLAVE_PISTAS, JSON.stringify(listaDePistas().filter((p) => !es(p))));
+    } catch {
+        /* no pasa nada */
+    }
+}
+
 // El momento (de performance.now) del segundo 0 de la pista: el cuadro de la pantalla marca.
 export function inicioDePista() {
     return inicio;

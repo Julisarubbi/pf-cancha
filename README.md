@@ -54,6 +54,9 @@ prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ron
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
 desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
 «Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
+Arriba de la lista dice cuánto ocupan; abajo se pueden borrar de una vez las que ya tienen video, o todas. Borrar una
+ronda se lleva también su audio y su pista de «Pistas de efectos»: no queda nada de ella en el celular (lo que se
+bajó o compartió queda en Fotos o Archivos).
 
 Cada pista se guarda sola en el celular mientras se juega, aunque se corte la tanda o se cierre la página. Las últimas
 60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una.

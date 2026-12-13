@@ -195,7 +195,7 @@ function guardarLaRonda(g) {
         if (!juego?.corriendo) terminarRondaMicrofono(); // si ya arrancó otro hincha, el micrófono sigue con ese
         guardando -= 1;
         apagarSiSeFue();
-        const ronda = { id: `campeones-${fecha}`, juego: 'campeones', fecha, nombre: await nombreNuevo(fecha), seg: g.seg, fin: Math.round(fin - inicio) / 1000, items, aciertos, eventos, video: false };
+        const ronda = { id: `campeones-${fecha}`, juego: 'campeones', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), seg: g.seg, fin: Math.round(fin - inicio) / 1000, items, aciertos, eventos, video: false };
         try {
             await guardarRonda(ronda, a ? comprimirAudio({ ...a, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });

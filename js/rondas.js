@@ -3,10 +3,12 @@
 // video limpio. Van en IndexedDB (localStorage no alcanza para el audio): la lista por un lado y el audio por otro,
 // así la lista abre rápido.
 //
-// Una ronda: { id, juego, fecha, nombre, seg, fin, items, aciertos: [{ i, toque, momento, movido }], eventos, video }
+// Una ronda: { id, juego, fecha, nombre, seg, fin, items, aciertos: [{ i, toque, momento, movido }], eventos, video, peso }
 //   fin, toque y momento en segundos desde la pantalla marca (el segundo 0 del video y de la pista de efectos).
 //   eventos: los sonidos de la pista de efectos ({ tipo, t }); los «correcto» se rearman con los momentos marcados.
-//   video: true cuando ya se armó el video alguna vez.
+//   video: true cuando ya se armó el video alguna vez. peso: cuántos bytes ocupa, con su audio (las rondas de antes
+//   no lo traen: pesoDeRonda lo calcula una vez y lo guarda).
+//   pista: el id de su pista de efectos («Pistas de efectos»), que arrancó en la misma fecha.
 // Su audio: { id, frecuencia, desde, muestras (Int16Array) }, con `desde` el segundo de la pista en que empieza.
 
 const BASE = 'pf-cancha';
@@ -79,8 +81,11 @@ export function audioComoNumeros(a) {
     return { frecuencia: a.frecuencia, desde: a.desde, muestras };
 }
 
+const pesoDe = (ronda, audio) => (audio?.muestras?.byteLength ?? 0) + JSON.stringify({ ...ronda, peso: 0 }).length;
+
 export async function guardarRonda(ronda, audio) {
     pedirQueDuren();
+    ronda.peso = pesoDe(ronda, audio);
     await hacer([RONDAS, AUDIOS], 'readwrite', (tx) => {
         tx.objectStore(RONDAS).put(ronda);
         if (audio) tx.objectStore(AUDIOS).put({ id: ronda.id, ...audio });
@@ -103,6 +108,15 @@ export async function cambiarRonda(id, cambios) {
     const nueva = { ...r, ...cambios };
     await hacer([RONDAS], 'readwrite', (tx) => tx.objectStore(RONDAS).put(nueva));
     return nueva;
+}
+
+// Lo que ocupa una ronda, en bytes. Si es de antes y no lo tiene, lee su audio una vez y lo deja guardado.
+export async function pesoDeRonda(r) {
+    if (Number.isFinite(r.peso)) return r.peso;
+    const peso = pesoDe(r, await leerAudio(r.id));
+    await cambiarRonda(r.id, { peso }).catch(() => {});
+    r.peso = peso;
+    return peso;
 }
 
 export function borrarRonda(id) {

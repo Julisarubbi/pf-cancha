@@ -502,6 +502,11 @@ a { color: inherit; }
 /* Rondas guardadas. */
 .ronda-fila { display: block; text-decoration: none; color: var(--texto); }
 .lista-rondas { padding-bottom: 16px; }
+.ronda-espacio { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--apagado); }
+.ronda-espacio:empty { display: none; }
+.ronda-borrar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ronda-borrar:empty { display: none; }
+.ronda-borrar .boton { flex: none; height: 48px; width: 100%; margin-top: 0; }
 .ronda-estado { flex: none; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; background: #17231b; color: var(--suave); }
 .ronda-estado.marcada { background: #1d3550; color: #b9d6f2; }
 .ronda-estado.video { background: var(--queda); color: var(--fondo); }

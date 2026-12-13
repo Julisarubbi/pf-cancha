@@ -7,10 +7,10 @@
 //   Marcar escuchando (pasa la ronda y se toca AHORA cada vez que dice un nombre) y Vista previa · Armar video.
 // Rutas: #/rondas · #/rondas/<id>
 
-import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda } from './rondas.js';
+import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda } from './rondas.js';
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { puedeGrabarVideo, grabarVideo } from './limpio.js';
-import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
@@ -60,7 +60,22 @@ export function eventosDelVideo(r) {
     return [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t);
 }
 
+// Cuánto ocupa, para leer: «850 KB», «2,9 MB».
+function megas(bytes) {
+    if (bytes < 1e6) return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+    return `${(Math.round(bytes / 1e5) / 10).toLocaleString('es-AR')} MB`;
+}
+
+// Borra una ronda del todo: la ronda, su audio y su pista en «Pistas de efectos». No queda nada de ella en el
+// celular (lo que se haya bajado o compartido, en Fotos o Archivos, queda donde se guardó).
+export async function borrarDelTodo(r) {
+    await borrarRonda(r.id);
+    borrarPista({ id: r.pista, fecha: r.fecha });
+}
+
 // ---------- La lista ----------
+// Arriba, cuánto ocupan las rondas (y la app entera, si el navegador lo dice). Abajo, borrar de una vez las que
+// ya tienen el video hecho, o todas.
 export async function pantallaRondas(app) {
     salirDeRonda();
     app.onclick = null;
@@ -69,14 +84,29 @@ export async function pantallaRondas(app) {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" style="margin-top: 14px">Rondas guardadas</h1>
   <p class="bajada">Cada hincha queda guardado acá, con lo que escuchó el micrófono. Abrí uno, marcá cuándo dijo cada respuesta y armá el video limpio.</p>
+  <p class="ronda-espacio" id="rondas-espacio"></p>
   <div class="lista lista-pistas lista-rondas" id="rondas-lista"><p class="nota">Buscando…</p></div>
+  <div class="ronda-borrar" id="rondas-borrar"></div>
   <label class="boton gris ronda-abrir">Abrir una ronda guardada en Archivos<input type="file" accept=".json,application/json" id="rondas-archivo" hidden></label>
   <p class="nota" id="rondas-nota"></p>
 </section>`;
+    document.getElementById('rondas-archivo').onchange = async (e) => {
+        const archivo = e.target.files?.[0];
+        if (!archivo) return;
+        const nota = document.getElementById('rondas-nota');
+        try {
+            const { ronda, audio } = await leerArchivoDeRonda(archivo);
+            await guardarRonda(ronda, audio);
+            location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
+        } catch (error) {
+            if (nota) nota.textContent = error?.message || 'No se pudo abrir ese archivo.';
+        }
+    };
     const lista = document.getElementById('rondas-lista');
     let rondas = [];
     try {
         rondas = await listaDeRondas();
+        for (const r of rondas) await pesoDeRonda(r); // de a una: las de antes leen su audio una sola vez
     } catch {
         lista.innerHTML = '<p class="nota">Este navegador no deja guardar rondas. Probá desde Safari o Chrome, sin modo privado.</p>';
         return;
@@ -91,23 +121,34 @@ export async function pantallaRondas(app) {
         return `${titulo}<a class="fila-pista ronda-fila" href="#/rondas/${encodeURIComponent(r.id)}">
   <span class="pista-datos">
     <span class="pista-hora">${hora(r.fecha)}</span>
-    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(JUEGOS[r.juego] ?? r.juego)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</small></span>
+    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(JUEGOS[r.juego] ?? r.juego)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small></span>
     <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
   </span>
 </a>`;
     }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones.</p>';
 
-    document.getElementById('rondas-archivo').onchange = async (e) => {
-        const archivo = e.target.files?.[0];
-        if (!archivo) return;
-        const nota = document.getElementById('rondas-nota');
-        try {
-            const { ronda, audio } = await leerArchivoDeRonda(archivo);
-            await guardarRonda(ronda, audio);
-            location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
-        } catch (error) {
-            if (nota) nota.textContent = error?.message || 'No se pudo abrir ese archivo.';
-        }
+    const total = rondas.reduce((a, r) => a + r.peso, 0);
+    const conVideo = rondas.filter((r) => r.video);
+    const pesoConVideo = conVideo.reduce((a, r) => a + r.peso, 0);
+    const espacio = document.getElementById('rondas-espacio');
+    if (rondas.length) espacio.textContent = `${rondas.length} ${rondas.length === 1 ? 'ronda ocupa' : 'rondas ocupan'} ${megas(total)} en este celular.`;
+    try {
+        const est = await navigator.storage?.estimate?.();
+        if (est?.usage && document.getElementById('rondas-espacio')) espacio.textContent += ` Con todo lo demás, la app usa ${megas(est.usage)}.`;
+    } catch {
+        /* el navegador no lo dice */
+    }
+    const borrar = document.getElementById('rondas-borrar');
+    borrar.innerHTML = (conVideo.length ? `<button class="boton gris" data-borrar="video">Borrar las que tienen video · ${conVideo.length} · ${megas(pesoConVideo)}</button>` : '')
+        + (rondas.length ? `<button class="ronda-texto rojo" data-borrar="todas">Borrar todas las rondas</button>` : '');
+    borrar.onclick = async (e) => {
+        const cuales = e.target.closest('[data-borrar]')?.dataset.borrar;
+        if (!cuales) return;
+        const van = cuales === 'video' ? conVideo : rondas;
+        const que = cuales === 'video' ? `las ${van.length} rondas que ya tienen el video hecho` : `las ${van.length} rondas`;
+        if (!confirm(`¿Borrar ${que}? Se borran del celular con su audio y su pista de efectos, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
+        for (const r of van) await borrarDelTodo(r).catch(() => {});
+        pantallaRondas(app);
     };
 }
 
@@ -271,10 +312,10 @@ function tocar(e) {
     } else if (accion === 'exportar') {
         exportar();
     } else if (accion === 'borrar') {
-        if (!confirm('¿Borrar esta ronda del celular? No se puede deshacer.')) return;
-        const id = m.id;
+        if (!confirm('¿Borrar esta ronda? Se borra del celular con su audio y su pista de efectos, y no se puede recuperar. Lo que ya bajaste o compartiste queda en Fotos o Archivos.')) return;
+        const r = m.ronda;
         salirDeRonda();
-        borrarRonda(id).catch(() => {}).then(() => (location.hash = '#/rondas'));
+        borrarDelTodo(r).catch(() => {}).then(() => (location.hash = '#/rondas'));
     }
 }
 
