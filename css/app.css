@@ -539,7 +539,8 @@ a { color: inherit; }
 .ronda-zoom { width: 100%; height: 110px; border-radius: 10px; background: #0d1410; display: block; cursor: crosshair; touch-action: manipulation; }
 .ronda-ayuda { margin: 0; font-size: 13px; line-height: 1.4; color: var(--suave); }
 .ronda-ajuste { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; }
-.ronda-ajuste.dos { grid-template-columns: 1fr 1fr; }
+.ronda-ajuste.dos { grid-template-columns: 1.25fr 1.1fr 1fr; }
+.ronda-chico.apagado { color: var(--apagado); border-style: dashed; }
 .ronda-chico {
   min-height: 46px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto);
   font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation;

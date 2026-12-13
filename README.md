@@ -46,7 +46,8 @@ pista el sonido que deshace.
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
-el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre. Las
+el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
+«Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 con cada escudo en su marca y, de audio, el del
@@ -96,6 +97,11 @@ hincha y donde estuvo más tiempo. `scripts/escudos-de-mapafut.txt` lista los cl
 MapaFut, de más a menos usado: son los que conviene sumar a la carpeta de PF. Si un escudo de PF tiene otro nombre
 que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-carreras.mjs`.
 
+Los escudos de PF también están en el repo, en `escudos-pf/`: los 462 de «Escudos SOLO LIGAS», con las mismas
+carpetas y los mismos nombres, achicados de 3375 × 3375 a 600 × 600 en WebP (21 MB en vez de 860 MB; la app los
+muestra a 300 × 300 como mucho). Si al importar no se le pasa la carpeta de escudos, el script usa esa. No entran a
+lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, los que usa alguna carrera.
+
 ## Cómo está armado
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
@@ -109,6 +115,7 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
+- `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.
 - `js/top.js` y `js/listas.js`: El top y sus listas. `js/marca.js`: la pantalla marca, que usan los dos juegos.

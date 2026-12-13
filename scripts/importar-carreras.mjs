@@ -1,7 +1,9 @@
 // Trae a PF Cancha las carreras de «¿Quién es?» de MapaFut, para el juego «¿De quién es esta carrera?».
 //
 // Uso, desde la carpeta pf-cancha:
-//   node --experimental-strip-types scripts/importar-carreras.mjs <carpeta de MapaFut> <carpeta de escudos de PF>
+//   node --experimental-strip-types scripts/importar-carreras.mjs <carpeta de MapaFut> [<carpeta de escudos de PF>]
+// Sin la carpeta de escudos de PF, usa escudos-pf/ del repo: los mismos escudos, achicados a 600 × 600 en WebP,
+// con las mismas carpetas y los mismos nombres (así se puede correr desde una copia del repo en la nube).
 // Después: python3 scripts/preparar-imagenes.py (achica escudos y estadios, y arma la lista para andar sin señal).
 //
 // Lee de MapaFut las carreras de cada página de club (src/js/data/trayectorias-clubes.ts) y sus escudos.
@@ -14,7 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const mapafut = resolve(process.argv[2] ?? join(raiz, '..', 'MapaFut'));
-const carpetaPF = process.argv[3] ? resolve(process.argv[3]) : null;
+const escudosDelRepo = join(raiz, 'escudos-pf');
+const carpetaPF = process.argv[3] ? resolve(process.argv[3]) : existsSync(escudosDelRepo) ? escudosDelRepo : null;
 const datos = join(mapafut, 'src', 'js', 'data');
 if (!existsSync(join(datos, 'trayectorias-clubes.ts'))) {
     console.error(`No encuentro las carreras en ${datos}.`);
@@ -87,8 +90,8 @@ if (carpetaPF && existsSync(carpetaPF)) {
             const ruta = join(dir, f);
             if (statSync(ruta).isDirectory()) {
                 if (!NO_SON_CLUBES.has(f)) recorrer(ruta);
-            } else if (/\.png$/i.test(f)) {
-                const tallo = basename(f).replace(/\.png$/i, '');
+            } else if (/\.(png|webp)$/i.test(f)) {
+                const tallo = basename(f).replace(/\.(png|webp)$/i, '');
                 archivosPF.push({
                     ruta,
                     n: norm(tallo),
@@ -99,10 +102,12 @@ if (carpetaPF && existsSync(carpetaPF)) {
     };
     recorrer(carpetaPF);
 }
-const porNombrePF = new Map(archivosPF.map((a) => [a.ruta.normalize('NFC'), a.ruta]));
+// Por ruta sin la extensión: A_MANO dice .png, y en escudos-pf/ son .webp.
+const sinExtension = (ruta) => ruta.replace(/\.(png|webp)$/i, '').normalize('NFC');
+const porNombrePF = new Map(archivosPF.map((a) => [sinExtension(a.ruta), a.ruta]));
 function escudoPF(club) {
     if (!archivosPF.length) return null;
-    if (A_MANO[club]) return porNombrePF.get(join(carpetaPF, A_MANO[club]).normalize('NFC')) ?? null;
+    if (A_MANO[club]) return porNombrePF.get(sinExtension(join(carpetaPF, A_MANO[club]))) ?? null;
     const claves = alias[norm(club)]?.claves ?? new Set([norm(club)]);
     const a = archivosPF.find((x) => claves.has(x.n)) ?? archivosPF.find((x) => claves.has(x.n2));
     return a ? a.ruta : null;

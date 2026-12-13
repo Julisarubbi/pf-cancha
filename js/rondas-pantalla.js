@@ -20,6 +20,17 @@ const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="no
 const JUEGOS = { campeones: 'Los últimos 7 campeones' };
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const ESTADOS = { 'sin-marcar': 'Sin marcar', marcada: 'Marcada', video: 'Video hecho' };
+// Si al escuchar suenan los efectos (el «correcto» y los demás). Se pueden callar para oír bien dónde dice el
+// nombre; queda elegido en este celular. En el video y en la pista de efectos van siempre.
+const CLAVE_EFECTOS = 'pfc:rondas:efectos';
+const conEfectosAlEscuchar = () => {
+    try {
+        return localStorage.getItem(CLAVE_EFECTOS) !== 'no';
+    } catch {
+        return true;
+    }
+};
+const iconoParlante = (si) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${si ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
 const dos = (x) => String(x).padStart(2, '0');
 const seg = (x) => `${(Math.round(x * 10) / 10).toFixed(1).replace('.', ',')} s`;
 const CELESTE = '#75aadb';
@@ -177,6 +188,7 @@ function pintar(app) {
   <div class="ronda-ajuste dos">
     <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
     <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
+    <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
   </div>
   <div id="ronda-salida"></div>
   <div class="ronda-pie">
@@ -196,7 +208,17 @@ function pintar(app) {
     pintarAciertos();
     pintarModo();
     pintarSalida();
+    pintarEfectos();
     dibujarTodo();
+}
+
+function pintarEfectos() {
+    const b = document.getElementById('ronda-efectos');
+    if (!b) return;
+    const si = conEfectosAlEscuchar();
+    b.innerHTML = `${iconoParlante(si)}${si ? 'Efectos' : 'Sin efectos'}`;
+    b.classList.toggle('apagado', !si);
+    b.setAttribute('aria-pressed', String(!si));
 }
 
 // ---------- Lo que se toca ----------
@@ -229,6 +251,15 @@ function tocar(e) {
         reproducir(0, duracionDeRonda(m.ronda) + 1, { modo: 'marcar', efectos: false });
     } else if (accion === 'ahora') {
         marcarAhora();
+    } else if (accion === 'efectos') {
+        const si = !conEfectosAlEscuchar();
+        try {
+            localStorage.setItem(CLAVE_EFECTOS, si ? 'si' : 'no');
+        } catch {
+            /* queda así hasta salir de la pantalla */
+        }
+        if (m.rep?.efectos) m.rep.efectos.gain.value = si ? 1 : 0; // si está sonando, se calla o vuelve al toque
+        pintarEfectos();
     } else if (accion === 'parar') {
         parar();
     } else if (accion === 'armar') {
@@ -329,10 +360,14 @@ function reproducir(desde, hasta, { modo, efectos }) {
     if (!ac) return;
     const t0 = ac.currentTime + 0.08;
     const fuentes = [];
-    const sonar = (datos, cuando, offset = 0, dura) => {
+    // Los efectos pasan por su propio volumen, para callarlos en el momento sin cortar lo que se está escuchando.
+    const volEfectos = ac.createGain();
+    volEfectos.gain.value = conEfectosAlEscuchar() ? 1 : 0;
+    volEfectos.connect(ac.destination);
+    const sonar = (datos, cuando, offset = 0, dura, salida = ac.destination) => {
         const f = ac.createBufferSource();
         f.buffer = buffer(ac, datos);
-        f.connect(ac.destination);
+        f.connect(salida);
         f.start(cuando, offset, dura);
         fuentes.push(f);
     };
@@ -343,11 +378,11 @@ function reproducir(desde, hasta, { modo, efectos }) {
     }
     if (efectos) {
         for (const e of eventosDelVideo(m.ronda)) {
-            if (e.t >= desde - 0.01 && e.t < hasta && m.sonidos[e.tipo]) sonar(m.sonidos[e.tipo], t0 + Math.max(0, e.t - desde));
+            if (e.t >= desde - 0.01 && e.t < hasta && m.sonidos[e.tipo]) sonar(m.sonidos[e.tipo], t0 + Math.max(0, e.t - desde), 0, undefined, volEfectos);
         }
     }
     m.modo = modo;
-    m.rep = { ac, t0, desde, hasta, fuentes, cuadro: 0 };
+    m.rep = { ac, t0, desde, hasta, fuentes, efectos: volEfectos, cuadro: 0 };
     pintarModo();
     const paso = () => {
         if (!m?.rep || m.rep.t0 !== t0) return;

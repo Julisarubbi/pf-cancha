@@ -68,7 +68,10 @@ Siempre, también en las correcciones chicas, para que no tenga que buscar nada 
 ## Lo que está solo en la Mac
 
 - `scripts/importar-mapafut.mjs` necesita la carpeta `MapaFut` al lado de `pf-cancha`.
-- Los escudos de PF (la carpeta de Canva, «Escudos SOLO LIGAS») están solo en la Mac, y también
-  `scripts/imagenes-pedidas.json` y `scripts/imagenes-hechas.json`, que no se suben.
+- Los escudos originales de PF («Escudos SOLO LIGAS», 3375 × 3375) están solo en la Mac. En el repo están todos,
+  achicados a 600 × 600, en `escudos-pf/`: desde la nube, `importar-carreras.mjs` usa esos. Un escudo nuevo que
+  mande PF se achica igual (600 × 600, WebP calidad 92, centrado en un cuadrado transparente) y va a su carpeta.
+- `scripts/imagenes-pedidas.json` y `scripts/imagenes-hechas.json` no se suben.
 
-Desde la nube eso no se alcanza: se le pide a PF que mande los archivos por el chat.
+Desde la nube eso no se alcanza: se le pide a PF que mande los archivos por el chat. Una carrera nueva la puede
+pasar PF con los clubes y los años (5 escudos como mucho).
