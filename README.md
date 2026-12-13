@@ -74,7 +74,12 @@ y, si el MICRÓFONO está prendido, lo que escuchó el micrófono desde 4 segund
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
 el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
 «Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de
-marcar va en dos columnas: el tablero y la onda a la izquierda, lo demás a la derecha. Las
+marcar va en dos columnas (el tablero y la onda a la izquierda, lo demás a la derecha) y entra entera, sin bajar: el
+tablero se achica lo que haga falta. Con el mouse: en la onda de cerca, apretar pone la marca, arrastrar la corre y
+soltar la guarda y la hace sonar; la ruedita la corre de a 0,05 s. En la onda de arriba, clic lleva el tablero a ese
+momento (y elige el acierto más cercano), arrastrar recorre la ronda y doble clic la pasa desde ahí. Teclado: ← y →
+corren 0,1 s (con Mayús, 0,02 s), ↑ y ↓ cambian de acierto, Espacio escucha (en «Marcar escuchando», es AHORA). Con
+el dedo, las ondas siguen andando con un toque, para que bajar la pantalla no corra nada. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 con cada escudo en su marca y, de audio, el del

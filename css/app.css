@@ -624,16 +624,30 @@ a { color: inherit; }
 .ronda-nombre { order: 1; } .ronda-datos { order: 2; } .ronda-tablero { order: 3; } .ronda-modo { order: 4; } .ronda-onda { order: 5; }
 .ronda-aciertos { order: 6; } .ronda-cerca { order: 7; } .ronda-ajuste { order: 8; } .ronda-ajuste.dos { order: 9; } #ronda-salida { order: 11; } .ronda-pie { order: 12; }
 @media (min-width: 960px) {
-  .pagina.ronda-pagina { max-width: 1240px; padding-left: 32px; padding-right: 32px; }
+  .pagina.ronda-pagina { max-width: 1600px; padding-left: 32px; padding-right: 32px; }
   .ronda-cuerpo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 28px; align-items: start; margin-top: 8px; }
   .ronda-izq, .ronda-der { display: flex; flex-direction: column; gap: 12px; }
   .ronda-cuerpo > div > * { order: 0 !important; }
   .ronda-der { position: sticky; top: 20px; }
   .ronda-nombre { margin-top: 0; }
-  .ronda-onda { height: 56px; }
-  .ronda-zoom { height: 160px; }
+  .ronda-onda { height: 52px; }
+  .ronda-zoom { height: 140px; }
   .ronda-aciertos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Todo en una pantalla, sin bajar: el tablero toma el alto que sobra y se achica (sin deformarse) para que la
+     onda y los botones entren; la columna de la derecha, si no entra, se recorre sola. */
+  .pagina.ronda-pagina { height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding-top: 10px; padding-bottom: 14px; }
+  .ronda-pagina > .arriba { flex: none; }
+  .ronda-cuerpo { flex: 1; min-height: 0; align-items: stretch; margin-top: 4px; }
+  .ronda-izq { min-height: 0; }
+  .ronda-izq > * { flex: none; }
+  .ronda-izq > .ronda-tablero { flex: 1 1 0; min-height: 120px; width: 100%; height: auto; aspect-ratio: auto !important; object-fit: contain; background: none; border-radius: 0; }
+  .ronda-der { position: static; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .ronda-izq > .ronda-teclas { display: block; }
+  .ronda-modo:not(:empty) ~ .ronda-teclas { display: none; } /* marcando, el lugar es para el tablero */
+  .ronda-zoom { touch-action: none; }
 }
+.ronda-teclas { display: none; margin: 0; font-size: 12px; line-height: 1.5; color: var(--apagado); }
+.ronda-teclas kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); color: var(--texto); font: 700 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; }
 .ronda-nombre {
   width: 100%; margin-top: 6px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto);
   font-family: Anton, Impact, sans-serif; font-size: 32px; line-height: 1.15; outline: none;
