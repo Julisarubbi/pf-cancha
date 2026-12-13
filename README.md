@@ -11,8 +11,10 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 ## Juegos
 
 El inicio va por club, como MapaFut: Racing, Boca, River, San Lorenzo, Independiente, la Selección y Central, cada
-uno con su escudo (la Selección, con la bandera). Al tocar uno aparecen sus juegos (`#/club/<club>`). Abajo están
-los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la edición.
+uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar uno aparecen sus juegos
+(`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
+edición. En el celular, las pantallas que se usan paradas piden enderezarlo si se acuesta: el iPhone no deja trabar
+la rotación desde una página. Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
@@ -51,7 +53,8 @@ En «Los últimos 7 campeones», cada hincha queda guardado en el celular al ter
 y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
 el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
-«Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. Las
+«Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de
+marcar va en dos columnas: el tablero y la onda a la izquierda, lo demás a la derecha. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 con cada escudo en su marca y, de audio, el del

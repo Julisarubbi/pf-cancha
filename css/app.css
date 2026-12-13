@@ -65,6 +65,17 @@ a { color: inherit; }
 .juego-tarjeta .etiquetas { display: flex; gap: 6px; margin-top: 6px; }
 .juego-tarjeta .etiquetas span { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--fondo); }
 .juego-tarjeta.pronto { opacity: 0.45; pointer-events: none; }
+
+/* En el celular, las pantallas que se usan paradas piden enderezarlo si se acuesta (el iPhone no deja trabar la
+   rotación desde una página). app.js marca en <body> si la pantalla va acostada (la carrera y los campeones). */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body[data-orientacion="parado"] #app { visibility: hidden; }
+  body[data-orientacion="parado"]::after {
+    content: 'Poné el celular derecho\A Esta pantalla se usa parada'; white-space: pre-line; position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--fondo);
+    font-family: Anton, Impact, sans-serif; font-size: 30px; line-height: 1.4; color: var(--texto);
+  }
+}
 .juego-tarjeta { transition: border-color 0.15s, transform 0.15s; }
 .juego-tarjeta:active { transform: scale(0.98); border-color: var(--queda); }
 .juego-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -87,7 +98,6 @@ a { color: inherit; }
     flex: none; width: 54px; height: 54px; border-radius: 50%; background: #17231b; display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .inicio-escudo img, .club-escudo img { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
-.inicio-escudo.bandera svg, .club-escudo.bandera svg { width: 100%; height: 100%; display: block; }
 .inicio-club-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .inicio-club-datos strong { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 22px; line-height: 1.05; }
 .inicio-club-datos small { font-size: 12px; font-weight: 700; color: var(--apagado); }
@@ -538,8 +548,8 @@ a { color: inherit; }
 @keyframes campeon-llega { from { transform: scale(0.75); } to { transform: none; } }
 
 /* MARCAR, en la columna de la izquierda al terminar «Los últimos 7 campeones»: lleva a la ronda guardada. */
-.costado-grande.video { background: #19e065; border-color: #19e065; color: var(--fondo); font-size: 14px; letter-spacing: 0.5px; gap: 2px; text-decoration: none; }
-.costado-grande.video small { font-size: 9px; letter-spacing: 1px; }
+.costado-grande.video { background: #19e065; border-color: #19e065; color: var(--fondo); font-size: 12px; letter-spacing: 0; gap: 3px; padding: 0 3px; text-decoration: none; text-align: center; overflow: hidden; }
+.costado-grande.video small { font-size: 8.5px; letter-spacing: 0.3px; }
 
 /* Rondas guardadas. */
 .ronda-fila { display: block; text-decoration: none; color: var(--texto); }
@@ -556,6 +566,21 @@ a { color: inherit; }
 
 /* Marcar una ronda. */
 .ronda-pagina { gap: 10px; }
+/* En el celular, una columna en este orden; en compu (960 o más), dos columnas. */
+.ronda-cuerpo, .ronda-izq, .ronda-der { display: contents; }
+.ronda-nombre { order: 1; } .ronda-datos { order: 2; } .ronda-tablero { order: 3; } .ronda-modo { order: 4; } .ronda-onda { order: 5; }
+.ronda-aciertos { order: 6; } .ronda-cerca { order: 7; } .ronda-ajuste { order: 8; } .ronda-ajuste.dos { order: 9; } #ronda-salida { order: 10; } .ronda-pie { order: 11; }
+@media (min-width: 960px) {
+  .pagina.ronda-pagina { max-width: 1240px; padding-left: 32px; padding-right: 32px; }
+  .ronda-cuerpo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 28px; align-items: start; margin-top: 8px; }
+  .ronda-izq, .ronda-der { display: flex; flex-direction: column; gap: 12px; }
+  .ronda-cuerpo > div > * { order: 0 !important; }
+  .ronda-der { position: sticky; top: 20px; }
+  .ronda-nombre { margin-top: 0; }
+  .ronda-onda { height: 56px; }
+  .ronda-zoom { height: 160px; }
+  .ronda-aciertos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .ronda-nombre {
   width: 100%; margin-top: 6px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto);
   font-family: Anton, Impact, sans-serif; font-size: 32px; line-height: 1.15; outline: none;

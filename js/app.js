@@ -300,6 +300,9 @@ let versionNueva = false;
 
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    // Qué pantallas se usan con el celular acostado; las demás piden enderezarlo (ver css/app.css).
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     if (versionNueva && !partes.length) return location.reload();
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {

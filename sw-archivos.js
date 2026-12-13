@@ -1,5 +1,5 @@
 // Lo escribe scripts/preparar-imagenes.py. No se edita a mano.
-self.VERSION = 'pfc-202612132146';
+self.VERSION = 'pfc-202612132158';
 self.ARCHIVOS = [
  "./",
  "index.html",
@@ -551,6 +551,13 @@ self.ARCHIVOS = [
  "img/estadios/el-rojo.webp",
  "img/icono-192.png",
  "img/icono-512.png",
+ "img/inicio/azul-y-oro.webp",
+ "img/inicio/banda-roja.webp",
+ "img/inicio/celeste-y-blanca.webp",
+ "img/inicio/el-canalla.webp",
+ "img/inicio/el-ciclon.webp",
+ "img/inicio/el-rojo.webp",
+ "img/inicio/seleccion.webp",
  "img/seleccion/aaron-anselmino.webp",
  "img/seleccion/agustin-giay.webp",
  "img/seleccion/alexis-mac-allister.webp",

@@ -42,6 +42,8 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   rearma un archivo a partir de lo que mostró una herramienta, que puede venir cortado.
 - `node --check` en cada `.js` que se tocó.
 - **Un `.js` nuevo** se suma a `BASE` en `scripts/preparar-imagenes.py`, para que ande sin señal.
+- **Una pantalla nueva que se use con el celular acostado** se suma en `ir()`, en `js/app.js`; si no, en el
+  celular pide enderezarlo.
 - **`python3 scripts/preparar-imagenes.py`** (hace falta Pillow) en cada cambio que se publica: le pone una versión
   nueva a `sw.js` y a `sw-archivos.js`; si no, los celulares siguen con la versión vieja. Desde la nube no hay
   `scripts/imagenes-pedidas.json` y el script deja las imágenes como están; revisar con `git diff` que en `sw.js` y

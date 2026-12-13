@@ -91,13 +91,16 @@ function inclinado(c, x0, x1, y, h, color) {
     c.fill();
 }
 
-function texto(c, t, x, y, { fuente, color, espacio = 0 }) {
+// centrado: y es el centro de las mayúsculas (sin contar los acentos), como en una placa del juego. Si no, y es la
+// línea media de la letra.
+function texto(c, t, x, y, { fuente, color, espacio = 0, centrado = false }) {
     c.font = fuente;
     c.fillStyle = color;
     c.textAlign = 'center';
-    c.textBaseline = 'middle';
+    c.textBaseline = centrado ? 'alphabetic' : 'middle';
+    const base = centrado ? y + c.measureText('H').actualBoundingBoxAscent / 2 : y;
     if ('letterSpacing' in c) c.letterSpacing = `${espacio}px`;
-    c.fillText(t, x + ('letterSpacing' in c ? espacio / 2 : 0), y);
+    c.fillText(t, x + ('letterSpacing' in c ? espacio / 2 : 0), base);
     if ('letterSpacing' in c) c.letterSpacing = '0px';
 }
 
@@ -120,12 +123,12 @@ export function dibujarTablero(c, t, { items = CAMPEONES.items, aciertos, fin, s
         c.font = '26px Anton, Impact, sans-serif';
         const ancho = c.measureText('0:00').width + 24 + 2;
         inclinado(c, x1 - ancho, x1, 22, 52, queda <= 10 ? '#ff4757' : '#0b0b0b');
-        texto(c, reloj(queda), x1 - ancho / 2, 22 + 27, { fuente: '26px Anton, Impact, sans-serif', color: '#fff', espacio: 1 });
+        texto(c, reloj(queda), x1 - ancho / 2, 22 + 26, { fuente: '26px Anton, Impact, sans-serif', color: '#fff', espacio: 1, centrado: true });
         x1 -= ancho + 12;
     }
     inclinado(c, 28 + 5, x1 + 5, 22 + 5, 52, CELESTE);
     inclinado(c, 28, x1, 22, 52, '#fff');
-    texto(c, 'LOS ÚLTIMOS 7 CAMPEONES', (28 + x1) / 2, 22 + 28, { fuente: '40px Anton, Impact, sans-serif', color: '#0b0b0b', espacio: 2 });
+    texto(c, 'LOS ÚLTIMOS 7 CAMPEONES', (28 + x1) / 2, 22 + 26, { fuente: '40px Anton, Impact, sans-serif', color: '#0b0b0b', espacio: 2, centrado: true });
 
     // Los 7 casilleros.
     const w = (W - 50 - 6 * 8) / 7;

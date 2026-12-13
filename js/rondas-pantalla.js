@@ -1,7 +1,8 @@
 // «Rondas guardadas»: cada hincha que jugó, guardado en el celular (js/rondas.js). Se abre uno y se marca cuándo dijo
 // cada respuesta; después, ARMAR VIDEO saca el video limpio y la pista de efectos, listos para CapCut.
 //
-// Pantalla de marcar, de arriba abajo:
+// Pantalla de marcar (en compu, en dos columnas: el tablero y la onda a la izquierda, lo demás a la derecha), de
+// arriba abajo:
 //   el tablero tal cual sale en el video · la onda de toda la ronda, con una marca por acierto · los aciertos (se toca
 //   uno para elegirlo) · la onda de cerca del elegido: se toca donde dice el nombre · −0,1 s, Escuchar y +0,1 s ·
 //   Marcar escuchando (pasa la ronda y se toca AHORA cada vez que dice un nombre) y Vista previa · Armar video.
@@ -221,30 +222,36 @@ function pintar(app) {
     app.innerHTML = `
 <section class="pagina ronda-pagina">
   <div class="arriba"><a class="volver" href="#/rondas">${flecha} Rondas</a><p class="marca">PF CANCHA</p></div>
-  <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
-  <p class="ronda-datos">${esc(JUEGOS[r.juego] ?? r.juego)} · ${dia(r.fecha)} ${hora(r.fecha)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</p>
-  <canvas class="ronda-tablero" id="ronda-tablero" width="1920" height="1080"></canvas>
-  <div class="ronda-modo" id="ronda-modo"></div>
-  <canvas class="ronda-onda" id="ronda-onda" aria-label="La onda de toda la ronda"></canvas>
-  <div class="ronda-aciertos" id="ronda-aciertos"></div>
-  <div class="ronda-cerca">
-    <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>
-    <p class="ronda-ayuda" id="ronda-ayuda"></p>
-  </div>
-  <div class="ronda-ajuste">
-    <button class="ronda-chico" data-correr="-0.1">−0,1 s</button>
-    <button class="ronda-chico fuerte" data-accion="escuchar">${iconoPlay}Escuchar</button>
-    <button class="ronda-chico" data-correr="0.1">+0,1 s</button>
-  </div>
-  <div class="ronda-ajuste dos">
-    <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
-    <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
-    <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
-  </div>
-  <div id="ronda-salida"></div>
-  <div class="ronda-pie">
-    <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
-    <button class="ronda-texto rojo" data-accion="borrar">Borrar ronda</button>
+  <div class="ronda-cuerpo">
+    <div class="ronda-izq">
+      <canvas class="ronda-tablero" id="ronda-tablero" width="1920" height="1080"></canvas>
+      <div class="ronda-modo" id="ronda-modo"></div>
+      <canvas class="ronda-onda" id="ronda-onda" aria-label="La onda de toda la ronda"></canvas>
+      <div class="ronda-cerca">
+        <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>
+        <p class="ronda-ayuda" id="ronda-ayuda"></p>
+      </div>
+      <div class="ronda-ajuste">
+        <button class="ronda-chico" data-correr="-0.1">−0,1 s</button>
+        <button class="ronda-chico fuerte" data-accion="escuchar">${iconoPlay}Escuchar</button>
+        <button class="ronda-chico" data-correr="0.1">+0,1 s</button>
+      </div>
+    </div>
+    <div class="ronda-der">
+      <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
+      <p class="ronda-datos">${esc(JUEGOS[r.juego] ?? r.juego)} · ${dia(r.fecha)} ${hora(r.fecha)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</p>
+      <div class="ronda-aciertos" id="ronda-aciertos"></div>
+      <div class="ronda-ajuste dos">
+        <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
+        <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
+        <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
+      </div>
+      <div id="ronda-salida"></div>
+      <div class="ronda-pie">
+        <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
+        <button class="ronda-texto rojo" data-accion="borrar">Borrar ronda</button>
+      </div>
+    </div>
   </div>
 </section>`;
     app.onclick = tocar;

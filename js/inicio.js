@@ -12,15 +12,16 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const seguir = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-// Los clubes, en este orden, con su escudo y sus colores. La Selección va con la bandera, sin el escudo de la AFA.
+// Los clubes, en este orden, con su escudo y sus colores. Los escudos van en img/inicio/ (300 × 300), aparte de
+// img/escudos/, que preparar-imagenes.py limpia según las carreras. El de la Selección es el de la AFA, de escudos-pf/.
 export const CLUBES = [
-    { slug: 'celeste-y-blanca', nombre: 'Racing', escudo: 'img/escudos/racing-club.webp', franjas: ['#5bc0f8', '#ffffff', '#5bc0f8'] },
-    { slug: 'azul-y-oro', nombre: 'Boca', escudo: 'img/escudos/boca-juniors.webp', franjas: ['#003399', '#f5c400', '#003399'] },
-    { slug: 'banda-roja', nombre: 'River', escudo: 'img/escudos/river-plate.webp', franjas: ['#ffffff', '#e1001a', '#ffffff'] },
-    { slug: 'el-ciclon', nombre: 'San Lorenzo', escudo: 'img/escudos/san-lorenzo.webp', franjas: ['#1f4fc4', '#c4142f'] },
-    { slug: 'el-rojo', nombre: 'Independiente', escudo: 'img/escudos/independiente.webp', franjas: ['#c8102e'] },
-    { slug: 'seleccion', nombre: 'Selección', escudo: null, franjas: ['#75aadb', '#ffffff', '#75aadb'] },
-    { slug: 'el-canalla', nombre: 'Central', escudo: 'img/escudos/rosario-central.webp', franjas: ['#003d7d', '#ffd100'] }
+    { slug: 'celeste-y-blanca', nombre: 'Racing', escudo: 'img/inicio/celeste-y-blanca.webp', franjas: ['#5bc0f8', '#ffffff', '#5bc0f8'] },
+    { slug: 'azul-y-oro', nombre: 'Boca', escudo: 'img/inicio/azul-y-oro.webp', franjas: ['#003399', '#f5c400', '#003399'] },
+    { slug: 'banda-roja', nombre: 'River', escudo: 'img/inicio/banda-roja.webp', franjas: ['#ffffff', '#e1001a', '#ffffff'] },
+    { slug: 'el-ciclon', nombre: 'San Lorenzo', escudo: 'img/inicio/el-ciclon.webp', franjas: ['#1f4fc4', '#c4142f'] },
+    { slug: 'el-rojo', nombre: 'Independiente', escudo: 'img/inicio/el-rojo.webp', franjas: ['#c8102e'] },
+    { slug: 'seleccion', nombre: 'Selección', escudo: 'img/inicio/seleccion.webp', franjas: ['#75aadb', '#ffffff', '#75aadb'] },
+    { slug: 'el-canalla', nombre: 'Central', escudo: 'img/inicio/el-canalla.webp', franjas: ['#003d7d', '#ffd100'] }
 ];
 
 // Los juegos de un club, con lo que hace falta para mostrarlos. Un club tiene un juego si hay datos para él.
@@ -57,11 +58,8 @@ const JUEGOS = [
 const juegosDe = (slug) => JUEGOS.filter((j) => j.hay(slug));
 const franjasDe = (c) => c.franjas.map((f) => `<span style="background:${f}"></span>`).join('');
 
-// El escudo en su círculo; la Selección, con la bandera (tres franjas y el sol, dibujados acá).
-function escudo(c, clase) {
-    if (c.escudo) return `<span class="${clase}"><img src="${c.escudo}" alt=""></span>`;
-    return `<span class="${clase} bandera" aria-hidden="true"><svg viewBox="0 0 60 60"><rect width="60" height="20" fill="#75aadb"/><rect y="20" width="60" height="20" fill="#fff"/><rect y="40" width="60" height="20" fill="#75aadb"/><circle cx="30" cy="30" r="6" fill="#f6b40e"/></svg></span>`;
-}
+// El escudo en su círculo.
+const escudo = (c, clase) => `<span class="${clase}"><img src="${c.escudo}" alt=""></span>`;
 
 const tarjetaJuego = (j, slug) => `<a class="juego-tarjeta" href="${j.href(slug)}">
   <span class="juego-cabeza"><h2>${esc(j.titulo)}</h2><span class="juego-ir">${seguir}</span></span>

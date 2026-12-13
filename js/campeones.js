@@ -284,8 +284,9 @@ function pintarCostados() {
             ? `<button class="costado-grande" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="costado-grande" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : ef?.estado === 'armando' ? '<button class="costado-grande" disabled>…</button>' : '';
     const r = g.fin ? g.ronda : null;
-    const video = r?.estado === 'guardada' ? `<a class="costado-grande video" href="#/rondas/${encodeURIComponent(r.id)}">MARCAR<small>Y VIDEO</small></a>`
-        : r?.estado === 'guardando' ? '<button class="costado-grande video" disabled>…<small>GUARDANDO</small></button>' : '';
+    const onda = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>';
+    const video = r?.estado === 'guardada' ? `<a class="costado-grande video" href="#/rondas/${encodeURIComponent(r.id)}">${onda}MARCAR<small>Y VIDEO</small></a>`
+        : r?.estado === 'guardando' ? `<button class="costado-grande video" disabled>${onda}<small>GUARDANDO</small></button>` : '';
     izq.innerHTML = `<a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>${video}${pista}`;
     const [texto, color] = g.fin ? ['OTRO<br>HINCHA', '#19e065'] : g.corriendo ? ['TERMI-<br>NAR', '#ff4757'] : ['ARRAN-<br>CAR', '#19e065'];
     der.innerHTML = `<button class="costado-principal" data-accion="principal" style="background:${color}">${texto}</button>`;
