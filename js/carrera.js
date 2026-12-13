@@ -346,6 +346,8 @@ function pintarReloj() {
     caja.innerHTML = `<div class="reloj" style="background: conic-gradient(${color} ${Math.round((g.t / g.seg) * 360)}deg, #3a3a3a 0)"><span style="color:${urgente ? '#ff8a94' : '#fff'}">${g.t}</span></div>`;
 }
 
+// ACERTÓ y NO SUPO van los dos a la derecha, uno arriba del otro, donde cae el pulgar. Al tocar uno, en su lugar
+// aparece OTRA (arriba) y VOLVER (abajo). A la izquierda quedan volver a la tanda, el tanteo y, al final, la pista.
 function pintarCostados() {
     const g = juego;
     const valores = Object.values(g.res);
@@ -359,14 +361,12 @@ function pintarCostados() {
             : ef?.estado === 'armando'
                 ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" disabled>${iconoBajar}…</button>`
                 : '<span class="relleno"></span>'
-        : g.rev
-            ? `<button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
-            : `<button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
+        : '<span class="relleno"></span>';
     const der = fin
         ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
         : g.rev
-            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button>`
-            : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button>`;
+            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button><button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
+            : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button><button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
     document.getElementById('izq').innerHTML = `
 <a class="cuadrado" href="#/carrera/${g.slug}" aria-label="Volver a la tanda">${flecha}</a>
 <p class="tanteo bien">✓ ${bien}</p><p class="tanteo mal">✗ ${mal}</p>${izq}`;

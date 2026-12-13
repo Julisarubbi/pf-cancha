@@ -8,6 +8,10 @@ Uso, desde la carpeta pf-cancha, después de los dos importadores:
 - sw-archivos.js: las pantallas, las letras y todas las imágenes de img/, con una versión nueva,
   para que los celulares bajen lo nuevo la próxima vez que abran la página con señal.
 Hace falta Pillow (pip install pillow).
+
+Sin scripts/imagenes-pedidas.json (no se sube: lo escribe importar-carreras.mjs en la Mac), las imágenes no se tocan
+y solo se arma sw-archivos.js con la versión nueva. Así se puede correr desde una copia del repo en la nube sin que
+se borren los escudos.
 """
 import json
 import os
@@ -43,7 +47,15 @@ def preparar(origen: Path, destino: Path) -> None:
 
 
 def main() -> None:
-    pedidas = json.loads(PEDIDAS.read_text(encoding='utf-8')) if PEDIDAS.exists() else []
+    if PEDIDAS.exists():
+        preparar_imagenes()
+    else:
+        print('Sin scripts/imagenes-pedidas.json: las imágenes quedan como están.')
+    armar_lista()
+
+
+def preparar_imagenes() -> None:
+    pedidas = json.loads(PEDIDAS.read_text(encoding='utf-8'))
     antes = json.loads(HECHAS.read_text(encoding='utf-8')) if HECHAS.exists() else {}
     ahora = {}
     hechas = nuevas = 0
@@ -71,9 +83,11 @@ def main() -> None:
     HECHAS.write_text(json.dumps(ahora, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'Imágenes: {nuevas} nuevas, {hechas} ya estaban, {sobran} borradas.')
 
+
+def armar_lista() -> None:
     imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos')
                       for f in (RAIZ / carpeta).rglob('*') if f.is_file() and not f.name.startswith('.'))
-    version = time.strftime('%Y%m%d%H%M')
+    version = time.strftime('%Y%m%d%H%M', time.gmtime())  # en hora universal, igual en la Mac y en la nube
     (RAIZ / 'sw-archivos.js').write_text(
         '// Lo escribe scripts/preparar-imagenes.py. No se edita a mano.\n'
         f"self.VERSION = 'pfc-{version}';\n"

@@ -16,8 +16,8 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
   Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos».
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
-  con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. NO SUPO va a la izquierda y ACERTÓ a la derecha;
-  después de ACERTÓ, en el mismo lugar, aparece OTRA. Si acierta se ve la foto y el nombre en la placa del club;
+  con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. ACERTÓ y NO SUPO van los dos a la derecha, uno arriba
+  del otro; después de tocar uno, en su lugar aparecen OTRA y VOLVER. Si acierta se ve la foto y el nombre en la placa del club;
   si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó. Clubes: Racing, Boca, River,
   San Lorenzo, Independiente y Central.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres

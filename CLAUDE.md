@@ -43,7 +43,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 - `node --check` en cada `.js` que se tocó.
 - **Un `.js` nuevo** se suma a `BASE` en `scripts/preparar-imagenes.py`, para que ande sin señal.
 - **`python3 scripts/preparar-imagenes.py`** (hace falta Pillow) en cada cambio que se publica: le pone una versión
-  nueva a `sw.js` y a `sw-archivos.js`; si no, los celulares siguen con la versión vieja.
+  nueva a `sw.js` y a `sw-archivos.js`; si no, los celulares siguen con la versión vieja. Desde la nube no hay
+  `scripts/imagenes-pedidas.json` y el script deja las imágenes como están; revisar con `git diff` que en `sw.js` y
+  `sw-archivos.js` solo cambie la versión.
 - **Probarlo en el navegador**, con un servidor local (`python3 -m http.server`) y Playwright:
   - con el celular parado, 390 × 844, y acostado, 844 × 390, en los juegos que se juegan acostados;
   - lo que usa el micrófono, con el micrófono falso de Chromium;
@@ -66,6 +68,7 @@ Siempre, también en las correcciones chicas, para que no tenga que buscar nada 
 ## Lo que está solo en la Mac
 
 - `scripts/importar-mapafut.mjs` necesita la carpeta `MapaFut` al lado de `pf-cancha`.
-- Los escudos de PF (la carpeta de Canva, «Escudos SOLO LIGAS») están solo en la Mac.
+- Los escudos de PF (la carpeta de Canva, «Escudos SOLO LIGAS») están solo en la Mac, y también
+  `scripts/imagenes-pedidas.json` y `scripts/imagenes-hechas.json`, que no se suben.
 
 Desde la nube eso no se alcanza: se le pide a PF que mande los archivos por el chat.
