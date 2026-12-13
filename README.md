@@ -153,7 +153,11 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. Si el micrófono ya se pidió y espera
-  el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero. `js/juegos-ronda.js`: lo de cada juego
+  el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero.
+  En el iPhone, el modo de audio «playback» (que hace sonar los efectos con el celular en silencio) no deja grabar:
+  al pedir el micrófono pasa a «auto» y vuelve a «playback» al apagarlo (pasaba al volver a jugar después de marcar).
+  Usa un solo motor de audio para el micrófono, que se suspende al apagarlo. En cada juego, el botoncito MIC dice si
+  graba (verde), se está prendiendo (amarillo) o no graba (rojo: tocándolo se pide de nuevo, conservando lo grabado). `js/juegos-ronda.js`: lo de cada juego
   para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
   cuadro de ¿Se va o se queda? para el video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.

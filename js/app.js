@@ -18,7 +18,7 @@ import { htmlInicio, pantallaClub } from './inicio.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
-import { conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 
@@ -383,7 +383,7 @@ function pintarJuego() {
 <div class="pie" style="top:${top + 316 + 20}px">
   <button class="icono" data-accion="deshacer" aria-label="Deshacer el último"${p.hist.length ? '' : ' hidden'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bacbb8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
   <p>PUNTO FÚTBOL</p>
-  <span style="width:44px"></span>
+  ${conMicrofono() ? htmlIndicador('en-pie') : '<span style="width:44px"></span>'}
 </div>
 ${termino ? `<div class="fin-svsq" style="top:${top + 316 + 76}px">${marcar}<button class="otro" data-accion="otro">OTRO HINCHA</button></div>` : ''}`;
 }

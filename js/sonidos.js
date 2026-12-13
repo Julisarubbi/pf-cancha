@@ -11,6 +11,8 @@
 // Cada pista se guarda sola en el celular mientras se juega: si nadie la bajó en la cancha, está en «Pistas de efectos».
 // Si alguien quiere que además suenen en el celular, se prende en la pantalla de la tanda.
 
+import { modoParaSonar } from './limpio.js';
+
 const CLAVE = 'pfc:sonidos';
 const CLAVE_PISTAS = 'pfc:efectos:pistas';
 const MAX_PISTAS = 60; // las últimas, una por hincha
@@ -37,12 +39,9 @@ export function prenderSonidos(si) {
 
 function contexto() {
     if (!ctx) {
-        // En el iPhone (iOS 17 en adelante), que suene aunque el celular esté en silencio.
-        try {
-            if (navigator.audioSession) navigator.audioSession.type = 'playback';
-        } catch {
-            /* no pasa nada */
-        }
+        // En el iPhone (iOS 17 en adelante), que suene aunque el celular esté en silencio (si no está grabando el
+        // micrófono: ver modoParaSonar en js/limpio.js).
+        modoParaSonar();
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return null;
         ctx = new Audio();

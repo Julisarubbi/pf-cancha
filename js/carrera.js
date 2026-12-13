@@ -10,7 +10,7 @@ import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
-import { conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, ICONOS, opcion, abrirHoja, abrirAjusteComun } from './ajustes.js';
 
@@ -494,7 +494,7 @@ function pintarCostados() {
             : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button><button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
     document.getElementById('izq').innerHTML = `
 <a class="cuadrado" href="#/carrera/${g.slug}" aria-label="Volver a la tanda">${flecha}</a>
-<p class="tanteo bien">✓ ${bien}</p><p class="tanteo mal">✗ ${mal}</p>${izq}`;
+<p class="tanteo bien">✓ ${bien}</p><p class="tanteo mal">✗ ${mal}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
     document.getElementById('der').innerHTML = `
 <p class="cuadrado">${Math.min(g.i + 1, g.lista.length)}/${g.lista.length}</p>
 <p class="club-corto" style="color:${g.estilo.acento}">${esc(g.estilo.corto)}</p>${der}`;

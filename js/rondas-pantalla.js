@@ -12,7 +12,7 @@
 
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
-import { puedeGrabarVideo, grabarVideo } from './limpio.js';
+import { puedeGrabarVideo, grabarVideo, modoParaSonar } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -622,11 +622,7 @@ function escuchar() {
 // ---------- Escuchar ----------
 function contexto() {
     if (!m.ac) {
-        try {
-            if (navigator.audioSession) navigator.audioSession.type = 'playback';
-        } catch {
-            /* no pasa nada */
-        }
+        modoParaSonar(); // que suene aunque el celular esté en silencio (ver js/limpio.js)
         const AC = window.AudioContext || window.webkitAudioContext;
         m.ac = AC ? new AC() : null;
     }

@@ -41,14 +41,60 @@ const MAXIMO_MS = 6 * 60 * 1000;
 let mic = null;
 let vez = 0; // cambia al apagar: si se apagó mientras se esperaba el permiso, el que llega se suelta
 let rondaPedida = false; // se pidió guardar la ronda entera (puede llegar antes que el micrófono)
+// Un solo motor de audio para el micrófono en toda la visita: el iPhone deja tener pocos y, si se crean y se
+// cierran muchos (uno por hincha), el siguiente puede no arrancar sin avisar. Al apagar el micrófono se suspende.
+let motor = null;
+const SILENCIO_MS = 2000; // un micrófono de verdad nunca da ceros exactos: tanto rato en cero es que se cortó
 
-export const microfonoAndando = () => !!mic && mic.ac.state === 'running';
+// Anda de verdad: el motor corre, la pista del micrófono está viva y en los últimos 2 segundos llegó sonido.
+function andaDeVerdad(m = mic) {
+    if (!m || m.ac.state !== 'running') return false;
+    const pista = m.stream.getAudioTracks()[0];
+    if (!pista || pista.readyState !== 'live') return false;
+    return performance.now() - m.ultimoSonido < SILENCIO_MS;
+}
+export const microfonoAndando = () => andaDeVerdad();
+
+// Para el indicador del juego: 'anda', 'esperando' (pidiendo permiso o recién prendido), 'no' o 'apagado' (elegido
+// «Sin micrófono»).
+export function estadoMicrofono() {
+    if (!conMicrofono()) return 'apagado';
+    if (andaDeVerdad()) return 'anda';
+    if ((!mic && pidiendo?.vez === vez) || (mic && performance.now() - mic.desde < SILENCIO_MS)) return 'esperando';
+    return 'no';
+}
+
+// ---------- El modo del audio en el iPhone ----------
+// Para que los efectos y la ronda suenen aunque el celular esté en silencio, sonidos.js y la pantalla de marcar ponen
+// el modo «playback» (iOS 17 en adelante). Pero con ese modo el iPhone no deja grabar: el micrófono da silencio sin
+// avisar. Pasaba al volver a jugar después de marcar o armar un video. Así que al pedir el micrófono el modo pasa a
+// «auto» (el iPhone graba y reproduce), mientras graba nadie lo cambia, y al apagarlo vuelve a «playback» si alguien
+// lo había pedido.
+let quierenSonar = false;
+function ponerModo(tipo) {
+    try {
+        if (navigator.audioSession && navigator.audioSession.type !== tipo) navigator.audioSession.type = tipo;
+    } catch {
+        /* no pasa nada */
+    }
+}
+export function modoParaSonar() {
+    quierenSonar = true;
+    if (!mic && !(pidiendo && pidiendo.vez === vez)) ponerModo('playback');
+}
 
 // Pide el micrófono. Llamarlo desde un toque (el iPhone solo deja arrancar el audio así). Devuelve true si anda.
 // Si ya hay un pedido esperando el permiso, devuelve ese: en el iPhone, un segundo getUserMedia corta el micrófono
 // del primero (pasaba en la carrera y en ¿Se va o se queda?, que lo piden al tocar «A jugar» y otra vez al entrar).
+// Si hay uno prendido pero el iPhone le cortó la captura (la pista terminó o da puro silencio), se pide de nuevo,
+// conservando lo grabado.
 let pidiendo = null; // { vez, promesa }
 export function prenderMicrofono() {
+    ponerModo('auto');
+    if (mic && !andaDeVerdad() && performance.now() - mic.desde > SILENCIO_MS) {
+        const pista = mic.stream.getAudioTracks()[0];
+        if (!pista || pista.readyState !== 'live' || mic.ac.state === 'running') soltar(true);
+    }
     if (!mic && pidiendo?.vez === vez) return pidiendo.promesa;
     const promesa = pedirMicrofono();
     if (!mic) {
@@ -61,6 +107,8 @@ export function prenderMicrofono() {
     return promesa;
 }
 
+let guardados = null; // lo grabado por un micrófono que se cortó, para el que lo reemplaza
+
 async function pedirMicrofono() {
     try {
         if (mic) {
@@ -69,18 +117,20 @@ async function pedirMicrofono() {
         }
         if (!navigator.mediaDevices?.getUserMedia) return false;
         const AC = window.AudioContext || window.webkitAudioContext;
-        const ac = new AC();
+        if (!motor || motor.state === 'closed') motor = new AC();
+        const ac = motor;
         const resumen = ac.resume(); // dentro del toque, antes de esperar el permiso
         const mia = vez;
         const stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
         await resumen.catch(() => {});
+        if (ac.state !== 'running') await ac.resume().catch(() => {});
         if (mia !== vez || mic) {
             // Se salió del juego mientras tanto (o ya había otro andando): se suelta.
             for (const pista of stream.getTracks()) pista.stop();
-            ac.close?.().catch(() => {});
-            return microfonoAndando();
+            if (!mic) ac.suspend?.().catch(() => {});
+            return andaDeVerdad();
         }
         const fuente = ac.createMediaStreamSource(stream);
         const nodo = ac.createScriptProcessor(4096, 1, 1);
@@ -89,18 +139,29 @@ async function pedirMicrofono() {
         fuente.connect(nodo);
         nodo.connect(mudo);
         mudo.connect(ac.destination);
-        mic = { ac, stream, nodo, fuente, trozos: [], frecuencia: ac.sampleRate, muestras: 0, base: null, desfase: Infinity, ronda: rondaPedida };
+        const ahora0 = performance.now();
+        const previos = guardados?.frecuencia === ac.sampleRate ? guardados.trozos : [];
+        guardados = null;
+        const este = { ac, stream, nodo, fuente, mudo, trozos: previos, frecuencia: ac.sampleRate, muestras: 0, base: null, desfase: Infinity, ronda: rondaPedida, desde: ahora0, ultimoSonido: -Infinity };
+        mic = este;
         nodo.onaudioprocess = (e) => {
+            if (mic !== este) return;
             const datos = new Float32Array(e.inputBuffer.getChannelData(0));
             const ahora = performance.now();
             // El reloj del audio no salta como el de los avisos: cada trozo se ubica contando muestras desde el primero.
-            if (mic.base === null) mic.base = ac.currentTime - datos.length / mic.frecuencia;
-            mic.desfase = Math.min(mic.desfase, ahora - ac.currentTime * 1000);
-            const t0 = (mic.base + mic.muestras / mic.frecuencia) * 1000 + mic.desfase;
-            mic.muestras += datos.length;
-            mic.trozos.push({ t0, datos });
-            const limite = mic.ronda ? MAXIMO_MS : PREVIO_MS;
-            while (mic.trozos.length > 1 && ahora - mic.trozos[0].t0 > limite) mic.trozos.shift();
+            if (este.base === null) este.base = ac.currentTime - datos.length / este.frecuencia;
+            este.desfase = Math.min(este.desfase, ahora - ac.currentTime * 1000);
+            const t0 = (este.base + este.muestras / este.frecuencia) * 1000 + este.desfase;
+            este.muestras += datos.length;
+            este.trozos.push({ t0, datos });
+            for (let i = 0; i < datos.length; i += 64) {
+                if (datos[i] !== 0) {
+                    este.ultimoSonido = ahora;
+                    break;
+                }
+            }
+            const limite = este.ronda ? MAXIMO_MS : PREVIO_MS;
+            while (este.trozos.length > 1 && ahora - este.trozos[0].t0 > limite) este.trozos.shift();
         };
         return ac.state === 'running';
     } catch {
@@ -108,22 +169,65 @@ async function pedirMicrofono() {
     }
 }
 
-// Lo apaga del todo: suelta el micrófono (se va el aviso naranja del iPhone) y olvida lo grabado.
-export function apagarMicrofono() {
-    vez += 1;
-    if (!mic) return;
+// Suelta el micrófono que hay. `conservar`: guarda lo grabado para el que lo reemplace (si se cortó en plena ronda).
+function soltar(conservar) {
     const viejo = mic;
+    if (!viejo) return;
     mic = null;
+    guardados = conservar ? { frecuencia: viejo.frecuencia, trozos: viejo.trozos } : null;
     viejo.nodo.onaudioprocess = null;
     try {
         viejo.fuente.disconnect();
         viejo.nodo.disconnect();
+        viejo.mudo.disconnect();
     } catch {
         /* ya estaba desconectado */
     }
     for (const pista of viejo.stream.getTracks()) pista.stop();
-    viejo.ac.close?.().catch(() => {});
 }
+
+// Lo apaga del todo: suelta el micrófono (se va el aviso naranja del iPhone), olvida lo grabado y suspende el motor.
+export function apagarMicrofono() {
+    vez += 1;
+    guardados = null;
+    if (mic) {
+        soltar(false);
+        motor?.suspend?.().catch(() => {});
+    }
+    if (quierenSonar) ponerModo('playback');
+}
+
+// ---------- El indicador del juego ----------
+// Un botoncito con el micrófono: verde mientras graba, amarillo mientras espera el permiso, rojo si debería grabar
+// y no graba (tocándolo se vuelve a pedir, desde el toque como quiere el iPhone). Con «Sin micrófono» no se ve.
+// Se pone con htmlIndicador() en la pantalla del juego; se actualiza solo.
+const MIC_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/><path class="tachado" d="M4 4l16 16"/></svg>';
+const TEXTOS = {
+    anda: 'El micrófono está grabando',
+    esperando: 'Prendiendo el micrófono',
+    no: 'El micrófono no está grabando: tocá para prenderlo',
+    apagado: 'Sin micrófono'
+};
+export const htmlIndicador = (clase = '') => `<button class="mic-estado ${clase}" data-mic-estado="${estadoMicrofono()}" aria-label="${TEXTOS[estadoMicrofono()]}">${MIC_SVG}<span>MIC</span></button>`;
+function actualizarIndicadores() {
+    const botones = document.querySelectorAll('.mic-estado');
+    if (!botones.length) return;
+    const estado = estadoMicrofono();
+    for (const b of botones) {
+        if (b.dataset.micEstado === estado) continue;
+        b.dataset.micEstado = estado;
+        b.setAttribute('aria-label', TEXTOS[estado]);
+    }
+}
+setInterval(actualizarIndicadores, 500);
+document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('.mic-estado');
+    if (!b) return;
+    if (estadoMicrofono() === 'no') {
+        prenderMicrofono();
+        actualizarIndicadores();
+    }
+});
 
 // Durante la ronda se guarda todo, desde los 8 segundos de antes.
 export function empezarRondaMicrofono() {
