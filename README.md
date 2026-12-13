@@ -13,8 +13,9 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 El inicio va por club, como MapaFut: Racing, Boca, River, San Lorenzo, Independiente, la Selección y Central, cada
 uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar uno aparecen sus juegos
 (`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
-edición. En el celular, las pantallas que se usan paradas piden enderezarlo si se acuesta: el iPhone no deja trabar
-la rotación desde una página. Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
+edición. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
+(`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro

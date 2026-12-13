@@ -15,6 +15,7 @@ import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } fr
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { htmlInicio, pantallaClub } from './inicio.js';
+import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado } from './sonidos.js';
 
@@ -232,13 +233,13 @@ function pintarJuego() {
     if (!p || !lienzo) return;
     const k = p.estilo;
 
-    const anchoPantalla = Math.min(innerWidth, 520);
+    const vista = medidas(); // con el celular acostado y el contenido girado, los de parado
+    const anchoPantalla = Math.min(vista.ancho, 520);
     const s = anchoPantalla / 390;
-    const altoVisible = Math.min(innerHeight, visualViewport?.height ?? innerHeight);
-    const H = altoVisible / s;
+    const H = vista.alto / s;
     const top = Math.max(70, Math.round((H - 316) / 2));
     lienzo.style.transform = `scale(${s})`;
-    lienzo.style.left = `${(innerWidth - 390 * s) / 2}px`;
+    lienzo.style.left = `${(vista.ancho - 390 * s) / 2}px`;
     lienzo.style.height = `${H}px`;
 
     const termino = p.hist.length === p.lista.length;
@@ -300,9 +301,11 @@ let versionNueva = false;
 
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-    // Qué pantallas se usan con el celular acostado; las demás piden enderezarlo (ver css/app.css).
+    // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
+    // y queda como parado (ver js/pantalla.js).
     const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
+    acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {

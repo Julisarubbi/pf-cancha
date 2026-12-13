@@ -66,15 +66,17 @@ a { color: inherit; }
 .juego-tarjeta .etiquetas span { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--fondo); }
 .juego-tarjeta.pronto { opacity: 0.45; pointer-events: none; }
 
-/* En el celular, las pantallas que se usan paradas piden enderezarlo si se acuesta (el iPhone no deja trabar la
-   rotación desde una página). app.js marca en <body> si la pantalla va acostada (la carrera y los campeones). */
+/* En el celular acostado, las pantallas que se usan paradas giran su contenido al revés y quedan como paradas (el
+   iPhone no deja trabar la rotación desde una página). Ver js/pantalla.js. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  body[data-orientacion="parado"] #app { visibility: hidden; }
-  body[data-orientacion="parado"]::after {
-    content: 'Poné el celular derecho\A Esta pantalla se usa parada'; white-space: pre-line; position: fixed; inset: 0; z-index: 50;
-    display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--fondo);
-    font-family: Anton, Impact, sans-serif; font-size: 30px; line-height: 1.4; color: var(--texto);
+  body[data-giro="izq"], body[data-giro="der"] { overflow: hidden; }
+  body[data-giro="izq"] #app, body[data-giro="der"] #app {
+    position: fixed; left: 0; top: 0; width: var(--alto-real, 100vh); height: var(--ancho-real, 100vw);
+    overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; transform-origin: top left;
   }
+  body[data-giro="izq"] #app { transform: translateY(var(--alto-real, 100vh)) rotate(-90deg); }
+  body[data-giro="der"] #app { transform: translateX(var(--ancho-real, 100vw)) rotate(90deg); }
+  body[data-giro="izq"] .pagina, body[data-giro="der"] .pagina { min-height: var(--ancho-real, 100vw); }
 }
 .juego-tarjeta { transition: border-color 0.15s, transform 0.15s; }
 .juego-tarjeta:active { transform: scale(0.98); border-color: var(--queda); }

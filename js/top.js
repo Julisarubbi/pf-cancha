@@ -5,6 +5,7 @@
 //        · #/top/<club>/<lista>/elegir (marcar a mano quiénes van, por ejemplo entre empatados)
 
 import { LISTAS } from './listas.js';
+import { medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 
@@ -363,12 +364,13 @@ function pintar() {
     if (!g || !lienzo) return;
     const c = g.club.colores;
 
-    const s = Math.min(innerWidth, 520) / 390;
     // Los mismos límites que ¿Se va o se queda?, que andan bien en el iPhone: el alto que se ve es el menor entre
-    // innerHeight y visualViewport, sin sumar ni restar franjas.
-    const H = Math.min(innerHeight, visualViewport?.height ?? innerHeight) / s;
+    // innerHeight y visualViewport, sin sumar ni restar franjas (con el celular acostado y girado, los de parado).
+    const vista = medidas();
+    const s = Math.min(vista.ancho, 520) / 390;
+    const H = vista.alto / s;
     lienzo.style.transform = `scale(${s})`;
-    lienzo.style.left = `${(innerWidth - 390 * s) / 2}px`;
+    lienzo.style.left = `${(vista.ancho - 390 * s) / 2}px`;
     lienzo.style.height = `${H}px`;
 
     const n = g.items.length;
