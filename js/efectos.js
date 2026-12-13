@@ -67,7 +67,7 @@ export function pantallaEfectos(app) {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" style="margin-top: 14px">Pistas de efectos</h1>
   <p class="bajada">Cada hincha deja su pista guardada acá, aunque no la hayas bajado en la cancha. Se guardan las últimas 60. Para encontrar la tuya, fijate el club y la hora en que grabaste.</p>
-  <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen cuando se juega ¿De quién es esta carrera?.</p>'}</div>
+  <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen cuando se juega ¿De quién es esta carrera?, ¿Se va o se queda? o Los últimos 7 campeones.</p>'}</div>
 </section>`;
 
     app.onclick = (e) => {

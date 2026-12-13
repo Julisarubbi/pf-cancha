@@ -494,3 +494,68 @@ a { color: inherit; }
 .campeon.visto .escudo-campeon i { display: none; }
 .campeon.nuevo .escudo-campeon img { animation: campeon-llega 0.22s cubic-bezier(.2,1.5,.4,1); }
 @keyframes campeon-llega { from { transform: scale(0.75); } to { transform: none; } }
+
+/* MARCAR, en la columna de la izquierda al terminar «Los últimos 7 campeones»: lleva a la ronda guardada. */
+.costado-grande.video { background: #19e065; border-color: #19e065; color: var(--fondo); font-size: 14px; letter-spacing: 0.5px; gap: 2px; text-decoration: none; }
+.costado-grande.video small { font-size: 9px; letter-spacing: 1px; }
+
+/* Rondas guardadas. */
+.ronda-fila { display: block; text-decoration: none; color: var(--texto); }
+.lista-rondas { padding-bottom: 16px; }
+.ronda-estado { flex: none; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; background: #17231b; color: var(--suave); }
+.ronda-estado.marcada { background: #1d3550; color: #b9d6f2; }
+.ronda-estado.video { background: var(--queda); color: var(--fondo); }
+.ronda-abrir { flex: none; height: 50px; cursor: pointer; }
+
+/* Marcar una ronda. */
+.ronda-pagina { gap: 10px; }
+.ronda-nombre {
+  width: 100%; margin-top: 6px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto);
+  font-family: Anton, Impact, sans-serif; font-size: 32px; line-height: 1.15; outline: none;
+}
+.ronda-nombre:focus { border-bottom-color: var(--queda); }
+.ronda-datos { margin: 0; font-size: 13px; color: var(--apagado); }
+.ronda-tablero { width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 10px; background: #000; display: block; }
+.ronda-modo { display: flex; flex-wrap: wrap; gap: 8px; }
+.ronda-modo:empty { display: none; }
+.ronda-ahora {
+  flex: 1; min-height: 76px; border: 0; border-radius: 14px; background: #ffd34d; color: #1d1600; cursor: pointer;
+  font-family: Anton, Impact, sans-serif; font-size: 30px; letter-spacing: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+  touch-action: manipulation;
+}
+.ronda-ahora small { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.3px; }
+.ronda-ahora:active { transform: scale(0.98); }
+.ronda-onda { width: 100%; height: 44px; border-radius: 8px; background: #0d1410; display: block; cursor: pointer; }
+.ronda-aciertos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ronda-acierto {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 48px; padding: 6px 8px; border-radius: 10px;
+  border: 1px solid var(--borde); border-left: 4px solid var(--club); background: #0d1410; color: var(--texto); text-align: left; cursor: pointer;
+}
+.ronda-acierto b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 14px; letter-spacing: 0.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ronda-acierto small { font-size: 12px; font-weight: 700; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.ronda-acierto.movido small { color: #b9d6f2; }
+.ronda-acierto.activo { background: #1d3550; border-color: #75aadb; border-left-color: var(--club); }
+.ronda-cerca { display: flex; flex-direction: column; gap: 6px; }
+.ronda-zoom { width: 100%; height: 110px; border-radius: 10px; background: #0d1410; display: block; cursor: crosshair; touch-action: manipulation; }
+.ronda-ayuda { margin: 0; font-size: 13px; line-height: 1.4; color: var(--suave); }
+.ronda-ajuste { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; }
+.ronda-ajuste.dos { grid-template-columns: 1fr 1fr; }
+.ronda-chico {
+  min-height: 46px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto);
+  font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation;
+}
+.ronda-chico.fuerte { background: #1d3550; border-color: #75aadb; }
+.ronda-chico.ancho { flex: 1; }
+#ronda-salida { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+#ronda-salida .boton { flex: none; }
+#ronda-salida .boton:disabled { opacity: 0.6; }
+#ronda-salida .boton.gris { margin-top: 0; height: 46px; }
+.ronda-avance { height: 6px; border-radius: 3px; background: var(--panel); overflow: hidden; }
+.ronda-avance i { display: block; height: 100%; background: var(--queda); transition: width 0.3s linear; }
+.ronda-nota { margin: 0; width: 100%; font-size: 13px; line-height: 1.4; color: var(--apagado); }
+.ronda-nota.rojo, .ronda-texto.rojo { color: #ff7b86; }
+.ronda-pie { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.ronda-texto { border: 0; background: none; padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--suave); cursor: pointer; }
+.limpio-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.limpio-boton { height: 48px; border: 0; border-radius: 12px; background: #fff; color: var(--fondo); font: inherit; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.limpio-boton svg { width: 18px; height: 18px; }

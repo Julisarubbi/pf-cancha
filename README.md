@@ -3,8 +3,8 @@
 Juegos de MapaFut para grabar en la cancha · Punto Fútbol.
 
 Una web aparte de MapaFut: toma los planteles, los colores y las fotos de MapaFut, pero no usa su base de datos,
-ni cuentas, ni Netlify. No guarda nada de nadie: lo único que recuerda es, en ese celular, qué jugadores elegiste
-y qué carreras van en la tanda.
+ni cuentas, ni Netlify. No manda nada a ningún lado: lo que recuerda queda en ese celular (qué jugadores elegiste,
+qué carreras van en la tanda y las rondas guardadas, con lo que escuchó el micrófono, para armar el video limpio).
 
 Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 
@@ -13,6 +13,7 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
+  Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos».
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. NO SUPO va a la izquierda y ACERTÓ a la derecha;
@@ -28,7 +29,8 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 - **Los últimos 7 campeones.** El hincha nombra a los últimos 7 campeones de Primera, torneos jugados y sin la
   tabla anual. Se juega con el celular acostado: lo que se graba es el 16:9 del medio, con la copa de fondo y 7
   casilleros con el torneo y el año. Cuando acierta, tocás ese casillero y se destapa el escudo; si tocaste mal,
-  tocalo de nuevo. A los costados, afuera: volver, ARRANCAR/TERMINAR/OTRO HINCHA y, al final, la pista de efectos.
+  tocalo de nuevo. A los costados, afuera: volver, ARRANCAR/TERMINAR/OTRO HINCHA y, al final, la pista de efectos
+  y MARCAR, que lleva a la ronda guardada (ver «Rondas guardadas y video limpio»).
   La lista está en `CAMPEONES`, en `js/listas.js`; la foto de fondo, en `img/campeones/fondo.webp`.
 
 ## Pista de efectos
@@ -36,7 +38,20 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 En la cancha los efectos no suenan: el iPhone no deja que un sonido quede en la grabación de pantalla sin salir
 por el parlante. La página anota cuándo pasó cada cosa, y en la pantalla del resultado, bajo EFECTOS, BAJAR y ENVIAR
 dan un archivo de audio, `efectos-<club>-<fecha>-<hora>.wav`, con el sonido de acertó, no supo, tiempo, los últimos
-segundos del reloj y el paso a la siguiente, cada uno en su lugar. VOLVER saca de la pista el sonido que deshace.
+segundos del reloj, el paso a la siguiente y el pop de ¿Se va o se queda?, cada uno en su lugar. VOLVER saca de la
+pista el sonido que deshace.
+
+## Rondas guardadas y video limpio
+
+En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
+y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
+MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
+el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre. Las
+marcas arrancan un tiempo fijo antes de cada toque (se elige antes de jugar). ARMAR VIDEO saca
+`limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 con cada escudo en su marca y, de audio, el del
+micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
+desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
+«Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
 
 Cada pista se guarda sola en el celular mientras se juega, aunque se corte la tanda o se cierre la página. Las últimas
 60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una.
@@ -86,9 +101,13 @@ que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-car
 - `js/carrera.js`: ¿De quién es esta carrera?.
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
-  `error` para no supo y `woosh` para pasar a la siguiente. `dinero` y `cheek-pop` quedan para otros juegos.
+  `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.
+  `dinero` queda para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
+- `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
+- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/rondas.js`: cómo se guardan las
+  rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.
 - `js/top.js` y `js/listas.js`: El top y sus listas. `js/marca.js`: la pantalla marca, que usan los dos juegos.

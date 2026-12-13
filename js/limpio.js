@@ -1,0 +1,238 @@
+// El video limpio: en vez de grabar la pantalla, la app arma ella misma un video 16:9 del tablero, con cada acierto
+// en el momento en que el hincha dijo el nombre (no cuando se tocó, que es casi un segundo después).
+//
+// Mientras se juega, el celular graba el micrófono, y la ronda queda guardada (js/rondas.js). Después, en «Rondas
+// guardadas», se marca cuándo dijo cada respuesta: escuchando o corriendo cada escudo de a 0,1 s. Las marcas arrancan
+// un tiempo fijo antes de cada toque. (Buscarlo solo por la voz no anda: el periodista repite el nombre antes del
+// toque y no hay forma confiable de saber quién habla.)
+//
+// El video trae de audio el micrófono del celular, para que CapCut lo sincronice con la cámara (Sincronizar). La
+// pista de efectos corregida va aparte, del mismo largo y desde el mismo segundo 0.
+
+// ---------- Ajustes ----------
+const CLAVE_MIC = 'pfc:limpio:microfono';
+const CLAVE_ADELANTO = 'pfc:limpio:adelanto';
+export const ADELANTOS = [0.5, 0.8, 1, 1.2];
+
+const leer = (clave, def) => {
+    try {
+        return JSON.parse(localStorage.getItem(clave)) ?? def;
+    } catch {
+        return def;
+    }
+};
+const guardar = (clave, v) => {
+    try {
+        localStorage.setItem(clave, JSON.stringify(v));
+    } catch {
+        /* no pasa nada */
+    }
+};
+export const conMicrofono = () => leer(CLAVE_MIC, true);
+export const elegirMicrofono = (si) => guardar(CLAVE_MIC, !!si);
+export const adelantoFijo = () => leer(CLAVE_ADELANTO, 0.8);
+export const elegirAdelanto = (s) => guardar(CLAVE_ADELANTO, Number(s));
+
+// ---------- El micrófono ----------
+// Graba siempre los últimos 8 segundos; durante una ronda, todo (hasta 6 minutos). Cada trozo sabe en qué momento
+// (de performance.now) empezó, para ubicar los toques sobre el audio.
+const PREVIO_MS = 8000;
+const MAXIMO_MS = 6 * 60 * 1000;
+let mic = null;
+
+export const microfonoAndando = () => !!mic && mic.ac.state === 'running';
+
+// Pide el micrófono. Llamarlo desde un toque (el iPhone solo deja arrancar el audio así). Devuelve true si anda.
+export async function prenderMicrofono() {
+    try {
+        if (mic) {
+            if (mic.ac.state !== 'running') await mic.ac.resume();
+            return mic.ac.state === 'running';
+        }
+        if (!navigator.mediaDevices?.getUserMedia) return false;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ac = new AC();
+        const resumen = ac.resume(); // dentro del toque, antes de esperar el permiso
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+        await resumen.catch(() => {});
+        const fuente = ac.createMediaStreamSource(stream);
+        const nodo = ac.createScriptProcessor(4096, 1, 1);
+        const mudo = ac.createGain();
+        mudo.gain.value = 0;
+        fuente.connect(nodo);
+        nodo.connect(mudo);
+        mudo.connect(ac.destination);
+        mic = { ac, stream, nodo, fuente, trozos: [], frecuencia: ac.sampleRate, muestras: 0, base: null, desfase: Infinity, ronda: false };
+        nodo.onaudioprocess = (e) => {
+            const datos = new Float32Array(e.inputBuffer.getChannelData(0));
+            const ahora = performance.now();
+            // El reloj del audio no salta como el de los avisos: cada trozo se ubica contando muestras desde el primero.
+            if (mic.base === null) mic.base = ac.currentTime - datos.length / mic.frecuencia;
+            mic.desfase = Math.min(mic.desfase, ahora - ac.currentTime * 1000);
+            const t0 = (mic.base + mic.muestras / mic.frecuencia) * 1000 + mic.desfase;
+            mic.muestras += datos.length;
+            mic.trozos.push({ t0, datos });
+            const limite = mic.ronda ? MAXIMO_MS : PREVIO_MS;
+            while (mic.trozos.length > 1 && ahora - mic.trozos[0].t0 > limite) mic.trozos.shift();
+        };
+        return ac.state === 'running';
+    } catch {
+        return false;
+    }
+}
+
+// Durante la ronda se guarda todo, desde los 8 segundos de antes.
+export function empezarRondaMicrofono() {
+    if (mic) mic.ronda = true;
+}
+
+// Terminada la ronda (y copiado su audio), vuelve a guardar solo los últimos 8 segundos.
+export function terminarRondaMicrofono() {
+    if (mic) mic.ronda = false;
+}
+
+// El audio entre dos momentos (de performance.now). null si no hay micrófono o no cubre ese tramo.
+export function audioEntre(desde, hasta) {
+    if (!mic) return null;
+    const sr = mic.frecuencia;
+    const n = Math.max(0, Math.round(((hasta - desde) / 1000) * sr));
+    const salida = new Float32Array(n);
+    let cubierto = 0;
+    for (const { t0, datos } of mic.trozos) {
+        const ini = Math.round(((t0 - desde) / 1000) * sr);
+        for (let i = 0; i < datos.length; i++) {
+            const k = ini + i;
+            if (k >= 0 && k < n) {
+                salida[k] = datos[i];
+                cubierto++;
+            }
+        }
+    }
+    return cubierto > n * 0.5 ? { muestras: salida, frecuencia: sr } : null;
+}
+
+// ---------- Dónde arrancan las marcas ----------
+// toques: momentos de los toques, en segundos de la pista (ordenados). Cada marca va `adelanto` segundos antes de su
+// toque, sin pisar la anterior ni quedar antes del 0.
+export function primerasMarcas(toques, adelanto = adelantoFijo()) {
+    let anterior = -Infinity;
+    return toques.map((toque) => {
+        const momento = Math.round(Math.max(toque - adelanto, anterior + 0.15, 0) * 1000) / 1000;
+        anterior = momento;
+        return momento;
+    });
+}
+
+// ---------- Grabar el video ----------
+// Dibuja `dibujar(ctx, t)` cuadro a cuadro sobre un lienzo de 1920 × 1080 durante `duracion` segundos, con `audio`
+// ({ muestras, frecuencia }) de sonido, y devuelve el archivo. Se graba en tiempo real: tarda lo que dura.
+// `lienzo` es el <canvas> (que conviene que esté en la pantalla: así lo ve quien espera y el iPhone no lo frena).
+export function puedeGrabarVideo() {
+    return typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!tipoDeVideo();
+}
+
+function tipoDeVideo() {
+    const tipos = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4',
+        'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    return tipos.find((t) => {
+        try {
+            return MediaRecorder.isTypeSupported(t);
+        } catch {
+            return false;
+        }
+    }) ?? null;
+}
+
+export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, alAvanzar = () => {} }) {
+    const tipo = tipoDeVideo();
+    const ctx = lienzo.getContext('2d');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    await ac.resume().catch(() => {});
+    const destino = ac.createMediaStreamDestination();
+    const fuente = ac.createBufferSource();
+    if (audio) {
+        const buffer = ac.createBuffer(1, Math.max(1, audio.muestras.length), audio.frecuencia);
+        buffer.copyToChannel(audio.muestras, 0);
+        fuente.buffer = buffer;
+    }
+    fuente.connect(destino);
+    const stream = lienzo.captureStream(30);
+    for (const pista of destino.stream.getAudioTracks()) stream.addTrack(pista);
+    const grabador = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 128_000 });
+    const partes = [];
+    grabador.ondataavailable = (e) => e.data.size && partes.push(e.data);
+    const listo = new Promise((ok) => (grabador.onstop = ok));
+    const despierto = await mantenerDespierto();
+
+    dibujar(ctx, 0);
+    grabador.start(1000);
+    const t0 = ac.currentTime + 0.05;
+    fuente.start(t0);
+    await new Promise((ok) => {
+        const cuadro = () => {
+            const t = Math.max(0, ac.currentTime - t0);
+            dibujar(ctx, Math.min(t, duracion));
+            alAvanzar(Math.min(1, t / duracion));
+            if (t >= duracion) return ok();
+            requestAnimationFrame(cuadro);
+        };
+        requestAnimationFrame(cuadro);
+    });
+    grabador.stop();
+    await listo;
+    for (const p of stream.getTracks()) p.stop();
+    ac.close().catch(() => {});
+    despierto?.release?.().catch(() => {});
+    const mp4 = (grabador.mimeType || tipo).includes('mp4');
+    return new File(partes, `${nombre}.${mp4 ? 'mp4' : 'webm'}`, { type: mp4 ? 'video/mp4' : 'video/webm' });
+}
+
+// Que la pantalla no se apague mientras se arma el video (si el celular lo permite).
+async function mantenerDespierto() {
+    try {
+        return await navigator.wakeLock?.request('screen');
+    } catch {
+        return null;
+    }
+}
+
+// ---------- Para dibujar ----------
+// Una imagen ya cargada (para dibujarla en el lienzo sin esperar).
+export function cargarImagen(src) {
+    return new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => ok(null);
+        im.src = src;
+    });
+}
+
+// La misma imagen en blanco y negro (para los que faltaron), ya armada para no calcularla en cada cuadro.
+export function enGris(im, lado = 240) {
+    if (!im) return null;
+    const c = document.createElement('canvas');
+    c.width = c.height = lado;
+    const x = c.getContext('2d');
+    const k = Math.min(lado / im.naturalWidth, lado / im.naturalHeight);
+    const w = im.naturalWidth * k;
+    const h = im.naturalHeight * k;
+    x.drawImage(im, (lado - w) / 2, (lado - h) / 2, w, h);
+    const d = x.getImageData(0, 0, lado, lado);
+    for (let i = 0; i < d.data.length; i += 4) {
+        const g = 0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2];
+        d.data[i] = d.data[i + 1] = d.data[i + 2] = g;
+    }
+    x.putImageData(d, 0, 0);
+    return c;
+}
+
+// La entrada con rebote del escudo (de 0,75 a 1 en 0,22 s, pasándose un poco).
+export function rebote(p) {
+    if (p >= 1) return 1;
+    const c1 = 1.70158;
+    const q = p - 1;
+    return 0.75 + 0.25 * (1 + (c1 + 1) * q * q * q + c1 * q * q);
+}

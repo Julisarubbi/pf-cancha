@@ -1,6 +1,7 @@
-// Los efectos de sonido de los juegos. Acertó, no supo y otra son los de Punto Fútbol, en sonidos/ (WAV mono,
+// Los efectos de sonido de los juegos. Acertó, no supo, otra y pop son los de Punto Fútbol, en sonidos/ (WAV mono,
 // sin el silencio del principio); tiempo y tic se hacen con el sintetizador del navegador.
-// En sonidos/ también están dinero.wav y cheek-pop.wav, que todavía no usa ningún juego.
+// Pop (cheek-pop.wav) suena al elegir en ¿Se va o se queda?. En sonidos/ también está dinero.wav, que todavía no usa
+// ningún juego.
 //
 // En la cancha no suenan: el iPhone no deja que un sonido quede en la grabación de pantalla sin salir por el
 // parlante. Por eso la página anota en qué momento pasó cada cosa y, al final, arma la «pista de efectos»:
@@ -15,7 +16,7 @@ const CLAVE_PISTAS = 'pfc:efectos:pistas';
 const MAX_PISTAS = 60; // las últimas, una por hincha
 const MUESTRAS = 44100; // por segundo: lo que usa CapCut y cualquier editor
 const COLA = 1.5; // segundos de silencio después del último sonido
-const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav' };
+const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav', pop: 'sonidos/cheek-pop.wav' };
 let ctx = null;
 
 // ---------- Que suenen también en el celular (de entrada, no) ----------
@@ -86,7 +87,8 @@ function soplido(c, t, { dura = 0.28, vol = 0.18 }) {
 }
 
 // tipo: 'si' (acertó) · 'no' (no supo) · 'tiempo' (se terminó el reloj) · 'tic' (últimos segundos) · 'otra' (pasa a la siguiente)
-const TIPOS = ['si', 'no', 'tiempo', 'tic', 'otra'];
+//   · 'pop' (eligió en ¿Se va o se queda?)
+const TIPOS = ['si', 'no', 'tiempo', 'tic', 'otra', 'pop'];
 function dibujar(c, t, tipo) {
     if (tipo === 'si') {
         tono(c, t, { frec: 784, dura: 0.12, vol: 0.28 });
@@ -103,6 +105,8 @@ function dibujar(c, t, tipo) {
         tono(c, t, { frec: 1400, dura: 0.05, tipo: 'square', vol: 0.07 });
     } else if (tipo === 'otra') {
         soplido(c, t, {});
+    } else if (tipo === 'pop') {
+        tono(c, t, { frec: 900, hasta: 260, dura: 0.07, tipo: 'sine', vol: 0.4 });
     }
 }
 
@@ -146,6 +150,11 @@ function guardarPista() {
 
 export function pistaActual() {
     return pista;
+}
+
+// El momento (de performance.now) del segundo 0 de la pista: el cuadro de la pantalla marca.
+export function inicioDePista() {
+    return inicio;
 }
 
 export function anotarResultado(texto) {
@@ -198,7 +207,7 @@ async function bajarSonido(tipo) {
 // «Volver» deshace la respuesta: su sonido sale de la pista.
 export function deshacerSonido() {
     const ev = pista?.eventos;
-    if (ev?.length && ['si', 'no', 'tiempo'].includes(ev[ev.length - 1].tipo)) {
+    if (ev?.length && ['si', 'no', 'tiempo', 'pop'].includes(ev[ev.length - 1].tipo)) {
         ev.pop();
         guardarPista();
     }
@@ -216,6 +225,10 @@ export function nombreDePista(p) {
 
 // Cada sonido se arma una sola vez, aparte, y después se copia en cada momento en que pasó.
 // Los de archivo se pasan a 44,1 kHz y a mono; si alguno no carga, va el del sintetizador.
+// muestrasDeSonido lo da listo para hacerlo sonar en otra pantalla ({ muestras, frecuencia }).
+export async function muestrasDeSonido(tipo) {
+    return { muestras: await grabarSonido(tipo), frecuencia: MUESTRAS };
+}
 async function grabarSonido(tipo) {
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (ARCHIVOS[tipo]) {
@@ -238,8 +251,8 @@ async function grabarSonido(tipo) {
 }
 
 // Mezcla los sonidos en su lugar y devuelve los datos de un WAV (mono, 16 bits, 44,1 kHz).
-export function mezclarWav(eventos, sonidos) {
-    const n = Math.ceil(duracionDePista({ eventos }) * MUESTRAS);
+export function mezclarWav(eventos, sonidos, duracion = null) {
+    const n = Math.ceil(Math.max(duracion ?? 0, duracionDePista({ eventos })) * MUESTRAS);
     const mezcla = new Float32Array(n);
     for (const e of eventos) {
         const s = sonidos[e.tipo];
@@ -269,11 +282,27 @@ export function mezclarWav(eventos, sonidos) {
 }
 
 // El archivo de una pista, listo para bajar o compartir. null si el navegador no puede armarlo.
-export async function archivoDePista(p) {
+// Con `eventos`, `duracion` y `nombre` se arma otra versión de la misma pista (la del video limpio).
+export async function archivoDePista(p, { eventos = p.eventos, duracion = null, nombre = nombreDePista(p) } = {}) {
     if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return null;
     const sonidos = {};
-    for (const tipo of new Set(p.eventos.map((e) => e.tipo))) sonidos[tipo] = await grabarSonido(tipo);
-    return new File([mezclarWav(p.eventos, sonidos)], nombreDePista(p), { type: 'audio/wav' });
+    for (const tipo of new Set(eventos.map((e) => e.tipo))) sonidos[tipo] = await grabarSonido(tipo);
+    return new File([mezclarWav(eventos, sonidos, duracion)], nombre, { type: 'audio/wav' });
+}
+
+// Los datos crudos de la pista (mono, 44,1 kHz), para meterla de audio en un video si no hay micrófono.
+export async function muestrasDePista(eventos, duracion) {
+    if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return null;
+    const sonidos = {};
+    for (const tipo of new Set(eventos.map((e) => e.tipo))) sonidos[tipo] = await grabarSonido(tipo);
+    const n = Math.ceil(duracion * MUESTRAS);
+    const mezcla = new Float32Array(n);
+    for (const e of eventos) {
+        const so = sonidos[e.tipo];
+        const desde = Math.round(e.t * MUESTRAS);
+        for (let i = 0; i < so.length && desde + i < n; i++) mezcla[desde + i] += so[i];
+    }
+    return { muestras: mezcla, frecuencia: MUESTRAS };
 }
 
 // Compartir: en el iPhone y en la Mac abre el menú de compartir (AirDrop, Guardar en Archivos, WhatsApp…).

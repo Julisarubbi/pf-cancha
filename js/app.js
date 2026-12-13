@@ -5,6 +5,7 @@
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
+//   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio)
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
@@ -12,6 +13,9 @@ import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './car
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
+import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, empezarPista, deshacerSonido, anotarResultado } from './sonidos.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -79,6 +83,7 @@ function inicio() {
       <div class="etiquetas"><span style="background: var(--queda)">5</span><span style="background: var(--queda)">7</span><span style="background: var(--queda)">10</span></div>
     </a>
   </div>
+  <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${flecha.replace('M19 12H5M11 6l-6 6 6 6', 'M5 12h14M13 6l6 6-6 6')}</a>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${flecha.replace('M19 12H5M11 6l-6 6 6 6', 'M5 12h14M13 6l6 6-6 6')}</a>
   <p class="nota" id="sin-senal"></p>
 </section>`;
@@ -164,6 +169,8 @@ function jugadores(slug) {
 // ---------- El juego ----------
 // Todo se dibuja en un lienzo de 390 de ancho que se escala al ancho del celular. El cuadro que se graba
 // mide 390 × 316 (1080 × 875) y va centrado en lo que se ve de la pantalla.
+// Cada elección (se queda o se va) anota un pop en la pista de efectos, que arranca con la pantalla marca al entrar
+// y con cada OTRO HINCHA. La pista queda en «Pistas de efectos».
 const ANCHO = 346, ALTO = 108, GAP = 6, TOPE = 104;
 
 // El tamaño de las caras de una fila: el reparto que las deja más grandes. Si empatan, el más ancho,
@@ -196,12 +203,15 @@ function jugar(slug) {
     addEventListener('resize', pintarJuego);
     visualViewport?.addEventListener('resize', pintarJuego);
     pintarJuego();
+    empezarPista(slug);
+    mostrarMarca();
 }
 
 function salirDelJuego() {
     salirDeCarrera();
     salirDeTop();
     salirDeCampeones();
+    salirDeRonda();
     if (!partida) return;
     partida = null;
     document.body.style.overflow = '';
@@ -222,15 +232,24 @@ function tocarJuego(e) {
         const resto = p.lista.filter((j) => !p.zona[j.id]);
         const sig = resto.find((j) => p.lista.indexOf(j) > i) || resto[0];
         p.cur = sig ? sig.id : null;
+        sonar('pop');
+        if (!p.cur) {
+            const quedan = p.hist.filter((id) => p.zona[id] === 'q').length;
+            const van = p.hist.length - quedan;
+            anotarResultado(`${quedan} ${quedan === 1 ? 'se queda' : 'se quedan'} · ${van} ${van === 1 ? 'se va' : 'se van'}`);
+        }
     } else if (accion === 'deshacer') {
         const id = p.hist.pop();
         if (!id) return;
         delete p.zona[id];
         p.cur = id;
+        deshacerSonido();
     } else if (accion === 'otro') {
         p.zona = {};
         p.hist = [];
         p.cur = p.lista[0].id;
+        empezarPista(p.slug);
+        mostrarMarca();
     } else {
         return;
     }
@@ -328,6 +347,10 @@ function ir() {
     if (partes[0] === 'efectos') {
         salirDelJuego();
         return pantallaEfectos(app);
+    }
+    if (partes[0] === 'rondas') {
+        salirDelJuego();
+        return partes[1] ? pantallaRonda(app, decodeURIComponent(partes[1])) : pantallaRondas(app);
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();

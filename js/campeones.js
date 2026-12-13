@@ -1,11 +1,15 @@
 // «Los últimos 7 campeones»: el hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo
 // y el año, con el campeón tapado: cuando acierta, el que maneja el celular toca ese casillero y se destapa el escudo.
 // Se juega con el celular acostado: se graba el 16:9 del medio; a los costados van volver, ARRANCAR/TERMINAR y la pista.
+// Al terminar, la ronda queda guardada en el celular con el audio del micrófono (js/rondas.js). MARCAR lleva a esa
+// ronda en «Rondas guardadas», donde se marca cuándo dijo cada respuesta y se arma el video limpio.
 // Rutas: #/campeones (el reloj y la lista) · #/campeones/jugar
 
 import { CAMPEONES } from './listas.js';
 import { mostrarMarca } from './marca.js';
-import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { conMicrofono, elegirMicrofono, adelantoFijo, elegirAdelanto, ADELANTOS, prenderMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -56,14 +60,26 @@ export function campeonesInicio(app) {
   <h1 class="titulo" style="margin-top: 14px">${esc(CAMPEONES.titulo)}</h1>
   <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
   <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
+  <div class="reloj-elegir" style="margin-top: 12px"><span>VIDEO LIMPIO</span><div>${[[true, 'Con micrófono'], [false, 'Sin micrófono']].map(([v, t]) => `<button class="${v === conMicrofono() ? 'activo' : ''}" data-mic="${v}">${t}</button>`).join('')}</div></div>
+  <div class="reloj-elegir" style="margin-top: 12px"><span>LOS ESCUDOS ARRANCAN ANTES DEL TOQUE</span><div>${ADELANTOS.map((a) => `<button class="${a === adelantoFijo() ? 'activo' : ''}" data-adelanto="${a}">${String(a).replace('.', ',')} s</button>`).join('')}</div></div>
+  <p class="nota" style="margin-top: 8px">Cada hincha queda guardado en «Rondas guardadas». Con micrófono, se guarda también lo que se escuchó: ahí marcás cuándo dijo cada respuesta y armás el video limpio, que trae ese audio para Sincronizar en CapCut. Las marcas arrancan lo elegido antes de cada toque.</p>
   <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
   <div class="lista lista-pistas" style="padding-bottom: 0">${filas}</div>
-  <a class="boton" href="#/campeones/jugar" style="flex: none; margin-top: 18px">A jugar</a>
+  <a class="boton" href="#/campeones/jugar" data-jugar style="flex: none; margin-top: 18px">A jugar</a>
 </section>`;
     app.onclick = (e) => {
+        // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque) y empieza a escuchar.
+        if (e.target.closest('[data-jugar]')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
         const r = e.target.closest('[data-reloj]');
-        if (!r) return;
-        guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+        const m = e.target.closest('[data-mic]');
+        const a = e.target.closest('[data-adelanto]');
+        if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
+        else if (m) elegirMicrofono(m.dataset.mic === 'true');
+        else if (a) elegirAdelanto(a.dataset.adelanto);
+        else return;
         campeonesInicio(app);
     };
 }
@@ -83,7 +99,7 @@ export function salirDeCampeones() {
 export function campeonesJugar(app) {
     precargarEscudos();
     const seg = leer(CLAVE_RELOJ, 0);
-    juego = { items: CAMPEONES.items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
+    juego = { items: CAMPEONES.items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null, toques: [], finHora: 0, ronda: null };
     document.body.style.overflow = 'hidden';
     app.innerHTML = `
 <div class="escena-h">
@@ -134,6 +150,10 @@ function correr() {
 
 function arrancar() {
     juego.corriendo = true;
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
     empezarPista('campeones');
     mostrarMarca();
     pintarCostados();
@@ -143,9 +163,40 @@ function terminar() {
     const g = juego;
     g.corriendo = false;
     g.fin = true;
+    g.finHora = performance.now();
     anotarResultado(`CAMPEONES · nombró ${g.dichos.length} de ${g.items.length}`);
     prepararPista(g);
+    guardarLaRonda(g);
     pintar();
+}
+
+// La ronda se guarda un rato después de terminar, para que entre la cola del audio (desde 4 segundos antes de la
+// marca hasta 2,5 después del final). Se guarda aunque ya se haya tocado OTRO HINCHA.
+function guardarLaRonda(g) {
+    if (!g.toques.length) return;
+    const inicio = inicioDePista();
+    const fin = g.finHora;
+    const p = pistaActual();
+    const fecha = p?.fecha ?? Date.now();
+    const toques = g.toques.map((x) => Math.round(x.hora - inicio) / 1000);
+    const marcas = primerasMarcas(toques);
+    const aciertos = g.toques.map((x, k) => ({ i: x.i, toque: toques[k], momento: marcas[k], movido: false }));
+    const items = g.items.map(({ torneo, anio, club, corto, escudo, color }) => ({ torneo, anio, club, corto, escudo, color }));
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
+    const esta = { estado: 'guardando' };
+    g.ronda = esta;
+    setTimeout(async () => {
+        const a = conMicrofono() ? audioEntre(inicio - 4000, fin + 2500) : null;
+        if (!juego?.corriendo) terminarRondaMicrofono(); // si ya arrancó otro hincha, el micrófono sigue con ese
+        const ronda = { id: `campeones-${fecha}`, juego: 'campeones', fecha, nombre: await nombreNuevo(fecha), seg: g.seg, fin: Math.round(fin - inicio) / 1000, items, aciertos, eventos, video: false };
+        try {
+            await guardarRonda(ronda, a ? comprimirAudio({ ...a, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.ronda === esta) pintarCostados();
+    }, 2600);
 }
 
 function prepararPista(g) {
@@ -186,18 +237,20 @@ function tocar(e) {
             // Tocar de nuevo el último que acertó lo tapa (si fue sin querer).
             if (g.dichos[g.dichos.length - 1] !== i) return;
             g.dichos.pop();
+            g.toques.pop();
             deshacerSonido();
             destapar(i, false);
             return;
         }
         g.dichos.push(i);
+        g.toques.push({ i, hora: performance.now() });
         destapar(i, true);
         if (!g.corriendo) arrancar();
         sonar('si');
         if (g.dichos.length === g.items.length) terminar();
     } else if (accion === 'principal') {
         if (g.fin) {
-            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
+            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null, toques: [], finHora: 0, ronda: null });
             pintar();
         } else if (g.corriendo) terminar();
         else arrancar();
@@ -223,7 +276,10 @@ function pintarCostados() {
         : ef?.archivo
             ? `<button class="costado-grande" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="costado-grande" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : ef?.estado === 'armando' ? '<button class="costado-grande" disabled>…</button>' : '';
-    izq.innerHTML = `<a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>${pista}`;
+    const r = g.fin ? g.ronda : null;
+    const video = r?.estado === 'guardada' ? `<a class="costado-grande video" href="#/rondas/${encodeURIComponent(r.id)}">MARCAR<small>Y VIDEO</small></a>`
+        : r?.estado === 'guardando' ? '<button class="costado-grande video" disabled>…<small>GUARDANDO</small></button>' : '';
+    izq.innerHTML = `<a class="costado-volver" href="#/campeones" aria-label="Volver">${flecha}</a>${video}${pista}`;
     const [texto, color] = g.fin ? ['OTRO<br>HINCHA', '#19e065'] : g.corriendo ? ['TERMI-<br>NAR', '#ff4757'] : ['ARRAN-<br>CAR', '#19e065'];
     der.innerHTML = `<button class="costado-principal" data-accion="principal" style="background:${color}">${texto}</button>`;
 }

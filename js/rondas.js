@@ -1,0 +1,174 @@
+// Las rondas guardadas: cada hincha queda guardado en el celular con el audio del micrófono, los toques y lo que hace
+// falta para dibujar el tablero. Después, en «Rondas guardadas», se marca cuándo dijo cada respuesta y se arma el
+// video limpio. Van en IndexedDB (localStorage no alcanza para el audio): la lista por un lado y el audio por otro,
+// así la lista abre rápido.
+//
+// Una ronda: { id, juego, fecha, nombre, seg, fin, items, aciertos: [{ i, toque, momento, movido }], eventos, video }
+//   fin, toque y momento en segundos desde la pantalla marca (el segundo 0 del video y de la pista de efectos).
+//   eventos: los sonidos de la pista de efectos ({ tipo, t }); los «correcto» se rearman con los momentos marcados.
+//   video: true cuando ya se armó el video alguna vez.
+// Su audio: { id, frecuencia, desde, muestras (Int16Array) }, con `desde` el segundo de la pista en que empieza.
+
+const BASE = 'pf-cancha';
+const VERSION = 1;
+const RONDAS = 'rondas';
+const AUDIOS = 'audios';
+export const FORMATO = 'pf-cancha-ronda';
+
+let abierta = null;
+function base() {
+    if (!abierta) {
+        abierta = new Promise((ok, mal) => {
+            if (!window.indexedDB) return mal(new Error('Sin IndexedDB'));
+            const pedido = indexedDB.open(BASE, VERSION);
+            pedido.onupgradeneeded = () => {
+                const db = pedido.result;
+                if (!db.objectStoreNames.contains(RONDAS)) db.createObjectStore(RONDAS, { keyPath: 'id' });
+                if (!db.objectStoreNames.contains(AUDIOS)) db.createObjectStore(AUDIOS, { keyPath: 'id' });
+            };
+            pedido.onsuccess = () => ok(pedido.result);
+            pedido.onerror = () => mal(pedido.error);
+        });
+        abierta.catch(() => (abierta = null));
+    }
+    return abierta;
+}
+
+async function hacer(almacenes, modo, que) {
+    const db = await base();
+    return new Promise((ok, mal) => {
+        const tx = db.transaction(almacenes, modo);
+        let resultado;
+        const pedido = que(tx);
+        if (pedido) pedido.onsuccess = () => (resultado = pedido.result);
+        tx.oncomplete = () => ok(resultado);
+        tx.onerror = () => mal(tx.error);
+        tx.onabort = () => mal(tx.error);
+    });
+}
+
+// Que el celular no las borre solo cuando le falta lugar (si lo deja).
+function pedirQueDuren() {
+    try {
+        navigator.storage?.persist?.().catch(() => {});
+    } catch {
+        /* no pasa nada */
+    }
+}
+
+// El audio se guarda en 16 bits y a unas 24 000 muestras por segundo (sobra para escuchar y para Sincronizar):
+// una ronda de un minuto ocupa unos 3 MB.
+export function comprimirAudio({ muestras, frecuencia, desde }) {
+    const paso = Math.max(1, Math.floor(frecuencia / 24000));
+    const n = Math.floor(muestras.length / paso);
+    const salida = new Int16Array(n);
+    for (let k = 0; k < n; k++) {
+        let suma = 0;
+        for (let j = 0; j < paso; j++) suma += muestras[k * paso + j];
+        const v = Math.max(-1, Math.min(1, suma / paso));
+        salida[k] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    return { frecuencia: frecuencia / paso, desde, muestras: salida };
+}
+
+// El audio de nuevo en números de -1 a 1, para escucharlo o meterlo en el video.
+export function audioComoNumeros(a) {
+    if (!a) return null;
+    const muestras = new Float32Array(a.muestras.length);
+    for (let k = 0; k < muestras.length; k++) muestras[k] = a.muestras[k] / 0x8000;
+    return { frecuencia: a.frecuencia, desde: a.desde, muestras };
+}
+
+export async function guardarRonda(ronda, audio) {
+    pedirQueDuren();
+    await hacer([RONDAS, AUDIOS], 'readwrite', (tx) => {
+        tx.objectStore(RONDAS).put(ronda);
+        if (audio) tx.objectStore(AUDIOS).put({ id: ronda.id, ...audio });
+    });
+    return ronda;
+}
+
+// Todas, la más nueva primero (sin el audio).
+export async function listaDeRondas() {
+    const todas = (await hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).getAll())) ?? [];
+    return todas.sort((a, b) => b.fecha - a.fecha);
+}
+
+export const leerRonda = (id) => hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).get(id));
+export const leerAudio = (id) => hacer([AUDIOS], 'readonly', (tx) => tx.objectStore(AUDIOS).get(id));
+
+export async function cambiarRonda(id, cambios) {
+    const r = await leerRonda(id);
+    if (!r) return null;
+    const nueva = { ...r, ...cambios };
+    await hacer([RONDAS], 'readwrite', (tx) => tx.objectStore(RONDAS).put(nueva));
+    return nueva;
+}
+
+export function borrarRonda(id) {
+    return hacer([RONDAS, AUDIOS], 'readwrite', (tx) => {
+        tx.objectStore(RONDAS).delete(id);
+        tx.objectStore(AUDIOS).delete(id);
+    });
+}
+
+// El nombre que se le pone sola: «Hincha 1», «Hincha 2»… contando las de ese día.
+export async function nombreNuevo(fecha) {
+    const dia = new Date(fecha).toDateString();
+    try {
+        const delDia = (await listaDeRondas()).filter((r) => new Date(r.fecha).toDateString() === dia);
+        return `Hincha ${delDia.length + 1}`;
+    } catch {
+        return 'Hincha';
+    }
+}
+
+// En qué está: sin marcar, marcada (se movió algún escudo) o con el video hecho.
+export function estadoDe(r) {
+    if (r.video) return 'video';
+    return r.aciertos.some((a) => a.movido) ? 'marcada' : 'sin-marcar';
+}
+
+// ---------- Guardar en Archivos y volver a abrirla ----------
+// Un solo archivo .json con todo, el audio incluido, por si se cambia de celular o el navegador vacía lo guardado.
+function aBase64(bytes) {
+    let s = '';
+    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
+    return btoa(s);
+}
+function deBase64(texto) {
+    const s = atob(texto);
+    const bytes = new Uint8Array(s.length);
+    for (let k = 0; k < s.length; k++) bytes[k] = s.charCodeAt(k);
+    return bytes;
+}
+
+export function archivoDeRonda(ronda, audio, nombre) {
+    const datos = {
+        formato: FORMATO,
+        version: 1,
+        ronda,
+        audio: audio ? { frecuencia: audio.frecuencia, desde: audio.desde, muestras: aBase64(new Uint8Array(audio.muestras.buffer, audio.muestras.byteOffset, audio.muestras.byteLength)) } : null
+    };
+    return new File([JSON.stringify(datos)], nombre, { type: 'application/json' });
+}
+
+// Lee un archivo guardado con archivoDeRonda. Devuelve { ronda, audio } o tira un error con un texto para mostrar.
+export async function leerArchivoDeRonda(archivo) {
+    let datos;
+    try {
+        datos = JSON.parse(await archivo.text());
+    } catch {
+        throw new Error('Ese archivo no es una ronda de PF Cancha.');
+    }
+    const r = datos?.ronda;
+    if (datos?.formato !== FORMATO || !r || typeof r.id !== 'string' || !Array.isArray(r.items) || !Array.isArray(r.aciertos)) {
+        throw new Error('Ese archivo no es una ronda de PF Cancha.');
+    }
+    let audio = null;
+    if (datos.audio) {
+        const bytes = deBase64(datos.audio.muestras);
+        audio = { frecuencia: Number(datos.audio.frecuencia), desde: Number(datos.audio.desde), muestras: new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2)) };
+    }
+    return { ronda: r, audio };
+}

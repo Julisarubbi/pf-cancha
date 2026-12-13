@@ -1,0 +1,619 @@
+// «Rondas guardadas»: cada hincha que jugó, guardado en el celular (js/rondas.js). Se abre uno y se marca cuándo dijo
+// cada respuesta; después, ARMAR VIDEO saca el video limpio y la pista de efectos, listos para CapCut.
+//
+// Pantalla de marcar, de arriba abajo:
+//   el tablero tal cual sale en el video · la onda de toda la ronda, con una marca por acierto · los aciertos (se toca
+//   uno para elegirlo) · la onda de cerca del elegido: se toca donde dice el nombre · −0,1 s, Escuchar y +0,1 s ·
+//   Marcar escuchando (pasa la ronda y se toca AHORA cada vez que dice un nombre) y Vista previa · Armar video.
+// Rutas: #/rondas · #/rondas/<id>
+
+import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda } from './rondas.js';
+import { prepararTablero, dibujarTablero } from './campeones-video.js';
+import { puedeGrabarVideo, grabarVideo } from './limpio.js';
+import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const iconoPlay = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
+const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
+const JUEGOS = { campeones: 'Los últimos 7 campeones' };
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const ESTADOS = { 'sin-marcar': 'Sin marcar', marcada: 'Marcada', video: 'Video hecho' };
+const dos = (x) => String(x).padStart(2, '0');
+const seg = (x) => `${(Math.round(x * 10) / 10).toFixed(1).replace('.', ',')} s`;
+const CELESTE = '#75aadb';
+
+function dia(fecha) {
+    const d = new Date(fecha);
+    const hoy = new Date();
+    const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
+    if (d.toDateString() === hoy.toDateString()) return 'Hoy';
+    if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+    return `${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+}
+const hora = (fecha) => `${dos(new Date(fecha).getHours())}:${dos(new Date(fecha).getMinutes())}`;
+const reloj = (s) => `${Math.floor(s / 60)}:${dos(Math.round(s) % 60)}`;
+function sello(fecha) {
+    const d = new Date(fecha);
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}`;
+}
+
+// Hasta dónde va el video: el final de la ronda o la última marca, más 2 segundos.
+export function duracionDeRonda(r) {
+    return Math.round((Math.max(r.fin, ...r.aciertos.map((a) => a.momento), 0) + 2) * 10) / 10;
+}
+
+// La pista de efectos del video: los «correcto» en las marcas; el reloj y lo demás, donde estaban.
+export function eventosDelVideo(r) {
+    return [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t);
+}
+
+// ---------- La lista ----------
+export async function pantallaRondas(app) {
+    salirDeRonda();
+    app.onclick = null;
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Rondas guardadas</h1>
+  <p class="bajada">Cada hincha queda guardado acá, con lo que escuchó el micrófono. Abrí uno, marcá cuándo dijo cada respuesta y armá el video limpio.</p>
+  <div class="lista lista-pistas lista-rondas" id="rondas-lista"><p class="nota">Buscando…</p></div>
+  <label class="boton gris ronda-abrir">Abrir una ronda guardada en Archivos<input type="file" accept=".json,application/json" id="rondas-archivo" hidden></label>
+  <p class="nota" id="rondas-nota"></p>
+</section>`;
+    const lista = document.getElementById('rondas-lista');
+    let rondas = [];
+    try {
+        rondas = await listaDeRondas();
+    } catch {
+        lista.innerHTML = '<p class="nota">Este navegador no deja guardar rondas. Probá desde Safari o Chrome, sin modo privado.</p>';
+        return;
+    }
+    if (!document.getElementById('rondas-lista')) return;
+    let ultimoDia = '';
+    lista.innerHTML = rondas.map((r) => {
+        const d = dia(r.fecha);
+        const titulo = d !== ultimoDia ? `<h2 class="pista-dia">${d}</h2>` : '';
+        ultimoDia = d;
+        const estado = estadoDe(r);
+        return `${titulo}<a class="fila-pista ronda-fila" href="#/rondas/${encodeURIComponent(r.id)}">
+  <span class="pista-datos">
+    <span class="pista-hora">${hora(r.fecha)}</span>
+    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(JUEGOS[r.juego] ?? r.juego)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</small></span>
+    <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
+  </span>
+</a>`;
+    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones.</p>';
+
+    document.getElementById('rondas-archivo').onchange = async (e) => {
+        const archivo = e.target.files?.[0];
+        if (!archivo) return;
+        const nota = document.getElementById('rondas-nota');
+        try {
+            const { ronda, audio } = await leerArchivoDeRonda(archivo);
+            await guardarRonda(ronda, audio);
+            location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
+        } catch (error) {
+            if (nota) nota.textContent = error?.message || 'No se pudo abrir ese archivo.';
+        }
+    };
+}
+
+// ---------- Marcar una ronda ----------
+let m = null;
+
+export function salirDeRonda() {
+    if (!m) return;
+    parar();
+    m.ac?.close?.().catch(() => {});
+    removeEventListener('resize', dibujarOndas);
+    m = null;
+}
+
+export async function pantallaRonda(app, id) {
+    salirDeRonda();
+    app.onclick = null;
+    app.innerHTML = '<section class="pagina"><p class="nota">Abriendo la ronda…</p></section>';
+    let ronda = null;
+    let crudo = null;
+    try {
+        [ronda, crudo] = await Promise.all([leerRonda(id), leerAudio(id)]);
+    } catch {
+        /* abajo avisa */
+    }
+    if (!ronda) {
+        app.innerHTML = `<section class="pagina"><div class="arriba"><a class="volver" href="#/rondas">${flecha} Rondas</a></div><p class="nota">No está esa ronda en este celular.</p></section>`;
+        return;
+    }
+    const audio = audioComoNumeros(crudo);
+    m = { id, ronda, crudo, audio, sel: 0, t: 0, modo: null, sigue: 0, rep: null, ac: null, sonidos: {}, armando: false, avance: 0, video: null, efectos: null, error: '' };
+    m.picos = audio ? { lejos: picos(audio, 0.02), cerca: picos(audio, 0.005) } : null;
+    m.t = (ronda.aciertos[0]?.momento ?? 0) + 0.3;
+    pintar(app);
+    await prepararTablero(ronda.items);
+    dibujarTodo();
+    // Los sonidos de la pista, listos para la vista previa.
+    for (const tipo of new Set(eventosDelVideo(ronda).map((e) => e.tipo))) {
+        muestrasDeSonido(tipo).then((s) => m && (m.sonidos[tipo] = s)).catch(() => {});
+    }
+}
+
+// El volumen más alto de cada tramo de `paso` segundos, de 0 a 1 (con lo más fuerte de la ronda en 1).
+function picos(audio, paso) {
+    const n = Math.max(1, Math.round(audio.frecuencia * paso));
+    const salida = new Float32Array(Math.ceil(audio.muestras.length / n));
+    for (let k = 0; k < salida.length; k++) {
+        let p = 0;
+        for (let i = k * n; i < Math.min(audio.muestras.length, (k + 1) * n); i++) p = Math.max(p, Math.abs(audio.muestras[i]));
+        salida[k] = p;
+    }
+    const orden = Float32Array.from(salida).sort();
+    const tope = orden[Math.floor(orden.length * 0.995)] || 1;
+    for (let k = 0; k < salida.length; k++) salida[k] = Math.min(1, salida[k] / tope);
+    return { paso, valores: salida };
+}
+
+function pintar(app) {
+    const r = m.ronda;
+    app.innerHTML = `
+<section class="pagina ronda-pagina">
+  <div class="arriba"><a class="volver" href="#/rondas">${flecha} Rondas</a><p class="marca">PF CANCHA</p></div>
+  <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
+  <p class="ronda-datos">${esc(JUEGOS[r.juego] ?? r.juego)} · ${dia(r.fecha)} ${hora(r.fecha)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</p>
+  <canvas class="ronda-tablero" id="ronda-tablero" width="1920" height="1080"></canvas>
+  <div class="ronda-modo" id="ronda-modo"></div>
+  <canvas class="ronda-onda" id="ronda-onda" aria-label="La onda de toda la ronda"></canvas>
+  <div class="ronda-aciertos" id="ronda-aciertos"></div>
+  <div class="ronda-cerca">
+    <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>
+    <p class="ronda-ayuda" id="ronda-ayuda"></p>
+  </div>
+  <div class="ronda-ajuste">
+    <button class="ronda-chico" data-correr="-0.1">−0,1 s</button>
+    <button class="ronda-chico fuerte" data-accion="escuchar">${iconoPlay}Escuchar</button>
+    <button class="ronda-chico" data-correr="0.1">+0,1 s</button>
+  </div>
+  <div class="ronda-ajuste dos">
+    <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
+    <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
+  </div>
+  <div id="ronda-salida"></div>
+  <div class="ronda-pie">
+    <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
+    <button class="ronda-texto rojo" data-accion="borrar">Borrar ronda</button>
+  </div>
+</section>`;
+    app.onclick = tocar;
+    document.getElementById('ronda-nombre').onchange = (e) => {
+        const nombre = e.target.value.trim().slice(0, 40);
+        m.ronda.nombre = nombre;
+        cambiarRonda(m.id, { nombre }).catch(() => {});
+    };
+    document.getElementById('ronda-zoom').onclick = tocarCerca;
+    document.getElementById('ronda-onda').onclick = tocarLejos;
+    addEventListener('resize', dibujarOndas);
+    pintarAciertos();
+    pintarModo();
+    pintarSalida();
+    dibujarTodo();
+}
+
+// ---------- Lo que se toca ----------
+function tocar(e) {
+    if (!m) return;
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    const correr = e.target.closest('[data-correr]')?.dataset.correr;
+    const elegir = e.target.closest('[data-sel]')?.dataset.sel;
+    if (m.armando && accion !== 'ahora') return;
+    if (elegir !== undefined) {
+        if (m.modo === 'marcar') return;
+        parar();
+        m.sel = Number(elegir);
+        m.t = m.ronda.aciertos[m.sel].momento + 0.3;
+        pintarAciertos();
+        dibujarTodo();
+    } else if (correr) {
+        if (m.modo === 'marcar') return;
+        mover(m.ronda.aciertos[m.sel].momento + Number(correr), true);
+    } else if (accion === 'escuchar') {
+        escuchar();
+    } else if (accion === 'previa') {
+        if (m.modo === 'previa') return parar();
+        reproducir(0, duracionDeRonda(m.ronda), { modo: 'previa', efectos: true });
+    } else if (accion === 'marcar') {
+        if (m.modo === 'marcar') return parar();
+        m.sigue = 0;
+        m.sel = 0;
+        pintarAciertos();
+        reproducir(0, duracionDeRonda(m.ronda) + 1, { modo: 'marcar', efectos: false });
+    } else if (accion === 'ahora') {
+        marcarAhora();
+    } else if (accion === 'parar') {
+        parar();
+    } else if (accion === 'armar') {
+        armarVideo();
+    } else if (accion?.startsWith('salida-')) {
+        const [, que, como] = accion.split('-');
+        const archivo = m[que];
+        if (archivo) como === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+    } else if (accion === 'exportar') {
+        exportar();
+    } else if (accion === 'borrar') {
+        if (!confirm('¿Borrar esta ronda del celular? No se puede deshacer.')) return;
+        const id = m.id;
+        salirDeRonda();
+        borrarRonda(id).catch(() => {}).then(() => (location.hash = '#/rondas'));
+    }
+}
+
+// Mueve la marca del acierto elegido. Con `oir`, la hace sonar ahí mismo.
+function mover(momento, oir) {
+    const a = m.ronda.aciertos[m.sel];
+    a.momento = Math.max(0, Math.round(momento * 100) / 100);
+    a.movido = true;
+    guardarMarcas();
+    m.t = a.momento + 0.3;
+    pintarAciertos();
+    dibujarTodo();
+    if (oir) escuchar();
+}
+
+function guardarMarcas() {
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { aciertos: m.ronda.aciertos }).catch(() => {});
+}
+
+// La onda de cerca va del toque 3 segundos para atrás hasta 0,8 después (más, si la marca quedó afuera).
+function ventanaCerca() {
+    const a = m.ronda.aciertos[m.sel];
+    return [Math.max(-0.2, Math.min(a.toque - 3, a.momento - 0.5)), Math.max(a.toque + 0.8, a.momento + 0.5)];
+}
+
+function tocarCerca(e) {
+    if (!m || m.armando || m.modo === 'marcar' || !m.ronda.aciertos.length) return;
+    const caja = e.currentTarget.getBoundingClientRect();
+    const [a, b] = ventanaCerca();
+    mover(a + ((e.clientX - caja.left) / caja.width) * (b - a), true);
+}
+
+// En la onda de toda la ronda, tocar elige el acierto más cercano.
+function tocarLejos(e) {
+    if (!m || m.armando || m.modo === 'marcar' || !m.ronda.aciertos.length) return;
+    const caja = e.currentTarget.getBoundingClientRect();
+    const t = ((e.clientX - caja.left) / caja.width) * duracionDeRonda(m.ronda);
+    let mejor = 0;
+    m.ronda.aciertos.forEach((a, k) => {
+        if (Math.abs(a.momento - t) < Math.abs(m.ronda.aciertos[mejor].momento - t)) mejor = k;
+    });
+    parar();
+    m.sel = mejor;
+    m.t = m.ronda.aciertos[mejor].momento + 0.3;
+    pintarAciertos();
+    dibujarTodo();
+}
+
+function escuchar() {
+    const a = m.ronda.aciertos[m.sel];
+    if (!a) return;
+    reproducir(Math.max(0, a.momento - 1.5), a.momento + 1, { modo: 'escuchar', efectos: true });
+}
+
+// ---------- Escuchar ----------
+function contexto() {
+    if (!m.ac) {
+        try {
+            if (navigator.audioSession) navigator.audioSession.type = 'playback';
+        } catch {
+            /* no pasa nada */
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        m.ac = AC ? new AC() : null;
+    }
+    m.ac?.resume?.().catch(() => {});
+    return m.ac;
+}
+
+function buffer(ac, { muestras, frecuencia }) {
+    const b = ac.createBuffer(1, Math.max(1, muestras.length), frecuencia);
+    b.copyToChannel(muestras, 0);
+    return b;
+}
+
+// Pasa la ronda entre `desde` y `hasta` (segundos de la pista), con los efectos en sus marcas si `efectos`.
+function reproducir(desde, hasta, { modo, efectos }) {
+    parar();
+    const ac = contexto();
+    if (!ac) return;
+    const t0 = ac.currentTime + 0.08;
+    const fuentes = [];
+    const sonar = (datos, cuando, offset = 0, dura) => {
+        const f = ac.createBufferSource();
+        f.buffer = buffer(ac, datos);
+        f.connect(ac.destination);
+        f.start(cuando, offset, dura);
+        fuentes.push(f);
+    };
+    if (m.audio) {
+        const offset = desde - m.audio.desde;
+        if (offset < 0) sonar(m.audio, t0 - offset, 0, hasta - desde + offset);
+        else sonar(m.audio, t0, offset, hasta - desde);
+    }
+    if (efectos) {
+        for (const e of eventosDelVideo(m.ronda)) {
+            if (e.t >= desde - 0.01 && e.t < hasta && m.sonidos[e.tipo]) sonar(m.sonidos[e.tipo], t0 + Math.max(0, e.t - desde));
+        }
+    }
+    m.modo = modo;
+    m.rep = { ac, t0, desde, hasta, fuentes, cuadro: 0 };
+    pintarModo();
+    const paso = () => {
+        if (!m?.rep || m.rep.t0 !== t0) return;
+        const t = desde + Math.max(0, ac.currentTime - t0);
+        m.t = Math.min(t, hasta);
+        dibujarTodo();
+        if (t >= hasta) return parar();
+        m.rep.cuadro = requestAnimationFrame(paso);
+    };
+    m.rep.cuadro = requestAnimationFrame(paso);
+}
+
+function parar() {
+    if (!m?.rep) return;
+    cancelAnimationFrame(m.rep.cuadro);
+    for (const f of m.rep.fuentes) {
+        try {
+            f.stop();
+        } catch {
+            /* ya había terminado */
+        }
+    }
+    const eraMarcar = m.modo === 'marcar';
+    m.rep = null;
+    m.modo = null;
+    if (eraMarcar) {
+        m.t = (m.ronda.aciertos[m.sel]?.momento ?? 0) + 0.3;
+        pintarAciertos();
+    }
+    pintarModo();
+    dibujarTodo();
+}
+
+// «Marcar escuchando»: cada AHORA va al siguiente acierto, en el orden en que se tocaron en la cancha.
+function marcarAhora() {
+    if (m.modo !== 'marcar' || !m.rep) return;
+    const a = m.ronda.aciertos[m.sigue];
+    if (!a) return;
+    const demora = (m.rep.ac.outputLatency || 0) + (m.rep.ac.baseLatency || 0); // lo que tarda en salir el sonido
+    const t = m.rep.desde + (m.rep.ac.currentTime - m.rep.t0) - demora;
+    a.momento = Math.max(0, Math.round(t * 100) / 100);
+    a.movido = true;
+    m.sigue += 1;
+    m.sel = Math.min(m.sigue, m.ronda.aciertos.length - 1); // queda resaltado el que sigue
+    guardarMarcas();
+    pintarAciertos();
+    pintarModo();
+    if (m.sigue >= m.ronda.aciertos.length) setTimeout(() => m?.modo === 'marcar' && parar(), 700);
+}
+
+// ---------- Dibujar ----------
+function dibujarTodo() {
+    if (!m) return;
+    const c = document.getElementById('ronda-tablero');
+    if (c && !m.armando) {
+        const r = m.ronda;
+        dibujarTablero(c.getContext('2d'), m.t, { items: r.items, aciertos: m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos, fin: r.fin, seg: r.seg });
+    }
+    dibujarOndas();
+}
+
+function lienzoNitido(c) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.round(c.clientWidth * dpr);
+    const h = Math.round(c.clientHeight * dpr);
+    if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+    }
+    const x = c.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { x, w: c.clientWidth, h: c.clientHeight };
+}
+
+function barras(x, valores, paso, desdeAudio, a, b, w, h, color) {
+    x.fillStyle = color;
+    const porPx = (b - a) / w;
+    for (let px = 0; px < w; px++) {
+        const t0 = a + px * porPx;
+        const k0 = Math.floor((t0 - desdeAudio) / paso);
+        const k1 = Math.max(k0 + 1, Math.floor((t0 + porPx - desdeAudio) / paso));
+        let v = 0;
+        for (let k = Math.max(0, k0); k < Math.min(valores.length, k1); k++) v = Math.max(v, valores[k]);
+        const alto = Math.max(1, v * (h - 6));
+        x.fillRect(px, (h - alto) / 2, 1, alto);
+    }
+}
+
+function dibujarOndas() {
+    if (!m) return;
+    const r = m.ronda;
+    const lejos = document.getElementById('ronda-onda');
+    const cerca = document.getElementById('ronda-zoom');
+    if (!lejos || !cerca) return;
+    const dur = duracionDeRonda(r);
+
+    // Toda la ronda.
+    let { x, w, h } = lienzoNitido(lejos);
+    x.clearRect(0, 0, w, h);
+    if (m.picos) barras(x, m.picos.lejos.valores, m.picos.lejos.paso, m.audio.desde, 0, dur, w, h, '#3d5a48');
+    r.aciertos.forEach((a, k) => {
+        const px = (a.momento / dur) * w;
+        const elegido = k === m.sel;
+        x.fillStyle = elegido ? CELESTE : '#7f93a8';
+        x.fillRect(px - (elegido ? 1 : 0.5), 0, elegido ? 2 : 1, h);
+    });
+    if (m.rep) {
+        x.fillStyle = '#ffd34d';
+        x.fillRect((m.t / dur) * w - 1, 0, 2, h);
+    }
+
+    // De cerca, el elegido.
+    ({ x, w, h } = lienzoNitido(cerca));
+    x.clearRect(0, 0, w, h);
+    const a = r.aciertos[m.sel];
+    const ayuda = document.getElementById('ronda-ayuda');
+    if (!a) {
+        if (ayuda) ayuda.textContent = 'Esta ronda no tiene aciertos.';
+        return;
+    }
+    const [t0, t1] = ventanaCerca();
+    const enX = (t) => ((t - t0) / (t1 - t0)) * w;
+    x.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let s = Math.ceil(t0); s <= t1; s++) x.fillRect(enX(s), 0, 1, h);
+    if (m.picos) barras(x, m.picos.cerca.valores, m.picos.cerca.paso, m.audio.desde, t0, t1, w, h, '#5d8f6e');
+    // El toque: punteado.
+    x.strokeStyle = 'rgba(255,255,255,0.7)';
+    x.setLineDash([4, 4]);
+    x.lineWidth = 1;
+    x.beginPath();
+    x.moveTo(enX(a.toque) + 0.5, 0);
+    x.lineTo(enX(a.toque) + 0.5, h);
+    x.stroke();
+    x.setLineDash([]);
+    x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.textBaseline = 'top';
+    x.fillStyle = 'rgba(255,255,255,0.8)';
+    x.textAlign = 'right';
+    x.fillText('toque', enX(a.toque) - 4, 4); // arriba; el nombre del club va abajo, así no se pisan
+    // La marca: donde aparece el escudo.
+    const item = r.items[a.i];
+    x.fillStyle = CELESTE;
+    x.fillRect(enX(a.momento) - 1, 0, 3, h);
+    x.textAlign = 'left';
+    x.textBaseline = 'bottom';
+    x.fillText(item?.corto ?? '', enX(a.momento) + 5, h - 4);
+    if (m.rep && m.t >= t0 && m.t <= t1) {
+        x.fillStyle = '#ffd34d';
+        x.fillRect(enX(m.t) - 1, 0, 2, h);
+    }
+    if (ayuda) {
+        const dif = Math.round((a.toque - a.momento) * 10) / 10;
+        const cuando = dif > 0 ? `${seg(dif)} antes del toque` : dif < 0 ? `${seg(-dif)} después del toque` : 'justo en el toque';
+        ayuda.textContent = `${item.corto} ${item.anio}: el escudo sale a los ${seg(a.momento)}, ${cuando}. `
+            + (m.audio ? 'Tocá la onda donde dice el nombre.' : 'Sin audio: corrélo con −0,1 y +0,1 mirando la vista previa.');
+    }
+}
+
+function pintarAciertos() {
+    const caja = document.getElementById('ronda-aciertos');
+    if (!caja || !m) return;
+    caja.innerHTML = m.ronda.aciertos.map((a, k) => {
+        const x = m.ronda.items[a.i];
+        return `<button class="ronda-acierto${k === m.sel ? ' activo' : ''}${a.movido ? ' movido' : ''}" data-sel="${k}" style="--club:${x.color}">
+  <b>${esc(x.corto)}</b><small>${seg(a.momento)}</small>
+</button>`;
+    }).join('');
+}
+
+// Debajo del tablero: el botón grande de «Marcar escuchando», o Parar mientras suena algo.
+function pintarModo() {
+    const caja = document.getElementById('ronda-modo');
+    if (!caja || !m) return;
+    if (m.modo === 'marcar') {
+        const a = m.ronda.aciertos[m.sigue];
+        const x = a && m.ronda.items[a.i];
+        caja.innerHTML = `<button class="ronda-ahora" data-accion="ahora"${a ? '' : ' disabled'}>${a ? `AHORA<small>${esc(x.corto)} ${x.anio} · ${m.sigue + 1} de ${m.ronda.aciertos.length}</small>` : 'LISTO'}</button>
+<button class="ronda-chico" data-accion="parar">Cortar</button>
+<p class="ronda-nota">Tocá AHORA cada vez que el hincha dice un nombre, en el orden en que los dijo.</p>`;
+    } else if (m.modo) {
+        caja.innerHTML = '<button class="ronda-chico ancho" data-accion="parar">Parar</button>';
+    } else {
+        caja.innerHTML = '';
+    }
+}
+
+function pintarSalida() {
+    const caja = document.getElementById('ronda-salida');
+    if (!caja || !m) return;
+    const boton = (accion, texto, icono, archivo) => `<button class="limpio-boton" data-accion="${accion}">${icono}${texto}</button>${archivo && puedeCompartir(archivo) ? `<button class="limpio-boton" data-accion="${accion.replace('bajar', 'enviar')}">${iconoCompartir}${texto.replace('BAJAR', 'ENVIAR')}</button>` : ''}`;
+    if (!puedeGrabarVideo()) {
+        caja.innerHTML = '<p class="ronda-nota">Este navegador no puede armar videos. Probá desde Safari en el iPhone o desde Chrome.</p>';
+        return;
+    }
+    if (m.armando) {
+        caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
+<div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
+<p class="ronda-nota">Tarda ${seg(duracionDeRonda(m.ronda))}, lo que dura el video. No bloquees el celular ni salgas de esta pantalla.</p>`;
+        return;
+    }
+    if (m.video) {
+        caja.innerHTML = `<div class="limpio-botones">${boton('salida-video-bajar', 'BAJAR VIDEO', iconoBajar, m.video)}${m.efectos ? boton('salida-efectos-bajar', 'BAJAR EFECTOS', iconoBajar, m.efectos) : ''}</div>
+<p class="ronda-nota">En CapCut: elegí este video y el de la cámara y tocá Sincronizar. Después silenciá el audio de este video y poné los efectos justo donde empieza.</p>
+<button class="boton gris" data-accion="armar">Armar de nuevo</button>`;
+        return;
+    }
+    caja.innerHTML = `<button class="boton" data-accion="armar">ARMAR VIDEO</button>
+${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>` : `<p class="ronda-nota">Sale el video del tablero (${seg(duracionDeRonda(m.ronda))}) ${m.audio ? 'con el audio del micrófono, para Sincronizar con la cámara,' : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
+}
+
+// ---------- El video ----------
+async function armarVideo() {
+    if (!m || m.armando || !puedeGrabarVideo()) return;
+    parar();
+    const r = m.ronda;
+    const dur = duracionDeRonda(r);
+    const eventos = eventosDelVideo(r);
+    m.armando = true;
+    m.avance = 0;
+    m.error = '';
+    pintarSalida();
+    const yo = m;
+    try {
+        await prepararTablero(r.items);
+        const base = `limpio-${r.juego}-${sello(r.fecha)}`;
+        // De audio, el micrófono desde el segundo 0 (para Sincronizar en CapCut); si no hubo, los efectos.
+        let audio;
+        if (m.audio) {
+            const sr = m.audio.frecuencia;
+            const muestras = new Float32Array(Math.round(dur * sr));
+            const desde = Math.round(-m.audio.desde * sr);
+            muestras.set(m.audio.muestras.subarray(desde, desde + muestras.length));
+            audio = { muestras, frecuencia: sr };
+        } else {
+            audio = await muestrasDePista(eventos, dur);
+        }
+        const video = await grabarVideo({
+            lienzo: document.getElementById('ronda-tablero'),
+            duracion: dur,
+            audio,
+            nombre: base,
+            dibujar: (c, t) => dibujarTablero(c, t, { items: r.items, aciertos: r.aciertos, fin: r.fin, seg: r.seg }),
+            alAvanzar: (x) => {
+                yo.avance = x;
+                const barra = document.getElementById('ronda-avance');
+                if (barra) barra.style.width = `${Math.round(x * 100)}%`;
+            }
+        });
+        const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });
+        if (m !== yo) return;
+        Object.assign(m, { video, efectos });
+        m.ronda.video = true;
+        cambiarRonda(m.id, { video: true }).catch(() => {});
+    } catch {
+        if (m === yo) m.error = 'No se pudo armar el video en este celular.';
+    }
+    if (m !== yo) return;
+    m.armando = false;
+    pintarSalida();
+    dibujarTodo();
+}
+
+// ---------- Guardar en Archivos ----------
+function exportar() {
+    const r = m.ronda;
+    const archivo = archivoDeRonda(r, m.crudo, `ronda-${r.juego}-${sello(r.fecha)}.json`);
+    if (puedeCompartir(archivo)) compartirArchivo(archivo);
+    else bajarArchivo(archivo);
+}
