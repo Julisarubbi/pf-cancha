@@ -152,6 +152,17 @@ export function pistaActual() {
     return pista;
 }
 
+// Saca varias pistas de «Pistas de efectos», por id.
+export function borrarPistas(ids) {
+    const van = new Set(ids);
+    if (pista && van.has(pista.id)) pista = null;
+    try {
+        localStorage.setItem(CLAVE_PISTAS, JSON.stringify(listaDePistas().filter((p) => !van.has(p.id))));
+    } catch {
+        /* no pasa nada */
+    }
+}
+
 // Saca una pista de «Pistas de efectos» (al borrar su ronda, para que no quede nada de ella): la del id, o la que
 // arrancó en esa fecha (el id y la fecha se toman por separado y pueden diferir en un milisegundo).
 export function borrarPista({ id, fecha }) {

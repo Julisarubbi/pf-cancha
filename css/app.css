@@ -65,6 +65,40 @@ a { color: inherit; }
 .juego-tarjeta .etiquetas { display: flex; gap: 6px; margin-top: 6px; }
 .juego-tarjeta .etiquetas span { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--fondo); }
 .juego-tarjeta.pronto { opacity: 0.45; pointer-events: none; }
+.juego-tarjeta { transition: border-color 0.15s, transform 0.15s; }
+.juego-tarjeta:active { transform: scale(0.98); border-color: var(--queda); }
+.juego-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.juego-ir { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--queda); color: var(--fondo); display: flex; align-items: center; justify-content: center; }
+.juego-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.juego-pie .etiquetas { margin-top: 0; }
+.juego-pie small { font-size: 12px; font-weight: 700; color: var(--apagado); text-align: right; }
+
+/* Inicio por club: la grilla de clubes, y los rótulos de cada bloque. */
+.rotulo { margin: 22px 0 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); }
+.inicio .bajada { margin-bottom: 4px; }
+.inicio-clubes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.inicio-club {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 14px 18px; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--borde); text-decoration: none; overflow: hidden; transition: border-color 0.15s, transform 0.15s;
+}
+.inicio-club:active { transform: scale(0.97); border-color: var(--queda); }
+.inicio-club:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.inicio-escudo, .club-escudo {
+    flex: none; width: 54px; height: 54px; border-radius: 50%; background: #17231b; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.inicio-escudo img, .club-escudo img { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.inicio-escudo.bandera svg, .club-escudo.bandera svg { width: 100%; height: 100%; display: block; }
+.inicio-club-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inicio-club-datos strong { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 22px; line-height: 1.05; }
+.inicio-club-datos small { font-size: 12px; font-weight: 700; color: var(--apagado); }
+.inicio-franja, .club-franja { display: flex; overflow: hidden; }
+.inicio-franja { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; }
+.inicio-franja span, .club-franja span { flex: 1; }
+.club-cabeza { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.club-cabeza .paso { margin: 0 0 2px; }
+.club-escudo { width: 72px; height: 72px; }
+.club-franja { height: 6px; border-radius: 3px; margin: 14px 0 0; }
+@media (prefers-reduced-motion: reduce) { .juego-tarjeta, .inicio-club { transition: none; } .juego-tarjeta:active, .inicio-club:active { transform: none; } }
 
 /* Elegir el club. */
 .clubes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -314,6 +348,14 @@ a { color: inherit; }
 .lista-pistas { gap: 6px; }
 .pista-dia { margin: 14px 0 2px; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--apagado); }
 .pista-dia:first-child { margin-top: 0; }
+.dia-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 2px; }
+.dia-cabeza:first-child { margin-top: 0; }
+.dia-cabeza .pista-dia { margin: 0; }
+.dia-borrar { border: 0; background: none; padding: 10px 0 10px 10px; font-size: 13px; font-weight: 700; color: #ff7b86; cursor: pointer; }
+.pista-linea { display: flex; align-items: stretch; }
+.pista-linea .pista-datos { flex: 1; min-width: 0; }
+.pista-quitar { flex: none; width: 48px; border: 0; background: none; color: var(--apagado); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pista-quitar:active { color: #ff7b86; }
 .fila-pista { border-radius: 12px; background: #0d1410; }
 .fila-pista.abierta { background: #13241a; }
 .pista-datos {

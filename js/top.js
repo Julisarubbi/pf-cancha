@@ -108,7 +108,7 @@ export function topListas(app, slug) {
     }).join('');
     app.innerHTML = `
 <section class="pagina">
-  <div class="arriba"><a class="volver" href="#/top">${flecha} Clubes</a><p class="marca">${esc(club.corto)}</p></div>
+  <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} Volver</a><p class="marca">${esc(club.corto)}</p></div>
   <p class="paso" style="margin-top: 14px">PASO 2 DE 2</p>
   <h1 class="titulo">¿Qué lista jugamos?</h1>
   <p class="bajada">El hincha nombra a los que están en la lista. Vos tocás los que acierta.</p>

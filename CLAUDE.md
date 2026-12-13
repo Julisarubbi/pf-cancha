@@ -25,7 +25,7 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 
 ## Lo que no se rompe nunca
 
-- **La dirección y las rutas** (`#/svsq`, `#/carrera`, `#/top`, `#/campeones`, `#/rondas`, `#/efectos`…) no cambian.
+- **La dirección y las rutas** (`#/club`, `#/svsq`, `#/carrera`, `#/top`, `#/campeones`, `#/rondas`, `#/efectos`…) no cambian.
 - **Lo guardado en el celular no se pierde.** Las claves de localStorage (`pfc:…`) y la base IndexedDB `pf-cancha`
   (almacenes `rondas` y `audios`) no se renombran. Si cambia la forma de algo guardado, lo viejo se sigue leyendo.
 - **Todo queda en el celular.** Sin servidores, sin cuentas, sin base de datos y sin nada que cobre. No se usa la

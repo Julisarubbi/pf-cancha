@@ -115,7 +115,7 @@ export async function pantallaRondas(app) {
     let ultimoDia = '';
     lista.innerHTML = rondas.map((r) => {
         const d = dia(r.fecha);
-        const titulo = d !== ultimoDia ? `<h2 class="pista-dia">${d}</h2>` : '';
+        const titulo = d !== ultimoDia ? `<div class="dia-cabeza"><h2 class="pista-dia">${d}</h2><button class="dia-borrar" data-borrar="${new Date(r.fecha).toDateString()}">Borrar las de este día</button></div>` : '';
         ultimoDia = d;
         const estado = estadoDe(r);
         return `${titulo}<a class="fila-pista ronda-fila" href="#/rondas/${encodeURIComponent(r.id)}">
@@ -138,6 +138,16 @@ export async function pantallaRondas(app) {
     } catch {
         /* el navegador no lo dice */
     }
+    // Las del día: el botón al lado de cada día.
+    lista.onclick = async (e) => {
+        const b = e.target.closest('[data-borrar]');
+        if (!b) return;
+        e.preventDefault();
+        const van = rondas.filter((r) => new Date(r.fecha).toDateString() === b.dataset.borrar);
+        if (!van.length || !confirm(`¿Borrar las ${van.length} rondas de ${dia(van[0].fecha).toLowerCase()}? Se borran del celular con su audio y su pista de efectos, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
+        for (const r of van) await borrarDelTodo(r).catch(() => {});
+        pantallaRondas(app);
+    };
     const borrar = document.getElementById('rondas-borrar');
     borrar.innerHTML = (conVideo.length ? `<button class="boton gris" data-borrar="video">Borrar las que tienen video · ${conVideo.length} · ${megas(pesoConVideo)}</button>` : '')
         + (rondas.length ? `<button class="ronda-texto rojo" data-borrar="todas">Borrar todas las rondas</button>` : '');

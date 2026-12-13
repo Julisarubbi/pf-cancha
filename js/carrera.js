@@ -111,7 +111,7 @@ export function carreraTanda(app, slug) {
 
     app.innerHTML = `
 <section class="pagina">
-  <div class="arriba"><a class="volver" href="#/carrera">${flecha} Clubes</a><p class="paso" style="margin:0">${esc(estiloClub(slug).corto)}</p></div>
+  <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} Volver</a><p class="paso" style="margin:0">${esc(estiloClub(slug).corto)}</p></div>
   <h1 class="titulo" style="margin-top: 14px">Armá la tanda</h1>
   <p class="bajada">Tocá las carreras en el orden en que van a salir. El número es su turno.</p>
   <div class="filtros">${chips}</div>

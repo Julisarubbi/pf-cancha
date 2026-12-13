@@ -1,0 +1,122 @@
+// El inicio, por club, como MapaFut: se elige el club y ahí aparecen sus juegos. Abajo, lo que no es de un club
+// (Fútbol argentino: Los últimos 7 campeones) y lo de la edición (Rondas guardadas y Pistas de efectos).
+// Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club). Las de cada juego no cambian: #/svsq/<club>,
+// #/carrera/<club>, #/top/<club>.
+
+import { PLANTELES } from './planteles.js';
+import { CARRERAS } from './carreras.js';
+import { LISTAS } from './listas.js';
+import { estiloDe } from './estilos.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const seguir = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+// Los clubes, en este orden, con su escudo y sus colores. La Selección va con la bandera, sin el escudo de la AFA.
+export const CLUBES = [
+    { slug: 'celeste-y-blanca', nombre: 'Racing', escudo: 'img/escudos/racing-club.webp', franjas: ['#5bc0f8', '#ffffff', '#5bc0f8'] },
+    { slug: 'azul-y-oro', nombre: 'Boca', escudo: 'img/escudos/boca-juniors.webp', franjas: ['#003399', '#f5c400', '#003399'] },
+    { slug: 'banda-roja', nombre: 'River', escudo: 'img/escudos/river-plate.webp', franjas: ['#ffffff', '#e1001a', '#ffffff'] },
+    { slug: 'el-ciclon', nombre: 'San Lorenzo', escudo: 'img/escudos/san-lorenzo.webp', franjas: ['#1f4fc4', '#c4142f'] },
+    { slug: 'el-rojo', nombre: 'Independiente', escudo: 'img/escudos/independiente.webp', franjas: ['#c8102e'] },
+    { slug: 'seleccion', nombre: 'Selección', escudo: null, franjas: ['#75aadb', '#ffffff', '#75aadb'] },
+    { slug: 'el-canalla', nombre: 'Central', escudo: 'img/escudos/rosario-central.webp', franjas: ['#003d7d', '#ffd100'] }
+];
+
+// Los juegos de un club, con lo que hace falta para mostrarlos. Un club tiene un juego si hay datos para él.
+const JUEGOS = [
+    {
+        id: 'svsq',
+        titulo: '¿Se va o se queda?',
+        desc: 'Elegís jugadores del plantel y el hincha decide, uno por uno, quién sigue y quién se va.',
+        etiquetas: [['SE QUEDA', 'var(--queda)'], ['SE VA', 'var(--va)']],
+        hay: (s) => Boolean(PLANTELES[s]?.jugadores?.length),
+        dato: (s) => `${PLANTELES[s].jugadores.length} jugadores`,
+        href: (s) => `#/svsq/${s}`
+    },
+    {
+        id: 'carrera',
+        titulo: '¿De quién es esta carrera?',
+        desc: 'Los escudos de la carrera de un jugador, en orden. El hincha tiene que adivinar quién es.',
+        etiquetas: [['ACERTÓ', 'var(--queda)'], ['NO SUPO', 'var(--va)']],
+        hay: (s) => Boolean(CARRERAS[s]?.jugadores?.length),
+        dato: (s) => `${CARRERAS[s].jugadores.length} carreras`,
+        href: (s) => `#/carrera/${s}`
+    },
+    {
+        id: 'top',
+        titulo: 'El top',
+        desc: 'El hincha nombra a los que están en la lista, contra reloj.',
+        etiquetas: [['5', 'var(--queda)'], ['7', 'var(--queda)'], ['10', 'var(--queda)']],
+        hay: (s) => Boolean(LISTAS[s]?.listas?.length),
+        dato: (s) => (LISTAS[s].listas.length === 1 ? LISTAS[s].listas[0].titulo : `${LISTAS[s].listas.length} listas`),
+        href: (s) => `#/top/${s}`
+    }
+];
+
+const juegosDe = (slug) => JUEGOS.filter((j) => j.hay(slug));
+const franjasDe = (c) => c.franjas.map((f) => `<span style="background:${f}"></span>`).join('');
+
+// El escudo en su círculo; la Selección, con la bandera (tres franjas y el sol, dibujados acá).
+function escudo(c, clase) {
+    if (c.escudo) return `<span class="${clase}"><img src="${c.escudo}" alt=""></span>`;
+    return `<span class="${clase} bandera" aria-hidden="true"><svg viewBox="0 0 60 60"><rect width="60" height="20" fill="#75aadb"/><rect y="20" width="60" height="20" fill="#fff"/><rect y="40" width="60" height="20" fill="#75aadb"/><circle cx="30" cy="30" r="6" fill="#f6b40e"/></svg></span>`;
+}
+
+const tarjetaJuego = (j, slug) => `<a class="juego-tarjeta" href="${j.href(slug)}">
+  <span class="juego-cabeza"><h2>${esc(j.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
+  <p>${esc(j.desc)}</p>
+  <span class="juego-pie"><span class="etiquetas">${j.etiquetas.map(([t, c]) => `<span style="background:${c}">${esc(t)}</span>`).join('')}</span><small>${esc(j.dato(slug))}</small></span>
+</a>`;
+
+export function htmlInicio() {
+    const clubes = CLUBES.filter((c) => juegosDe(c.slug).length).map((c) => {
+        const n = juegosDe(c.slug).length;
+        return `<a class="inicio-club" href="#/club/${c.slug}">
+  ${escudo(c, 'inicio-escudo')}
+  <span class="inicio-club-datos"><strong>${esc(c.nombre)}</strong><small>${n} ${n === 1 ? 'juego' : 'juegos'}</small></span>
+  <span class="inicio-franja">${franjasDe(c)}</span>
+</a>`;
+    }).join('');
+    return `
+<section class="pagina inicio">
+  <div class="arriba"><p class="marca">PF CANCHA</p></div>
+  <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
+  <h1 class="titulo">¿A qué jugamos?</h1>
+  <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
+  <h2 class="rotulo">Clubes</h2>
+  <div class="inicio-clubes">${clubes}</div>
+  <h2 class="rotulo">Fútbol argentino</h2>
+  <div class="juegos">
+    <a class="juego-tarjeta" href="#/campeones">
+      <span class="juego-cabeza"><h2>Los últimos 7 campeones</h2><span class="juego-ir">${seguir}</span></span>
+      <p>El hincha nombra a los últimos 7 campeones de Primera. Cada acierto destapa el escudo con el torneo y el año.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
+    </a>
+  </div>
+  <h2 class="rotulo">Para la edición</h2>
+  <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>
+  <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
+  <p class="nota" id="sin-senal"></p>
+</section>`;
+}
+
+// Los juegos de un club. Si el club no existe, vuelve al inicio.
+export function pantallaClub(app, slug) {
+    const c = CLUBES.find((x) => x.slug === slug);
+    const juegos = c ? juegosDe(slug) : [];
+    if (!juegos.length) return (location.hash = '#/');
+    const corto = estiloDe(slug, PLANTELES[slug] ?? { nombre: c.nombre.toUpperCase(), colores: { franjas: c.franjas } }).corto ?? c.nombre;
+    app.onclick = null;
+    app.innerHTML = `
+<section class="pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Clubes</a><p class="marca">PF CANCHA</p></div>
+  <div class="club-cabeza">
+    ${escudo(c, 'club-escudo')}
+    <div><p class="paso">${juegos.length} ${juegos.length === 1 ? 'JUEGO' : 'JUEGOS'}</p><h1 class="titulo">${esc(c.nombre)}</h1></div>
+  </div>
+  <span class="club-franja">${franjasDe(c)}</span>
+  <p class="bajada">Elegí qué jugar con el hincha de ${esc(corto === 'SELECCIÓN' ? 'la Selección' : c.nombre)}.</p>
+  <div class="juegos">${juegos.map((j) => tarjetaJuego(j, slug)).join('')}</div>
+</section>`;
+}

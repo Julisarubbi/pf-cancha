@@ -1,13 +1,16 @@
 // «Pistas de efectos»: las pistas de las últimas tandas, guardadas en el celular, por si alguna no se bajó en la cancha.
 // Se toca una para armarla y aparecen BAJAR y ENVIAR. Para encontrar la tuya: el club y la hora en que grabaste.
+// Se borran de a una (el tachito de cada fila) o todas las de un día (al lado del día). Las rondas guardadas
+// tienen su propia copia de la pista: borrar acá no las toca.
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
-import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, borrarPistas } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+export const tachito = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
 const dos = (x) => String(x).padStart(2, '0');
 
 const archivos = new Map(); // id → File, o 'armando' / 'no'
@@ -43,11 +46,14 @@ function fila(p) {
                 ? '<p class="pista-aviso">Este navegador no puede armarla. Probá desde Safari o Chrome.</p>'
                 : '';
     return `<div class="fila-pista${estado ? ' abierta' : ''}">
-  <button class="pista-datos" data-pista="${p.id}">
-    <span class="pista-hora">${dos(d.getHours())}:${dos(d.getMinutes())}</span>
-    <span class="datos"><b style="color:${club.acento}">${esc(club.corto)}</b><small>${esc(p.resultado || 'Sin terminar')} · ${duracion(p)}</small></span>
-    <span class="pista-mas">${estado ? '' : 'Armar'}</span>
-  </button>
+  <div class="pista-linea">
+    <button class="pista-datos" data-pista="${p.id}">
+      <span class="pista-hora">${dos(d.getHours())}:${dos(d.getMinutes())}</span>
+      <span class="datos"><b style="color:${club.acento}">${esc(club.corto)}</b><small>${esc(p.resultado || 'Sin terminar')} · ${duracion(p)}</small></span>
+      <span class="pista-mas">${estado ? '' : 'Armar'}</span>
+    </button>
+    <button class="pista-quitar" data-borrar="${p.id}" aria-label="Borrar esta pista">${tachito}</button>
+  </div>
   ${acciones}
 </div>`;
 }
@@ -57,7 +63,7 @@ export function pantallaEfectos(app) {
     let ultimoDia = '';
     const filas = pistas.map((p) => {
         const d = dia(p.fecha);
-        const titulo = d !== ultimoDia ? `<h2 class="pista-dia">${d}</h2>` : '';
+        const titulo = d !== ultimoDia ? `<div class="dia-cabeza"><h2 class="pista-dia">${d}</h2><button class="dia-borrar" data-borrar-dia="${new Date(p.fecha).toDateString()}">Borrar las de este día</button></div>` : '';
         ultimoDia = d;
         return titulo + fila(p);
     }).join('');
@@ -71,6 +77,19 @@ export function pantallaEfectos(app) {
 </section>`;
 
     app.onclick = (e) => {
+        const una = e.target.closest('[data-borrar]');
+        const delDia = e.target.closest('[data-borrar-dia]');
+        if (una || delDia) {
+            const van = una
+                ? pistas.filter((p) => p.id === una.dataset.borrar)
+                : pistas.filter((p) => new Date(p.fecha).toDateString() === delDia.dataset.borrarDia);
+            const que = una ? 'esta pista' : `las ${van.length} pistas de ${dia(van[0].fecha).toLowerCase()}`;
+            if (!van.length || !confirm(`¿Borrar ${que}? Se borra${una ? '' : 'n'} del celular y no se puede${una ? '' : 'n'} recuperar. Las rondas guardadas no se tocan.`)) return;
+            borrarPistas(van.map((p) => p.id));
+            van.forEach((p) => archivos.delete(p.id));
+            pantallaEfectos(app);
+            return;
+        }
         const bajar = e.target.closest('[data-bajar]');
         const enviar = e.target.closest('[data-enviar]');
         const abrir = e.target.closest('[data-pista]');

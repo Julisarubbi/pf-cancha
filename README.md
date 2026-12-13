@@ -10,6 +10,10 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 
 ## Juegos
 
+El inicio va por club, como MapaFut: Racing, Boca, River, San Lorenzo, Independiente, la Selección y Central, cada
+uno con su escudo (la Selección, con la bandera). Al tocar uno aparecen sus juegos (`#/club/<club>`). Abajo están
+los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la edición.
+
 - **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
@@ -54,12 +58,15 @@ prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ron
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
 desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
 «Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
-Arriba de la lista dice cuánto ocupan; abajo se pueden borrar de una vez las que ya tienen video, o todas. Borrar una
+Arriba de la lista dice cuánto ocupan; abajo se pueden borrar de una vez las que ya tienen video, o todas, y al
+lado de cada día, las de ese día. Borrar una
 ronda se lleva también su audio y su pista de «Pistas de efectos»: no queda nada de ella en el celular (lo que se
 bajó o compartió queda en Fotos o Archivos).
 
 Cada pista se guarda sola en el celular mientras se juega, aunque se corte la tanda o se cierre la página. Las últimas
-60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una.
+60 están en «Pistas de efectos», desde el inicio, con el club y la hora en que arrancó cada una. Se borran de a una,
+con el tachito de cada fila, o todas las de un día, con «Borrar las de este día»; las rondas guardadas tienen su
+propia copia y no se tocan.
 
 En la edición va en una pista aparte, debajo de la grabación de pantalla, que puede llevar el micrófono prendido
 con el sonido ambiente. Al tocar «A jugar» u «Otro hincha», la pantalla se pone blanca con ▶ EFECTOS durante una
@@ -115,6 +122,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   `dinero` queda para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
+- `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.

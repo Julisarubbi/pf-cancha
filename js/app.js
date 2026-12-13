@@ -1,5 +1,5 @@
 // PF Cancha: las pantallas y los juegos para grabar en la cancha.
-// Direcciones: #/ (juegos)
+// Direcciones: #/ (los clubes y lo general) · #/club/<club> (los juegos de un club, ver js/inicio.js)
 //   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
@@ -14,6 +14,7 @@ import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
+import { htmlInicio, pantallaClub } from './inicio.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado } from './sonidos.js';
 
@@ -55,38 +56,7 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 function inicio() {
     salirDelJuego();
     app.onclick = null;
-    app.innerHTML = `
-<section class="pagina">
-  <div class="arriba"><p class="marca">PF CANCHA</p></div>
-  <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
-  <h1 class="titulo">¿A qué jugamos?</h1>
-  <p class="bajada">Los juegos de MapaFut, listos para grabar con un hincha.</p>
-  <div class="juegos">
-    <a class="juego-tarjeta" href="#/svsq">
-      <h2>¿Se va o se queda?</h2>
-      <p>El hincha decide, jugador por jugador, quién sigue y quién se va.</p>
-      <div class="etiquetas"><span style="background: var(--queda)">SE QUEDA</span><span style="background: var(--va)">SE VA</span></div>
-    </a>
-    <a class="juego-tarjeta" href="#/carrera">
-      <h2>¿De quién es esta carrera?</h2>
-      <p>Los escudos de la carrera de un jugador, en orden. El hincha tiene que adivinar quién es.</p>
-      <div class="etiquetas"><span style="background: var(--queda)">ACERTÓ</span><span style="background: var(--va)">NO SUPO</span></div>
-    </a>
-    <a class="juego-tarjeta" href="#/campeones">
-      <h2>Los últimos 7 campeones</h2>
-      <p>El hincha nombra a los últimos 7 campeones de Primera. Cada acierto hace aparecer el escudo con el torneo y el año.</p>
-      <div class="etiquetas"><span style="background: #75aadb">CON EL CELULAR ACOSTADO</span></div>
-    </a>
-    <a class="juego-tarjeta" href="#/top">
-      <h2>El top</h2>
-      <p>El hincha nombra a los que están en la lista, contra reloj: los goleadores, los más ganadores.</p>
-      <div class="etiquetas"><span style="background: var(--queda)">5</span><span style="background: var(--queda)">7</span><span style="background: var(--queda)">10</span></div>
-    </a>
-  </div>
-  <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${flecha.replace('M19 12H5M11 6l-6 6 6 6', 'M5 12h14M13 6l6 6-6 6')}</a>
-  <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${flecha.replace('M19 12H5M11 6l-6 6 6 6', 'M5 12h14M13 6l6 6-6 6')}</a>
-  <p class="nota" id="sin-senal"></p>
-</section>`;
+    app.innerHTML = htmlInicio();
     avisarSinSenal();
 }
 
@@ -132,7 +102,7 @@ function jugadores(slug) {
     const n = club.jugadores.filter((j) => elegidos.has(j.id)).length;
     app.innerHTML = `
 <section class="pagina">
-  <div class="arriba"><a class="volver" href="#/svsq">${flecha} Clubes</a><p class="paso" style="margin:0">PASO 2 DE 2</p></div>
+  <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} Volver</a><p class="paso" style="margin:0">PASO 2 DE 2</p></div>
   <h1 class="titulo" style="margin-top: 14px">¿Quiénes entran?</h1>
   <p class="bajada">${esc(estiloDe(slug, club).corto)} · tocá para sumar o sacar. Lo ideal: entre 10 y 15.</p>
   <div class="filtros">${chips}</div>
@@ -347,6 +317,10 @@ function ir() {
     if (partes[0] === 'efectos') {
         salirDelJuego();
         return pantallaEfectos(app);
+    }
+    if (partes[0] === 'club') {
+        salirDelJuego();
+        return pantallaClub(app, partes[1]);
     }
     if (partes[0] === 'rondas') {
         salirDelJuego();
