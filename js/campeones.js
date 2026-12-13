@@ -8,7 +8,7 @@
 import { CAMPEONES } from './listas.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
-import { conMicrofono, elegirMicrofono, adelantoFijo, elegirAdelanto, ADELANTOS, prenderMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
+import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -61,8 +61,7 @@ export function campeonesInicio(app) {
   <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
   <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
   <div class="reloj-elegir" style="margin-top: 12px"><span>VIDEO LIMPIO</span><div>${[[true, 'Con micrófono'], [false, 'Sin micrófono']].map(([v, t]) => `<button class="${v === conMicrofono() ? 'activo' : ''}" data-mic="${v}">${t}</button>`).join('')}</div></div>
-  <div class="reloj-elegir" style="margin-top: 12px"><span>LOS ESCUDOS ARRANCAN ANTES DEL TOQUE</span><div>${ADELANTOS.map((a) => `<button class="${a === adelantoFijo() ? 'activo' : ''}" data-adelanto="${a}">${String(a).replace('.', ',')} s</button>`).join('')}</div></div>
-  <p class="nota" style="margin-top: 8px">Cada hincha queda guardado en «Rondas guardadas». Con micrófono, se guarda también lo que se escuchó: ahí marcás cuándo dijo cada respuesta y armás el video limpio, que trae ese audio para Sincronizar en CapCut. Las marcas arrancan lo elegido antes de cada toque.</p>
+  <p class="nota" style="margin-top: 8px">Cada hincha queda guardado en «Rondas guardadas». Con micrófono, se guarda también lo que se escuchó: ahí marcás cuándo dijo cada respuesta y armás el video limpio, que trae ese audio para Sincronizar en CapCut. El micrófono anda solo mientras estás en el juego.</p>
   <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
   <div class="lista lista-pistas" style="padding-bottom: 0">${filas}</div>
   <a class="boton" href="#/campeones/jugar" data-jugar style="flex: none; margin-top: 18px">A jugar</a>
@@ -75,10 +74,8 @@ export function campeonesInicio(app) {
         }
         const r = e.target.closest('[data-reloj]');
         const m = e.target.closest('[data-mic]');
-        const a = e.target.closest('[data-adelanto]');
         if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
         else if (m) elegirMicrofono(m.dataset.mic === 'true');
-        else if (a) elegirAdelanto(a.dataset.adelanto);
         else return;
         campeonesInicio(app);
     };
@@ -86,14 +83,21 @@ export function campeonesInicio(app) {
 
 // ---------- El juego ----------
 let juego = null;
+let guardando = 0; // rondas que todavía esperan su audio (se guardan 2,6 s después de terminar)
+
+// Al salir del juego se apaga el micrófono; si una ronda todavía espera su audio, se apaga cuando se guarda.
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
 
 export function salirDeCampeones() {
-    if (!juego) return;
+    if (!juego) return; // (al entrar al juego también se pasa por acá: no apaga el que se está prendiendo)
     clearInterval(juego.intervalo);
     removeEventListener('resize', acomodar);
     visualViewport?.removeEventListener('resize', acomodar);
     document.body.style.overflow = '';
     juego = null;
+    apagarSiSeFue();
 }
 
 export function campeonesJugar(app) {
@@ -185,9 +189,12 @@ function guardarLaRonda(g) {
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     g.ronda = esta;
+    guardando += 1;
     setTimeout(async () => {
         const a = conMicrofono() ? audioEntre(inicio - 4000, fin + 2500) : null;
         if (!juego?.corriendo) terminarRondaMicrofono(); // si ya arrancó otro hincha, el micrófono sigue con ese
+        guardando -= 1;
+        apagarSiSeFue();
         const ronda = { id: `campeones-${fecha}`, juego: 'campeones', fecha, nombre: await nombreNuevo(fecha), seg: g.seg, fin: Math.round(fin - inicio) / 1000, items, aciertos, eventos, video: false };
         try {
             await guardarRonda(ronda, a ? comprimirAudio({ ...a, desde: -4 }) : null);

@@ -11,8 +11,6 @@
 
 // ---------- Ajustes ----------
 const CLAVE_MIC = 'pfc:limpio:microfono';
-const CLAVE_ADELANTO = 'pfc:limpio:adelanto';
-export const ADELANTOS = [0.5, 0.8, 1, 1.2];
 
 const leer = (clave, def) => {
     try {
@@ -30,15 +28,18 @@ const guardar = (clave, v) => {
 };
 export const conMicrofono = () => leer(CLAVE_MIC, true);
 export const elegirMicrofono = (si) => guardar(CLAVE_MIC, !!si);
-export const adelantoFijo = () => leer(CLAVE_ADELANTO, 0.8);
-export const elegirAdelanto = (s) => guardar(CLAVE_ADELANTO, Number(s));
+// Las marcas arrancan este tanto antes de cada toque: lo que se tarda en tocar después de oír el nombre (en la cancha
+// del 12/12 fue, en promedio, casi 0,9 s).
+export const ADELANTO = 0.8;
 
 // ---------- El micrófono ----------
-// Graba siempre los últimos 8 segundos; durante una ronda, todo (hasta 6 minutos). Cada trozo sabe en qué momento
-// (de performance.now) empezó, para ubicar los toques sobre el audio.
+// Anda solo mientras se está en la pantalla del juego: se prende al tocar «A jugar» o ARRANCAR y se apaga al salir
+// (apagarMicrofono). Graba siempre los últimos 8 segundos; durante una ronda, todo (hasta 6 minutos). Cada trozo
+// sabe en qué momento (de performance.now) empezó, para ubicar los toques sobre el audio.
 const PREVIO_MS = 8000;
 const MAXIMO_MS = 6 * 60 * 1000;
 let mic = null;
+let vez = 0; // cambia al apagar: si se apagó mientras se esperaba el permiso, el que llega se suelta
 
 export const microfonoAndando = () => !!mic && mic.ac.state === 'running';
 
@@ -53,10 +54,17 @@ export async function prenderMicrofono() {
         const AC = window.AudioContext || window.webkitAudioContext;
         const ac = new AC();
         const resumen = ac.resume(); // dentro del toque, antes de esperar el permiso
+        const mia = vez;
         const stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
         await resumen.catch(() => {});
+        if (mia !== vez || mic) {
+            // Se salió del juego mientras tanto (o ya había otro andando): se suelta.
+            for (const pista of stream.getTracks()) pista.stop();
+            ac.close?.().catch(() => {});
+            return microfonoAndando();
+        }
         const fuente = ac.createMediaStreamSource(stream);
         const nodo = ac.createScriptProcessor(4096, 1, 1);
         const mudo = ac.createGain();
@@ -81,6 +89,23 @@ export async function prenderMicrofono() {
     } catch {
         return false;
     }
+}
+
+// Lo apaga del todo: suelta el micrófono (se va el aviso naranja del iPhone) y olvida lo grabado.
+export function apagarMicrofono() {
+    vez += 1;
+    if (!mic) return;
+    const viejo = mic;
+    mic = null;
+    viejo.nodo.onaudioprocess = null;
+    try {
+        viejo.fuente.disconnect();
+        viejo.nodo.disconnect();
+    } catch {
+        /* ya estaba desconectado */
+    }
+    for (const pista of viejo.stream.getTracks()) pista.stop();
+    viejo.ac.close?.().catch(() => {});
 }
 
 // Durante la ronda se guarda todo, desde los 8 segundos de antes.
@@ -116,7 +141,7 @@ export function audioEntre(desde, hasta) {
 // ---------- Dónde arrancan las marcas ----------
 // toques: momentos de los toques, en segundos de la pista (ordenados). Cada marca va `adelanto` segundos antes de su
 // toque, sin pisar la anterior ni quedar antes del 0.
-export function primerasMarcas(toques, adelanto = adelantoFijo()) {
+export function primerasMarcas(toques, adelanto = ADELANTO) {
     let anterior = -Infinity;
     return toques.map((toque) => {
         const momento = Math.round(Math.max(toque - adelanto, anterior + 0.15, 0) * 1000) / 1000;
