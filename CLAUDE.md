@@ -1,0 +1,71 @@
+# PF Cancha: cómo se trabaja en este repo
+
+PF Cancha son los juegos de MapaFut para grabar en la cancha, de Punto Fútbol. Está publicada con GitHub Pages en
+`https://julisarubbi.github.io/pf-cancha/`, desde `main`: cada push a `main` sale en vivo a los pocos minutos. Qué
+juegos hay y cómo está armado cada archivo está en `README.md`.
+
+Hablá en castellano rioplatense, simple y sin vueltas. PF no programa todos los días: usa GitHub Desktop y la web
+de GitHub, no la terminal. Explicá las cosas paso a paso, con los nombres de los botones.
+
+## Quién sube los cambios
+
+Hay dos formas, y nunca se usan las dos a la vez sobre los mismos archivos:
+
+- **PF, con GitHub Desktop.** Claude escribe los archivos en la carpeta de la Mac de PF
+  (`/Users/julisar/Documents/GitHub/pf-cancha`) y PF hace «Commit to main» y «Push origin». Es la forma de siempre
+  cuando PF está con la compu.
+- **Claude, directo a `main`.** Desde una copia del repo en la nube, solo cuando PF lo pide (por ejemplo, si está
+  de viaje sin la compu). Antes, fijarse que en la Mac no haya cambios sin commitear en esos archivos. Después,
+  avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
+
+En la Mac de PF nunca se corre git, ni siquiera `git status`: una vez quedó trabado un archivo de bloqueo. Para
+saber en qué commit está, se leen los archivos de `.git` con `cat` (`.git/HEAD`, `.git/logs/HEAD`).
+
+Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude …` ni `Generated with Claude Code`.
+
+## Lo que no se rompe nunca
+
+- **La dirección y las rutas** (`#/svsq`, `#/carrera`, `#/top`, `#/campeones`, `#/rondas`, `#/efectos`…) no cambian.
+- **Lo guardado en el celular no se pierde.** Las claves de localStorage (`pfc:…`) y la base IndexedDB `pf-cancha`
+  (almacenes `rondas` y `audios`) no se renombran. Si cambia la forma de algo guardado, lo viejo se sigue leyendo.
+- **Todo queda en el celular.** Sin servidores, sin cuentas, sin base de datos y sin nada que cobre. No se usa la
+  base de MapaFut.
+- **Anda sin señal.** Cada cambio que se publica pasa por `scripts/preparar-imagenes.py` (ver abajo).
+- **Fotos de jugadores:** salen de MapaFut o las manda PF. No se bajan de internet.
+- **En el iPhone:** los efectos no suenan en la cancha, van a la pista de efectos (ver `README.md`). El audio y el
+  micrófono solo arrancan desde un toque. El micrófono anda solo mientras se está en la pantalla del juego.
+
+## Antes de dar algo por terminado
+
+- **Finales de línea:** todos los archivos son LF. Se respeta.
+- **Cambios en el lugar:** con un script corto que compruebe que el texto viejo aparece una sola vez. Nunca se
+  rearma un archivo a partir de lo que mostró una herramienta, que puede venir cortado.
+- `node --check` en cada `.js` que se tocó.
+- **Un `.js` nuevo** se suma a `BASE` en `scripts/preparar-imagenes.py`, para que ande sin señal.
+- **`python3 scripts/preparar-imagenes.py`** (hace falta Pillow) en cada cambio que se publica: le pone una versión
+  nueva a `sw.js` y a `sw-archivos.js`; si no, los celulares siguen con la versión vieja.
+- **Probarlo en el navegador**, con un servidor local (`python3 -m http.server`) y Playwright:
+  - con el celular parado, 390 × 844, y acostado, 844 × 390, en los juegos que se juegan acostados;
+  - lo que usa el micrófono, con el micrófono falso de Chromium;
+  - con 0 errores en la consola.
+- **El md5 de cada archivo**, medido después de escribirlo.
+- Cada número que se le dice a PF sale de un script, no de memoria.
+
+## Lo que se le pasa a PF en cada cambio
+
+Siempre, también en las correcciones chicas, para que no tenga que buscar nada más arriba en el chat:
+
+1. Un resumen corto de qué cambió.
+2. Una tabla con cada archivo, sus líneas antes → después y su md5.
+3. El título del commit en un bloque y la descripción en otro bloque, para copiar y pegar, avisando que el primer
+   bloque es el título. Título corto que dice qué cambia, sin punto final. Descripción en viñetas, con los números
+   de las pruebas.
+4. Los pasos: «Commit to main», «Push origin» y abrir PF Cancha en el iPhone con señal, volviendo al inicio para
+   que cargue la versión nueva. Si subió Claude: «Fetch origin» y «Pull origin» en GitHub Desktop.
+
+## Lo que está solo en la Mac
+
+- `scripts/importar-mapafut.mjs` necesita la carpeta `MapaFut` al lado de `pf-cancha`.
+- Los escudos de PF (la carpeta de Canva, «Escudos SOLO LIGAS») están solo en la Mac.
+
+Desde la nube eso no se alcanza: se le pide a PF que mande los archivos por el chat.
