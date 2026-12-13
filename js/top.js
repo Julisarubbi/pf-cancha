@@ -7,6 +7,7 @@
 import { LISTAS } from './listas.js';
 import { medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
+import { htmlFichas, fichaReloj, fichaSonidos, ICONOS, abrirOpciones, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -113,18 +114,32 @@ export function topListas(app, slug) {
   <p class="paso" style="margin-top: 14px">PASO 2 DE 2</p>
   <h1 class="titulo">¿Qué lista jugamos?</h1>
   <p class="bajada">El hincha nombra a los que están en la lista. Vos tocás los que acierta.</p>
-  <div class="reloj-elegir"><span>CUÁNTOS</span><div>${CANTIDADES.map((n) => `<button class="${n === cant ? 'activo' : ''}" data-cantidad="${n}">${n}</button>`).join('')}</div></div>
-  <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
+  ${htmlFichas([{ clave: 'cuantos', rotulo: 'CUÁNTOS', valor: `Top ${cant}`, icono: ICONOS.cuantos }, fichaReloj(seg), fichaSonidos()])}
   <div class="listas-top">${tarjetas}</div>
   <p class="nota">Si hay empate en el último lugar, entran todos los empatados.</p>
 </section>`;
     app.onclick = (e) => {
-        const c = e.target.closest('[data-cantidad]');
-        const r = e.target.closest('[data-reloj]');
-        if (c) guardar(CLAVE_CANTIDAD, Number(c.dataset.cantidad));
-        else if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
-        else return;
-        topListas(app, slug);
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (!ajuste) return;
+        const repintar = () => {
+            const y = window.scrollY;
+            topListas(app, slug);
+            window.scrollTo(0, y);
+        };
+        if (ajuste === 'cuantos') {
+            abrirOpciones(app, {
+                titulo: 'Cuántos',
+                opciones: CANTIDADES.map((n) => ({ valor: n, texto: `Top ${n}`, detalle: `Los ${n} primeros de la lista.` })),
+                actual: () => leer(CLAVE_CANTIDAD, 10),
+                elegir: (v) => guardar(CLAVE_CANTIDAD, Number(v)),
+                nota: 'Si hay empate en el último lugar, entran todos los empatados.',
+                alCerrar: repintar
+            });
+        } else if (ajuste === 'reloj') {
+            abrirRelojFijo(app, { relojes: RELOJES, actual: () => leer(CLAVE_RELOJ, 90), elegir: (t) => guardar(CLAVE_RELOJ, t), alCerrar: repintar });
+        } else {
+            abrirAjusteComun(app, ajuste, repintar);
+        }
     };
 }
 

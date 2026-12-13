@@ -1,6 +1,6 @@
-// Los ajustes de antes de jugar (reloj, sonidos, micrófono): en la barra de abajo va una ficha chica por ajuste,
-// con su valor; al tocarla se abre una hoja desde abajo con las opciones explicadas. La usan la tanda de la carrera
-// y la elección de jugadores de ¿Se va o se queda?.
+// Los ajustes de antes de jugar (reloj, sonidos, micrófono, cuántos): una ficha chica por ajuste, con su valor; al
+// tocarla se abre una hoja desde abajo con las opciones explicadas. Los usan todos los juegos: en la barra de abajo
+// (carrera, ¿Se va o se queda?, campeones) o en la página (el top, que no tiene botón de jugar).
 //
 // La hoja va adentro de #app (no del body), para que gire con el contenido cuando el celular está acostado
 // (ver js/pantalla.js). Sus toques no llegan al app.onclick de la pantalla.
@@ -13,8 +13,13 @@ const svg = (d) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" 
 export const ICONOS = {
     reloj: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>'),
     sonidos: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/>'),
-    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>')
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>'),
+    cuantos: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')
 };
+
+// El reloj de campeones y del top: una lista fija de tiempos (cada juego tiene la suya), 0 es sin reloj.
+export const textoReloj = (t) => (t ? `${t} segundos` : 'Sin reloj');
+export const fichaReloj = (seg) => ({ clave: 'reloj', rotulo: 'RELOJ', valor: textoReloj(seg), icono: ICONOS.reloj });
 
 // fichas: [{ clave, rotulo, valor, icono, prendido? }]. `prendido` false pone el valor apagado; true, con un punto verde.
 export function htmlFichas(fichas) {
@@ -76,6 +81,35 @@ export function abrirHoja(app, { armar, tocar, alCerrar }) {
     abierta = { fondo, alCerrar, tecla };
     app.append(fondo);
     fondo.querySelector('.hoja-opcion.activo, .hoja-opcion')?.focus({ preventScroll: true });
+}
+
+// Una hoja con una lista de opciones; al tocar una, elegir(valor) (el valor llega como texto) y se cierra.
+export function abrirOpciones(app, { titulo, opciones, actual, elegir, nota, alCerrar }) {
+    abrirHoja(app, {
+        armar: () => ({
+            titulo,
+            cuerpo: opciones.map((o) => opcion(`data-valor="${esc(o.valor)}"`, o.texto, o.detalle, String(o.valor) === String(actual()))).join('')
+                + (nota ? `<p class="hoja-nota">${esc(nota)}</p>` : '')
+        }),
+        tocar: (e) => {
+            const b = e.target.closest('[data-valor]');
+            if (!b) return;
+            elegir(b.dataset.valor);
+            return 'cerrar';
+        },
+        alCerrar
+    });
+}
+
+// La hoja del reloj de campeones y del top.
+export function abrirRelojFijo(app, { relojes, actual, elegir, alCerrar }) {
+    abrirOpciones(app, {
+        titulo: 'Reloj',
+        opciones: relojes.map((t) => ({ valor: t, texto: textoReloj(t), detalle: t ? '' : 'El hincha piensa lo que necesite.' })),
+        actual,
+        elegir: (v) => elegir(Number(v)),
+        alCerrar
+    });
 }
 
 // Las hojas de sonidos y micrófono, iguales en todos los juegos. Devuelve false si la clave no es de estas.

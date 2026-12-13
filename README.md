@@ -22,8 +22,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
   Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos». Abajo de los jugadores están las
   fichas de SONIDOS y MICRÓFONO; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
-- **Los ajustes de antes de jugar** (en la tanda de la carrera: RELOJ, SONIDOS y MICRÓFONO; en ¿Se va o se queda?, los
-  dos últimos) van en una fila de fichas en la barra de abajo, cada una con su valor. Al tocar una se abre una hoja
+- **Los ajustes de antes de jugar** van en una fila de fichas, cada una con su valor: en la barra de abajo en la
+  carrera (RELOJ, SONIDOS, MICRÓFONO), ¿Se va o se queda? (SONIDOS, MICRÓFONO) y campeones (RELOJ, SONIDOS,
+  MICRÓFONO, con A jugar al lado); en El top, arriba de las listas (CUÁNTOS, RELOJ, SONIDOS). Al tocar una se abre una hoja
   desde abajo con las opciones explicadas (`js/ajustes.js`). Con el celular acostado, la hoja gira con la pantalla.
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
@@ -69,7 +70,7 @@ después de la anterior, para que se vea al jugador. El video (`js/svsq-video.js
 1080 × 875, hasta 2,5 s después de la última elección.
 
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
-y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
+y, si el MICRÓFONO está prendido, lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
 el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
 «Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de

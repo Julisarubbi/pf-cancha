@@ -8,7 +8,8 @@
 import { CAMPEONES } from './listas.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
-import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
+import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
+import { conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -59,25 +60,31 @@ export function campeonesInicio(app) {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" style="margin-top: 14px">${esc(CAMPEONES.titulo)}</h1>
   <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
-  <div class="reloj-elegir"><span>RELOJ</span><div class="cinco">${RELOJES.map((t) => `<button class="${t === seg ? 'activo' : ''}" data-reloj="${t}">${t ? `${t} s` : 'Sin'}</button>`).join('')}</div></div>
-  <div class="reloj-elegir" style="margin-top: 12px"><span>VIDEO LIMPIO</span><div>${[[true, 'Con micrófono'], [false, 'Sin micrófono']].map(([v, t]) => `<button class="${v === conMicrofono() ? 'activo' : ''}" data-mic="${v}">${t}</button>`).join('')}</div></div>
-  <p class="nota" style="margin-top: 8px">Cada hincha queda guardado en «Rondas guardadas». Con micrófono, se guarda también lo que se escuchó: ahí marcás cuándo dijo cada respuesta y armás el video limpio, que trae ese audio para Sincronizar en CapCut. El micrófono anda solo mientras estás en el juego.</p>
   <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
-  <div class="lista lista-pistas" style="padding-bottom: 0">${filas}</div>
-  <a class="boton" href="#/campeones/jugar" data-jugar style="flex: none; margin-top: 18px">A jugar</a>
-</section>`;
+  <div class="lista lista-campeones">${filas}</div>
+</section>
+<div class="barra-abajo"><div class="barra-tanda">
+  ${htmlFichas([fichaReloj(seg), fichaSonidos(), fichaMicrofono()])}
+  <div class="barra-fila">
+    <p class="contador"><b>${CAMPEONES.items.length}</b><br>campeones</p>
+    <a class="boton" href="#/campeones/jugar" data-jugar>A jugar</a>
+  </div>
+</div></div>`;
     app.onclick = (e) => {
         // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque) y empieza a escuchar.
         if (e.target.closest('[data-jugar]')) {
             if (conMicrofono()) prenderMicrofono();
             return;
         }
-        const r = e.target.closest('[data-reloj]');
-        const m = e.target.closest('[data-mic]');
-        if (r) guardar(CLAVE_RELOJ, Number(r.dataset.reloj));
-        else if (m) elegirMicrofono(m.dataset.mic === 'true');
-        else return;
-        campeonesInicio(app);
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (!ajuste) return;
+        const repintar = () => {
+            const y = window.scrollY;
+            campeonesInicio(app);
+            window.scrollTo(0, y);
+        };
+        if (ajuste === 'reloj') abrirRelojFijo(app, { relojes: RELOJES, actual: () => leer(CLAVE_RELOJ, 0), elegir: (t) => guardar(CLAVE_RELOJ, t), alCerrar: repintar });
+        else abrirAjusteComun(app, ajuste, repintar);
     };
 }
 

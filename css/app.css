@@ -259,11 +259,6 @@ a { color: inherit; }
 .barra-fila { display: flex; align-items: center; gap: 12px; }
 .barra-fila .boton { flex: 1; }
 .vaciar { border: 1px solid var(--borde); background: var(--panel); color: var(--suave); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.reloj-elegir { display: flex; align-items: center; gap: 10px; }
-.reloj-elegir > span { width: 68px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--suave); }
-.reloj-elegir > div { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
-.reloj-elegir button { height: 38px; border: 0; border-radius: 9px; background: transparent; color: #dfe4de; font-size: 14px; font-weight: 800; cursor: pointer; }
-.reloj-elegir button.activo { background: var(--queda); color: var(--fondo); }
 
 .escena-h { position: fixed; inset: 0; overflow: hidden; background: #050807; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .lienzo-h { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: top left; }
@@ -361,7 +356,6 @@ a { color: inherit; }
 .reloj-otro p b { font-size: 22px; color: var(--texto); }
 .reloj-otro button { width: 48px; height: 40px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font-size: 22px; font-weight: 800; cursor: pointer; }
 .reloj-otro button:disabled { opacity: 0.35; }
-.reloj-elegir > div.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ---------- Ajustes de antes de jugar (js/ajustes.js) ---------- */
 .ajustes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
@@ -374,6 +368,8 @@ a { color: inherit; }
 .ajuste b { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ajuste b.prendido::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--queda); box-shadow: 0 0 6px var(--queda); }
 .ajuste b.apagado { color: var(--suave); }
+.pagina > .ajustes { margin: 14px 0 4px; }
+.lista-campeones { padding-bottom: 170px; }
 
 .hoja-fondo {
     position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center;
@@ -452,8 +448,6 @@ a { color: inherit; }
 @media (orientation: portrait) { .marca-inicio { flex-direction: column; } .marca-texto { font-size: 72px; } }
 
 /* El top: elegir la lista. */
-.pagina .reloj-elegir { margin-top: 10px; }
-.reloj-elegir > div.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .listas-top { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .tarjeta-lista {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px;
