@@ -1,12 +1,17 @@
 // «¿De quién es esta carrera?»: los escudos de la carrera de un jugador, en orden, y el hincha adivina quién es.
 // Se juega con el celular acostado. Lo que se graba es el 16:9 del medio (694 × 390 en un lienzo de 844 × 390);
 // los botones van en los costados, fuera de lo que se recorta para el video.
+// Al llegar al resultado, la tanda queda guardada en el celular (js/rondas.js) con el audio del micrófono: MARCAR
+// lleva a esa ronda, donde se marca cuándo dijo cada respuesta, se le pone la foto a cada jugador y se arma el video
+// limpio (js/carrera-video.js). Una foto puesta ahí queda para ese jugador: la próxima vez sale en el juego.
 
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { estiloDe, marcoDe } from './estilos.js';
 import { mostrarMarca } from './marca.js';
-import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { sonar, sonidosPrendidos, prenderSonidos, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
+import { conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -38,6 +43,7 @@ const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
 const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
 const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoCompartir = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
+const iconoOnda = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>';
 const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
 
 // Central no está en «¿Se va o se queda?»: su nombre y sus colores vienen con las carreras.
@@ -122,6 +128,7 @@ export function carreraTanda(app, slug) {
   <div class="reloj-elegir"><span>RELOJ</span><div>${relojes}</div></div>
   ${ajuste}
   <div class="reloj-elegir"><span>SONIDOS</span><div class="dos"><button class="${sonidosPrendidos() ? '' : 'activo'}" data-sonidos="no">Solo en el video</button><button class="${sonidosPrendidos() ? 'activo' : ''}" data-sonidos="si">Video y celu</button></div></div>
+  <div class="reloj-elegir"><span>MICRÓFONO</span><div class="dos"><button class="${conMicrofono() ? 'activo' : ''}" data-mic="si">Con micrófono</button><button class="${conMicrofono() ? '' : 'activo'}" data-mic="no">Sin micrófono</button></div></div>
   <div class="barra-fila">
     <p class="contador"><b>${tanda.length}</b><br>carreras</p>
     ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
@@ -130,7 +137,11 @@ export function carreraTanda(app, slug) {
 </div></div>`;
 
     app.onclick = (e) => {
-        if (e.target.closest('[data-jugar]')) return;
+        // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque).
+        if (e.target.closest('[data-jugar]')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
         const fila = e.target.closest('[data-id]');
         const chip = e.target.closest('[data-nivel]');
         const r = e.target.closest('[data-reloj]');
@@ -152,6 +163,8 @@ export function carreraTanda(app, slug) {
             guardar(CLAVE_RELOJ, nuevo);
         } else if (e.target.closest('[data-sonidos]')) {
             prenderSonidos(e.target.closest('[data-sonidos]').dataset.sonidos === 'si');
+        } else if (e.target.closest('[data-mic]')) {
+            elegirMicrofono(e.target.closest('[data-mic]').dataset.mic === 'si');
         } else if (e.target.closest('[data-vaciar]')) {
             guardar(claveTanda(slug), []);
         } else {
@@ -166,6 +179,12 @@ export function carreraTanda(app, slug) {
 
 // ---------- El juego ----------
 let juego = null;
+let guardando = 0; // tandas que todavía esperan su audio
+
+// Al salir del juego se apaga el micrófono; si una tanda todavía espera su audio, cuando se guarda.
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
 
 export function salirDeCarrera() {
     if (!juego) return;
@@ -174,6 +193,64 @@ export function salirDeCarrera() {
     visualViewport?.removeEventListener('resize', acomodar);
     document.body.style.overflow = '';
     juego = null;
+    apagarSiSeFue();
+}
+
+// Lo que se anota para la ronda: cuándo apareció cada carrera (performance.now; la primera, con la marca) y
+// cada respuesta. Al final, guardarLaRonda lo pasa a segundos desde la pantalla marca.
+const anotacionNueva = () => ({ aparecen: [null], resp: [], final: 0, ronda: null });
+
+function guardarLaRonda(g) {
+    const a = g.anota;
+    if (a.ronda) return;
+    const inicio = inicioDePista();
+    const seg = (h) => Math.round(h - inicio) / 1000;
+    const p = pistaActual();
+    const fecha = p?.fecha ?? Date.now();
+    const pasos = a.aparecen.map((h) => (h === null ? 0 : seg(h)));
+    const final = seg(a.final);
+    const aciertos = a.resp.map((x) => {
+        const toque = seg(x.hora);
+        const minimo = (pasos[x.k] ?? 0) + 0.3;
+        const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
+        return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
+    });
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto ?? j.fotoLocal ?? null }));
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
+    const esta = { estado: 'guardando' };
+    a.ronda = esta;
+    guardando += 1;
+    const finHora = a.final;
+    setTimeout(async () => {
+        const audio = conMicrofono() ? audioEntre(inicio - 4000, finHora + 4500) : null;
+        if (!juego || juego.anota === a) terminarRondaMicrofono(); // si ya arrancó otra tanda (OTRO HINCHA), sigue con esa
+        guardando -= 1;
+        apagarSiSeFue();
+        const ronda = { id: `carrera-${fecha}`, juego: 'carrera', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), slug: g.slug, seg: g.seg, estadio: g.datos.estadio, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
+        try {
+            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.anota === a) pintarCostados();
+    }, 4600);
+}
+
+// Las fotos que PF puso desde una ronda, guardadas en este celular: si la carrera no trae foto, va esa.
+function traerFotos(g) {
+    fotosDe(g.lista.map((j) => `${g.slug}:${j.id}`)).then((fotos) => {
+        let alguna = false;
+        for (const j of g.lista) {
+            const f = fotos.get(`${g.slug}:${j.id}`);
+            if (f && !j.foto) {
+                j.fotoLocal = f;
+                new Image().src = f;
+                alguna = true;
+            }
+        }
+        if (alguna && juego === g && g.i < g.lista.length) pintarRespuesta();
+    });
 }
 
 export function carreraJugar(app, slug) {
@@ -184,7 +261,12 @@ export function carreraJugar(app, slug) {
     if (!lista.length) return (location.hash = `#/carrera/${slug}`);
     precargar(lista);
     const estilo = estiloClub(slug);
-    juego = { slug, datos, lista, estilo, marco: marcoDe(slug, estilo), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null };
+    juego = { slug, datos, lista, estilo, marco: marcoDe(slug, estilo), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
+    traerFotos(juego);
     juego.t = juego.seg;
     document.body.style.overflow = 'hidden';
     const m = juego.marco;
@@ -236,6 +318,7 @@ function tic() {
     if (g.t <= 0) {
         g.res[g.lista[g.i].id] = 'tiempo';
         g.rev = true;
+        g.anota.resp.push({ k: g.i, tipo: 'tiempo', hora: performance.now() });
         sonar('tiempo');
         pintarRespuesta();
     } else {
@@ -255,23 +338,32 @@ function tocar(e) {
     } else if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
         g.res[cur.id] = accion;
         g.rev = true;
+        g.anota.resp.push({ k: g.i, tipo: accion, hora: performance.now() });
         sonar(accion);
         pintarRespuesta();
     } else if (accion === 'sigue' && g.rev) {
         if (g.i + 1 < g.lista.length) sonar('otra'); // al resultado se pasa sin woosh
+        if (g.i + 1 < g.lista.length) g.anota.aparecen.push(performance.now());
+        else g.anota.final = performance.now();
         g.i += 1;
         g.rev = false;
         g.t = g.seg;
         pintarCarrera();
     } else if (accion === 'volver' && g.rev) {
         deshacerSonido();
+        if (g.anota.resp.at(-1)?.k === g.i) g.anota.resp.pop();
         delete g.res[cur.id];
         g.rev = false;
         g.t = g.seg;
         pintarRespuesta();
     } else if (accion === 'otro') {
+        if (conMicrofono()) {
+            prenderMicrofono();
+            empezarRondaMicrofono();
+        }
         empezarPista(g.slug);
         mostrarMarca();
+        g.anota = anotacionNueva();
         g.efectos = null;
         g.i = 0;
         g.res = {};
@@ -312,8 +404,9 @@ function pintarRespuesta() {
     const acerto = g.rev && r === 'si';
 
     const figura = document.getElementById('figura');
-    if (cur.foto) {
-        const src = !acerto && cur.negra ? cur.negra : cur.foto;
+    const foto = cur.foto ?? cur.fotoLocal;
+    if (foto) {
+        const src = !acerto && cur.negra ? cur.negra : foto;
         const negro = !acerto && !cur.negra;
         figura.innerHTML = `<img src="${src}" alt="" class="${acerto ? 'aparece' : ''}" style="filter:${negro ? 'brightness(0)' : 'none'}">`;
     } else {
@@ -355,12 +448,15 @@ function pintarCostados() {
     const mal = valores.length - bien;
     const fin = g.i >= g.lista.length;
     const ef = g.efectos;
+    const r = fin ? g.anota.ronda : null;
+    const marcar = r?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(r.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
+        : r?.estado === 'guardando' ? `<button class="grande marcar" disabled>${iconoOnda}<small>GUARDANDO</small></button>` : '';
     const izq = fin
-        ? ef?.archivo
+        ? marcar + (ef?.archivo
             ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : ef?.estado === 'armando'
                 ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" disabled>${iconoBajar}…</button>`
-                : '<span class="relleno"></span>'
+                : '<span class="relleno"></span>')
         : '<span class="relleno"></span>';
     const der = fin
         ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
@@ -408,6 +504,7 @@ function pintarFinal() {
   <div class="final-tarjetas" style="max-width:${cols * ancho + (cols - 1) * 12}px">${tarjetas}</div>
 </div>`;
     anotarResultado(`Acertó ${bien} de ${n}`);
+    if (g.anota.final) guardarLaRonda(g);
     prepararPista(g);
     pintarCostados();
 }

@@ -1,5 +1,5 @@
 // Lo escribe scripts/preparar-imagenes.py. No se edita a mano.
-self.VERSION = 'pfc-202612132206';
+self.VERSION = 'pfc-202612132213';
 self.ARCHIVOS = [
  "./",
  "index.html",
@@ -21,6 +21,8 @@ self.ARCHIVOS = [
  "js/rondas-pantalla.js",
  "js/inicio.js",
  "js/pantalla.js",
+ "js/juegos-ronda.js",
+ "js/carrera-video.js",
  "fonts/anton.woff2",
  "fonts/plus-jakarta-sans-latin.woff2",
  "manifest.webmanifest",

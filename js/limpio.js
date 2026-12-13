@@ -40,6 +40,7 @@ const PREVIO_MS = 8000;
 const MAXIMO_MS = 6 * 60 * 1000;
 let mic = null;
 let vez = 0; // cambia al apagar: si se apagó mientras se esperaba el permiso, el que llega se suelta
+let rondaPedida = false; // se pidió guardar la ronda entera (puede llegar antes que el micrófono)
 
 export const microfonoAndando = () => !!mic && mic.ac.state === 'running';
 
@@ -72,7 +73,7 @@ export async function prenderMicrofono() {
         fuente.connect(nodo);
         nodo.connect(mudo);
         mudo.connect(ac.destination);
-        mic = { ac, stream, nodo, fuente, trozos: [], frecuencia: ac.sampleRate, muestras: 0, base: null, desfase: Infinity, ronda: false };
+        mic = { ac, stream, nodo, fuente, trozos: [], frecuencia: ac.sampleRate, muestras: 0, base: null, desfase: Infinity, ronda: rondaPedida };
         nodo.onaudioprocess = (e) => {
             const datos = new Float32Array(e.inputBuffer.getChannelData(0));
             const ahora = performance.now();
@@ -110,11 +111,13 @@ export function apagarMicrofono() {
 
 // Durante la ronda se guarda todo, desde los 8 segundos de antes.
 export function empezarRondaMicrofono() {
+    rondaPedida = true;
     if (mic) mic.ronda = true;
 }
 
 // Terminada la ronda (y copiado su audio), vuelve a guardar solo los últimos 8 segundos.
 export function terminarRondaMicrofono() {
+    rondaPedida = false;
     if (mic) mic.ronda = false;
 }
 

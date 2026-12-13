@@ -8,8 +8,8 @@
 //   Marcar escuchando (pasa la ronda y se toca AHORA cada vez que dice un nombre) y Vista previa · Armar video.
 // Rutas: #/rondas · #/rondas/<id>
 
-import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda } from './rondas.js';
-import { prepararTablero, dibujarTablero } from './campeones-video.js';
+import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto } from './rondas.js';
+import { juegoDe, tituloDe } from './juegos-ronda.js';
 import { puedeGrabarVideo, grabarVideo } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
@@ -18,7 +18,6 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 const iconoPlay = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
 const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
-const JUEGOS = { campeones: 'Los últimos 7 campeones' };
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const ESTADOS = { 'sin-marcar': 'Sin marcar', marcada: 'Marcada', video: 'Video hecho' };
 // Si al escuchar suenan los efectos (el «correcto» y los demás). Se pueden callar para oír bien dónde dice el
@@ -51,15 +50,9 @@ function sello(fecha) {
     return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}`;
 }
 
-// Hasta dónde va el video: el final de la ronda o la última marca, más 2 segundos.
-export function duracionDeRonda(r) {
-    return Math.round((Math.max(r.fin, ...r.aciertos.map((a) => a.momento), 0) + 2) * 10) / 10;
-}
-
-// La pista de efectos del video: los «correcto» en las marcas; el reloj y lo demás, donde estaban.
-export function eventosDelVideo(r) {
-    return [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t);
-}
+// Hasta dónde va el video y qué sonidos lleva: lo dice cada juego (js/juegos-ronda.js).
+export const duracionDeRonda = (r) => juegoDe(r).duracion(r);
+export const eventosDelVideo = (r) => juegoDe(r).eventos(r);
 
 // Cuánto ocupa, para leer: «850 KB», «2,9 MB».
 function megas(bytes) {
@@ -122,11 +115,11 @@ export async function pantallaRondas(app) {
         return `${titulo}<a class="fila-pista ronda-fila" href="#/rondas/${encodeURIComponent(r.id)}">
   <span class="pista-datos">
     <span class="pista-hora">${hora(r.fecha)}</span>
-    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(JUEGOS[r.juego] ?? r.juego)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small></span>
+    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(tituloDe(r))} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small></span>
     <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
   </span>
 </a>`;
-    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones.</p>';
+    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones o ¿De quién es esta carrera?.</p>';
 
     const total = rondas.reduce((a, r) => a + r.peso, 0);
     const conVideo = rondas.filter((r) => r.video);
@@ -194,7 +187,7 @@ export async function pantallaRonda(app, id) {
     m.picos = audio ? { lejos: picos(audio, 0.02), cerca: picos(audio, 0.005) } : null;
     m.t = (ronda.aciertos[0]?.momento ?? 0) + 0.3;
     pintar(app);
-    await prepararTablero(ronda.items);
+    await juegoDe(ronda).preparar(ronda);
     dibujarTodo();
     // Los sonidos de la pista, listos para la vista previa.
     for (const tipo of new Set(eventosDelVideo(ronda).map((e) => e.tipo))) {
@@ -224,7 +217,7 @@ function pintar(app) {
   <div class="arriba"><a class="volver" href="#/rondas">${flecha} Rondas</a><p class="marca">PF CANCHA</p></div>
   <div class="ronda-cuerpo">
     <div class="ronda-izq">
-      <canvas class="ronda-tablero" id="ronda-tablero" width="1920" height="1080"></canvas>
+      <canvas class="ronda-tablero" id="ronda-tablero" width="${juegoDe(r).ancho}" height="${juegoDe(r).alto}" style="aspect-ratio: ${juegoDe(r).ancho} / ${juegoDe(r).alto}"></canvas>
       <div class="ronda-modo" id="ronda-modo"></div>
       <canvas class="ronda-onda" id="ronda-onda" aria-label="La onda de toda la ronda"></canvas>
       <div class="ronda-cerca">
@@ -239,13 +232,15 @@ function pintar(app) {
     </div>
     <div class="ronda-der">
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
-      <p class="ronda-datos">${esc(JUEGOS[r.juego] ?? r.juego)} · ${dia(r.fecha)} ${hora(r.fecha)} · ${r.aciertos.length} de ${r.items.length} · ${reloj(duracionDeRonda(r))}</p>
+      <p class="ronda-datos">${esc(tituloDe(r))} · ${dia(r.fecha)} ${hora(r.fecha)} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))}</p>
       <div class="ronda-aciertos" id="ronda-aciertos"></div>
       <div class="ronda-ajuste dos">
         <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
         <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
         <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
       </div>
+      <div class="ronda-fotos" id="ronda-fotos"></div>
+      <input type="file" accept="image/*" id="ronda-foto-archivo" hidden>
       <div id="ronda-salida"></div>
       <div class="ronda-pie">
         <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
@@ -267,7 +262,80 @@ function pintar(app) {
     pintarModo();
     pintarSalida();
     pintarEfectos();
+    pintarFotos();
+    document.getElementById('ronda-foto-archivo').onchange = elegirFoto;
     dibujarTodo();
+}
+
+// ---------- Las fotos (en los juegos que las usan, como la carrera) ----------
+// Cada jugador de la tanda, con su foto o sin. La que se pone queda en la ronda y en el celular, para ese jugador:
+// la próxima vez sale en el juego.
+function pintarFotos() {
+    const caja = document.getElementById('ronda-fotos');
+    if (!caja || !m) return;
+    const r = m.ronda;
+    if (!juegoDe(r).fotos) {
+        caja.innerHTML = '';
+        return;
+    }
+    caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos</p>
+${r.carreras.map((cc, k) => `<div class="ronda-foto">
+  <span class="ronda-foto-cara">${cc.foto ? `<img src="${cc.foto}" alt="">` : '?'}</span>
+  <span class="ronda-foto-nombre">${esc(cc.nombre)}</span>
+  <button class="ronda-chico" data-foto="${k}">${cc.foto ? 'Cambiar' : 'Poner foto'}</button>
+  ${cc.foto ? `<button class="ronda-texto rojo" data-sacar-foto="${k}">Sacar</button>` : ''}
+</div>`).join('')}
+<p class="ronda-nota">La foto queda guardada en este celular para ese jugador: la próxima vez ya sale en el juego, negra hasta que el hincha acierta.</p>`;
+}
+
+// La foto, achicada a 700 px como mucho (PNG si trae transparencia; si no, JPG).
+function achicarFoto(archivo) {
+    return new Promise((ok, mal) => {
+        const url = URL.createObjectURL(archivo);
+        const im = new Image();
+        im.onload = () => {
+            const e = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.round(im.naturalWidth * e);
+            c.height = Math.round(im.naturalHeight * e);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            const png = /png|webp|gif/i.test(archivo.type);
+            ok(c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9));
+        };
+        im.onerror = () => {
+            URL.revokeObjectURL(url);
+            mal(new Error('No se pudo abrir esa imagen.'));
+        };
+        im.src = url;
+    });
+}
+
+async function ponerFoto(k, foto) {
+    const r = m.ronda;
+    const cc = r.carreras[k];
+    cc.foto = foto;
+    m.video = null;
+    m.efectos = null;
+    await cambiarRonda(m.id, { carreras: r.carreras, peso: undefined }).catch(() => {});
+    const clave = `${r.slug}:${cc.id}`;
+    await (foto ? guardarFoto(clave, foto) : borrarFoto(clave)).catch(() => {});
+    await juegoDe(r).preparar(r);
+    pintarFotos();
+    pintarSalida();
+    dibujarTodo();
+}
+
+async function elegirFoto(e) {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo || !m || m.fotoK === undefined) return;
+    try {
+        await ponerFoto(m.fotoK, await achicarFoto(archivo));
+    } catch (error) {
+        m.error = error?.message || 'No se pudo poner esa foto.';
+        pintarSalida();
+    }
 }
 
 function pintarEfectos() {
@@ -286,6 +354,17 @@ function tocar(e) {
     const correr = e.target.closest('[data-correr]')?.dataset.correr;
     const elegir = e.target.closest('[data-sel]')?.dataset.sel;
     if (m.armando && accion !== 'ahora') return;
+    const foto = e.target.closest('[data-foto]')?.dataset.foto;
+    const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
+    if (foto !== undefined) {
+        m.fotoK = Number(foto);
+        document.getElementById('ronda-foto-archivo')?.click();
+        return;
+    }
+    if (sacarFoto !== undefined) {
+        if (confirm('¿Sacar esta foto? Se saca de la ronda y del celular.')) ponerFoto(Number(sacarFoto), null);
+        return;
+    }
     if (elegir !== undefined) {
         if (m.modo === 'marcar') return;
         parar();
@@ -337,9 +416,15 @@ function tocar(e) {
 }
 
 // Mueve la marca del acierto elegido. Con `oir`, la hace sonar ahí mismo.
+// Cada juego dice entre qué momentos puede ir una marca (en la carrera, mientras está su carrera).
+function enLimites(a, t) {
+    const [desde, hasta] = juegoDe(m.ronda).limites(m.ronda, a);
+    return Math.max(0, desde, Math.min(hasta, Math.round(t * 100) / 100));
+}
+
 function mover(momento, oir) {
     const a = m.ronda.aciertos[m.sel];
-    a.momento = Math.max(0, Math.round(momento * 100) / 100);
+    a.momento = enLimites(a, momento);
     a.movido = true;
     guardarMarcas();
     m.t = a.momento + 0.3;
@@ -481,7 +566,7 @@ function marcarAhora() {
     if (!a) return;
     const demora = (m.rep.ac.outputLatency || 0) + (m.rep.ac.baseLatency || 0); // lo que tarda en salir el sonido
     const t = m.rep.desde + (m.rep.ac.currentTime - m.rep.t0) - demora;
-    a.momento = Math.max(0, Math.round(t * 100) / 100);
+    a.momento = enLimites(a, t);
     a.movido = true;
     m.sigue += 1;
     m.sel = Math.min(m.sigue, m.ronda.aciertos.length - 1); // queda resaltado el que sigue
@@ -497,7 +582,7 @@ function dibujarTodo() {
     const c = document.getElementById('ronda-tablero');
     if (c && !m.armando) {
         const r = m.ronda;
-        dibujarTablero(c.getContext('2d'), m.t, { items: r.items, aciertos: m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos, fin: r.fin, seg: r.seg });
+        juegoDe(r).dibujar(c.getContext('2d'), m.t, r, m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos);
     }
     dibujarOndas();
 }
@@ -581,12 +666,12 @@ function dibujarOndas() {
     x.textAlign = 'right';
     x.fillText('toque', enX(a.toque) - 4, 4); // arriba; el nombre del club va abajo, así no se pisan
     // La marca: donde aparece el escudo.
-    const item = r.items[a.i];
+    const item = juegoDe(r).etiqueta(r, a);
     x.fillStyle = CELESTE;
     x.fillRect(enX(a.momento) - 1, 0, 3, h);
     x.textAlign = 'left';
     x.textBaseline = 'bottom';
-    x.fillText(item?.corto ?? '', enX(a.momento) + 5, h - 4);
+    x.fillText(item.corto, enX(a.momento) + 5, h - 4);
     if (m.rep && m.t >= t0 && m.t <= t1) {
         x.fillStyle = '#ffd34d';
         x.fillRect(enX(m.t) - 1, 0, 2, h);
@@ -594,7 +679,7 @@ function dibujarOndas() {
     if (ayuda) {
         const dif = Math.round((a.toque - a.momento) * 10) / 10;
         const cuando = dif > 0 ? `${seg(dif)} antes del toque` : dif < 0 ? `${seg(-dif)} después del toque` : 'justo en el toque';
-        ayuda.textContent = `${item.corto} ${item.anio}: el escudo sale a los ${seg(a.momento)}, ${cuando}. `
+        ayuda.textContent = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}, ${cuando}. `
             + (m.audio ? 'Tocá la onda donde dice el nombre.' : 'Sin audio: corrélo con −0,1 y +0,1 mirando la vista previa.');
     }
 }
@@ -603,7 +688,7 @@ function pintarAciertos() {
     const caja = document.getElementById('ronda-aciertos');
     if (!caja || !m) return;
     caja.innerHTML = m.ronda.aciertos.map((a, k) => {
-        const x = m.ronda.items[a.i];
+        const x = juegoDe(m.ronda).etiqueta(m.ronda, a);
         return `<button class="ronda-acierto${k === m.sel ? ' activo' : ''}${a.movido ? ' movido' : ''}" data-sel="${k}" style="--club:${x.color}">
   <b>${esc(x.corto)}</b><small>${seg(a.momento)}</small>
 </button>`;
@@ -616,10 +701,10 @@ function pintarModo() {
     if (!caja || !m) return;
     if (m.modo === 'marcar') {
         const a = m.ronda.aciertos[m.sigue];
-        const x = a && m.ronda.items[a.i];
-        caja.innerHTML = `<button class="ronda-ahora" data-accion="ahora"${a ? '' : ' disabled'}>${a ? `AHORA<small>${esc(x.corto)} ${x.anio} · ${m.sigue + 1} de ${m.ronda.aciertos.length}</small>` : 'LISTO'}</button>
+        const x = a && juegoDe(m.ronda).etiqueta(m.ronda, a);
+        caja.innerHTML = `<button class="ronda-ahora" data-accion="ahora"${a ? '' : ' disabled'}>${a ? `AHORA<small>${esc(x.corto)} · ${esc(x.detalle)} · ${m.sigue + 1} de ${m.ronda.aciertos.length}</small>` : 'LISTO'}</button>
 <button class="ronda-chico" data-accion="parar">Cortar</button>
-<p class="ronda-nota">Tocá AHORA cada vez que el hincha dice un nombre, en el orden en que los dijo.</p>`;
+<p class="ronda-nota">Tocá AHORA cada vez que el hincha responde, en el orden en que respondió.</p>`;
     } else if (m.modo) {
         caja.innerHTML = '<button class="ronda-chico ancho" data-accion="parar">Parar</button>';
     } else {
@@ -664,7 +749,7 @@ async function armarVideo() {
     pintarSalida();
     const yo = m;
     try {
-        await prepararTablero(r.items);
+        await juegoDe(r).preparar(r);
         const base = `limpio-${r.juego}-${sello(r.fecha)}`;
         // De audio, el micrófono desde el segundo 0 (para Sincronizar en CapCut); si no hubo, los efectos.
         let audio;
@@ -682,7 +767,7 @@ async function armarVideo() {
             duracion: dur,
             audio,
             nombre: base,
-            dibujar: (c, t) => dibujarTablero(c, t, { items: r.items, aciertos: r.aciertos, fin: r.fin, seg: r.seg }),
+            dibujar: (c, t) => juegoDe(r).dibujar(c, t, r),
             alAvanzar: (x) => {
                 yo.avance = x;
                 const barra = document.getElementById('ronda-avance');

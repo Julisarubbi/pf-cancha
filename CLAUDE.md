@@ -27,7 +27,7 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 
 - **La dirección y las rutas** (`#/club`, `#/svsq`, `#/carrera`, `#/top`, `#/campeones`, `#/rondas`, `#/efectos`…) no cambian.
 - **Lo guardado en el celular no se pierde.** Las claves de localStorage (`pfc:…`) y la base IndexedDB `pf-cancha`
-  (almacenes `rondas` y `audios`) no se renombran. Si cambia la forma de algo guardado, lo viejo se sigue leyendo.
+  (almacenes `rondas`, `audios` y `fotos`) no se renombran. Si cambia la forma de algo guardado, lo viejo se sigue leyendo.
 - **Todo queda en el celular.** Sin servidores, sin cuentas, sin base de datos y sin nada que cobre. No se usa la
   base de MapaFut.
 - **Anda sin señal.** Cada cambio que se publica pasa por `scripts/preparar-imagenes.py` (ver abajo).

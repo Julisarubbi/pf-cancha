@@ -1,0 +1,79 @@
+// Lo que la pantalla de marcar (js/rondas-pantalla.js) necesita saber de cada juego: cómo se dibuja su tablero,
+// cómo se llama cada marca, qué sonidos van en el video y cuánto dura. Las marcas de una ronda están en
+// ronda.aciertos: [{ toque, momento, movido, … }], en el orden en que se tocaron en la cancha.
+//
+// Cada juego: { titulo, ancho, alto, preparar(r), dibujar(c, t, r, marcas), duracion(r), eventos(r),
+//   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos? }
+
+import { prepararTablero, dibujarTablero } from './campeones-video.js';
+import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
+
+const decima = (x) => Math.round(x * 10) / 10;
+
+const campeones = {
+    titulo: 'Los últimos 7 campeones',
+    ancho: 1920,
+    alto: 1080,
+    preparar: (r) => prepararTablero(r.items),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarTablero(c, t, { items: r.items, aciertos: marcas, fin: r.fin, seg: r.seg }),
+    // Hasta el final de la ronda o la última marca, más 2 segundos.
+    duracion: (r) => decima(Math.max(r.fin, ...r.aciertos.map((a) => a.momento), 0) + 2),
+    // Los «correcto» en las marcas; el reloj y lo demás, donde estaban.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const x = r.items[a.i];
+        return { corto: x.corto, detalle: String(x.anio), color: x.color, frase: 'el escudo sale' };
+    },
+    resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
+    limites: () => [0, Infinity]
+};
+
+const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'] };
+const cortoCarrera = (placa) => {
+    if (placa.length <= 12) return placa;
+    const partes = placa.split(' ');
+    return partes.length > 1 ? partes[partes.length - 1] : placa;
+};
+
+const carrera = {
+    titulo: '¿De quién es esta carrera?',
+    ancho: 1920,
+    alto: 1080,
+    preparar: (r) => prepararCarrera(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarCarrera(c, t, r, marcas),
+    // Hasta 4 segundos después del resultado (lo que tardan en entrar las tarjetas, y un poco más).
+    duracion: (r) => decima(Math.max(r.final + 4, ...r.aciertos.map((a) => a.momento + 2))),
+    // Cada respuesta suena en su marca. El paso a la siguiente, donde estaba. Los tics del reloj de una carrera,
+    // solo hasta su respuesta (el reloj se para cuando contesta).
+    eventos: (r) => {
+        const deCarrera = (t) => {
+            let k = 0;
+            while (k + 1 < r.pasos.length && t >= r.pasos[k + 1]) k++;
+            return k;
+        };
+        const respuesta = new Map(r.aciertos.map((a) => [a.k, a.momento]));
+        const quedan = r.eventos.filter((e) => {
+            if (['si', 'no', 'tiempo'].includes(e.tipo)) return false;
+            if (e.tipo === 'tic') {
+                const k = deCarrera(e.t);
+                return !respuesta.has(k) || e.t < respuesta.get(k);
+            }
+            return true;
+        });
+        return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
+    },
+    etiqueta: (r, a) => {
+        const cc = r.carreras[a.k];
+        const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'la foto y el nombre salen' : 'la respuesta sale' };
+    },
+    resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
+    // Una respuesta va entre que aparece su carrera y que aparece la siguiente (o el resultado).
+    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2],
+    fotos: true
+};
+
+const JUEGOS = { campeones, carrera };
+
+export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
+export const tituloDe = (r) => juegoDe(r).titulo;

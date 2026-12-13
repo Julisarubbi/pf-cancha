@@ -12,9 +12,10 @@
 // Su audio: { id, frecuencia, desde, muestras (Int16Array) }, con `desde` el segundo de la pista en que empieza.
 
 const BASE = 'pf-cancha';
-const VERSION = 1;
+const VERSION = 2; // 2: suma «fotos»
 const RONDAS = 'rondas';
 const AUDIOS = 'audios';
+const FOTOS = 'fotos'; // las fotos que puso PF para un jugador: { clave: '<club>:<jugador>', foto (data URL) }
 export const FORMATO = 'pf-cancha-ronda';
 
 let abierta = null;
@@ -27,6 +28,7 @@ function base() {
                 const db = pedido.result;
                 if (!db.objectStoreNames.contains(RONDAS)) db.createObjectStore(RONDAS, { keyPath: 'id' });
                 if (!db.objectStoreNames.contains(AUDIOS)) db.createObjectStore(AUDIOS, { keyPath: 'id' });
+                if (!db.objectStoreNames.contains(FOTOS)) db.createObjectStore(FOTOS, { keyPath: 'clave' });
             };
             pedido.onsuccess = () => ok(pedido.result);
             pedido.onerror = () => mal(pedido.error);
@@ -136,6 +138,22 @@ export async function nombreNuevo(fecha) {
         return 'Hincha';
     }
 }
+
+// ---------- Las fotos de los jugadores ----------
+// Las que PF pone desde una ronda quedan acá, para que la próxima vez el juego ya las tenga.
+export async function fotosDe(claves) {
+    const fotos = new Map();
+    try {
+        const todas = (await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).getAll())) ?? [];
+        const quiero = new Set(claves);
+        for (const f of todas) if (quiero.has(f.clave)) fotos.set(f.clave, f.foto);
+    } catch {
+        /* sin base: sin fotos */
+    }
+    return fotos;
+}
+export const guardarFoto = (clave, foto) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ clave, foto }));
+export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
 
 // En qué está: sin marcar, marcada (se movió algún escudo) o con el video hecho.
 export function estadoDe(r) {

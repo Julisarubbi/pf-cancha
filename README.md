@@ -50,6 +50,15 @@ pista el sonido que deshace.
 
 ## Rondas guardadas y video limpio
 
+Se guardan las rondas de «Los últimos 7 campeones» y de «¿De quién es esta carrera?» (en la carrera, al llegar al
+resultado, con cuándo apareció cada carrera y cada respuesta; MARCAR aparece en la columna de la izquierda). Lo que
+cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) está en `js/juegos-ronda.js`. En la
+carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
+(`js/carrera-video.js`) copia el tablero del juego con sus animaciones, hasta 4 segundos después del resultado.
+Fotos: en una ronda de la carrera, «Poner foto» elige una imagen del celular (se achica a 700 px; mejor un recorte
+en PNG con fondo transparente). Va en la ronda y queda guardada en el celular para ese jugador (IndexedDB,
+almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha acierta.
+
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si está «Con micrófono», lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
@@ -128,7 +137,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
-- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/rondas.js`: cómo se guardan las
+- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. `js/juegos-ronda.js`: lo de cada juego
+  para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
