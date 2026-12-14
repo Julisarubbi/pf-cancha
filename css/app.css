@@ -847,3 +847,29 @@ a { color: inherit; }
 .cat-cinco { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .cat-cinco .ronda-chico { min-height: 38px; font-size: 13px; padding: 0 4px; white-space: nowrap; }
 .cat-seccion h2:not(:has(span)) { color: var(--suave); }
+
+/* Pantalla de marcar: el club elegido y las cajas que se abren (presentación, tamaño, woosh). */
+.ronda-extra { gap: 8px; }
+.ronda-caja { border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ronda-caja h3 { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 0.5px; }
+details.ronda-caja { padding: 0; gap: 0; }
+details.ronda-caja > summary { list-style: none; cursor: pointer; padding: 11px 12px; display: flex; align-items: baseline; gap: 10px; }
+details.ronda-caja > summary::-webkit-details-marker { display: none; }
+details.ronda-caja > summary::before { content: '▸'; color: var(--apagado); font-size: 12px; transition: transform 0.15s; }
+details.ronda-caja[open] > summary::before { transform: rotate(90deg); }
+details.ronda-caja > summary b { font-size: 14px; font-weight: 800; }
+details.ronda-caja > summary small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--suave); text-align: right; }
+details.ronda-caja > :not(summary) { margin: 0 12px 10px; }
+.ronda-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ronda-etq { min-width: 74px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.ronda-valor { font-size: 14px; font-weight: 700; }
+.ronda-valor small { font-weight: 600; color: var(--apagado); }
+.ronda-fila .ronda-opciones { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ronda-botones { display: flex; flex-wrap: wrap; gap: 6px; }
+.ronda-botones .ronda-chico, .ronda-fila .ronda-chico { min-height: 38px; font-size: 13px; }
+.ronda-explica { margin: 0; font-size: 12px; line-height: 1.45; color: var(--apagado); }
+.ronda-campo { width: 92px; height: 38px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.ronda-campo:focus { outline: 2px solid #75aadb; outline-offset: 1px; }
+.ronda-unidad { font-size: 12px; color: var(--apagado); }
+@media (prefers-reduced-motion: reduce) { details.ronda-caja > summary::before { transition: none; } }
+.cat-der .ronda-caja { flex: none; }

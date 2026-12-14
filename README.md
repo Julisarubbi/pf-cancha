@@ -82,7 +82,9 @@ arriba, clic lleva el cursor a ese momento (y elige el acierto más cercano), ar
 pasa desde ahí. Escuchar (o Espacio) pasa desde el cursor y otra vez pausa ahí mismo; el botón cambia a Pausa en el
 lugar, así la pantalla no se mueve. Teclado: ← y → mueven el cursor de a un cuadro (con Mayús, 10), M pone la marca en
 el cursor, ↑ y ↓ cambian de acierto (en «Marcar escuchando», Espacio es AHORA). Al elegir un acierto, el cursor queda
-1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. Las
+1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. En Grande, Mediano, Chico, a la derecha va primero una
+caja con el club elegido (en qué categoría va y cuándo aparece) y después tres cajas que se abren: Presentación,
+Tamaño y lugar de la gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del

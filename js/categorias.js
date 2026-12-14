@@ -367,12 +367,12 @@ function pintarVideo() {
         </div>
         <div class="ronda-aciertos" id="cat-marcas"></div>
       </div>
-      <div class="cat-seccion">
-        <h2>Tamaño y altura de la gráfica</h2>
-        <p class="ronda-nota" id="cat-encuadre"></p>
-        <div class="cat-cinco">${['-5', '-1', '1', '5'].map((d) => `<button class="ronda-chico" data-escala="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')} %</button>`).join('')}<button class="ronda-chico" data-escala="0">100 %</button></div>
-        <div class="cat-cinco">${['-50', '-10', '10', '50'].map((d) => `<button class="ronda-chico" data-posy="${d}">Y ${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')}</button>`).join('')}<button class="ronda-chico" data-posy="0">Y 0</button></div>
-      </div>
+      <details class="ronda-caja cat-encuadre-caja">
+        <summary><b>Tamaño y lugar de la gráfica</b><small id="cat-encuadre-resumen"></small></summary>
+        <p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así los escudos entran desde el borde de la pantalla y no aparecen cortados.</p>
+        <div class="ronda-fila"><label class="ronda-etq" for="cat-escala">Escala</label><input class="ronda-campo" id="cat-escala" type="number" step="1" min="${ENCUADRE.escala.min * 100}" max="${ENCUADRE.escala.max * 100}" data-encuadre="escala"><span class="ronda-unidad">%</span></div>
+        <div class="ronda-fila"><label class="ronda-etq" for="cat-posy">Posición Y</label><input class="ronda-campo" id="cat-posy" type="number" step="1" min="${ENCUADRE.posY.min}" max="${ENCUADRE.posY.max}" data-encuadre="posY"><span class="ronda-unidad">más es más arriba</span></div>
+      </details>
       <div class="cat-seccion">
         <h2><span>3</span>Guardá y armá el video</h2>
         <button class="boton" data-accion="guardar" id="cat-guardar">GUARDAR Y AJUSTAR</button>
@@ -393,6 +393,17 @@ function pintarVideo() {
         pintarEstado();
     };
     video.onplay = video.onpause = () => pintarPlay();
+    // Tamaño y lugar: se escriben los números como en CapCut.
+    app.querySelector('.cat-encuadre-caja').addEventListener('change', (e) => {
+        const campo = e.target.dataset?.encuadre;
+        const n = Number(String(e.target.value).replace(',', '.'));
+        if (!campo || !Number.isFinite(n) || !v) return;
+        if (campo === 'escala') v.encuadre.escala = Math.max(ENCUADRE.escala.min, Math.min(ENCUADRE.escala.max, Math.round(n) / 100));
+        else v.encuadre.posY = Math.max(ENCUADRE.posY.min, Math.min(ENCUADRE.posY.max, Math.round(n)));
+        e.target.blur();
+        guardarEncuadre(v.encuadre);
+        pintarMarcas();
+    });
     manejarLejos(document.getElementById('cat-lejos'));
     manejarCerca(document.getElementById('cat-cerca'));
     addEventListener('keydown', teclas);
@@ -772,8 +783,12 @@ function pintarMarcas() {
     }
     const gr = document.getElementById('cat-grafica');
     if (gr) gr.textContent = v.grafica ? 'Ocultar gráfica' : 'Ver gráfica';
-    const enc = document.getElementById('cat-encuadre');
-    if (enc) enc.textContent = `Tamaño ${Math.round(v.encuadre.escala * 100)} % · Posición Y ${Math.round(v.encuadre.posY)}. Son los mismos números que Escala y Posición de CapCut, pero hechos acá: así los escudos entran desde el borde de la pantalla. En CapCut dejá la gráfica en 100 % y en 0.`;
+    const escala = Math.round(v.encuadre.escala * 100), posY = Math.round(v.encuadre.posY);
+    const resumen = document.getElementById('cat-encuadre-resumen');
+    if (resumen) resumen.textContent = escala === 100 && posY === 0 ? 'como viene' : `escala ${escala} % · posición Y ${posY}`;
+    const ce = document.getElementById('cat-escala'), cy = document.getElementById('cat-posy');
+    if (ce && document.activeElement !== ce) ce.value = String(escala);
+    if (cy && document.activeElement !== cy) cy.value = String(posY);
     v.dibujado = '';
 }
 
@@ -858,15 +873,7 @@ function tocarVideo(e) {
     const ir = e.target.closest('[data-ir]')?.dataset.ir;
     const zoom = e.target.closest('[data-zoom]')?.dataset.zoom;
     const pool = e.target.closest('[data-pool]')?.dataset.pool;
-    const escala = e.target.closest('[data-escala]')?.dataset.escala;
-    const posy = e.target.closest('[data-posy]')?.dataset.posy;
-    if (escala !== undefined || posy !== undefined) {
-        const E = v.encuadre;
-        if (escala !== undefined) E.escala = escala === '0' ? 1 : Math.max(ENCUADRE.escala.min, Math.min(ENCUADRE.escala.max, Math.round(E.escala * 100 + Number(escala)) / 100));
-        if (posy !== undefined) E.posY = posy === '0' ? 0 : Math.max(ENCUADRE.posY.min, Math.min(ENCUADRE.posY.max, E.posY + Number(posy)));
-        guardarEncuadre(E);
-        return pintarMarcas();
-    }
+
     e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
     if (e.target.closest('[data-volver]')) {
         if (v.marcas.length && !confirm('¿Volver a los escudos? Se pierden las marcas de este video.')) return;
