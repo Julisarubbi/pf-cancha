@@ -40,7 +40,7 @@ export function encuadreDe(r) {
 }
 export const palabrasDe = (r) => r.palabras ?? PALABRAS[r.tipo] ?? PALABRAS.clubes;
 // El tamaño de las palabras de la placa: en Leyenda, Ídolo, Crack, más chicas (LEYENDA resaltaba demasiado).
-export const TAM_JUGADORES = 0.75;
+export const TAM_JUGADORES = 0.85;
 export const tamPalabras = (r) => (Number.isFinite(r.tamPalabras) ? r.tamPalabras : r.tipo === 'jugadores' ? TAM_JUGADORES : 1);
 
 // ---------- Los tiempos de la ronda (en segundos) ----------

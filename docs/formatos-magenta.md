@@ -39,8 +39,8 @@ probado en CapCut (pruebas 1 a 5).
   (amarillo, blanco, celeste claro), **negro al 20 %**.
 - **Las palabras según el caso:** clubes GRANDE / MEDIANO / CHICO; selecciones GRANDE / MEDIANA / CHICA;
   jugadores LEYENDA / ÍDOLO / CRACK; o las que se escriban.
-- **En Leyenda, Ídolo, Crack, las palabras van al 75 %** de la medida de siempre (PF, 14/12/2026: LEYENDA resaltaba
-  demasiado). `TAM_JUGADORES` en `js/categorias-video.js`; una ronda puede traer otro en `tamPalabras`.
+- **En Leyenda, Ídolo, Crack, las palabras van al 85 %** de la medida de siempre (PF, 14/12/2026: LEYENDA resaltaba
+  demasiado; al 75 % ya no se leía bien). `TAM_JUGADORES` en `js/categorias-video.js`; una ronda puede traer otro en `tamPalabras`.
 
 ## Los escudos
 
