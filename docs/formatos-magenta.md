@@ -24,8 +24,9 @@ probado en CapCut (pruebas 1 a 5).
   llevan su placa hecha a mano (por ejemplo Japón: todo blanco con el círculo rojo y líneas negras entre franjas).
 - **Las banderas que no son de franjas acostadas van como son** (PF, 14/12/2026): Francia, Italia, México, Perú y
   Portugal con sus franjas paradas (Portugal, verde 2/5 y rojo 3/5), Brasil con el rombo amarillo y el círculo azul,
-  Inglaterra con la cruz roja. Las tres filas se separan con líneas negras, como Japón, y las palabras van en negro al
-  26 % (cruzan varios colores, así que no puede ser tono sobre tono). Los colores de la bandera siguen siendo los de los
+  Inglaterra con la cruz roja. Las tres filas se separan con líneas negras, como Japón. En las de franjas paradas, cada
+  pedazo de la palabra va tono sobre tono con la franja que tiene atrás (en negro al 26 % se leía poco, sobre todo en
+  el verde y el rojo); en Brasil e Inglaterra, en negro al 26 %. Los colores de la bandera siguen siendo los de los
   botones de cada categoría.
 - **No hace falta que sea la bandera tal cual** (PF): se toman en cuenta sus colores, y algunas van de un solo color con
   líneas blancas entre las filas, como las hacía Punto Fútbol: Uruguay toda celeste y «Brasil (amarillo)» toda

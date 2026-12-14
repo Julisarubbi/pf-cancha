@@ -120,8 +120,22 @@ export function dibujarPlaca(c, S, placa, palabras) {
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     palabras.forEach((p, k) => {
+        const y = (P.y + alto * k + alto / 2 + mayus / 2) * S;
+        // Franjas paradas: cada pedazo de la palabra, en el tono de la franja que tiene atrás.
+        if (placa.zonas) {
+            for (const z of placa.zonas({ x: R.px, y: R.py, w: R.pw, h: R.ph })) {
+                c.save();
+                c.beginPath();
+                c.rect(z.x0, R.py, z.x1 - z.x0, R.ph);
+                c.clip();
+                c.fillStyle = colorPalabra(z.color);
+                c.fillText(p, CX * S, y);
+                c.restore();
+            }
+            return;
+        }
         c.fillStyle = placa.palabra ?? colorPalabra(placa.franjas[k] ?? placa.franjas[0]);
-        c.fillText(p, CX * S, (P.y + alto * k + alto / 2 + mayus / 2) * S);
+        c.fillText(p, CX * S, y);
     });
     c.restore();
 }

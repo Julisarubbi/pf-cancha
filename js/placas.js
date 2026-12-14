@@ -29,26 +29,36 @@ const BANDERAS = {
 // hace falta, líneas entre franjas. Japón: todo blanco con el círculo rojo en el centro y líneas negras.
 // Las banderas que no son de franjas acostadas van como son (PF, 14/12/2026): las de franjas paradas (Francia,
 // Italia, México, Perú, Portugal) con sus franjas paradas, Brasil con el rombo y el círculo, Inglaterra con la cruz.
-// Las tres filas se separan con líneas negras, como Japón, y las palabras van en negro al 26 %. Los colores de
-// `franjas` quedan para los botones de cada categoría (en la cancha, en la pantalla de marcar).
+// Las tres filas se separan con líneas negras, como Japón. En las de franjas paradas, cada pedazo de la palabra va en
+// el tono de la franja que tiene atrás (`zonas`), como en las demás placas; en Brasil e Inglaterra, en negro al 26 %.
+// Los colores de `franjas` quedan para los botones de cada categoría (en la cancha, en la pantalla de marcar).
 const NEGRO_SUAVE = 'rgba(20, 20, 20, 0.26)';
-const parada = (colores, partes = colores.map(() => 1), franjas = colores) => ({
-    franjas,
-    mini: colores, // la banderita del paso 1
-    lineas: '#111111',
-    palabra: NEGRO_SUAVE,
-    vertical: true,
-    adorno: (c, p) => {
+const parada = (colores, partes = colores.map(() => 1), franjas = colores) => {
+    // Dónde va cada franja parada, de izquierda a derecha.
+    const zonas = (p) => {
         const total = partes.reduce((a, b) => a + b, 0);
         let x = p.x;
-        colores.forEach((col, i) => {
+        return colores.map((color, i) => {
             const x1 = i === colores.length - 1 ? p.x + p.w : Math.round(x + (p.w * partes[i]) / total);
-            c.fillStyle = col;
-            c.fillRect(x, p.y, x1 - x, p.h);
+            const z = { x0: x, x1, color };
             x = x1;
+            return z;
         });
-    }
-});
+    };
+    return {
+        franjas,
+        mini: colores, // la banderita del paso 1
+        lineas: '#111111',
+        vertical: true,
+        zonas,
+        adorno: (c, p) => {
+            for (const z of zonas(p)) {
+                c.fillStyle = z.color;
+                c.fillRect(z.x0, p.y, z.x1 - z.x0, p.h);
+            }
+        }
+    };
+};
 // No hace falta que sea la bandera tal cual (PF): algunas van de un solo color con líneas blancas entre filas, como
 // las hacía Punto Fútbol: Uruguay toda celeste, Brasil (amarillo) toda amarilla. Las selecciones mezcladas van verde,
 // amarillo y rojo, como en los videos de selecciones. Los botones de cada categoría (en la cancha y en la pantalla de
