@@ -214,7 +214,7 @@ function pintar() {
     const k = Math.min(vaAhora(), n);
     const placa = placaDe(base.pais);
     const palabras = PALABRAS[base.tipo] ?? PALABRAS.clubes;
-    const color = (j) => placa.franjas[j] ?? '#888';
+    const color = (j) => (placa.botones ?? placa.franjas)[j] ?? '#888';
     const fin = c.estado === 'fin', completo = c.estado === 'completo';
     const r = c.ronda;
     const cuantos = k === n ? `Los ${n} ubicados` : `${k} de ${n}`;

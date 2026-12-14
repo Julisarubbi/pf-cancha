@@ -120,7 +120,7 @@ export function dibujarPlaca(c, S, placa, palabras) {
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     palabras.forEach((p, k) => {
-        c.fillStyle = colorPalabra(placa.franjas[k] ?? placa.franjas[0]);
+        c.fillStyle = placa.palabra ?? colorPalabra(placa.franjas[k] ?? placa.franjas[0]);
         c.fillText(p, CX * S, (P.y + alto * k + alto / 2 + mayus / 2) * S);
     });
     c.restore();

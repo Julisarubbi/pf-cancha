@@ -146,7 +146,10 @@ transparente, con `sinFoto: true`), que se trata como una foto más. Después, e
 jugadores» muestra cada uno con «Poner foto» (o «Cambiar»): la foto reemplaza al círculo en el juego y en la
 presentación, y queda en el celular para ese jugador (con su clave, `items[].clave`). En la ronda va la imagen misma,
 así viaja con «Guardar en Archivos» y se abre igual en la Mac. La placa es la del país que se elija (Uruguay, por
-ejemplo) y las palabras, LEYENDA, ÍDOLO y CRACK. Son dos formatos aparte: Leyenda, Ídolo, Crack no muestra el tipo ni
+ejemplo) y las palabras, LEYENDA, ÍDOLO y CRACK. Las banderas que no son de franjas acostadas van como son (Francia,
+Italia, México, Perú y Portugal con las franjas paradas, Brasil con el rombo y el círculo, Inglaterra con la cruz),
+con líneas negras entre las filas, como Japón; Uruguay y «Brasil (amarillo)», de un solo color con líneas blancas;
+«Selecciones», verde, amarillo y rojo (`js/placas.js`, `docs/formatos-magenta.md`). Son dos formatos aparte: Leyenda, Ídolo, Crack no muestra el tipo ni
 las carpetas de escudos, y Grande, Mediano, Chico muestra solo Clubes y Selecciones.
 
 En dos pasos (`#/categorias`, o `#/categorias/clubes` desde la tarjeta del inicio): 1, el tipo, de qué carpeta de

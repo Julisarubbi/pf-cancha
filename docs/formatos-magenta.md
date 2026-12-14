@@ -22,6 +22,16 @@ probado en CapCut (pruebas 1 a 5).
 - Tres franjas de lado a lado de la placa (900 × 750, en x 90, y 880), con los colores de la bandera del país:
   si tiene tres colores, en orden; si tiene dos, alternados (Argentina: celeste, blanco, celeste). Algunos países
   llevan su placa hecha a mano (por ejemplo Japón: todo blanco con el círculo rojo y líneas negras entre franjas).
+- **Las banderas que no son de franjas acostadas van como son** (PF, 14/12/2026): Francia, Italia, México, Perú y
+  Portugal con sus franjas paradas (Portugal, verde 2/5 y rojo 3/5), Brasil con el rombo amarillo y el círculo azul,
+  Inglaterra con la cruz roja. Las tres filas se separan con líneas negras, como Japón, y las palabras van en negro al
+  26 % (cruzan varios colores, así que no puede ser tono sobre tono). Los colores de la bandera siguen siendo los de los
+  botones de cada categoría.
+- **No hace falta que sea la bandera tal cual** (PF): se toman en cuenta sus colores, y algunas van de un solo color con
+  líneas blancas entre las filas, como las hacía Punto Fútbol: Uruguay toda celeste y «Brasil (amarillo)» toda
+  amarilla (Brasil, a secas, es la bandera). Con un solo color, los botones de cada categoría llevan los colores de la
+  bandera (`botones`). Las selecciones mezcladas: «Selecciones», verde, amarillo y rojo, como en los videos de
+  selecciones.
 - **Tipografía: Alfa Slab One** (`fonts/alfa-slab-one.woff2`, licencia OFL en `fonts/OFL-AlfaSlabOne.txt`), centrada a lo alto y a lo ancho en su
   franja (a lo alto, por la altura de las mayúsculas).
 - **Color de la palabra:** tono sobre tono (el color de la franja con 32 % de blanco). En las franjas claras

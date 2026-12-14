@@ -130,7 +130,7 @@ const categorias = {
     etiqueta: (r, a) => {
         const it = r.items[a.i] ?? {};
         const placa = placaDeRonda(r);
-        const color = placa.franjas[a.cat] ?? '#888';
+        const color = (placa.botones ?? placa.franjas)[a.cat] ?? '#888';
         return { corto: it.nombre ?? '?', detalle: palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: 'el escudo va a su franja' };
     },
     resumen: (r) => palabrasDe(r).map((p, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${p.toLowerCase()}`).join(' · '),
@@ -143,7 +143,7 @@ const categorias = {
     inicio: (r) => inicioVideo(r),
     opciones: (r) => {
         const placa = placaDeRonda(r);
-        return palabrasDe(r).map((texto, k) => ({ texto, color: placa.franjas[k] ?? '#888' }));
+        return palabrasDe(r).map((texto, k) => ({ texto, color: (placa.botones ?? placa.franjas)[k] ?? '#888' }));
     },
     presentacion: { desde: (r) => tiempos(r).desde, llega: (r) => tiempos(r).llega[0] ?? tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
     woosh: WOOSH,

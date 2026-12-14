@@ -27,7 +27,77 @@ const BANDERAS = {
 
 // Placas hechas a mano: además de los colores, algo que se dibuja encima de las franjas (`adorno(c, placa)`) y, si
 // hace falta, líneas entre franjas. Japón: todo blanco con el círculo rojo en el centro y líneas negras.
+// Las banderas que no son de franjas acostadas van como son (PF, 14/12/2026): las de franjas paradas (Francia,
+// Italia, México, Perú, Portugal) con sus franjas paradas, Brasil con el rombo y el círculo, Inglaterra con la cruz.
+// Las tres filas se separan con líneas negras, como Japón, y las palabras van en negro al 26 %. Los colores de
+// `franjas` quedan para los botones de cada categoría (en la cancha, en la pantalla de marcar).
+const NEGRO_SUAVE = 'rgba(20, 20, 20, 0.26)';
+const parada = (colores, partes = colores.map(() => 1), franjas = colores) => ({
+    franjas,
+    mini: colores, // la banderita del paso 1
+    lineas: '#111111',
+    palabra: NEGRO_SUAVE,
+    vertical: true,
+    adorno: (c, p) => {
+        const total = partes.reduce((a, b) => a + b, 0);
+        let x = p.x;
+        colores.forEach((col, i) => {
+            const x1 = i === colores.length - 1 ? p.x + p.w : Math.round(x + (p.w * partes[i]) / total);
+            c.fillStyle = col;
+            c.fillRect(x, p.y, x1 - x, p.h);
+            x = x1;
+        });
+    }
+});
+// No hace falta que sea la bandera tal cual (PF): algunas van de un solo color con líneas blancas entre filas, como
+// las hacía Punto Fútbol: Uruguay toda celeste, Brasil (amarillo) toda amarilla. Las selecciones mezcladas van verde,
+// amarillo y rojo, como en los videos de selecciones. Los botones de cada categoría (en la cancha y en la pantalla de
+// marcar) usan `botones` si la placa los trae: con la placa de un solo color, los tres serían iguales.
+const unColor = (col, botones) => ({ franjas: [col, col, col], lineas: '#FFFFFF', botones });
 const PLACAS_A_MANO = {
+    Uruguay: unColor('#5DB3E4', ['#5DB3E4', '#FFFFFF', '#0038A8']),
+    'Brasil (amarillo)': unColor('#FFDF00', ['#009C3B', '#FFDF00', '#002776']),
+    Selecciones: { franjas: ['#2DB14B', '#F4D21F', '#E1262B'] },
+    Francia: parada(['#002395', '#FFFFFF', '#ED2939']),
+    Italia: parada(['#009246', '#FFFFFF', '#CE2B37']),
+    México: parada(['#006847', '#FFFFFF', '#CE1126']),
+    Perú: parada(['#D91023', '#FFFFFF', '#D91023']),
+    Portugal: parada(['#006600', '#FF0000'], [2, 3], ['#006600', '#FF0000', '#006600']),
+    Brasil: {
+        franjas: ['#009C3B', '#FFDF00', '#002776'],
+        lineas: '#111111',
+        palabra: NEGRO_SUAVE,
+        adorno: (c, p) => {
+            c.fillStyle = '#009C3B';
+            c.fillRect(p.x, p.y, p.w, p.h);
+            const mx = p.w * 0.085, my = p.h * 0.1;
+            c.fillStyle = '#FFDF00';
+            c.beginPath();
+            c.moveTo(p.x + p.w / 2, p.y + my);
+            c.lineTo(p.x + p.w - mx, p.y + p.h / 2);
+            c.lineTo(p.x + p.w / 2, p.y + p.h - my);
+            c.lineTo(p.x + mx, p.y + p.h / 2);
+            c.closePath();
+            c.fill();
+            c.fillStyle = '#002776';
+            c.beginPath();
+            c.arc(p.x + p.w / 2, p.y + p.h / 2, p.h * 0.25, 0, Math.PI * 2);
+            c.fill();
+        }
+    },
+    Inglaterra: {
+        franjas: ['#FFFFFF', '#CE1124', '#FFFFFF'],
+        lineas: '#111111',
+        palabra: NEGRO_SUAVE,
+        adorno: (c, p) => {
+            const g = Math.round(p.h / 5);
+            c.fillStyle = '#FFFFFF';
+            c.fillRect(p.x, p.y, p.w, p.h);
+            c.fillStyle = '#CE1124';
+            c.fillRect(p.x, Math.round(p.y + (p.h - g) / 2), p.w, g);
+            c.fillRect(Math.round(p.x + (p.w - g) / 2), p.y, g, p.h);
+        }
+    },
     Japón: {
         franjas: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
         lineas: '#111111',
@@ -47,7 +117,7 @@ export const PALABRAS = {
     jugadores: ['LEYENDA', 'ÍDOLO', 'CRACK']
 };
 
-export const paisesConPlaca = () => [...Object.keys(BANDERAS), ...Object.keys(PLACAS_A_MANO)].sort((a, b) => a.localeCompare(b, 'es'));
+export const paisesConPlaca = () => [...new Set([...Object.keys(BANDERAS), ...Object.keys(PLACAS_A_MANO)])].sort((a, b) => a.localeCompare(b, 'es'));
 
 // La placa de un país (o, si no está, una gris para elegir colores a mano).
 export function placaDe(pais) {
