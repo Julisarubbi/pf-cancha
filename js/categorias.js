@@ -12,7 +12,7 @@
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { PALABRAS, paisesConPlaca, placaDe } from './placas.js';
 import { T, seg, entraPrimero } from './motor-magenta.js';
-import { dibujarCategorias, prepararCategorias, tiempos, minimoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
+import { dibujarCategorias, prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio } from './rondas.js';
 
 const CLAVE = 'pfc:categorias';
@@ -24,7 +24,6 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 const iconoPlay = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 const iconoPausa = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const seg1 = (s) => `${(Math.round(s * 10) / 10).toLocaleString('es-AR')} s`;
-const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 
 // «SAN JOSÉ ORURO» → «San José Oruro».
@@ -240,14 +239,15 @@ function ronda() {
         items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: lindo(n), src: srcDe(s.carpeta, n) })),
         presentacion: s.presentacion.map((n) => srcDe(s.carpeta, n)),
         desde: v?.desde ?? null,
-        aciertos: v?.marcas ?? []
+        aciertos: (v?.marcas ?? []).map((a, k) => (k > 0 && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
+        aparece: v?.aparece ?? {}
     };
 }
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
     salirDeCategorias();
-    v = { archivo, url: URL.createObjectURL(archivo), marcas: [], desde: null, audio: null, leyendo: true, error: '', grafica: true, cuadro: 0, dibujado: '' };
+    v = { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, desde: null, audio: null, picos: null, leyendo: true, error: '', grafica: true, cuadro: 0, dibujado: '', lineaDibujada: '', ventana: 8 };
     pintarVideo();
     const r = ronda();
     prepararCategorias(r).then(() => v && (v.dibujado = '')).catch(() => {});
@@ -256,6 +256,7 @@ async function empezarVideo(archivo) {
         const audio = await leerAudio(archivo);
         if (v !== yo) return;
         v.audio = audio;
+        v.picos = { lejos: picos(audio, 0.02), cerca: picos(audio, 1 / 240) };
     } catch {
         if (v !== yo) return;
         v.error = `No se pudo leer el audio de este archivo${archivo.size > PESADO ? ` (pesa ${pesoTexto(archivo.size)})` : ''}. Probá con una copia más liviana del mismo video (por ejemplo, exportada en 720p) o solo con su audio: se sincroniza igual en CapCut.`;
@@ -278,13 +279,28 @@ async function leerAudio(archivo) {
     return { frecuencia: buf.sampleRate, muestras };
 }
 
+// ---------- La pantalla del video ----------
+// A la izquierda el video con la gráfica encima; a la derecha los tres pasos; abajo, de punta a punta, la línea de
+// tiempo como en CapCut: la onda de todo el video (arriba) y la de cerca (abajo), con el cursor en el medio, las marcas
+// (cuándo arranca la presentación y cada respuesta) y los cuadros. Las marcas se arrastran; ← y → van de a un cuadro.
+const CUADRO = 1 / 60;
+const VENTANAS = [2, 4, 8, 16, 32, 64];
+const AZUL = '#75aadb';
+const tc = (t) => {
+    const f = Math.max(0, Math.round(t * 60));
+    return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+};
+const colorDe = (k) => {
+    const c = placaDe(s.pais).franjas[k] ?? '#888';
+    return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
+};
+
 function pintarVideo() {
     const palabras = PALABRAS[s.tipo];
-    const placa = placaDe(s.pais);
     app.onclick = tocarVideo;
     app.innerHTML = `
 <section class="pagina cat-marcar">
-  <div class="arriba"><button class="volver" data-volver>${flecha} Escudos</button><p class="marca">PF CANCHA</p></div>
+  <div class="arriba"><button class="volver" data-volver>${flecha} Escudos</button><p class="paso cat-paso">PASO 3 DE 3 · EL VIDEO · <span>${esc(v.archivo.name)} · ${pesoTexto(v.archivo.size)}</span></p><p class="marca">PF CANCHA</p></div>
   <div class="cat-cuerpo">
     <div class="cat-izq">
       <div class="cat-pantalla" id="cat-pantalla">
@@ -292,17 +308,22 @@ function pintarVideo() {
         <canvas id="cat-encima" width="540" height="960"></canvas>
       </div>
     </div>
-    <div class="cat-der">
-      <p class="paso">PASO 3 DE 3 · EL VIDEO</p>
-      <h1 class="titulo">Marcá mirando el video</h1>
-      <p class="cat-archivo-nombre">${esc(v.archivo.name)} · ${pesoTexto(v.archivo.size)}</p>
-      <p class="ronda-nota" id="cat-estado"></p>
-      <div class="cat-tiempo"><input type="range" id="cat-barra" min="0" max="1" step="0.01" value="0" aria-label="Dónde está el video"><span id="cat-reloj">0:00</span></div>
-      <div class="ronda-ajuste">
-        <button class="ronda-chico" data-saltar="-5">−5 s</button>
+    <div class="cat-linea">
+      <div class="cat-transporte">
+        <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
+        <button class="ronda-chico" data-saltar="-${CUADRO}" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
         <button class="ronda-chico fuerte" data-accion="play" id="cat-play">${iconoPlay}Reproducir</button>
-        <button class="ronda-chico" data-saltar="5">+5 s</button>
+        <button class="ronda-chico" data-saltar="${CUADRO}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
+        <span class="cat-reloj" id="cat-reloj">00:00:00</span>
+        <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
+      <canvas class="cat-lejos" id="cat-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
+      <canvas class="cat-cerca" id="cat-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece el escudo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> la categoría · <kbd>⌫</kbd> deshacer · <kbd>P</kbd> la presentación arranca acá · <kbd>G</kbd> ver u ocultar la gráfica.</p>
+    </div>
+    <div class="cat-der">
+      <p class="ronda-nota" id="cat-estado"></p>
       <div class="cat-seccion">
         <h2><span>1</span>¿Cuándo empiezan a pasar los escudos?</h2>
         <p class="ronda-nota" id="cat-pres"></p>
@@ -310,11 +331,14 @@ function pintarVideo() {
           <button class="ronda-chico" data-accion="presentacion">Acá arrancan <kbd>P</kbd></button>
           <button class="ronda-chico" data-accion="sola" id="cat-sola">Que vayan solos</button>
         </div>
+        <p class="cat-pool-titulo">Los que pueden pasar (tocá para sumar o sacar):</p>
+        <div class="cat-pool" id="cat-pool"></div>
       </div>
       <div class="cat-seccion">
-        <h2><span>2</span>Tocá la categoría cada vez que el hincha la dice</h2>
+        <h2><span>2</span>Cuando el entrevistador nombra el club, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
-        <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${placa.franjas[k].toUpperCase() === '#FFFFFF' ? '#BBBBBB' : placa.franjas[k]}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
+        <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
+        <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer">Deshacer la última <kbd>⌫</kbd></button>
           <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>
@@ -326,7 +350,6 @@ function pintarVideo() {
         <button class="boton" data-accion="guardar" id="cat-guardar">GUARDAR Y AJUSTAR</button>
         <p class="ronda-nota">Se abre la ronda: si algo quedó corrido lo corregís ahí, y tocás ARMAR VIDEO.</p>
       </div>
-      <p class="ronda-teclas">Teclado: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> cuando dice la categoría · <kbd>⌫</kbd> deshacer · <kbd>Espacio</kbd> reproducir o pausar · <kbd>←</kbd> <kbd>→</kbd> 5 s (con <kbd>Mayús</kbd>, 1 s) · <kbd>P</kbd> la presentación arranca acá · <kbd>G</kbd> ver u ocultar la gráfica.</p>
     </div>
   </div>
 </section>`;
@@ -334,8 +357,7 @@ function pintarVideo() {
     v.video = video;
     video.src = v.url;
     video.onloadedmetadata = () => {
-        document.getElementById('cat-barra').max = String(video.duration || 1);
-        acomodarEncima();
+        v.dibujado = '';
         pintarEstado();
     };
     video.onerror = () => {
@@ -343,9 +365,8 @@ function pintarVideo() {
         pintarEstado();
     };
     video.onplay = video.onpause = () => pintarPlay();
-    document.getElementById('cat-barra').oninput = (e) => {
-        video.currentTime = Number(e.target.value);
-    };
+    manejarLejos(document.getElementById('cat-lejos'));
+    manejarCerca(document.getElementById('cat-cerca'));
     addEventListener('keydown', teclas);
     addEventListener('resize', acomodarEncima);
     pintarEstado();
@@ -353,30 +374,291 @@ function pintarVideo() {
     pintarPlay();
     const vuelta = () => {
         if (!v) return;
-        dibujarEncima();
+        dibujarTodo();
         v.cuadro = requestAnimationFrame(vuelta);
     };
     v.cuadro = requestAnimationFrame(vuelta);
 }
 
-// La gráfica va en un cuadro de 9 × 16 encima del video (el video lo llena, como en CapCut).
 function acomodarEncima() {
-    if (!v) return;
+    if (v) v.dibujado = '';
+}
+
+const duracion = () => v?.video?.duration || (v?.audio ? v.audio.muestras.length / v.audio.frecuencia : 0) || 1;
+const ahora = () => v?.video?.currentTime || 0;
+function irA(t) {
+    const video = v?.video;
+    if (!video) return;
+    video.currentTime = Math.max(0, Math.min(duracion(), Math.round(t * 60) / 60));
+    v.dibujado = '';
+}
+
+// Lo más fuerte de cada tramo de `paso` segundos, de 0 a 1.
+function picos(audio, paso) {
+    const n = Math.max(1, Math.round(audio.frecuencia * paso));
+    const salida = new Float32Array(Math.ceil(audio.muestras.length / n));
+    for (let k = 0; k < salida.length; k++) {
+        let p = 0;
+        const fin = Math.min(audio.muestras.length, (k + 1) * n);
+        for (let i = k * n; i < fin; i++) {
+            const a = Math.abs(audio.muestras[i]);
+            if (a > p) p = a;
+        }
+        salida[k] = p;
+    }
+    const orden = Float32Array.from(salida).sort();
+    const tope = orden[Math.floor(orden.length * 0.995)] || 1;
+    for (let k = 0; k < salida.length; k++) salida[k] = Math.min(1, salida[k] / tope);
+    return { paso, valores: salida };
+}
+
+// Las marcas que se ven en la línea: dónde arranca la presentación (azul; punteada si va sola) y cada respuesta.
+function marcasDeLinea() {
+    const r = ronda();
+    const lista = [];
+    if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
+    v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${PALABRAS[s.tipo][a.cat]}` }));
+    // Cuándo aparece cada escudo, si se marcó (punteada blanca).
+    Object.entries(v.aparece).forEach(([k, t]) => {
+        if (Number(k) > 0 && Number(k) <= v.marcas.length && Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${r.items[k]?.nombre ?? ''}`, sola: true, abajo: true });
+    });
+    return lista;
+}
+
+function lienzo(id) {
+    const c = document.getElementById(id);
+    if (!c) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+    }
+    const x = c.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c, x, w: c.clientWidth, h: c.clientHeight };
+}
+
+function barras(x, p, t0, t1, w, h, color) {
+    if (!p) return;
+    x.fillStyle = color;
+    const porPx = (t1 - t0) / w;
+    for (let px = 0; px < w; px++) {
+        const a = t0 + px * porPx, b = a + porPx;
+        if (b < 0) continue;
+        let m = 0;
+        for (let k = Math.max(0, Math.floor(a / p.paso)); k <= Math.floor(b / p.paso) && k < p.valores.length; k++) m = Math.max(m, p.valores[k]);
+        const alto = Math.max(1, m * (h - 6));
+        x.fillRect(px, (h - alto) / 2, 1, alto);
+    }
+}
+
+function dibujarTodo() {
+    dibujarEncima();
+    const video = v.video;
+    const t = ahora();
+    const relojito = document.getElementById('cat-reloj');
+    if (relojito) relojito.textContent = `${tc(t)} / ${tc(duracion())}`;
+    const lejos = document.getElementById('cat-lejos');
+    const clave = `${t}|${v.ventana}|${v.desde}|${JSON.stringify(v.aparece)}|${v.marcas.map((a) => a.momento + ':' + a.cat).join(',')}|${lejos?.clientWidth}|${Boolean(v.picos)}|${v.encima ?? ''}|${video?.duration}|${v.leyendo}`;
+    if (clave === v.lineaDibujada) return;
+    v.lineaDibujada = clave;
+    dibujarLejos(t);
+    dibujarCerca(t);
+}
+
+function dibujarLejos(t) {
+    const l = lienzo('cat-lejos');
+    if (!l) return;
+    const { x, w, h } = l;
+    const D = duracion();
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = '#0d1410';
+    x.fillRect(0, 0, w, h);
+    barras(x, v.picos?.lejos, 0, D, w, h, '#3d5a48');
+    const enX = (s2) => (s2 / D) * w;
+    // La parte que se ve de cerca.
+    const a = t - v.ventana / 2;
+    x.fillStyle = 'rgba(117,170,219,0.16)';
+    x.fillRect(enX(a), 0, enX(v.ventana), h);
+    for (const mk of marcasDeLinea()) {
+        x.fillStyle = mk.color;
+        x.fillRect(Math.round(enX(mk.t)) - 1, 0, 2, h);
+    }
+    x.fillStyle = '#ffd34d';
+    x.fillRect(Math.round(enX(t)) - 1, 0, 2, h);
+    if (v.leyendo) {
+        x.fillStyle = 'rgba(255,255,255,0.75)';
+        x.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        x.textBaseline = 'middle';
+        x.fillText('Leyendo el audio…', 10, h / 2);
+    }
+}
+
+function dibujarCerca(t) {
+    const l = lienzo('cat-cerca');
+    if (!l) return;
+    const { x, w, h } = l;
+    const W = v.ventana, t0 = t - W / 2, t1 = t + W / 2;
+    const enX = (s2) => ((s2 - t0) / W) * w;
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = '#0d1410';
+    x.fillRect(0, 0, w, h);
+    // Antes del 0 y después del final, más oscuro.
+    x.fillStyle = '#060a08';
+    if (t0 < 0) x.fillRect(0, 0, enX(0), h);
+    if (t1 > duracion()) x.fillRect(enX(duracion()), 0, w - enX(duracion()), h);
+    // Cuadros (si se ven separados) y segundos.
+    const pxCuadro = w / (W * 60);
+    x.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.textBaseline = 'top';
+    if (pxCuadro >= 3) {
+        x.fillStyle = 'rgba(255,255,255,0.07)';
+        for (let f = Math.ceil(Math.max(0, t0) * 60); f <= t1 * 60; f++) if (f % 60) x.fillRect(Math.round(enX(f / 60)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
+    }
+    const cada = W <= 8 ? 1 : W <= 32 ? 5 : 10;
+    for (let s2 = Math.ceil(Math.max(0, t0) / cada) * cada; s2 <= t1; s2 += cada) {
+        x.fillStyle = 'rgba(255,255,255,0.12)';
+        x.fillRect(Math.round(enX(s2)), 0, 1, h);
+        x.fillStyle = 'rgba(255,255,255,0.45)';
+        x.fillText(tc(s2).slice(3), Math.round(enX(s2)) + 3, 3);
+    }
+    barras(x, v.picos?.cerca, t0, t1, w, h, '#5d8f6e');
+    // Las marcas, con su cartel.
+    x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const mk of marcasDeLinea()) {
+        const px = Math.round(enX(mk.t));
+        if (px < -200 || px > w + 200) continue;
+        x.fillStyle = mk.color;
+        if (mk.sola) {
+            for (let y = 0; y < h; y += 6) x.fillRect(px - 1, y, 2, 3);
+        } else {
+            x.fillRect(px - 1, 0, 3, h);
+        }
+        const ancho = x.measureText(mk.texto).width + 10;
+        const y = mk.que === 'p' || mk.abajo ? h - 22 : 16;
+        x.fillRect(px, y, ancho, 18);
+        x.fillStyle = mk.color === '#BBBBBB' || mk.color.toUpperCase() === '#F4E400' ? '#0a0f0c' : '#fff';
+        x.textBaseline = 'middle';
+        x.fillText(mk.texto, px + 5, y + 9);
+        x.textBaseline = 'top';
+    }
+    // El cursor, en el medio.
+    x.fillStyle = '#ffd34d';
+    x.fillRect(Math.round(w / 2) - 1, 0, 2, h);
+    x.beginPath();
+    x.moveTo(w / 2 - 6, 0);
+    x.lineTo(w / 2 + 6, 0);
+    x.lineTo(w / 2, 8);
+    x.fill();
+}
+
+// Arriba, todo el video: tocar o arrastrar lleva el video a ese momento.
+function manejarLejos(c) {
+    if (!c) return;
+    const tiempo = (e) => {
+        const caja = c.getBoundingClientRect();
+        return Math.max(0, Math.min(1, (e.clientX - caja.left) / caja.width)) * duracion();
+    };
+    c.onpointerdown = (e) => {
+        c.setPointerCapture(e.pointerId);
+        irA(tiempo(e));
+        c.onpointermove = (ev) => irA(tiempo(ev));
+    };
+    c.onpointerup = c.onpointercancel = () => {
+        c.onpointermove = null;
+    };
+}
+
+// Abajo, de cerca: arrastrar mueve la cinta (el cursor queda en el medio); arrastrar una marca la corre; un toque sin
+// arrastrar lleva el video ahí. Con el trackpad, de costado se mueve y pellizcando se acerca o aleja.
+function manejarCerca(c) {
+    if (!c) return;
+    const enT = (clientX) => {
+        const caja = c.getBoundingClientRect();
+        return ahora() + ((clientX - caja.left) / caja.width - 0.5) * v.ventana;
+    };
+    const marcaEn = (clientX) => {
+        const caja = c.getBoundingClientRect();
+        let mejor = null, dist = 8;
+        for (const mk of marcasDeLinea()) {
+            const px = caja.left + ((mk.t - ahora()) / v.ventana + 0.5) * caja.width;
+            if (Math.abs(px - clientX) <= dist) {
+                dist = Math.abs(px - clientX);
+                mejor = mk;
+            }
+        }
+        return mejor;
+    };
+    c.onpointermove = (e) => {
+        if (c.dataset.arrastra) return;
+        c.style.cursor = marcaEn(e.clientX) ? 'ew-resize' : 'grab';
+    };
+    c.onpointerdown = (e) => {
+        v.video?.pause();
+        c.setPointerCapture(e.pointerId);
+        const mk = marcaEn(e.clientX);
+        const x0 = e.clientX, t0 = ahora();
+        let movio = false;
+        c.dataset.arrastra = '1';
+        c.style.cursor = mk ? 'ew-resize' : 'grabbing';
+        c.onpointermove = (ev) => {
+            if (Math.abs(ev.clientX - x0) > 3) movio = true;
+            if (!movio) return;
+            if (mk) moverMarca(mk.que, enT(ev.clientX));
+            else irA(t0 - ((ev.clientX - x0) / c.getBoundingClientRect().width) * v.ventana);
+        };
+        const soltar = (ev) => {
+            c.onpointermove = null;
+            delete c.dataset.arrastra;
+            if (!movio && !mk) irA(enT(ev.clientX));
+            if (mk && movio) pintarMarcas();
+            manejarCerca(c);
+        };
+        c.onpointerup = c.onpointercancel = soltar;
+    };
+    c.onwheel = (e) => {
+        e.preventDefault();
+        if (e.ctrlKey) return acercar(e.deltaY > 0 ? 1 : -1);
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        irA(ahora() + (d / c.getBoundingClientRect().width) * v.ventana);
+    };
+}
+
+function acercar(paso) {
+    const k = Math.max(0, Math.min(VENTANAS.length - 1, VENTANAS.indexOf(v.ventana) + paso));
+    v.ventana = VENTANAS[k];
+    v.dibujado = '';
+}
+
+// Corre una marca, sin pasarse de lo que se puede (una respuesta, cuando su escudo ya llegó al centro y antes de que
+// tenga que llegar el que sigue; la presentación, antes de que no llegue el primer club).
+function moverMarca(que, t) {
+    const r = ronda();
+    const redondo = (x) => Math.round(x * 60) / 60;
+    if (que === 'p') {
+        const [min, max] = limitesPresentacion(r);
+        v.desde = redondo(Math.max(min, Math.min(max, t)));
+    } else if (String(que).startsWith('a')) {
+        const k = Number(String(que).slice(1));
+        const [min, max] = limitesApareceVideo(r, k);
+        v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
+    } else {
+        const a = v.marcas[que];
+        a.momento = redondo(Math.max(minimoRespuesta(r, que), Math.min(maximoRespuesta(r, que), t)));
+        a.toque = a.momento;
+    }
     v.dibujado = '';
 }
 
 function dibujarEncima() {
-    const video = v.video;
     const c = document.getElementById('cat-encima');
-    if (!video || !c) return;
-    const t = video.currentTime || 0;
-    const barra = document.getElementById('cat-barra');
-    if (barra && document.activeElement !== barra) barra.value = String(t);
-    const relojito = document.getElementById('cat-reloj');
-    if (relojito) relojito.textContent = `${reloj(t)}${video.duration ? ` / ${reloj(video.duration)}` : ''}`;
-    const clave = `${t}|${v.grafica}|${v.marcas.length}|${v.desde}`;
+    if (!v.video || !c) return;
+    const t = ahora();
+    const clave = `${t}|${v.grafica}|${v.marcas.map((a) => a.momento + ':' + a.cat).join(',')}|${v.desde}|${s.presentacion.join(',')}|${JSON.stringify(v.aparece)}`;
     if (clave === v.dibujado) return;
     v.dibujado = clave;
+    v.lineaDibujada = '';
     const x = c.getContext('2d');
     if (!v.grafica) return x.clearRect(0, 0, c.width, c.height);
     let r = ronda();
@@ -399,8 +681,23 @@ function pintarEstado() {
     if (v.errorVideo) caja.innerHTML = '<span class="rojo">Este navegador no puede mostrar este video. Probá en Safari, o con una copia en H.264 (por ejemplo, exportada desde CapCut).</span>';
     else if (v.error) caja.innerHTML = `<span class="rojo">${esc(v.error)}</span>`;
     else if (v.leyendo) caja.textContent = `Leyendo el audio del video… (${pesoTexto(v.archivo.size)}${v.archivo.size > PESADO ? '; es pesado, puede tardar o no llegar' : ''}). Mientras, ya podés buscar dónde arranca.`;
-    else caja.textContent = 'Audio leído. Reproducí el video y tocá la categoría cada vez que el hincha la dice.';
+    else caja.textContent = '';
+    caja.hidden = !caja.textContent;
     pintarMarcas();
+}
+
+// Los escudos que pueden pasar en la presentación: los del juego, salvo el primero. Se suman o sacan sin perder las marcas.
+function pintarPool() {
+    const caja = document.getElementById('cat-pool');
+    if (!caja) return;
+    const r = ronda();
+    const pasan = new Set(r.presentacion.slice(0, cuantosPasan(r)));
+    caja.innerHTML = s.juego.map((n, k) => {
+        const src = srcDe(s.carpeta, n);
+        if (k === 0) return `<span class="cat-pool-escudo primero" title="${esc(lindo(n))}: entra último y se queda"><img src="${src}" alt=""><small>al final</small></span>`;
+        const esta = s.presentacion.includes(n);
+        return `<button class="cat-pool-escudo${esta ? ' si' : ''}${esta && !pasan.has(src) ? ' sobra' : ''}" data-pool="${esc(n)}" title="${esc(lindo(n))}${esta && !pasan.has(src) ? ': no entra en el tiempo' : ''}"><img src="${src}" alt=""></button>`;
+    }).join('');
 }
 
 function pintarMarcas() {
@@ -408,37 +705,38 @@ function pintarMarcas() {
     const r = ronda();
     const n = r.items.length;
     const k = v.marcas.length;
-    const ahora = document.getElementById('cat-ahora');
-    if (ahora) {
-        ahora.innerHTML = k < n
-            ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b></span>`
+    const caja0 = document.getElementById('cat-ahora');
+    if (caja0) {
+        caja0.innerHTML = k < n
+            ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b><small class="cat-cuando">${k === 0
+                ? (v.desde == null ? 'Aparece al final de la presentación (con APARECE la corrés)' : `Aparece al final de la presentación, en ${tc(tiempos(r).entra[0]).slice(3)}`)
+                : Number.isFinite(v.aparece[k]) ? `Aparece en ${tc(v.aparece[k]).slice(3)}` : 'Aparece solo, medio segundo después de la respuesta anterior'}</small></span>`
             : `<span><small>LISTO</small><b>Los ${n} ubicados</b></span>`;
     }
     const palabras = PALABRAS[s.tipo];
-    const placa = placaDe(s.pais);
     const caja = document.getElementById('cat-marcas');
     if (caja) {
-        caja.innerHTML = v.marcas.map((a) => {
-            const color = placa.franjas[a.cat].toUpperCase() === '#FFFFFF' ? '#BBBBBB' : placa.franjas[a.cat];
-            return `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${color}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabras[a.cat])} · ${seg1(a.momento)}</small></button>`;
-        }).join('');
+        caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabras[a.cat])} · ${tc(a.momento).slice(3)}</small></button>`).join('');
     }
     const pres = document.getElementById('cat-pres');
     if (pres) {
         const pasan = cuantosPasan(r), total = r.presentacion.length;
-        const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los que entran en el tiempo)`) : 'no hay escudos para la presentación';
+        const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los que entran en el tiempo)`) : 'no pasa ninguno';
         const primero = r.items[0]?.nombre ?? 'el primer club';
         pres.textContent = !r.aciertos.length
             ? (v.desde == null
-                ? `Ahora van solos: van a pasar justo antes de la primera respuesta y ${primero} va a quedar en el centro ${seg1(ESPERA)} antes de que el hincha conteste. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
-                : `Empiezan a pasar a los ${seg1(v.desde)} del video. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
+                ? `Ahora van solos: van a pasar justo antes de la primera respuesta. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
+                : `Empiezan a pasar en ${tc(v.desde).slice(3)}. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
             : v.desde == null
-                ? `Van solos: ${cuantos} y ${primero} queda en el centro a los ${seg1(tiempos(r).llega[0])}, ${seg1(ESPERA)} antes de que el hincha conteste. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
-                : `Empiezan a pasar a los ${seg1(v.desde)} del video: ${cuantos} y ${primero} queda en el centro a los ${seg1(tiempos(r).llega[0])}.`;
+                ? `Van solos: ${cuantos} y ${primero} queda en el centro ${seg1(ESPERA)} antes de que el hincha conteste.`
+                : `Empiezan a pasar en ${tc(v.desde).slice(3)}: ${cuantos} y ${primero} queda en el centro en ${tc(tiempos(r).llega[0]).slice(3)}.`;
     }
+    pintarPool();
     const sola = document.getElementById('cat-sola');
     if (sola) sola.disabled = v.desde == null;
     document.querySelectorAll('.cat-categoria').forEach((b) => (b.disabled = k >= n));
+    const ap = document.getElementById('cat-aparece');
+    if (ap) ap.disabled = k >= n;
     const g = document.getElementById('cat-guardar');
     if (g) {
         g.disabled = !k || !v.audio;
@@ -446,14 +744,14 @@ function pintarMarcas() {
     }
     const gr = document.getElementById('cat-grafica');
     if (gr) gr.textContent = v.grafica ? 'Ocultar gráfica' : 'Ver gráfica';
+    v.dibujado = '';
 }
 
 function marcar(cat) {
     const r = ronda();
     const k = v.marcas.length;
     if (k >= r.items.length) return;
-    const t = v.video?.currentTime ?? 0;
-    const momento = Math.round(Math.max(minimoRespuesta(r, k), t) * 100) / 100;
+    const momento = Math.round(Math.max(minimoRespuesta(r, k), ahora()) * 60) / 60;
     v.marcas.push({ i: k, cat, toque: momento, momento, movido: false });
     const b = document.querySelector(`.cat-categoria[data-cat="${cat}"]`);
     if (b) {
@@ -464,24 +762,55 @@ function marcar(cat) {
     pintarMarcas();
 }
 
+// Deshace lo último: si el escudo que va ahora ya tenía marcado cuándo aparece, eso; si no, la última respuesta.
 function deshacer() {
-    if (!v.marcas.length) return;
-    v.marcas.pop();
+    const k = v.marcas.length;
+    if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
+    else if (k) v.marcas.pop();
+    else return;
+    pintarMarcas();
+}
+
+// Entre qué segundos puede aparecer el escudo k: después de que el anterior empezó a ir a su franja y (si ya tiene
+// respuesta) a tiempo para llegar al centro antes de ella.
+function limitesApareceVideo(r, k) {
+    const antes = v.marcas[k - 1];
+    const min = antes ? antes.momento + seg(T.aFila) : 0;
+    const este = v.marcas[k];
+    return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
+}
+
+// APARECE (A): el escudo que va ahora empieza a entrar en este momento. El primero entra al final de la presentación,
+// así que para él se corre la presentación (arranca lo que haga falta antes, para que pasen todos los elegidos).
+function apareceAhora() {
+    const r = ronda();
+    const k = v.marcas.length;
+    if (k >= r.items.length) return;
+    const t = ahora();
+    if (k === 0) {
+        v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length)))) * 60) / 60;
+    } else {
+        const [min] = limitesApareceVideo(r, k);
+        v.aparece[k] = Math.round(Math.max(min, t) * 60) / 60;
+    }
+    const b = document.getElementById('cat-aparece');
+    if (b) {
+        b.classList.remove('toco');
+        void b.offsetWidth;
+        b.classList.add('toco');
+    }
     pintarMarcas();
 }
 
 function presentacionAca() {
-    const t = Math.round((v.video?.currentTime ?? 0) * 100) / 100;
-    v.desde = t;
     const [min, max] = limitesPresentacion(ronda());
-    v.desde = Math.max(min, Math.min(max, t));
+    v.desde = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
     pintarMarcas();
 }
 
 function saltar(d) {
-    const video = v?.video;
-    if (!video || !video.duration) return;
-    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + d));
+    v.video?.pause();
+    irA(ahora() + d);
 }
 
 function alternar() {
@@ -497,6 +826,8 @@ function tocarVideo(e) {
     const cat = e.target.closest('[data-cat]')?.dataset.cat;
     const salto = e.target.closest('[data-saltar]')?.dataset.saltar;
     const ir = e.target.closest('[data-ir]')?.dataset.ir;
+    const zoom = e.target.closest('[data-zoom]')?.dataset.zoom;
+    const pool = e.target.closest('[data-pool]')?.dataset.pool;
     e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
     if (e.target.closest('[data-volver]')) {
         if (v.marcas.length && !confirm('¿Volver a los escudos? Se pierden las marcas de este video.')) return;
@@ -505,15 +836,23 @@ function tocarVideo(e) {
     }
     if (cat !== undefined) marcar(Number(cat));
     else if (salto) saltar(Number(salto));
-    else if (ir !== undefined && v.video) v.video.currentTime = Math.max(0, Number(ir) - 2);
+    else if (zoom) acercar(Number(zoom));
+    else if (pool) {
+        const k = s.presentacion.indexOf(pool);
+        if (k >= 0) s.presentacion.splice(k, 1);
+        else if (s.juego.indexOf(pool) > 0) s.presentacion.push(pool);
+        guardar();
+        prepararCategorias(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+        pintarMarcas();
+    } else if (ir !== undefined && v.video) irA(Number(ir));
     else if (accion === 'play') alternar();
     else if (accion === 'deshacer') deshacer();
+    else if (accion === 'aparece') apareceAhora();
     else if (accion === 'presentacion') presentacionAca();
     else if (accion === 'sola') {
         v.desde = null;
         pintarMarcas();
-    }
-    else if (accion === 'grafica') {
+    } else if (accion === 'grafica') {
         v.grafica = !v.grafica;
         pintarMarcas();
     } else if (accion === 'guardar') guardarYAjustar();
@@ -521,7 +860,7 @@ function tocarVideo(e) {
 
 function teclas(e) {
     if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest?.('input:not([type="range"]), textarea, select')) return;
+    if (e.target.closest?.('input, textarea, select')) return;
     const n = PALABRAS[s.tipo].length;
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) {
         e.preventDefault();
@@ -534,10 +873,13 @@ function teclas(e) {
         alternar();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        saltar((e.shiftKey ? 1 : 5) * (e.key === 'ArrowLeft' ? -1 : 1));
+        saltar((e.shiftKey ? 1 : CUADRO) * (e.key === 'ArrowLeft' ? -1 : 1));
     } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         presentacionAca();
+    } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        apareceAhora();
     } else if (e.key === 'g' || e.key === 'G') {
         e.preventDefault();
         v.grafica = !v.grafica;
@@ -560,6 +902,7 @@ async function guardarYAjustar() {
     const hasta = Math.min(muestras.length / frecuencia, ultimo + MARGEN);
     const audio = comprimirAudio({ muestras: muestras.subarray(Math.round(desde * frecuencia), Math.round(hasta * frecuencia)), frecuencia, desde });
     const fecha = Date.now();
+    delete r.aparece; // lo que quedó marcado va en cada respuesta (a.aparece)
     const guardada = {
         ...r,
         id: `categorias-${fecha}`,

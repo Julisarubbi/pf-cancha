@@ -67,8 +67,10 @@ probado en CapCut (pruebas 1 a 5).
 - El video limpio arranca 1 s antes de la presentación, no en el segundo 0 de la grabación.
 - La presentación usa los mismos clubes del juego (salvo el primero, que entra último y se queda). Pasan los que
   entren en el tiempo, desde que arranca hasta 1 s antes de la primera respuesta.
-- El woosh suena cuando el escudo asoma por el borde derecho (4 cuadros después de que arranca a moverse en la
-  presentación, 6 en el juego), y se corre de a cuadros en la pantalla de marcar.
+- El woosh suena cuando ya se ve un tercio del escudo (8 cuadros después de que arranca a moverse en la presentación,
+  12 en el juego), y se corre de a cuadros en la pantalla de marcar.
+- Cada escudo aparece cuando el entrevistador lo nombra (tecla A en la pantalla del video; `aparece` en la respuesta).
+  Si no se marca, medio segundo después de la respuesta anterior.
 - En los dos casos, en la pantalla de marcar se ajustan las respuestas y el comienzo de la presentación, y ARMAR VIDEO
   saca el video magenta en 4K y la pista de efectos.
 

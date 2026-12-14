@@ -71,15 +71,18 @@ después de la anterior, para que se vea al jugador. El video (`js/svsq-video.js
 
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si el MICRÓFONO está prendido, lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
-MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta: tocando la onda donde dice
-el nombre, con −0,1 s y +0,1 s, o con «Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
+MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta, como en CapCut: se lleva el
+cursor amarillo hasta donde dice el nombre y se toca «Marca acá» (M), o se agarra la marca y se arrastra; o con
+«Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
 «Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de
 marcar va en dos columnas (el tablero y la onda a la izquierda, lo demás a la derecha) y entra entera, sin bajar: el
-tablero se achica lo que haga falta. Con el mouse: en la onda de cerca, apretar pone la marca, arrastrar la corre y
-soltar la guarda y la hace sonar; la ruedita la corre de a 0,05 s. En la onda de arriba, clic lleva el tablero a ese
-momento (y elige el acierto más cercano), arrastrar recorre la ronda y doble clic la pasa desde ahí. Teclado: ← y →
-corren 0,1 s (con Mayús, 0,02 s), ↑ y ↓ cambian de acierto, Espacio escucha (en «Marcar escuchando», es AHORA). Con
-el dedo, las ondas siguen andando con un toque, para que bajar la pantalla no corra nada. Las
+tablero se achica lo que haga falta. En la onda de cerca, clic o arrastrar mueve el cursor (no la marca); la marca se
+corre solo agarrándola (con el mouse encima aparece ↔), y al soltar se guarda; la ruedita corre la onda. En la onda de
+arriba, clic lleva el cursor a ese momento (y elige el acierto más cercano), arrastrar recorre la ronda y doble clic la
+pasa desde ahí. Escuchar (o Espacio) pasa desde el cursor y otra vez pausa ahí mismo; el botón cambia a Pausa en el
+lugar, así la pantalla no se mueve. Teclado: ← y → mueven el cursor de a un cuadro (con Mayús, 10), M pone la marca en
+el cursor, ↑ y ↓ cambian de acierto (en «Marcar escuchando», Espacio es AHORA). Al elegir un acierto, el cursor queda
+1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
@@ -118,9 +121,14 @@ preguntaron al hincha («Empezar de cero» saca los elegidos); 2, cuáles de eso
 (los mismos del juego, salvo el primero, que entra último y se queda; la primera vez, todos); 3, el video. Lo elegido
 queda en el celular (`pfc:categorias`). Pasan los escudos que entren en el tiempo: desde que arranca la presentación
 hasta 1 s antes de la primera respuesta (si no alcanza, apenas antes). Se marca mirando el video, con la gráfica
-encima: 1, 2 y 3 (o los botones) cuando el hincha dice la categoría, ⌫ deshace, P marca dónde arranca la presentación
-(si no, va sola: pasan todos y el primer club llega al centro 1 s antes de la primera respuesta). El woosh suena cuando
-cada escudo asoma por el borde derecho, y en la pantalla de marcar se corre de a cuadros (`woosh` en la ronda).
+encima: A (APARECE) cuando el entrevistador nombra el club, 1, 2 y 3 (o los botones) cuando el hincha dice la
+categoría, ⌫ deshace, P marca dónde arranca la presentación (si no, va sola: pasan todos y el primer club llega al
+centro 1 s antes de la primera respuesta; APARECE en el primer club corre la presentación para que termine ahí). Si no
+se toca APARECE, cada escudo entra medio segundo después de la respuesta anterior. Abajo, de punta a punta, la línea de
+tiempo: la onda de todo el video y la de cerca, con el cursor en el medio, los cuadros y las marcas, que se arrastran;
+← y → van de a un cuadro. El woosh suena cuando ya se ve un tercio de cada escudo, y en la pantalla de marcar se corre
+de a cuadros (`woosh` en la ronda). Cuándo aparece cada escudo queda en su respuesta (`aparece`) y en la pantalla de
+marcar se corre arrastrando la raya punteada o con «Que aparezca acá».
 GUARDAR Y AJUSTAR la guarda como ronda, con el audio del video desde 6 s antes de la presentación hasta 6 s después de
 la última respuesta (el video no se guarda), y la abre en la pantalla de marcar. Ahí, además, «Va en» cambia la
 categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienzo de la presentación. Una respuesta no

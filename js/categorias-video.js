@@ -8,8 +8,9 @@
 //   presentacion: [src] los que pueden pasar antes de arrancar, en orden (el primero del juego entra como uno más y
 //   se queda). Pasan los que entren en el tiempo que hay (ver cuantosPasan),
 //   desde: segundo en que arranca la presentación (si no está, se calcula),
-//   aciertos: [{ i, cat, toque, momento, movido }] una por item, en orden: cat 0, 1 o 2; momento = cuando dice la
-//   categoría (el escudo va a su franja y suena el pop).
+//   aciertos: [{ i, cat, toque, momento, movido, aparece? }] una por item, en orden: cat 0, 1 o 2; momento = cuando dice
+//   la categoría (el escudo va a su franja y suena el pop); aparece = cuándo empieza a entrar ese escudo (desde el
+//   segundo; si no está, medio segundo después de la respuesta anterior).
 
 import { PALABRAS, placaDe } from './placas.js';
 import {
@@ -62,7 +63,8 @@ export function tiempos(r) {
             llega.push(desde + llegaPrimero);
         } else {
             const anterior = r.aciertos[k - 1]?.momento ?? llega[k - 1] + 1;
-            entra.push(anterior + seg(T.aFila + T.quieto));
+            const elegido = r.aciertos[k]?.aparece ?? r.aparece?.[k]; // r.aparece: los que todavía no tienen respuesta (pantalla del video)
+            entra.push(Number.isFinite(elegido) ? Math.max(anterior + seg(T.aFila), elegido) : anterior + seg(T.aFila + T.quieto));
             llega.push(entra[k] + seg(T.entraJuego));
         }
     });
@@ -79,8 +81,19 @@ export function minimoRespuesta(r, k) {
 export const ENTRE = seg(T.aFila + T.quieto + T.entraJuego) + 0.05;
 export function maximoRespuesta(r, k) {
     const otra = r.aciertos[k + 1];
-    return otra ? otra.momento - ENTRE : Infinity;
+    if (!otra) return Infinity;
+    // Si el que sigue tiene elegido cuándo aparece, esta respuesta tiene que ir antes (el escudo va a su franja en 20 cuadros).
+    return Number.isFinite(otra.aparece) ? otra.aparece - seg(T.aFila) : otra.momento - ENTRE;
 }
+
+// Entre qué segundos puede aparecer el escudo k (desde el segundo): después de que el anterior empezó a ir a su franja,
+// y a tiempo para llegar al centro antes de su respuesta.
+export function limitesAparece(r, k) {
+    const antes = r.aciertos[k - 1], este = r.aciertos[k];
+    if (!k || !antes || !este) return [0, 0];
+    return [antes.momento + seg(T.aFila), este.momento - seg(T.entraJuego) - 0.05];
+}
+export const apareceDe = (r, k) => tiempos(r).entra[k];
 
 // Entre qué segundos puede arrancar la presentación: que el primer escudo llegue al centro antes de la primera respuesta.
 export function limitesPresentacion(r) {
@@ -169,12 +182,12 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
 }
 
 // ---------- Sonidos y duración ----------
-// Woosh ('otra') cada vez que entra un escudo (de la presentación o del juego), cuando asoma por el borde derecho (al
-// empezar a moverse todavía está afuera de la pantalla), más los cuadros de r.woosh (se ajusta en la pantalla de
-// marcar; puede ser negativo). Pop en cada respuesta.
+// Woosh ('otra') cada vez que entra un escudo (de la presentación o del juego), cuando ya se ve un tercio del escudo
+// por el borde derecho (al empezar a moverse todavía está afuera de la pantalla), más los cuadros de r.woosh (se ajusta
+// en la pantalla de marcar; puede ser negativo). Pop en cada respuesta.
 export const WOOSH = { min: -10, max: 20 };
 const cuandoAsoma = (xDe, desde, dura) => {
-    for (let f = desde; f <= desde + dura; f++) if (xDe(f) - GRANDE / 2 < ANCHO) return f;
+    for (let f = desde; f <= desde + dura; f++) if (ANCHO - (xDe(f) - GRANDE / 2) >= GRANDE / 3) return f;
     return desde;
 };
 const ASOMA_PRESENTACION = cuandoAsoma((f) => FUERA_D + (CX - FUERA_D) * suave(tramo(f, 0, T.mover)), 0, T.mover);

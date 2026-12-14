@@ -751,9 +751,31 @@ a { color: inherit; }
 
 /* Paso 2: marcar mirando el video, con la gráfica encima (sin el magenta). */
 .cat-marcar .volver, .cat-pagina .volver { border: 0; background: none; cursor: pointer; font-family: inherit; }
-.cat-marcar { max-width: 1400px; }
-.cat-cuerpo { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+.cat-marcar { max-width: 1600px; }
+.cat-paso { flex: 1; margin: 0 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-paso span { font-weight: 600; letter-spacing: 0; color: var(--apagado); }
+.cat-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "video" "linea" "der"; gap: 12px; margin-top: 6px; }
+.cat-izq { grid-area: video; }
+.cat-linea { grid-area: linea; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cat-der { grid-area: der; }
 .cat-pantalla { position: relative; height: min(52dvh, calc((100vw - 36px) * 16 / 9)); width: auto; margin: 0 auto; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
+.cat-transporte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cat-transporte .ronda-chico { min-height: 38px; font-size: 13px; padding: 0 10px; }
+.cat-reloj { margin-left: 6px; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--texto); }
+.cat-zoom { margin-left: auto; display: flex; gap: 4px; }
+.cat-zoom .ronda-chico { width: 38px; padding: 0; font-size: 18px; }
+.cat-lejos { width: 100%; height: 34px; border-radius: 8px; display: block; cursor: pointer; touch-action: none; }
+.cat-cerca { width: 100%; height: 120px; border-radius: 10px; display: block; cursor: grab; touch-action: none; }
+.cat-linea .ronda-teclas { margin: 0; }
+.cat-pool-titulo { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--suave); }
+.cat-pool { display: flex; flex-wrap: wrap; gap: 4px; }
+.cat-pool-escudo { position: relative; width: 44px; height: 44px; padding: 3px; border: 1px solid var(--borde); border-radius: 8px; background: #0a0f0c; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.35; }
+.cat-pool-escudo img { width: 100%; height: 100%; object-fit: contain; }
+.cat-pool-escudo.si { opacity: 1; border-color: var(--queda); }
+.cat-pool-escudo.sobra { border-color: var(--borde); border-style: dashed; opacity: 0.7; }
+.cat-pool-escudo.primero { opacity: 1; cursor: default; flex-direction: column; width: auto; min-width: 44px; height: 44px; border-color: #75aadb; }
+.cat-pool-escudo.primero img { height: 26px; }
+.cat-pool-escudo.primero small { font-size: 9px; font-weight: 800; color: #b9d6f2; }
 .cat-pantalla video, .cat-pantalla canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cat-pantalla video { object-fit: cover; }
 .cat-pantalla canvas { pointer-events: none; }
@@ -781,8 +803,12 @@ a { color: inherit; }
 .cat-der .boton:disabled { opacity: 0.4; cursor: default; }
 .cat-der .ronda-teclas { display: block; }
 @media (min-width: 960px) {
-  .cat-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); gap: 32px; align-items: start; }
-  .cat-pantalla { max-width: none; max-height: calc(100dvh - 110px); width: auto; height: calc(100dvh - 110px); }
+  .cat-cuerpo { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "video der" "linea linea"; gap: 12px 28px; align-items: start; }
+  .cat-pantalla { height: max(320px, calc(100dvh - 330px)); }
+  .cat-der { max-height: max(320px, calc(100dvh - 330px)); overflow-y: auto; padding-right: 4px; }
+}
+@media (min-width: 960px) and (min-height: 640px) {
+  .pagina.cat-marcar { height: 100dvh; min-height: 0; overflow: hidden; padding-top: 10px; padding-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-categoria.toco { animation: none; } }
 
@@ -809,3 +835,12 @@ a { color: inherit; }
 .ronda-presentacion .ronda-chico { white-space: nowrap; }
 .cat-seccion .boton { flex: none; }
 .cat-escudo small i { font-style: normal; font-weight: 600; color: var(--apagado); }
+.ronda-ajuste.cuatro { grid-template-columns: 1fr 1.3fr 1fr 1fr; }
+.ronda-ajuste.dos-chicos { grid-template-columns: 1fr auto; }
+.ronda-presentacion .ronda-ajuste.dos-chicos .ronda-chico { white-space: normal; }
+.ronda-ayuda { min-height: 2.8em; }
+.cat-aparece { width: 100%; min-height: 48px; background: #f4f7f5; color: var(--fondo); border-color: #f4f7f5; font-size: 16px; letter-spacing: 1px; }
+.cat-aparece kbd { border-color: rgba(0,0,0,0.25); }
+.cat-aparece:disabled { opacity: 0.35; cursor: default; }
+.cat-aparece.toco { animation: cat-toco 0.35s ease-out; }
+.cat-ahora .cat-cuando { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--suave); }

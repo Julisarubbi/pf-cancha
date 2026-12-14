@@ -18,6 +18,7 @@ import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, comp
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoPlay = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
+const iconoPausa = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg>';
 const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -55,6 +56,8 @@ function sello(fecha) {
 // Hasta dónde va el video y qué sonidos lleva: lo dice cada juego (js/juegos-ronda.js).
 export const duracionDeRonda = (r) => juegoDe(r).duracion(r);
 export const eventosDelVideo = (r) => juegoDe(r).eventos(r);
+const ANTES = 1.5; // al elegir un acierto, el cursor queda 1,5 s antes de su marca (Espacio escucha cómo llega)
+const CUADRO = 1 / 60;
 // El video limpio arranca en `inicio` (en los formatos con fondo magenta, un segundo antes de la presentación).
 const inicioDe = (r) => juegoDe(r).inicio?.(r) ?? 0;
 const largoDelVideo = (r) => Math.round((duracionDeRonda(r) - inicioDe(r)) * 10) / 10;
@@ -194,7 +197,7 @@ export async function pantallaRonda(app, id) {
     const audio = audioComoNumeros(crudo);
     m = { id, ronda, crudo, audio, sel: 0, t: 0, modo: null, sigue: 0, rep: null, ac: null, sonidos: {}, armando: false, avance: 0, video: null, efectos: null, error: '' };
     m.picos = audio ? { lejos: picos(audio, 0.02), cerca: picos(audio, 0.005) } : null;
-    m.t = (ronda.aciertos[0]?.momento ?? 0) + 0.3;
+    m.t = Math.max(0, (ronda.aciertos[0]?.momento ?? 0) - ANTES);
     pintar(app);
     await juegoDe(ronda).preparar(ronda);
     dibujarTodo();
@@ -233,12 +236,13 @@ function pintar(app) {
         <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>
         <p class="ronda-ayuda" id="ronda-ayuda"></p>
       </div>
-      <div class="ronda-ajuste">
-        <button class="ronda-chico" data-correr="-0.1">−0,1 s</button>
-        <button class="ronda-chico fuerte" data-accion="escuchar">${iconoPlay}Escuchar</button>
-        <button class="ronda-chico" data-correr="0.1">+0,1 s</button>
+      <div class="ronda-ajuste cuatro">
+        <button class="ronda-chico" data-cursor="-1" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
+        <button class="ronda-chico fuerte" data-accion="escuchar" id="ronda-escuchar">${iconoPlay}Escuchar</button>
+        <button class="ronda-chico" data-cursor="1" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-accion="aca" title="Pone la marca elegida donde está el cursor (M)">Marca acá</button>
       </div>
-      <p class="ronda-teclas">Con el mouse: arrastrá la marca en la onda de cerca; la ruedita la corre de a 0,05 s. En la onda de arriba, clic para ir a ese momento y doble clic para escuchar desde ahí. Teclado: <kbd>←</kbd> <kbd>→</kbd> 0,1 s · con <kbd>Mayús</kbd>, 0,02 s · <kbd>↑</kbd> <kbd>↓</kbd> otro acierto · <kbd>Espacio</kbd> escuchar (en «Marcar escuchando», AHORA).</p>
+      <p class="ronda-teclas">En la onda de cerca: clic o arrastrar mueve el cursor amarillo (no la marca); para correr una marca, agarrala y arrastrala. En la de arriba, clic para ir a ese momento. Teclado: <kbd>Espacio</kbd> escuchar o pausar desde el cursor · <kbd>←</kbd> <kbd>→</kbd> el cursor de a un cuadro (con <kbd>Mayús</kbd>, 10) · <kbd>M</kbd> la marca acá · <kbd>↑</kbd> <kbd>↓</kbd> otro acierto (en «Marcar escuchando», Espacio es AHORA).</p>
     </div>
     <div class="ronda-der">
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
@@ -364,13 +368,28 @@ function pintarEfectos() {
 function tocar(e) {
     if (!m) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
-    const correr = e.target.closest('[data-correr]')?.dataset.correr;
+    const cursor = e.target.closest('[data-cursor]')?.dataset.cursor;
     const elegir = e.target.closest('[data-sel]')?.dataset.sel;
     const opcion = e.target.closest('[data-opcion]')?.dataset.opcion;
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
     const woosh = e.target.closest('[data-woosh]')?.dataset.woosh;
+    const aparece = e.target.closest('[data-aparece]')?.dataset.aparece;
     if (m.armando && accion !== 'ahora') return;
     if (woosh !== undefined) return moverWoosh(woosh);
+    if (aparece !== undefined) {
+        if (!sePuedeMover()) return;
+        parar();
+        if (aparece === 'solo') {
+            delete m.ronda.aciertos[m.sel].aparece;
+            m.ronda.aciertos[m.sel].movido = true;
+            pintarExtra();
+        } else {
+            correrAparece(m.t);
+        }
+        guardarMarcas();
+        m.ventana = null;
+        return dibujarTodo();
+    }
     if (opcion !== undefined || presentacion !== undefined) {
         if (m.modo === 'marcar') return;
         return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
@@ -389,14 +408,14 @@ function tocar(e) {
     if (elegir !== undefined) {
         if (m.modo === 'marcar') return;
         parar();
-        m.sel = Number(elegir);
-        m.t = m.ronda.aciertos[m.sel].momento + 0.3;
-        pintarAciertos();
-        dibujarTodo();
-    } else if (correr) {
+        elegirAcierto(Number(elegir));
+    } else if (cursor) {
         if (m.modo === 'marcar') return;
-        mover(m.ronda.aciertos[m.sel].momento + Number(correr), true);
+        moverCursor(Number(cursor));
+    } else if (accion === 'aca') {
+        if (sePuedeMover()) marcaAca();
     } else if (accion === 'escuchar') {
+        if (m.modo === 'escuchar') return parar();
         escuchar();
     } else if (accion === 'previa') {
         if (m.modo === 'previa') return parar();
@@ -450,10 +469,37 @@ function mover(momento, oir) {
     a.momento = enLimites(a, momento);
     a.movido = true;
     guardarMarcas();
-    m.t = a.momento + 0.3;
     pintarAciertos();
     dibujarTodo();
     if (oir) escuchar();
+}
+
+// Elige otro acierto: la onda de cerca va a su marca y el cursor queda un poco antes.
+function elegirAcierto(k) {
+    parar();
+    m.sel = k;
+    m.ventana = null;
+    m.t = Math.max(0, (m.ronda.aciertos[k]?.momento ?? 0) - ANTES);
+    pintarAciertos();
+    dibujarTodo();
+}
+
+// El cursor, de a cuadros (si está sonando, se pausa ahí). Si sale de la onda de cerca, la onda lo sigue.
+function moverCursor(cuadros) {
+    if (m.modo) parar();
+    m.t = Math.max(0, Math.min(duracionDeRonda(m.ronda), Math.round((m.t + cuadros * CUADRO) * 60) / 60));
+    const [a, b] = ventanaCerca();
+    if (m.t < a || m.t > b) {
+        const d = m.t < a ? m.t - a - 0.2 : m.t - b + 0.2;
+        m.ventana = [a + d, b + d];
+    }
+    dibujarTodo();
+}
+
+// La marca elegida, donde está el cursor.
+function marcaAca() {
+    parar();
+    mover(m.t, false);
 }
 
 function guardarMarcas() {
@@ -464,51 +510,81 @@ function guardarMarcas() {
 }
 
 // La onda de cerca va del toque 3 segundos para atrás hasta 0,8 después (más, si la marca quedó afuera).
+// La onda de cerca: alrededor de la marca elegida (y de cuándo aparece su escudo, en los juegos que lo usan). Queda
+// quieta mientras se trabaja; la ruedita o el cursor la corren.
 function ventanaCerca() {
+    if (m.ventana) return m.ventana;
     const a = m.ronda.aciertos[m.sel];
-    return [Math.max(-0.2, Math.min(a.toque - 3, a.momento - 0.5)), Math.max(a.toque + 0.8, a.momento + 0.5)];
+    const juego = juegoDe(m.ronda);
+    const ap = juego.aparece?.tiene(m.ronda, m.sel) ? juego.aparece.tiempo(m.ronda, m.sel) : a.momento;
+    const toque = m.ronda.origen === 'video' ? a.momento : a.toque;
+    m.ventana = [Math.max(-0.2, Math.min(toque - 3, a.momento - 2.5, ap - 0.6)), Math.max(toque + 0.8, a.momento + 1.5)];
+    return m.ventana;
 }
 
 const sePuedeMover = () => m && !m.armando && m.modo !== 'marcar' && m.ronda.aciertos.length;
 
-// La onda de cerca: al apretar, la marca va ahí; arrastrando se corre (el tablero la sigue); al soltar se guarda y
-// suena. Con el mouse encima, una raya fina muestra dónde caería. La ruedita la corre de a 0,05 s. Con el dedo
-// (celular), un toque, como siempre: así, bajar la pantalla empezando sobre la onda no corre la marca.
+// La onda de cerca, como en CapCut: clic o arrastrar mueve el cursor amarillo (lo que se ve y desde donde se escucha),
+// sin tocar la marca. Para correr una marca hay que agarrarla (con el mouse encima, se pone la flechita ↔) y arrastrarla;
+// al soltar se guarda. La ruedita o el trackpad corren la onda. Con el dedo, un toque mueve el cursor.
 function manejarCerca(c) {
-    const tiempo = (e) => {
+    const tiempo = (clientX) => {
         const caja = c.getBoundingClientRect();
         const [a, b] = ventanaCerca();
-        return a + ((e.clientX - caja.left) / caja.width) * (b - a);
+        return a + ((clientX - caja.left) / caja.width) * (b - a);
     };
-    let arrastre = null; // la ventana de cuando se apretó: mientras se arrastra no se corre
-    let dedo = false;
-    c.onclick = (e) => {
-        if (dedo && sePuedeMover()) mover(tiempo(e), true);
+    // Las marcas que se pueden agarrar: la respuesta elegida y, si el juego lo usa, cuándo aparece su escudo.
+    const marcaEn = (clientX) => {
+        if (!sePuedeMover()) return null;
+        const caja = c.getBoundingClientRect();
+        const [a, b] = ventanaCerca();
+        const enPx = (t) => caja.left + ((t - a) / (b - a)) * caja.width;
+        const r = m.ronda, juego = juegoDe(r);
+        const candidatas = [{ que: 'respuesta', t: r.aciertos[m.sel].momento }];
+        if (juego.aparece?.tiene(r, m.sel)) candidatas.push({ que: 'aparece', t: juego.aparece.tiempo(r, m.sel) });
+        let mejor = null, dist = 9;
+        for (const x of candidatas) {
+            const d = Math.abs(enPx(x.t) - clientX);
+            if (d <= dist) {
+                dist = d;
+                mejor = x;
+            }
+        }
+        return mejor;
     };
+    let arrastre = null; // { que: 'cursor' | 'respuesta' | 'aparece', seguia }
     c.onpointerdown = (e) => {
-        dedo = e.pointerType === 'touch';
-        if (dedo || !sePuedeMover() || e.button > 0) return;
+        if (!m || m.armando || m.modo === 'marcar' || e.button > 0) return;
+        const mk = e.pointerType === 'touch' ? null : marcaEn(e.clientX);
+        const seguia = m.modo === 'escuchar' || m.modo === 'previa' ? m.modo : null;
         parar();
-        arrastre = ventanaCerca();
+        arrastre = { que: mk?.que ?? 'cursor', seguia };
         c.setPointerCapture?.(e.pointerId);
-        correrA(tiempo(e));
+        if (arrastre.que === 'cursor') {
+            m.t = Math.max(0, tiempo(e.clientX));
+            dibujarTodo();
+        }
     };
     c.onpointermove = (e) => {
         if (!m) return;
         if (arrastre) {
-            const caja = c.getBoundingClientRect();
-            const [a, b] = arrastre;
-            correrA(a + ((e.clientX - caja.left) / caja.width) * (b - a));
+            const t = tiempo(e.clientX);
+            if (arrastre.que === 'cursor') m.t = Math.max(0, t);
+            else if (arrastre.que === 'respuesta') correrA(t);
+            else correrAparece(t);
+            dibujarTodo();
         } else if (e.pointerType === 'mouse') {
-            m.encima = tiempo(e);
+            c.style.cursor = marcaEn(e.clientX) ? 'ew-resize' : 'pointer';
+            m.encima = tiempo(e.clientX);
             dibujarOndas();
         }
     };
     const soltar = () => {
         if (!arrastre || !m) return;
+        const { que, seguia } = arrastre;
         arrastre = null;
-        guardarMarcas();
-        escuchar();
+        if (que === 'respuesta' || que === 'aparece') guardarMarcas();
+        else if (seguia) escuchar(); // si estaba sonando, sigue desde donde se dejó el cursor
     };
     c.onpointerup = soltar;
     c.onpointercancel = soltar;
@@ -517,41 +593,33 @@ function manejarCerca(c) {
         m.encima = undefined;
         dibujarOndas();
     };
-    let rueda = 0;
     c.onwheel = (e) => {
-        if (!sePuedeMover()) return;
+        if (!m) return;
         e.preventDefault();
-        rueda += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        while (Math.abs(rueda) >= 100) { // un clic de la ruedita es 100; el trackpad llega de a poco y se suma
-            const paso = rueda > 0 ? 0.05 : -0.05;
-            rueda -= Math.sign(rueda) * 100;
-            correrLuego(paso);
-        }
+        const [a, b] = ventanaCerca();
+        const d = ((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / c.getBoundingClientRect().width) * (b - a);
+        m.ventana = [a + d, b + d];
+        dibujarOndas();
     };
 }
 
-// Corre la marca elegida a `t` sin guardar todavía (mientras se arrastra).
+// Corre la marca elegida a `t` sin guardar todavía (mientras se arrastra). El cursor no se mueve.
 function correrA(t) {
     const a = m.ronda.aciertos[m.sel];
     a.momento = enLimites(a, t);
     a.movido = true;
-    m.t = a.momento + 0.3;
     pintarAciertos();
-    dibujarTodo();
 }
 
-// La corre `paso` segundos y la guarda un rato después (ruedita y flechas, que llegan de a muchas).
-function correrLuego(paso, oir = false) {
-    parar();
-    correrA(m.ronda.aciertos[m.sel].momento + paso);
-    clearTimeout(m.guardarLuego);
-    m.guardarLuego = setTimeout(() => {
-        if (!m) return;
-        m.guardarLuego = 0;
-        guardarMarcas();
-    }, 400);
-    clearTimeout(m.oirLuego);
-    if (oir) m.oirLuego = setTimeout(() => m && escuchar(), 450);
+// Corre cuándo aparece el escudo elegido (en los juegos que lo usan).
+function correrAparece(t) {
+    const juego = juegoDe(m.ronda);
+    if (!juego.aparece?.tiene(m.ronda, m.sel)) return;
+    const [min, max] = juego.aparece.limites(m.ronda, m.sel);
+    const a = m.ronda.aciertos[m.sel];
+    a.aparece = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
+    a.movido = true;
+    pintarExtra();
 }
 
 // La onda de toda la ronda: clic lleva el tablero a ese momento y elige el acierto más cercano; arrastrando se
@@ -578,6 +646,7 @@ function manejarLejos(c) {
         });
         if (mejor >= 0 && mejor !== m.sel) {
             m.sel = mejor;
+            m.ventana = null;
             pintarAciertos();
         }
         ir(t);
@@ -607,7 +676,7 @@ function teclas(e) {
         e.preventDefault();
         if (m.modo === 'marcar') return marcarAhora();
         if (m.armando) return;
-        if (m.modo) return parar();
+        if (m.modo) return parar(); // pausa: el cursor queda donde se frenó
         return escuchar();
     }
     if (!sePuedeMover()) return;
@@ -617,24 +686,23 @@ function teclas(e) {
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        const paso = (e.shiftKey ? 0.02 : 0.1) * (e.key === 'ArrowLeft' ? -1 : 1);
-        correrLuego(paso, true);
+        moverCursor((e.shiftKey ? 10 : 1) * (e.key === 'ArrowLeft' ? -1 : 1));
+    } else if (e.key === 'm' || e.key === 'M' || e.key === 'Enter') {
+        e.preventDefault();
+        marcaAca();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const k = Math.max(0, Math.min(m.ronda.aciertos.length - 1, m.sel + (e.key === 'ArrowUp' ? -1 : 1)));
-        if (k === m.sel) return;
-        parar();
-        m.sel = k;
-        m.t = m.ronda.aciertos[k].momento + 0.3;
-        pintarAciertos();
-        dibujarTodo();
+        if (k !== m.sel) elegirAcierto(k);
     }
 }
 
+// Escucha desde el cursor hasta el final de la ronda (Espacio o el botón otra vez la pausan donde va).
 function escuchar() {
-    const a = m.ronda.aciertos[m.sel];
-    if (!a) return;
-    reproducir(Math.max(0, a.momento - 1.5), a.momento + 1, { modo: 'escuchar', efectos: true });
+    if (!m.ronda.aciertos[m.sel]) return;
+    const fin = duracionDeRonda(m.ronda);
+    if (m.t >= fin - 0.05) m.t = Math.max(0, m.ronda.aciertos[m.sel].momento - ANTES);
+    reproducir(m.t, fin, { modo: 'escuchar', efectos: true });
 }
 
 // ---------- Escuchar ----------
@@ -710,7 +778,8 @@ function parar() {
     m.rep = null;
     m.modo = null;
     if (eraMarcar) {
-        m.t = (m.ronda.aciertos[m.sel]?.momento ?? 0) + 0.3;
+        m.t = Math.max(0, (m.ronda.aciertos[m.sel]?.momento ?? 0) - ANTES);
+        m.ventana = null;
         pintarAciertos();
     }
     pintarModo();
@@ -728,6 +797,7 @@ function marcarAhora() {
     a.movido = true;
     m.sigue += 1;
     m.sel = Math.min(m.sigue, m.ronda.aciertos.length - 1); // queda resaltado el que sigue
+    m.ventana = null;
     guardarMarcas();
     pintarAciertos();
     pintarModo();
@@ -790,9 +860,9 @@ function dibujarOndas() {
         x.fillStyle = elegido ? CELESTE : '#7f93a8';
         x.fillRect(px - (elegido ? 1 : 0.5), 0, elegido ? 2 : 1, h);
     });
-    // Dónde está el tablero: amarilla mientras suena; si no, blanca y fina.
-    x.fillStyle = m.rep ? '#ffd34d' : 'rgba(255,255,255,0.55)';
-    x.fillRect((m.t / dur) * w - (m.rep ? 1 : 0.5), 0, m.rep ? 2 : 1, h);
+    // El cursor (lo que muestra el tablero y desde donde se escucha).
+    x.fillStyle = '#ffd34d';
+    x.fillRect((m.t / dur) * w - 1, 0, 2, h);
 
     // De cerca, el elegido.
     ({ x, w, h } = lienzoNitido(cerca));
@@ -832,11 +902,27 @@ function dibujarOndas() {
     x.textAlign = 'left';
     x.textBaseline = 'bottom';
     x.fillText(item.corto, enX(a.momento) + 5, h - 4);
-    if (m.rep && m.t >= t0 && m.t <= t1) {
+    // Cuándo aparece el escudo (en los juegos que lo usan): punteada blanca, se agarra y se arrastra.
+    const juego = juegoDe(r);
+    if (juego.aparece?.tiene(r, m.sel)) {
+        const ap = juego.aparece.tiempo(r, m.sel);
+        x.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let y = 0; y < h; y += 6) x.fillRect(enX(ap) - 1, y, 2, 3);
+        x.textAlign = 'left';
+        x.textBaseline = 'top';
+        x.fillText(`aparece ${item.corto}`, enX(ap) + 5, 4);
+    }
+    // El cursor, siempre a la vista.
+    if (m.t >= t0 && m.t <= t1) {
         x.fillStyle = '#ffd34d';
         x.fillRect(enX(m.t) - 1, 0, 2, h);
+        x.beginPath();
+        x.moveTo(enX(m.t) - 5, 0);
+        x.lineTo(enX(m.t) + 5, 0);
+        x.lineTo(enX(m.t), 7);
+        x.fill();
     }
-    // Con el mouse encima: dónde caería la marca.
+    // Con el mouse encima: adónde iría el cursor.
     if (m.encima !== undefined && !m.rep) {
         x.fillStyle = 'rgba(122,183,255,0.45)';
         x.fillRect(enX(m.encima), 0, 1, h);
@@ -849,7 +935,7 @@ function dibujarOndas() {
         const dif = Math.round((a.toque - a.momento) * 10) / 10;
         const cuando = dif > 0 ? `${seg(dif)} antes del toque` : dif < 0 ? `${seg(-dif)} después del toque` : 'justo en el toque';
         ayuda.textContent = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}${conToque ? `, ${cuando}` : ''}. `
-            + (m.audio ? 'Tocá la onda donde dice el nombre (o arrastrá la marca).' : 'Sin audio: corrélo con −0,1 y +0,1 mirando la vista previa.');
+            + (m.audio ? 'Llevá el cursor amarillo hasta donde lo dice y tocá «Marca acá», o agarrá la marca celeste y arrastrala.' : 'Sin audio: mové el cursor mirando la vista previa y tocá «Marca acá».');
     }
 }
 
@@ -876,6 +962,16 @@ function pintarExtra() {
     if (juego.opciones && a) {
         html += `<div class="ronda-opciones"><span>Va en</span>${juego.opciones(m.ronda).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}"><kbd>${k + 1}</kbd>${esc(o.texto)}</button>`).join('')}</div>`;
     }
+    if (juego.aparece && a) {
+        const nombre = juego.etiqueta(m.ronda, a).corto;
+        if (juego.aparece.tiene(m.ronda, m.sel)) {
+            const elegido = juego.aparece.elegido(m.ronda, m.sel);
+            html += `<div class="ronda-presentacion"><span>Aparece ${esc(nombre)}: a los <b>${seg(juego.aparece.tiempo(m.ronda, m.sel))}</b>${elegido ? '' : ' (solo: medio segundo después de la respuesta anterior)'}. Arrastrá la raya punteada, o llevá el cursor y tocá «Acá».</span>
+<div class="ronda-ajuste dos-chicos"><button class="ronda-chico" data-aparece="aca">Que aparezca acá (en el cursor)</button><button class="ronda-chico${elegido ? '' : ' apagado'}" data-aparece="solo">Solo</button></div></div>`;
+        } else {
+            html += `<div class="ronda-presentacion"><span>${esc(nombre)} aparece con la presentación (es el último que entra).</span></div>`;
+        }
+    }
     if (juego.presentacion) {
         const sola = m.ronda.desde == null;
         const [pasan, total] = juego.presentacion.pasan?.(m.ronda) ?? [0, 0];
@@ -885,9 +981,9 @@ function pintarExtra() {
     }
     if (juego.woosh) {
         const n = Number(m.ronda.woosh) || 0;
-        const cuando = n === 0 ? 'justo cuando asoma cada escudo' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'} de que asoma cada escudo`;
+        const cuando = n === 0 ? 'cuando ya se ve un tercio de cada escudo' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'} de que se ve un tercio de cada escudo`;
         html += `<div class="ronda-presentacion"><span>Woosh: suena <b>${cuando}</b> (corrélo de a cuadros)</span>
-<div class="ronda-ajuste">${['-2', '-1', '1', '2'].map((d) => `<button class="ronda-chico" data-woosh="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')}</button>`).join('')}<button class="ronda-chico${n ? '' : ' apagado'}" data-woosh="0">Al asomar</button></div></div>`;
+<div class="ronda-ajuste">${['-2', '-1', '1', '2'].map((d) => `<button class="ronda-chico" data-woosh="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')}</button>`).join('')}<button class="ronda-chico${n ? '' : ' apagado'}" data-woosh="0">Normal</button></div></div>`;
     }
     caja.innerHTML = html;
 }
@@ -900,7 +996,6 @@ function elegirOpcion(k) {
     a.cat = k;
     a.movido = true;
     guardarMarcas();
-    m.t = a.momento + 0.4;
     pintarAciertos();
     dibujarTodo();
 }
@@ -946,11 +1041,13 @@ function pintarModo() {
         caja.innerHTML = `<button class="ronda-ahora" data-accion="ahora"${a ? '' : ' disabled'}>${a ? `AHORA<small>${esc(x.corto)} · ${esc(x.detalle)} · ${m.sigue + 1} de ${m.ronda.aciertos.length}</small>` : 'LISTO'}</button>
 <button class="ronda-chico" data-accion="parar">Cortar</button>
 <p class="ronda-nota">Tocá AHORA cada vez que el hincha responde, en el orden en que respondió.</p>`;
-    } else if (m.modo) {
-        caja.innerHTML = '<button class="ronda-chico ancho" data-accion="parar">Parar</button>';
     } else {
-        caja.innerHTML = '';
+        caja.innerHTML = ''; // al escuchar no aparece nada nuevo: el mismo botón pasa a Pausa (así la pantalla no baila)
     }
+    const oir = document.getElementById('ronda-escuchar');
+    if (oir) oir.innerHTML = m.modo === 'escuchar' ? `${iconoPausa}Pausa` : `${iconoPlay}Escuchar`;
+    const previa = document.querySelector('[data-accion="previa"]');
+    if (previa) previa.innerHTML = m.modo === 'previa' ? `${iconoPausa}Parar` : `${iconoPlay}Vista previa`;
 }
 
 function pintarSalida() {
