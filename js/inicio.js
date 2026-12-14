@@ -95,10 +95,15 @@ export function htmlInicio() {
   </div>
   <h2 class="rotulo">Formatos de Punto Fútbol</h2>
   <div class="juegos">
-    <a class="juego-tarjeta" href="#/categorias">
+    <a class="juego-tarjeta" href="#/categorias/clubes">
       <span class="juego-cabeza"><h2>Grande, Mediano, Chico</h2><span class="juego-ir">${seguir}</span></span>
       <p>Desde el video de la cámara: elegís los escudos, marcás con 1, 2 y 3 mientras lo mirás y sale la gráfica en 4K con fondo magenta.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#DA291C">GRANDE</span><span style="background:#C9B800">MEDIANO</span><span style="background:#007A33">CHICO</span></span><small>Clubes y selecciones</small></span>
+    </a>
+    <a class="juego-tarjeta" href="#/categorias/jugadores">
+      <span class="juego-cabeza"><h2>Leyenda, Ídolo, Crack</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Con tus fotos de jugadores: subís los PNG en círculo, marcás con 1, 2 y 3 mientras mirás el video y sale la gráfica sin fondo.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span><small>Jugadores</small></span>
     </a>
   </div>
   <h2 class="rotulo">Para la edición</h2>

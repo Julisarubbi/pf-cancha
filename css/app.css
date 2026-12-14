@@ -911,3 +911,11 @@ button.pres-escudo { cursor: pointer; }
 .pres-sola input { width: 18px; height: 18px; accent-color: var(--queda); }
 .ronda-explica.aviso { color: #f0c36d; }
 .ronda-botones .ronda-chico:disabled { opacity: 0.4; cursor: default; }
+
+/* Leyenda, Ídolo, Crack: subir las fotos de los jugadores. */
+.cat-subir { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 12px; }
+.cat-subir .boton { flex: none; width: auto; padding: 0 22px; cursor: pointer; }
+.cat-subir span { font-size: 13px; color: var(--suave); }
+.cat-borrar { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 11px; background: rgba(229,72,77,0.92); color: #fff; font: 800 14px/22px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity 0.15s; }
+.cat-escudo:hover .cat-borrar, .cat-escudo:focus-within .cat-borrar, .cat-borrar:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .cat-borrar { opacity: 1; } }

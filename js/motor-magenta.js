@@ -46,7 +46,7 @@ export function cargarFuente() {
 }
 // Escudos de escudos-pf/ que cambiaron de nombre (carpeta/nombre viejo → nombre nuevo): las rondas guardadas con el
 // nombre viejo siguen encontrando la imagen.
-export const RENOMBRADOS = { 'Bolivia/SAN JOSÉ ORURO': 'GV SAN JOSÉ' };
+export const RENOMBRADOS = { 'Bolivia/SAN JOSÉ ORURO': 'GV SAN JOSÉ', 'MLS/SAND DIEGO FC': 'SAN DIEGO FC' };
 function srcActual(src) {
     let ruta;
     try {

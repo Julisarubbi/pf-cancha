@@ -129,7 +129,13 @@ decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md
 clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para jugadores), la presentación de escudos, y cada
 escudo que entra al centro y va a su franja en la marca de la respuesta, con woosh al entrar y pop al ubicarse.
 
-Desde el video de la cámara (`#/categorias`, en el inicio como «Grande, Mediano, Chico»), en tres pasos: 1, el tipo,
+**Leyenda, Ídolo, Crack** (`#/categorias/jugadores`, su propia tarjeta en el inicio) es el mismo juego con jugadores:
+en el paso 1, «+ Subir fotos» toma los PNG de PF (el círculo con el nombre, hecho en Canva), los achica a 600 de lado y
+los guarda en el celular, en el almacén `fotos` con clave `lic:<id>` (con su nombre, que sale del nombre del archivo);
+la × de cada foto la borra. En la ronda va la imagen misma, así viaja con «Guardar en Archivos» y se abre igual en la
+Mac. La placa es la del país que se elija (Uruguay, por ejemplo) y las palabras, LEYENDA, ÍDOLO y CRACK.
+
+Desde el video de la cámara (`#/categorias`, o `#/categorias/clubes` desde la tarjeta del inicio), en tres pasos: 1, el tipo,
 de qué carpeta de `escudos-pf/` salen los escudos, la placa y los clubes del juego, en el orden en que se le
 preguntaron al hincha («Empezar de cero» saca los elegidos); 2, cuáles de esos clubes pueden pasar en la presentación
 (los mismos del juego, salvo el primero, que entra último y se queda; la primera vez, todos); 3, el video. Lo elegido

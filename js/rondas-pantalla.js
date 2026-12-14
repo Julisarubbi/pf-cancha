@@ -1078,12 +1078,12 @@ function pintarPresentacion() {
     const viendo = m.modo === 'previa' && m.verPres;
     caja.innerHTML = `<h2 class="ronda-rotulo">1 · Presentación</h2>
 <section class="ronda-caja">
-  <p class="ronda-explica">Antes del primer club pasan rápido estos escudos, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primer club')} y se queda en el centro.</p>
+  <p class="ronda-explica">Antes de arrancar pasan rápido estos ${r.tipo === 'jugadores' ? 'jugadores' : 'escudos'}, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primero')} y se queda en el centro.</p>
   <div class="pres-fila">${lista.map((src, k) => `<span class="pres-escudo${k < pasan ? '' : ' fuera'}" title="${esc(nombreDe(src))}${k < pasan ? '' : ': no entra en el tiempo'}"><img src="${src}" alt=""><button class="pres-quitar" data-pres-quitar="${k}" aria-label="Sacar ${esc(nombreDe(src))}">×</button></span>`).join('')}${primero ? `<span class="pres-escudo primero" title="${esc(primero.nombre)}: entra último y se queda"><img src="${primero.src}" alt=""><small>queda</small></span>` : ''}</div>
   ${pasan < lista.length ? `<p class="ronda-explica aviso">Pasan ${pasan} de ${lista.length}: los apagados no llegan a pasar antes de que el hincha conteste. Para que pasen todos, hacé que empiece antes.</p>` : ''}
   <div class="ronda-botones">
     <button class="ronda-chico fuerte" data-pres="ver">${viendo ? `${iconoPausa}Parar` : `${iconoPlay}Ver la presentación`}</button>
-    <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar escudo</button>
+    <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar</button>
     <button class="ronda-chico" data-pres="mezclar"${lista.length > 1 ? '' : ' disabled'}>Mezclar</button>
   </div>
   ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar (va al final):</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${it.src}" alt=""></button>`).join('')}</div></div>` : ''}

@@ -13,7 +13,7 @@ import { ESCUDOS_PF } from './escudos-pf.js';
 import { PALABRAS, paisesConPlaca, placaDe } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
-import { guardarRonda, comprimirAudio } from './rondas.js';
+import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 
 const CLAVE = 'pfc:categorias';
 const CLAVE_ENCUADRE = 'pfc:categorias:encuadre'; // tamaño y altura de la gráfica, los últimos que se usaron
@@ -57,7 +57,59 @@ export const lindo = (n) => ESPECIALES[n] ?? n.toLocaleLowerCase('es').split(' '
     return w.charAt(0).toLocaleUpperCase('es') + w.slice(1);
 }).join(' ');
 const srcDe = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
-const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones']];
+const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores', 'Jugadores']];
+
+// ---------- Las fotos de los jugadores (Leyenda, Ídolo, Crack) ----------
+// PF las sube desde acá: sus PNG de Canva, ya recortados en círculo y con el nombre. Quedan en el celular (en «fotos»,
+// con clave 'lic:<id>'), achicadas a 600 de lado. En la ronda va la imagen misma, así viaja con «Guardar en Archivos».
+let fotos = new Map(); // clave → { foto, nombre }
+const esJugadores = () => s?.tipo === 'jugadores';
+async function cargarFotos() {
+    fotos = new Map((await fotosQueEmpiezan('lic:')).map((f) => [f.clave, { foto: f.foto, nombre: f.nombre ?? 'Jugador' }]));
+}
+// Lo que se elige: en clubes y selecciones, los nombres de los escudos de la carpeta; en jugadores, las claves de las fotos.
+const opciones = () => (esJugadores() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
+const src = (n) => (esJugadores() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
+const nombreDe = (n) => (esJugadores() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
+const palabrasDelTipo = () => (esJugadores() ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' } : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
+
+function achicarFoto(archivo) {
+    return new Promise((ok, mal) => {
+        const url = URL.createObjectURL(archivo);
+        const im = new Image();
+        im.onload = () => {
+            const e = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.round(im.naturalWidth * e);
+            c.height = Math.round(im.naturalHeight * e);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            const webp = c.toDataURL('image/webp', 0.92);
+            ok(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png'));
+        };
+        im.onerror = () => {
+            URL.revokeObjectURL(url);
+            mal(new Error('No se pudo abrir esa imagen.'));
+        };
+        im.src = url;
+    });
+}
+async function subirFotos(archivos) {
+    let fallaron = 0;
+    for (const [k, archivo] of [...archivos].entries()) {
+        try {
+            const foto = await achicarFoto(archivo);
+            const clave = `lic:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+            const nombre = archivo.name.replace(/\.[^.]+$/, '').trim() || 'Jugador';
+            await guardarFoto(clave, foto, { nombre, fecha: Date.now() + k });
+        } catch {
+            fallaron++;
+        }
+    }
+    await cargarFotos();
+    s.aviso = fallaron ? `No se pudo${fallaron === 1 ? ' abrir una imagen' : `ieron abrir ${fallaron} imágenes`}.` : '';
+    repintar();
+}
 
 function leer() {
     let e = null;
@@ -71,6 +123,12 @@ function leer() {
     e = { ...base, ...(e && typeof e === 'object' ? e : {}) };
     if (!ESCUDOS_PF[e.carpeta]) Object.assign(e, { carpeta: base.carpeta, juego: [], presentacion: [], presElegida: false });
     e.presElegida = e.presElegida === true;
+    if (e.tipo === 'jugadores') {
+        e.juego = Array.isArray(e.juego) ? e.juego.filter((n) => typeof n === 'string' && n.startsWith('lic:')) : [];
+        e.presentacion = Array.isArray(e.presentacion) ? e.presentacion.filter((n) => e.juego.indexOf(n) > 0) : [];
+        if (!paisesConPlaca().includes(e.pais)) e.pais = 'Argentina';
+        return e;
+    }
     const hay = new Set(ESCUDOS_PF[e.carpeta]);
     // Los que cambiaron de nombre, con el nombre nuevo.
     const nuevo = (n) => RENOMBRADOS[`${e.carpeta}/${n}`] ?? n;
@@ -111,17 +169,31 @@ export function salirDeCategorias() {
     v = null;
 }
 
-export function pantallaCategorias(a) {
+// `tipo`: 'jugadores' (Leyenda, Ídolo, Crack) o 'clubes', según de qué tarjeta del inicio se entró; si no, el último.
+export function pantallaCategorias(a, tipo) {
     salirDeCategorias();
     app = a;
     s = { ...leer(), modo: 'juego' };
-    pintarElegir();
+    if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
+        Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
+        if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
+    }
+    app.innerHTML = '<section class="pagina cat-pagina"></section>';
+    cargarFotos().then(() => {
+        if (!s) return;
+        if (esJugadores()) {
+            s.juego = s.juego.filter((n) => fotos.has(n));
+            s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
+        }
+        pintarElegir();
+    });
 }
 
 // ---------- Paso 1 y 2: los escudos ----------
 // De a una pregunta: primero qué clubes se le preguntaron (en orden), después cuáles pasan en la presentación.
 function pintarElegir() {
-    const nombres = ESCUDOS_PF[s.carpeta] ?? [];
+    const nombres = opciones();
+    const P = palabrasDelTipo();
     const placa = placaDe(s.pais);
     const palabras = PALABRAS[s.tipo];
     const paso2 = s.modo === 'presentacion';
@@ -132,25 +204,26 @@ function pintarElegir() {
         const marca = paso2 ? (k > 0 && p >= 0 ? '<span class="cat-numero pres">✓</span>' : '') : k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
         const clase = paso2 ? (k === 0 ? ' apagado' : p >= 0 ? ' pres' : '') : k >= 0 ? ' juego' : '';
         const nota = paso2 && k === 0 ? 'entra último y se queda' : '';
+        const quitar = esJugadores() && !paso2 ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar la foto de ${esc(nombreDe(n))}" title="Borrar esta foto">×</span>` : '';
         return `<button class="cat-escudo${clase}" data-escudo="${esc(n)}">
-  <img src="${srcDe(s.carpeta, n)}" alt="" loading="lazy">${marca}<small>${paso2 ? `${k + 1}. ` : ''}${esc(lindo(n))}${nota ? `<br><i>${nota}</i>` : ''}</small>
+  <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${paso2 ? `${k + 1}. ` : ''}${esc(nombreDe(n))}${nota ? `<br><i>${nota}</i>` : ''}</small>
 </button>`;
     }).join('');
-    const enJuego = s.juego.map((n, k) => `<span>${k + 1}. ${esc(lindo(n))}</span>`).join('');
+    const enJuego = s.juego.map((n, k) => `<span>${k + 1}. ${esc(nombreDe(n))}</span>`).join('');
     const libres = s.juego.slice(1).filter((n) => !s.presentacion.includes(n)).length;
     const titulo = palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     app.onclick = tocarElegir;
     app.innerHTML = paso2 ? `
 <section class="pagina cat-pagina">
-  <div class="arriba"><button class="volver" data-paso="juego">${flecha} Los clubes</button><p class="marca">PF CANCHA</p></div>
+  <div class="arriba"><button class="volver" data-paso="juego">${flecha} Los ${P.varios}</button><p class="marca">PF CANCHA</p></div>
   <p class="paso">${esc(titulo.toUpperCase())} · PASO 2 DE 3</p>
-  <h1 class="titulo">¿Qué escudos pueden pasar en la presentación?</h1>
-  <p class="bajada">La presentación es la intro: antes de arrancar, pasan rápido los clubes del juego, de derecha a izquierda, medio segundo cada uno, y después cada uno vuelve a aparecer cuando le toca. El último en entrar es tu primer club (${esc(lindo(s.juego[0] ?? ''))}), que se queda en el centro. No hace falta saber cuánto dura: pasan los que entren en el tiempo que hay, en este orden, y los que sobran no salen. Los marcados con ✓ pueden pasar: tocá los que no quieras.</p>
+  <h1 class="titulo">¿Qué ${P.varios} pueden pasar en la presentación?</h1>
+  <p class="bajada">La presentación es la intro: antes de arrancar, pasan rápido los ${P.varios} del juego, de derecha a izquierda, medio segundo cada uno, y después cada uno vuelve a aparecer cuando le toca. El último en entrar es tu primer ${P.uno} (${esc(nombreDe(s.juego[0] ?? ''))}), que se queda en el centro. No hace falta saber cuánto dura: pasan los que entren en el tiempo que hay, en este orden, y los que sobran no salen. Los marcados con ✓ pueden pasar: tocá los que no quieras.</p>
   <div class="acciones"><button data-todos${libres ? '' : ' disabled'}>Que pasen todos${libres ? ` (+${libres})` : ''}</button><button data-mezclar${s.presentacion.length > 1 ? '' : ' disabled'}>Mezclar el orden</button><button data-ninguno${s.presentacion.length ? '' : ' disabled'}>Que no pase ninguno</button></div>
   <div class="cat-escudos">${tarjetas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${s.presentacion.length ? `<b>${s.presentacion.length}</b> ${s.presentacion.length === 1 ? 'escudo' : 'escudos'} para la presentación, y ${esc(lindo(s.juego[0] ?? ''))} al final: alcanzan para hasta ${seg1(largoPresentacion(s.presentacion.length))}.` : `Sin presentación: ${esc(lindo(s.juego[0] ?? ''))} entra solo.`}</p>
+  <p class="cat-resumen">${s.presentacion.length ? `<b>${s.presentacion.length}</b> ${s.presentacion.length === 1 ? P.uno : P.varios} para la presentación, y ${esc(nombreDe(s.juego[0] ?? ''))} al final: alcanzan para hasta ${seg1(largoPresentacion(s.presentacion.length))}.` : `Sin presentación: ${esc(nombreDe(s.juego[0] ?? ''))} entra solo.`}</p>
   <div class="barra-fila">
     <p class="contador"><b>3</b><br>el video</p>
     <button class="boton" data-cargar>Siguiente: cargar el video</button>
@@ -160,20 +233,21 @@ function pintarElegir() {
 <section class="pagina cat-pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${esc(titulo.toUpperCase())} · PASO 1 DE 3</p>
-  <h1 class="titulo">¿Qué clubes le preguntaste?</h1>
-  <p class="bajada">Tocalos en el orden en que se los preguntaste al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después elegís la presentación y cargás el video de la cámara.</p>
+  <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
+  <p class="bajada">${esJugadores() ? 'Subí las fotos de los jugadores (tus PNG en círculo, con el nombre) y después tocalos' : 'Tocalos'} en el orden en que se los preguntaste al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después elegís la presentación y cargás el video de la cámara.</p>
   ${s.juego.length || s.presentacion.length ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
     <label class="cat-campo"><span>Tipo</span><span class="filtros">${TIPOS.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>
-    <label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    ${esJugadores() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     <label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini" aria-hidden="true">${placa.franjas.map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>
   </div>
+  ${esJugadores() ? `<div class="cat-subir"><label class="boton gris">+ Subir fotos<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'foto' : 'fotos'} en este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no subiste fotos. Elegí tus PNG: podés subir varios a la vez.'}</span></div>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-escudos">${tarjetas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${s.juego.length ? enJuego : 'Tocá el primer club que le preguntaste.'}</p>
+  <p class="cat-resumen">${s.juego.length ? enJuego : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
-    <p class="contador"><b>${s.juego.length}</b><br>${s.juego.length === 1 ? 'club' : 'clubes'}</p>
+    <p class="contador"><b>${s.juego.length}</b><br>${s.juego.length === 1 ? P.uno : P.varios}</p>
     <button class="boton${s.juego.length ? '' : ' apagado'}" data-paso="presentacion">Siguiente: la presentación</button>
   </div>
 </div></div>`;
@@ -196,6 +270,12 @@ function pintarElegir() {
         guardar();
         pintarElegir();
     };
+    const subir = document.getElementById('cat-fotos');
+    if (subir) subir.onchange = (e) => {
+        const elegidas = [...(e.target.files ?? [])];
+        e.target.value = '';
+        if (elegidas.length) subirFotos(elegidas);
+    };
     const archivo = document.getElementById('cat-archivo');
     if (archivo) archivo.onchange = (e) => {
         const elegido = e.target.files?.[0];
@@ -212,6 +292,16 @@ function repintar(arriba = false) {
 }
 
 function tocarElegir(e) {
+    const borrar = e.target.closest('[data-borrar-foto]')?.dataset.borrarFoto;
+    if (borrar) {
+        if (!confirm(`¿Borrar la foto de ${nombreDe(borrar)} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Las rondas ya guardadas la conservan.`)) return;
+        borrarFoto(borrar).catch(() => {}).then(cargarFotos).then(() => {
+            s.juego = s.juego.filter((n) => n !== borrar);
+            s.presentacion = s.presentacion.filter((n) => n !== borrar && s.juego.indexOf(n) > 0);
+            repintar();
+        });
+        return;
+    }
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
     const paso = e.target.closest('[data-paso]')?.dataset.paso;
@@ -229,6 +319,10 @@ function tocarElegir(e) {
             else s.presentacion.push(escudo);
         }
     } else if (tipo) {
+        // Entre jugadores y escudos lo elegido no sirve: se empieza de cero.
+        if ((tipo === 'jugadores') !== esJugadores()) Object.assign(s, { juego: [], presentacion: [], presElegida: false });
+        if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
+        if (tipo === 'selecciones' && ESCUDOS_PF.Selecciones) s.carpeta = 'Selecciones';
         s.tipo = tipo;
     } else if (paso) {
         if (paso === 'presentacion' && !s.juego.length) return;
@@ -267,8 +361,8 @@ function ronda() {
         juego: 'categorias',
         tipo: s.tipo,
         pais: s.pais,
-        items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: lindo(n), src: srcDe(s.carpeta, n) })),
-        presentacion: s.presentacion.map((n) => srcDe(s.carpeta, n)),
+        items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n) })),
+        presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
@@ -368,7 +462,7 @@ function pintarVideo() {
         <div class="cat-pool" id="cat-pool"></div>
       </div>
       <div class="cat-seccion">
-        <h2><span>2</span>Cuando el entrevistador nombra el club, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
+        <h2><span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
@@ -743,10 +837,10 @@ function pintarPool() {
     const r = ronda();
     const pasan = new Set(r.presentacion.slice(0, cuantosPasan(r)));
     caja.innerHTML = s.juego.map((n, k) => {
-        const src = srcDe(s.carpeta, n);
-        if (k === 0) return `<span class="cat-pool-escudo primero" title="${esc(lindo(n))}: entra último y se queda"><img src="${src}" alt=""><small>al final</small></span>`;
+        const imagen = src(n);
+        if (k === 0) return `<span class="cat-pool-escudo primero" title="${esc(nombreDe(n))}: entra último y se queda"><img src="${imagen}" alt=""><small>al final</small></span>`;
         const esta = s.presentacion.includes(n);
-        return `<button class="cat-pool-escudo${esta ? ' si' : ''}${esta && !pasan.has(src) ? ' sobra' : ''}" data-pool="${esc(n)}" title="${esc(lindo(n))}${esta && !pasan.has(src) ? ': no entra en el tiempo' : ''}"><img src="${src}" alt=""></button>`;
+        return `<button class="cat-pool-escudo${esta ? ' si' : ''}${esta && !pasan.has(imagen) ? ' sobra' : ''}" data-pool="${esc(n)}" title="${esc(nombreDe(n))}${esta && !pasan.has(imagen) ? ': no entra en el tiempo' : ''}"><img src="${imagen}" alt=""></button>`;
     }).join('');
 }
 
@@ -964,7 +1058,7 @@ async function guardarYAjustar() {
         ...r,
         id: `categorias-${fecha}`,
         fecha,
-        nombre: s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        nombre: esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         origen: 'video',
         archivo: v.archivo.name,
         pista: null,

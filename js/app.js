@@ -439,7 +439,7 @@ function ir() {
     }
     if (partes[0] === 'categorias') {
         salirDelJuego();
-        return pantallaCategorias(app);
+        return pantallaCategorias(app, partes[1]); // #/categorias/jugadores: Leyenda, Ídolo, Crack
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();

@@ -15,7 +15,8 @@ const BASE = 'pf-cancha';
 const VERSION = 2; // 2: suma «fotos»
 const RONDAS = 'rondas';
 const AUDIOS = 'audios';
-const FOTOS = 'fotos'; // las fotos que puso PF para un jugador: { clave: '<club>:<jugador>', foto (data URL) }
+const FOTOS = 'fotos'; // las fotos que puso PF para un jugador: { clave: '<club>:<jugador>', foto (data URL) }; las de
+// Leyenda, Ídolo, Crack: { clave: 'lic:<id>', foto, nombre, fecha }
 export const FORMATO = 'pf-cancha-ronda';
 
 let abierta = null;
@@ -152,7 +153,16 @@ export async function fotosDe(claves) {
     }
     return fotos;
 }
-export const guardarFoto = (clave, foto) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ clave, foto }));
+export const guardarFoto = (clave, foto, extra = {}) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ ...extra, clave, foto }));
+// Todas las que empiezan con `prefijo` (por ejemplo 'lic:'), en el orden en que se subieron.
+export async function fotosQueEmpiezan(prefijo) {
+    try {
+        const todas = (await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).getAll())) ?? [];
+        return todas.filter((f) => typeof f.clave === 'string' && f.clave.startsWith(prefijo)).sort((a, b) => (a.fecha ?? 0) - (b.fecha ?? 0));
+    } catch {
+        return [];
+    }
+}
 export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
 
 // En qué está: sin marcar, marcada (se movió algún escudo) o con el video hecho.
