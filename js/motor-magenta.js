@@ -44,9 +44,23 @@ export function cargarFuente() {
     }
     return fuente;
 }
+// Escudos de escudos-pf/ que cambiaron de nombre (carpeta/nombre viejo → nombre nuevo): las rondas guardadas con el
+// nombre viejo siguen encontrando la imagen.
+export const RENOMBRADOS = { 'Bolivia/SAN JOSÉ ORURO': 'GV SAN JOSÉ' };
+function srcActual(src) {
+    let ruta;
+    try {
+        ruta = decodeURI(src);
+    } catch {
+        return src;
+    }
+    const m = /^escudos-pf\/([^/]+)\/(.+)\.webp$/.exec(ruta.normalize('NFC'));
+    const nuevo = m && RENOMBRADOS[`${m[1]}/${m[2]}`];
+    return nuevo ? encodeURI(`escudos-pf/${m[1]}/${nuevo}.webp`) : src;
+}
 const imagenes = new Map();
 export async function cargarEscudos(srcs) {
-    await Promise.all(srcs.filter((s) => s && !imagenes.has(s)).map(async (s) => imagenes.set(s, await cargarImagen(s).catch(() => null))));
+    await Promise.all(srcs.filter((s) => s && !imagenes.has(s)).map(async (s) => imagenes.set(s, await cargarImagen(srcActual(s)).catch(() => null))));
 }
 export const imagen = (src) => imagenes.get(src) ?? null;
 

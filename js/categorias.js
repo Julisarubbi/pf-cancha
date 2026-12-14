@@ -11,7 +11,7 @@
 
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { PALABRAS, paisesConPlaca, placaDe } from './placas.js';
-import { T, seg, entraPrimero } from './motor-magenta.js';
+import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio } from './rondas.js';
 
@@ -46,9 +46,16 @@ const iconoPausa = '<svg width="16" height="16" viewBox="0 0 24 24" fill="curren
 const seg1 = (s) => `${(Math.round(s * 10) / 10).toLocaleString('es-AR')} s`;
 const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 
-// «SAN JOSÉ ORURO» → «San José Oruro».
-const CHICAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'el']);
-export const lindo = (n) => n.toLocaleLowerCase('es').split(' ').map((w, i) => (i && CHICAS.has(w) ? w : w.charAt(0).toLocaleUpperCase('es') + w.slice(1))).join(' ');
+// «UNIVERSITARIO DE VINTO» → «Universitario de Vinto»; las siglas de dos letras quedan en mayúscula: «GV San José»,
+// «Toronto FC». «La» y «El» van como nombre: «Unión La Calera».
+const CHICAS = new Set(['de', 'del', 'y', 'da', 'do', 'das', 'dos']);
+const PALABRAS_CORTAS = new Set(['al', 'fe', 'le', 'ñu', 'st', 'la', 'el']); // de dos letras, pero no son siglas
+const ESPECIALES = { 'LA GALAXY': 'LA Galaxy' };
+export const lindo = (n) => ESPECIALES[n] ?? n.toLocaleLowerCase('es').split(' ').map((w, i) => {
+    if (CHICAS.has(w) && i) return w;
+    if (w.length <= 2 && !CHICAS.has(w) && !PALABRAS_CORTAS.has(w)) return w.toLocaleUpperCase('es');
+    return w.charAt(0).toLocaleUpperCase('es') + w.slice(1);
+}).join(' ');
 const srcDe = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
 const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones']];
 
@@ -65,6 +72,10 @@ function leer() {
     if (!ESCUDOS_PF[e.carpeta]) Object.assign(e, { carpeta: base.carpeta, juego: [], presentacion: [], presElegida: false });
     e.presElegida = e.presElegida === true;
     const hay = new Set(ESCUDOS_PF[e.carpeta]);
+    // Los que cambiaron de nombre, con el nombre nuevo.
+    const nuevo = (n) => RENOMBRADOS[`${e.carpeta}/${n}`] ?? n;
+    e.juego = (Array.isArray(e.juego) ? e.juego : []).map(nuevo);
+    e.presentacion = (Array.isArray(e.presentacion) ? e.presentacion : []).map(nuevo);
     e.juego = (Array.isArray(e.juego) ? e.juego : []).filter((n) => hay.has(n));
     e.presentacion = (Array.isArray(e.presentacion) ? e.presentacion : []).filter((n) => e.juego.indexOf(n) > 0);
     if (!paisesConPlaca().includes(e.pais)) e.pais = 'Argentina';
