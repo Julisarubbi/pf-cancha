@@ -274,9 +274,12 @@ export function primerasMarcas(toques, adelanto = ADELANTO) {
 }
 
 // ---------- Grabar el video ----------
-// Dibuja `dibujar(ctx, t)` cuadro a cuadro sobre un lienzo de 1920 × 1080 durante `duracion` segundos, con `audio`
-// ({ muestras, frecuencia }) de sonido, y devuelve el archivo. Se graba en tiempo real: tarda lo que dura.
+// Dibuja `dibujar(ctx, t)` cuadro a cuadro sobre el lienzo (del tamaño de cada juego) durante `duracion` segundos,
+// con `audio` ({ muestras, frecuencia }) de sonido, y devuelve el archivo. Se graba en tiempo real: tarda lo que dura.
+// A 60 cuadros por segundo, como editan y exportan en Punto Fútbol (cada cuadro se dibuja con cada refresco de la
+// pantalla, que es de 60 por segundo).
 // `lienzo` es el <canvas> (que conviene que esté en la pantalla: así lo ve quien espera y el iPhone no lo frena).
+const CUADROS = 60;
 export function puedeGrabarVideo() {
     return typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!tipoDeVideo();
 }
@@ -307,9 +310,9 @@ export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, al
         fuente.buffer = buffer;
     }
     fuente.connect(destino);
-    const stream = lienzo.captureStream(30);
+    const stream = lienzo.captureStream(CUADROS);
     for (const pista of destino.stream.getAudioTracks()) stream.addTrack(pista);
-    const grabador = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 128_000 });
+    const grabador = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 128_000 });
     const partes = [];
     grabador.ondataavailable = (e) => e.data.size && partes.push(e.data);
     const listo = new Promise((ok) => (grabador.onstop = ok));

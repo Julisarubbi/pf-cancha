@@ -82,7 +82,7 @@ corren 0,1 s (con Mayús, 0,02 s), ↑ y ↓ cambian de acierto, Espacio escucha
 el dedo, las ondas siguen andando con un toque, para que bajar la pantalla no corra nada. Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
-`limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 con cada escudo en su marca y, de audio, el del
+`limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
 desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
 «Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
