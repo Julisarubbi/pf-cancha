@@ -1124,7 +1124,7 @@ ${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre"
     if (juego.woosh) {
         const n = Number(r.woosh) || 0;
         html += `<details class="ronda-caja" data-caja="woosh"${abierta('woosh')}><summary><b>Woosh</b><small>${n === 0 ? 'normal' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'}`}</small></summary>
-<p class="ronda-explica">Normal: suena cuando ya se ve un tercio del escudo que entra. Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
+<p class="ronda-explica">${r.juego === 'grilla' ? 'Normal: en la presentación, cuando asoma cada uno y cuando sale el último; en el juego, a mitad de camino de cada uno que crece.' : 'Normal: suena cuando ya se ve un tercio del escudo que entra.'} Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-woosh">Correrlo</label><input class="ronda-campo" id="campo-woosh" type="number" step="1" min="${juego.woosh.min}" max="${juego.woosh.max}" value="${n}" data-campo="woosh"><span class="ronda-unidad">cuadros (más es más tarde)</span></div>
 </details>`;
     }
