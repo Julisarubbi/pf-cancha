@@ -813,7 +813,7 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .cat-categoria.toco { animation: none; } }
 
 /* En la pantalla de marcar: en qué va cada respuesta y dónde arranca la presentación. */
-.ronda-extra { order: 6; display: flex; flex-direction: column; gap: 8px; }
+.ronda-extra { order: 10; display: flex; flex-direction: column; gap: 8px; }
 .ronda-extra:empty { display: none; }
 .ronda-opciones { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
 .ronda-opciones > span, .ronda-presentacion > span { font-size: 13px; font-weight: 700; color: var(--suave); }
@@ -873,3 +873,20 @@ details.ronda-caja > :not(summary) { margin: 0 12px 10px; }
 .ronda-unidad { font-size: 12px; color: var(--apagado); }
 @media (prefers-reduced-motion: reduce) { details.ronda-caja > summary::before { transition: none; } }
 .cat-der .ronda-caja { flex: none; }
+
+/* Pantalla de marcar, por partes: Respuestas, Ajustes y El video. */
+.ronda-der > .ronda-rotulo { order: 6; }
+.ronda-rotulo { margin: 8px 0 0; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); }
+.ronda-rotulo.chico { margin: 2px 0 0; }
+.ronda-extra .ronda-rotulo { margin-top: 10px; }
+.ronda-video { order: 11; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #2d4a39; border-radius: 14px; background: #0f1d15; margin-top: 6px; }
+.ronda-video .ronda-rotulo { margin: 0; color: var(--suave); }
+.ronda-video #ronda-salida { margin-top: 0; }
+.ronda-formato { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ronda-forma { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0a0f0c; color: var(--texto); text-align: left; cursor: pointer; font-family: inherit; }
+.ronda-forma b { font-size: 14px; font-weight: 800; }
+.ronda-forma small { font-size: 12px; line-height: 1.35; color: var(--apagado); }
+.ronda-forma.activo { border-color: var(--queda); background: #133222; box-shadow: inset 0 0 0 1px var(--queda); }
+.ronda-forma.activo small { color: var(--suave); }
+.ronda-forma:focus-visible { outline: 2px solid #75aadb; outline-offset: 2px; }
+.ronda-pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--suave); }

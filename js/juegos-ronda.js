@@ -5,6 +5,8 @@
 // Cada juego: { titulo, ancho, alto, preparar(r), dibujar(c, t, r, marcas), duracion(r), eventos(r),
 //   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos?,
 //   inicio?(r) (el segundo de la ronda en que arranca el video limpio; si no está, el 0),
+//   salida? ({ ancho, alto } del video con fondo magenta), magenta?, transparente? ({ ancho, alto }: también sale sin
+//   fondo, con cada cuadro en PNG; dibujar recibe { fondo: false }),
 //   opciones?(r) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
 //   presentacion?: { desde(r), limites(r) → [min, max], pasan(r) → [cuántos, de cuántos] } (dónde arranca la
 //   presentación, en r.desde; null = sola),
@@ -119,8 +121,9 @@ const categorias = {
     alto: VISTA.alto,
     salida: SALIDA, // el video sale en 4K, con fondo magenta
     magenta: true,
+    transparente: { ancho: 1080, alto: 1920 }, // o en 1080, transparente (PNG en .mov, para CapCut de la Mac)
     preparar: (r) => prepararCategorias(r),
-    dibujar: (c, t, r, marcas = r.aciertos) => dibujarCategorias(c, t, r, marcas),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarCategorias(c, t, r, marcas, opciones),
     duracion: (r) => duracionCategorias(r),
     eventos: (r) => eventosCategorias(r),
     etiqueta: (r, a) => {

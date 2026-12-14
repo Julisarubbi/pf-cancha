@@ -444,6 +444,56 @@ export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, al
 // Cómo se armó el último video ('cuadro por cuadro' o 'en tiempo real'), para las pruebas y para mostrarlo.
 export let ultimaForma = '';
 
+// Deja pasar un momento (para que la pantalla se actualice) sin el freno de setTimeout en las pestañas de atrás.
+const cederTurno = () => new Promise((ok) => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = () => ok();
+    canal.port2.postMessage(0);
+});
+
+// Video transparente (para CapCut de la Mac): cada cuadro como PNG con transparencia, en un .mov (ver mov-png.js), con
+// el audio de la cámara en PCM. `dibujar(c, t)` dibuja sin fondo. Se piden varios PNG a la vez (el lienzo se copia al
+// pedirlo), así se aprovecha el equipo mientras se dibuja el que sigue.
+export async function armarTransparente({ ancho, alto, dibujar, duracion, audio, nombre, alAvanzar = () => {} }) {
+    const { armarMovPng } = await import('./mov-png.js');
+    const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+    const ctx = lienzo.getContext('2d');
+    const png = () => (lienzo.convertToBlob ? lienzo.convertToBlob({ type: 'image/png' }) : new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('sin PNG'))), 'image/png')));
+    const total = Math.max(1, Math.round(duracion * CUADROS));
+    const cuadros = new Array(total);
+    const enCurso = new Set();
+    const despierto = await mantenerDespierto();
+    try {
+        for (let f = 0; f < total; f++) {
+            ctx.clearRect(0, 0, ancho, alto);
+            dibujar(ctx, f / CUADROS);
+            const p = png().then((b) => {
+                cuadros[f] = b;
+                enCurso.delete(p);
+            });
+            enCurso.add(p);
+            if (enCurso.size >= 6) await Promise.race(enCurso);
+            if (f % 15 === 0) {
+                alAvanzar(f / total);
+                await cederTurno(); // que la pantalla se actualice
+            }
+        }
+        await Promise.all(enCurso);
+    } finally {
+        despierto?.release?.().catch(() => {});
+    }
+    alAvanzar(1);
+    let pcm = null;
+    if (audio) {
+        const m = new Int16Array(Math.round(duracion * audio.frecuencia));
+        for (let k = 0; k < m.length && k < audio.muestras.length; k++) m[k] = Math.max(-32768, Math.min(32767, Math.round(audio.muestras[k] * 32767)));
+        pcm = { muestras: m, frecuencia: audio.frecuencia };
+    }
+    ultimaForma = 'transparente';
+    const blob = armarMovPng({ cuadros, ancho, alto, fps: CUADROS, audio: pcm });
+    return new File([blob], `${nombre}.mov`, { type: 'video/quicktime' });
+}
+
 async function grabarEnTiempoReal({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
     const tipo = tipoDeVideo();
     const ctx = lienzo.getContext('2d');

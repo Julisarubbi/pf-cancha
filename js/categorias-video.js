@@ -15,7 +15,7 @@
 import { PALABRAS, placaDe } from './placas.js';
 import {
     MAGENTA, ANCHO, ALTO, T, seg, PLACA, GRANDE, CX, CY, tramo, suave, frena,
-    cargarFuente, cargarEscudos, imagen, filaPos, dibujarPlaca, dibujarEscudo, xPresentacion, entraPrimero
+    cargarFuente, cargarEscudos, imagen, filaPos, dibujarPlaca, dibujarEscudo, bordesSuaves, xPresentacion, entraPrimero
 } from './motor-magenta.js';
 
 const VISTA_Y_AIRE = PLACA.y - 760; // la vista previa muestra la placa y 120 de aire arriba
@@ -140,6 +140,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
+    bordesSuaves(!fondo);
     const E = encuadreDe(r);
     // La vista previa (de la pantalla de marcar) muestra la parte de la placa, esté donde esté.
     if (vista) c.translate(0, -Math.round(((PLACA.y * E.k + E.oy - VISTA_Y_AIRE) * S0) / 4) * 4);
@@ -199,6 +200,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
         if (x !== null && t >= ti.desde) dibujarEscudo(c, S, imagen(src), x, CY, GRANDE);
     });
     c.restore();
+    bordesSuaves(false);
 }
 
 // ---------- Sonidos y duración ----------

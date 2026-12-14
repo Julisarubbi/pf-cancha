@@ -82,9 +82,11 @@ arriba, clic lleva el cursor a ese momento (y elige el acierto más cercano), ar
 pasa desde ahí. Escuchar (o Espacio) pasa desde el cursor y otra vez pausa ahí mismo; el botón cambia a Pausa en el
 lugar, así la pantalla no se mueve. Teclado: ← y → mueven el cursor de a un cuadro (con Mayús, 10), M pone la marca en
 el cursor, ↑ y ↓ cambian de acierto (en «Marcar escuchando», Espacio es AHORA). Al elegir un acierto, el cursor queda
-1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. En Grande, Mediano, Chico, a la derecha va primero una
-caja con el club elegido (en qué categoría va y cuándo aparece) y después tres cajas que se abren: Presentación,
-Tamaño y lugar de la gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir. Las
+1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. Debajo de la onda, Vista previa, Marcar escuchando y
+Efectos. A la derecha, por partes: «Respuestas» (los aciertos y, en Grande, Mediano, Chico, una caja con el club
+elegido: en qué categoría va y cuándo aparece), «Ajustes» (tres cajas que se abren: Presentación, Tamaño y lugar de la
+gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir) y «El video» (el formato, ARMAR
+VIDEO y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos en CapCut). Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
@@ -108,7 +110,15 @@ va el comienzo del archivo de efectos, y de ahí en adelante cada sonido cae sol
 
 Si alguien quiere que además suenen en el celular, en la tanda está «Video y celu».
 
-## Formatos con fondo magenta (Grande, Mediano, Chico)
+## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
+
+En «El video», al final de la ronda, se elige el formato: **Transparente** (para CapCut de la Mac: cada cuadro en PNG
+con transparencia, en un .mov de 1080 × 1920 a 60 cuadros, con el audio de la cámara en PCM; va arriba de la cámara
+sin «Eliminar fondo»; lo arma `js/mov-png.js`, y pesa entre 12 y 17,5 MB por segundo) o **Con fondo magenta** (para
+CapCut del celular, que no abre ese .mov; lo de abajo). Queda el último elegido (`pfc:formato-video`); la primera vez,
+transparente en la compu y magenta en el celular. Sin magenta, los escudos van con bordes suaves también afuera de la
+placa. PF probó en CapCut de la Mac que el PNG en .mov respeta la transparencia; ProRes 4444 y WebM con transparencia
+salían con fondo negro, y en CapCut del iPhone ninguno de los tres.
 
 Los formatos de Punto Fútbol de poner escudos o jugadores en categorías salen como una gráfica sobre fondo magenta,
 que va arriba de la cámara y en CapCut se saca con Eliminar fondo → Clave cromática (intensidad 20). Todo lo que se

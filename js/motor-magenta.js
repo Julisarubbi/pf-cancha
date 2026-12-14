@@ -215,6 +215,13 @@ function conSombra(c, f, dibujo) {
 }
 
 // Un escudo (o una foto) centrado en (x, y), de `f` de alto como mucho, todo en medidas de 1080 × 1920.
+// Sin magenta (video transparente o la vista encima de la cámara) no hace falta el borde en bloques: afuera de la placa
+// el escudo va con bordes suaves, como adentro (sin la sombra, que es solo sobre la placa).
+let suaves = false;
+export function bordesSuaves(si) {
+    suaves = !!si;
+}
+
 export function dibujarEscudo(c, S, im, x, y, f) {
     if (!im) return;
     const P = PLACA;
@@ -235,6 +242,16 @@ export function dibujarEscudo(c, S, im, x, y, f) {
     c.clip();
     conSombra(c, f * S, () => c.drawImage(im, X - w0 / 2, Y - h0 / 2, w0, h0));
     c.restore();
+    if (suaves) {
+        c.save();
+        c.beginPath();
+        c.rect(-c.canvas.width, -c.canvas.height, c.canvas.width * 3, c.canvas.height * 3);
+        c.rect(px, py, pw, ph);
+        c.clip('evenodd');
+        c.drawImage(im, X - w0 / 2, Y - h0 / 2, w0, h0);
+        c.restore();
+        return;
+    }
     const pr = preparado(im, f * S, B);
     const x0 = Math.round((X - pr.w / 2) / B) * B, y0 = Math.round((Y - pr.h / 2) / B) * B;
     c.save();

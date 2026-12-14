@@ -12,7 +12,7 @@
 
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
-import { puedeGrabarVideo, grabarVideo, modoParaSonar, ultimaForma } from './limpio.js';
+import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -242,21 +242,25 @@ function pintar(app) {
         <button class="ronda-chico" data-cursor="1" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-accion="aca" title="Pone la marca elegida donde está el cursor (M)">Marca acá</button>
       </div>
+      <div class="ronda-ajuste dos">
+        <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
+        <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
+        <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
+      </div>
       <p class="ronda-teclas">Clic en la onda: mueve el cursor amarillo. Para correr una marca, agarrala y arrastrala. <kbd>Espacio</kbd> escuchar o pausar · <kbd>←</kbd> <kbd>→</kbd> un cuadro · <kbd>M</kbd> la marca en el cursor · <kbd>↑</kbd> <kbd>↓</kbd> otro club</p>
     </div>
     <div class="ronda-der">
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
       <p class="ronda-datos">${esc(tituloDe(r))} · ${dia(r.fecha)} ${hora(r.fecha)} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))}</p>
+      <h2 class="ronda-rotulo">Respuestas</h2>
       <div class="ronda-aciertos" id="ronda-aciertos"></div>
       <div class="ronda-extra" id="ronda-extra"></div>
-      <div class="ronda-ajuste dos">
-        <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
-        <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
-        <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
-      </div>
       <div class="ronda-fotos" id="ronda-fotos"></div>
       <input type="file" accept="image/*" id="ronda-foto-archivo" hidden>
-      <div id="ronda-salida"></div>
+      <section class="ronda-video">
+        <h2 class="ronda-rotulo">El video</h2>
+        <div id="ronda-salida"></div>
+      </section>
       <div class="ronda-pie">
         <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
         <button class="ronda-texto rojo" data-accion="borrar">Borrar ronda</button>
@@ -387,6 +391,16 @@ function tocar(e) {
     const aparece = e.target.closest('[data-aparece]')?.dataset.aparece;
     const cero = e.target.closest('[data-campo-cero]')?.dataset.campoCero;
     if (m.armando && accion !== 'ahora') return;
+    const formato = e.target.closest('[data-formato]')?.dataset.formato;
+    if (formato) {
+        try {
+            localStorage.setItem(CLAVE_FORMATO, formato);
+        } catch {
+            /* queda hasta salir */
+        }
+        m.error = '';
+        return pintarSalida();
+    }
     if (cero === 'encuadre') {
         ponerCampo('escala', 100);
         return ponerCampo('posY', 0);
@@ -456,6 +470,10 @@ function tocar(e) {
         parar();
     } else if (accion === 'armar') {
         armarVideo();
+    } else if (accion === 'de-nuevo') {
+        m.video = null;
+        m.efectos = null;
+        pintarSalida();
     } else if (accion === 'armar-1080') {
         armarVideo({ en1080: true });
     } else if (accion?.startsWith('salida-')) {
@@ -997,6 +1015,7 @@ function pintarExtra() {
         html += '</section>';
     }
     // 2. Lo de toda la ronda, en cajas que se abren.
+    if (juego.presentacion || juego.encuadre || juego.woosh) html += '<h2 class="ronda-rotulo">Ajustes</h2>';
     if (juego.presentacion) {
         const sola = r.desde == null;
         const [pasan, total] = juego.presentacion.pasan?.(r) ?? [0, 0];
@@ -1113,9 +1132,30 @@ function pintarModo() {
     if (previa) previa.innerHTML = m.modo === 'previa' ? `${iconoPausa}Parar` : `${iconoPlay}Vista previa`;
 }
 
+// El formato del video, en los juegos que pueden salir transparentes: «png» (para CapCut de la Mac: sin fondo) o
+// «magenta» (para el celular, que no abre el PNG). Queda el último elegido; la primera vez, PNG en la compu.
+const CLAVE_FORMATO = 'pfc:formato-video';
+function formatoDe(juego) {
+    if (!juego.transparente) return 'magenta';
+    let f = null;
+    try {
+        f = localStorage.getItem(CLAVE_FORMATO);
+    } catch {
+        /* sin guardar */
+    }
+    if (f === 'png' || f === 'magenta') return f;
+    return matchMedia('(pointer: fine)').matches ? 'png' : 'magenta';
+}
+const pesoAprox = (seg) => {
+    const mb = seg * 17.5; // medido: entre 12 y 17,5 MB por segundo en 1080, según cuánto se mueve
+    return mb >= 1000 ? `${(Math.round(mb / 100) / 10).toLocaleString('es-AR')} GB` : `${Math.round(mb / 10) * 10} MB`;
+};
+
 function pintarSalida() {
     const caja = document.getElementById('ronda-salida');
     if (!caja || !m) return;
+    const juego = juegoDe(m.ronda);
+    const formato = formatoDe(juego);
     const boton = (accion, texto, icono, archivo) => `<button class="limpio-boton" data-accion="${accion}">${icono}${texto}</button>${archivo && puedeCompartir(archivo) ? `<button class="limpio-boton" data-accion="${accion.replace('bajar', 'enviar')}">${iconoCompartir}${texto.replace('BAJAR', 'ENVIAR')}</button>` : ''}`;
     if (!puedeGrabarVideo()) {
         caja.innerHTML = '<p class="ronda-nota">Este navegador no puede armar videos. Probá desde Safari en el iPhone o desde Chrome.</p>';
@@ -1124,22 +1164,38 @@ function pintarSalida() {
     if (m.armando) {
         caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
 <div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
-<p class="ronda-nota">Tarda hasta ${seg(largoDelVideo(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.</p>`;
+<p class="ronda-nota">${m.formatoArmando === 'png' ? 'Tarda unos minutos. Dejá esta pestaña abierta y a la vista hasta que termine.' : `Tarda hasta ${seg(largoDelVideo(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.`}</p>`;
         return;
     }
+    // Elegir el formato (solo en los juegos que pueden salir transparentes).
+    const elegir = juego.transparente && !m.video ? `<div class="ronda-formato" role="radiogroup" aria-label="Formato del video">
+  <button class="ronda-forma${formato === 'png' ? ' activo' : ''}" role="radio" aria-checked="${formato === 'png'}" data-formato="png"><b>Transparente</b><small>Para CapCut de la Mac: va arriba de la cámara y listo.</small></button>
+  <button class="ronda-forma${formato === 'magenta' ? ' activo' : ''}" role="radio" aria-checked="${formato === 'magenta'}" data-formato="magenta"><b>Con fondo magenta</b><small>Para CapCut del celular: se saca con Eliminar fondo.</small></button>
+</div>` : '';
     if (m.video) {
+        const png = m.formatoArmado === 'png';
+        const capcut = png
+            ? ['Poné este video arriba del de la cámara, elegí los dos y tocá «Sincronizar».', 'Silenciá el audio de este video. No hace falta «Eliminar fondo»: ya viene sin fondo.', 'Los efectos van justo donde empieza este video.']
+            : juego.magenta
+                ? ['Poné este video arriba del de la cámara, elegí los dos y tocá «Sincronizar».', 'En este: silenciá su audio y «Eliminar fondo» → «Clave cromática», con el gotero en el magenta (intensidad 20).', 'Los efectos van justo donde empieza este video.']
+                : ['Elegí este video y el de la cámara y tocá «Sincronizar».', 'Silenciá el audio de este video.', 'Los efectos van justo donde empieza este video.'];
         caja.innerHTML = `<div class="limpio-botones">${boton('salida-video-bajar', 'BAJAR VIDEO', iconoBajar, m.video)}${m.efectos ? boton('salida-efectos-bajar', 'BAJAR EFECTOS', iconoBajar, m.efectos) : ''}</div>
-<p class="ronda-nota">${juegoDe(m.ronda).magenta
-    ? 'En CapCut: poné este video arriba del de la cámara, elegí los dos y tocá Sincronizar. Después, en este: silenciá su audio y Eliminar fondo → Clave cromática, con el gotero en el magenta (intensidad 20). Los efectos van justo donde empieza.'
-    : 'En CapCut: elegí este video y el de la cámara y tocá Sincronizar. Después silenciá el audio de este video y poné los efectos justo donde empieza.'}</p>
-${m.forma ? `<p class="ronda-nota">${m.forma === 'cuadro por cuadro' ? `Armado cuadro por cuadro${m.tamano ? `, en ${m.tamano}` : ''}: 60 cuadros por segundo exactos.` : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
-<button class="boton gris" data-accion="armar">Armar de nuevo</button>`;
+<p class="ronda-rotulo chico">En CapCut</p>
+<ol class="ronda-pasos">${capcut.map((x) => `<li>${x}</li>`).join('')}</ol>
+${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transparente (PNG), en ${m.tamano}: 60 cuadros por segundo exactos · ${megas(m.video.size)}.` : m.forma === 'cuadro por cuadro' ? `Armado cuadro por cuadro${m.tamano ? `, en ${m.tamano}` : ''}: 60 cuadros por segundo exactos.` : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
+<button class="ronda-texto" data-accion="de-nuevo">Armar de nuevo o en otro formato</button>`;
         return;
     }
-    const magenta = juegoDe(m.ronda).magenta;
-    caja.innerHTML = `<button class="boton" data-accion="armar">ARMAR VIDEO</button>
-${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}`
-    : `<p class="ronda-nota">${magenta ? `Sale la gráfica en 4K (2160 × 3840, 60 cuadros por segundo) con fondo magenta, de ${seg(largoDelVideo(m.ronda))},` : `Sale el video del tablero (${seg(largoDelVideo(m.ronda))})`} ${m.audio ? `con el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'}, para Sincronizar con la cámara,` : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
+    const largo = largoDelVideo(m.ronda);
+    const queSale = juego.transparente && formato === 'png'
+        ? `Sale sin fondo, en 1080 × 1920 a 60 cuadros por segundo, de ${seg(largo)} (cerca de ${pesoAprox(largo)}).`
+        : juego.magenta
+            ? `Sale con fondo magenta, en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
+            : `Sale el video del tablero, de ${seg(largo)}.`;
+    const conAudio = m.audio ? `Trae el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'} para Sincronizar, y los efectos van en un archivo aparte.` : 'Trae los efectos de audio (no hubo micrófono), y también van en un archivo aparte.';
+    caja.innerHTML = `${elegir}
+<button class="boton" data-accion="armar">ARMAR VIDEO</button>
+${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}` : `<p class="ronda-nota">${queSale} ${conAudio}</p>`}`;
 }
 
 // ---------- El video ----------
@@ -1157,14 +1213,16 @@ async function armarVideo({ en1080 = false } = {}) {
     m.avance = 0;
     m.error = '';
     m.ofrecer1080 = false;
-    const tam = juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : null;
+    const png = formatoDe(juego) === 'png';
+    m.formatoArmando = png ? 'png' : 'magenta';
+    const tam = png ? juego.transparente : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : null;
     const lienzo = tam ? Object.assign(document.createElement('canvas'), { width: tam.ancho, height: tam.alto }) : document.getElementById('ronda-tablero');
-    m.tamano = tam ? (en1080 ? '1080 × 1920' : '4K (2160 × 3840)') : '';
+    m.tamano = png ? '1080 × 1920' : tam ? (en1080 ? '1080 × 1920' : '4K (2160 × 3840)') : '';
     pintarSalida();
     const yo = m;
     try {
         await juegoDe(r).preparar(r);
-        const base = `limpio-${r.juego}-${sello(r.fecha)}${tam ? (en1080 ? '-1080' : '-4k') : ''}`;
+        const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : tam ? (en1080 ? '-1080' : '-4k') : ''}`;
         // De audio, el del micrófono (o el del video de la cámara) desde donde arranca el video, para Sincronizar en
         // CapCut; si no hubo, los efectos.
         let audio;
@@ -1179,7 +1237,20 @@ async function armarVideo({ en1080 = false } = {}) {
         } else {
             audio = await muestrasDePista(eventos, dur);
         }
-        const video = await grabarVideo({
+        const avanzar = (x) => {
+            yo.avance = x;
+            const barra = document.getElementById('ronda-avance');
+            if (barra) barra.style.width = `${Math.round(x * 100)}%`;
+        };
+        const video = png ? await armarTransparente({
+            ancho: tam.ancho,
+            alto: tam.alto,
+            duracion: dur,
+            audio,
+            nombre: base,
+            dibujar: (c, t) => juego.dibujar(c, t + inicio, r, r.aciertos, { fondo: false }),
+            alAvanzar: avanzar
+        }) : await grabarVideo({
             lienzo,
             exigir: !!tam && !en1080,
             duracion: dur,
@@ -1194,7 +1265,7 @@ async function armarVideo({ en1080 = false } = {}) {
         });
         const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });
         if (m !== yo) return;
-        Object.assign(m, { video, efectos, forma: ultimaForma });
+        Object.assign(m, { video, efectos, forma: ultimaForma, formatoArmado: png ? 'png' : 'magenta' });
         m.ronda.video = true;
         cambiarRonda(m.id, { video: true }).catch(() => {});
     } catch (e) {

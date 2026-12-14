@@ -41,6 +41,8 @@ probado en CapCut (pruebas 1 a 5).
   también caen en bloques enteros. Sobre la placa, el escudo va normal, con bordes suaves. Con bloques de 2 × 2 en el
   4K, en la exportación de CapCut quedaba una raya finita en el borde de arriba de los escudos cuadrados; simulando la
   clave, pasó de 824 a 1 píxel rosa. Se probó además compensar el borde con verde y se descartó (agregaba verde).
+- **Transparente**: en la Mac conviene el video sin fondo (PNG en .mov, `js/mov-png.js`), que CapCut de la Mac
+  respeta; el magenta queda para el celular. Sin magenta, los escudos van con bordes suaves en todos lados.
 - **Tamaño y altura** (`escala`, `posY`): se ajustan en PF Cancha con los números de CapCut, y en CapCut la gráfica va
   en 100 % y 0. Achicada en CapCut, los escudos entran cortados (el borde del video queda adentro de la pantalla).
 
