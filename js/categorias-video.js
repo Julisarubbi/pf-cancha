@@ -51,6 +51,24 @@ export function minimoRespuesta(r, k) {
     return (t.llega[k] ?? 0) + 0.05;
 }
 
+// Lo más tarde: que el escudo que sigue (entra medio segundo después y tarda medio segundo) llegue antes de su respuesta.
+export const ENTRE = seg(T.aFila + T.quieto + T.entraJuego) + 0.05;
+export function maximoRespuesta(r, k) {
+    const otra = r.aciertos[k + 1];
+    return otra ? otra.momento - ENTRE : Infinity;
+}
+
+// Entre qué segundos puede arrancar la presentación: que el primer escudo llegue al centro antes de la primera respuesta.
+export function limitesPresentacion(r) {
+    const t = tiempos(r);
+    const largo = (t.llega[0] ?? t.desde) - t.desde;
+    const m0 = r.aciertos[0]?.momento;
+    return [0, m0 === undefined ? Infinity : Math.max(0, m0 - 0.05 - largo)];
+}
+
+// El video limpio arranca un segundo antes de la presentación (no desde el segundo 0 de la grabación), en un cuadro justo.
+export const inicioVideo = (r) => Math.max(0, Math.floor((tiempos(r).desde - 1) * 60) / 60);
+
 // ---------- Preparar ----------
 export async function prepararCategorias(r) {
     await cargarFuente();
@@ -59,13 +77,18 @@ export async function prepararCategorias(r) {
 
 // ---------- Dibujar ----------
 // t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
-export function dibujarCategorias(c, t, r, marcas = r.aciertos) {
+// Con fondo: false, sin el magenta (para verla encima del video de la cámara).
+export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
     const S = c.canvas.width / ANCHO;
     const vista = c.canvas.height < ALTO * S - 1;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = MAGENTA;
-    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    if (fondo) {
+        c.fillStyle = MAGENTA;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    } else {
+        c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    }
     if (vista) c.translate(0, -VISTA_Y * S);
     const placa = placaDeRonda(r);
     const palabras = palabrasDe(r);

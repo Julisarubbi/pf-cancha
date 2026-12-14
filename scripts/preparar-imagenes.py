@@ -17,6 +17,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from pathlib import Path
 
 from PIL import Image
@@ -24,7 +25,7 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 PEDIDAS = RAIZ / 'scripts' / 'imagenes-pedidas.json'
 HECHAS = RAIZ / 'scripts' / 'imagenes-hechas.json'
-BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js', 'js/vendor/mp4-muxer.js', 'js/motor-magenta.js', 'js/placas.js', 'js/categorias-video.js',
+BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js', 'js/vendor/mp4-muxer.js', 'js/motor-magenta.js', 'js/placas.js', 'js/categorias-video.js', 'js/categorias.js', 'js/escudos-pf.js',
         'fonts/anton.woff2', 'fonts/alfa-slab-one.woff2', 'fonts/plus-jakarta-sans-latin.woff2', 'manifest.webmanifest']
 
 
@@ -51,7 +52,29 @@ def main() -> None:
         preparar_imagenes()
     else:
         print('Sin scripts/imagenes-pedidas.json: las imágenes quedan como están.')
+    armar_escudos_pf()
     armar_lista()
+
+
+def orden(nombre: str) -> str:
+    sin_tildes = ''.join(c for c in unicodedata.normalize('NFD', nombre) if unicodedata.category(c) != 'Mn')
+    return sin_tildes.casefold()
+
+
+def armar_escudos_pf() -> None:
+    """js/escudos-pf.js: los escudos de escudos-pf/, por carpeta, para elegirlos en Grande, Mediano, Chico."""
+    carpetas = {}
+    for d in sorted((RAIZ / 'escudos-pf').iterdir(), key=lambda p: orden(p.name)):
+        if not d.is_dir() or d.name.startswith('.'):
+            continue
+        nombres = sorted((unicodedata.normalize('NFC', f.stem) for f in d.iterdir()
+                          if f.suffix.lower() == '.webp' and not f.name.startswith('.')), key=orden)
+        if nombres:
+            carpetas[unicodedata.normalize('NFC', d.name)] = nombres
+    (RAIZ / 'js' / 'escudos-pf.js').write_text(
+        '// Lo escribe scripts/preparar-imagenes.py: los escudos de escudos-pf/, por carpeta. No se edita a mano.\n'
+        f'export const ESCUDOS_PF = {json.dumps(carpetas, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+    print(f'Escudos para elegir: {sum(len(v) for v in carpetas.values())} en {len(carpetas)} carpetas.')
 
 
 def preparar_imagenes() -> None:

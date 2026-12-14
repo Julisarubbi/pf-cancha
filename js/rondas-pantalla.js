@@ -55,6 +55,9 @@ function sello(fecha) {
 // Hasta dónde va el video y qué sonidos lleva: lo dice cada juego (js/juegos-ronda.js).
 export const duracionDeRonda = (r) => juegoDe(r).duracion(r);
 export const eventosDelVideo = (r) => juegoDe(r).eventos(r);
+// El video limpio arranca en `inicio` (en los formatos con fondo magenta, un segundo antes de la presentación).
+const inicioDe = (r) => juegoDe(r).inicio?.(r) ?? 0;
+const largoDelVideo = (r) => Math.round((duracionDeRonda(r) - inicioDe(r)) * 10) / 10;
 
 // Cuánto ocupa, para leer: «850 KB», «2,9 MB».
 function megas(bytes) {
@@ -241,6 +244,7 @@ function pintar(app) {
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
       <p class="ronda-datos">${esc(tituloDe(r))} · ${dia(r.fecha)} ${hora(r.fecha)} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))}</p>
       <div class="ronda-aciertos" id="ronda-aciertos"></div>
+      <div class="ronda-extra" id="ronda-extra"></div>
       <div class="ronda-ajuste dos">
         <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
         <button class="ronda-chico" data-accion="previa">${iconoPlay}Vista previa</button>
@@ -362,7 +366,13 @@ function tocar(e) {
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const correr = e.target.closest('[data-correr]')?.dataset.correr;
     const elegir = e.target.closest('[data-sel]')?.dataset.sel;
+    const opcion = e.target.closest('[data-opcion]')?.dataset.opcion;
+    const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
     if (m.armando && accion !== 'ahora') return;
+    if (opcion !== undefined || presentacion !== undefined) {
+        if (m.modo === 'marcar') return;
+        return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
+    }
     const foto = e.target.closest('[data-foto]')?.dataset.foto;
     const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
     if (foto !== undefined) {
@@ -388,13 +398,13 @@ function tocar(e) {
         escuchar();
     } else if (accion === 'previa') {
         if (m.modo === 'previa') return parar();
-        reproducir(0, duracionDeRonda(m.ronda), { modo: 'previa', efectos: true });
+        reproducir(inicioDe(m.ronda), duracionDeRonda(m.ronda), { modo: 'previa', efectos: true });
     } else if (accion === 'marcar') {
         if (m.modo === 'marcar') return parar();
         m.sigue = 0;
         m.sel = 0;
         pintarAciertos();
-        reproducir(0, duracionDeRonda(m.ronda) + 1, { modo: 'marcar', efectos: false });
+        reproducir(inicioDe(m.ronda), duracionDeRonda(m.ronda) + 1, { modo: 'marcar', efectos: false });
     } else if (accion === 'ahora') {
         marcarAhora();
     } else if (accion === 'efectos') {
@@ -599,6 +609,10 @@ function teclas(e) {
         return escuchar();
     }
     if (!sePuedeMover()) return;
+    if (/^[1-9]$/.test(e.key) && juegoDe(m.ronda).opciones) {
+        e.preventDefault();
+        return elegirOpcion(Number(e.key) - 1);
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         const paso = (e.shiftKey ? 0.02 : 0.1) * (e.key === 'ArrowLeft' ? -1 : 1);
@@ -792,20 +806,23 @@ function dibujarOndas() {
     x.fillStyle = 'rgba(255,255,255,0.06)';
     for (let s = Math.ceil(t0); s <= t1; s++) x.fillRect(enX(s), 0, 1, h);
     if (m.picos) barras(x, m.picos.cerca.valores, m.picos.cerca.paso, m.audio.desde, t0, t1, w, h, '#5d8f6e');
-    // El toque: punteado.
-    x.strokeStyle = 'rgba(255,255,255,0.7)';
-    x.setLineDash([4, 4]);
-    x.lineWidth = 1;
-    x.beginPath();
-    x.moveTo(enX(a.toque) + 0.5, 0);
-    x.lineTo(enX(a.toque) + 0.5, h);
-    x.stroke();
-    x.setLineDash([]);
+    // El toque: punteado (las rondas marcadas desde un video no tienen toque).
+    const conToque = r.origen !== 'video';
     x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
-    x.textBaseline = 'top';
     x.fillStyle = 'rgba(255,255,255,0.8)';
-    x.textAlign = 'right';
-    x.fillText('toque', enX(a.toque) - 4, 4); // arriba; el nombre del club va abajo, así no se pisan
+    if (conToque) {
+        x.strokeStyle = 'rgba(255,255,255,0.7)';
+        x.setLineDash([4, 4]);
+        x.lineWidth = 1;
+        x.beginPath();
+        x.moveTo(enX(a.toque) + 0.5, 0);
+        x.lineTo(enX(a.toque) + 0.5, h);
+        x.stroke();
+        x.setLineDash([]);
+        x.textBaseline = 'top';
+        x.textAlign = 'right';
+        x.fillText('toque', enX(a.toque) - 4, 4); // arriba; el nombre del club va abajo, así no se pisan
+    }
     // La marca: donde aparece el escudo.
     const item = juegoDe(r).etiqueta(r, a);
     x.fillStyle = CELESTE;
@@ -829,7 +846,7 @@ function dibujarOndas() {
     if (ayuda) {
         const dif = Math.round((a.toque - a.momento) * 10) / 10;
         const cuando = dif > 0 ? `${seg(dif)} antes del toque` : dif < 0 ? `${seg(-dif)} después del toque` : 'justo en el toque';
-        ayuda.textContent = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}, ${cuando}. `
+        ayuda.textContent = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}${conToque ? `, ${cuando}` : ''}. `
             + (m.audio ? 'Tocá la onda donde dice el nombre (o arrastrá la marca).' : 'Sin audio: corrélo con −0,1 y +0,1 mirando la vista previa.');
     }
 }
@@ -843,6 +860,58 @@ function pintarAciertos() {
   <b>${esc(x.corto)}</b><small>${seg(a.momento)}</small>
 </button>`;
     }).join('');
+    pintarExtra();
+}
+
+// En los juegos que lo usan: en qué va la respuesta elegida (Grande, Mediano, Chico…: también con 1, 2, 3) y dónde
+// arranca la presentación (sola, un segundo antes de la primera respuesta, o elegida).
+function pintarExtra() {
+    const caja = document.getElementById('ronda-extra');
+    if (!caja || !m) return;
+    const juego = juegoDe(m.ronda);
+    const a = m.ronda.aciertos[m.sel];
+    let html = '';
+    if (juego.opciones && a) {
+        html += `<div class="ronda-opciones"><span>Va en</span>${juego.opciones(m.ronda).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}"><kbd>${k + 1}</kbd>${esc(o.texto)}</button>`).join('')}</div>`;
+    }
+    if (juego.presentacion) {
+        const sola = m.ronda.desde == null;
+        html += `<div class="ronda-presentacion"><span>Presentación: arranca a los <b>${seg(juego.presentacion.desde(m.ronda))}</b>${sola ? ' (sola: el primer escudo llega 1 s antes de la respuesta)' : ''}</span>
+<div class="ronda-ajuste">${['-0.5', '-0.1', '0.1', '0.5'].map((d) => `<button class="ronda-chico" data-presentacion="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '').replace('.', ',')} s</button>`).join('')}<button class="ronda-chico${sola ? ' apagado' : ''}" data-presentacion="sola">Sola</button></div></div>`;
+    }
+    caja.innerHTML = html;
+}
+
+function elegirOpcion(k) {
+    const a = m.ronda.aciertos[m.sel];
+    const opciones = juegoDe(m.ronda).opciones?.(m.ronda);
+    if (!a || !opciones || k < 0 || k >= opciones.length || a.cat === k) return;
+    parar();
+    a.cat = k;
+    a.movido = true;
+    guardarMarcas();
+    m.t = a.momento + 0.4;
+    pintarAciertos();
+    dibujarTodo();
+}
+
+function moverPresentacion(que) {
+    const juego = juegoDe(m.ronda);
+    if (!juego.presentacion) return;
+    parar();
+    if (que === 'sola') {
+        m.ronda.desde = null;
+    } else {
+        const [min, max] = juego.presentacion.limites(m.ronda);
+        m.ronda.desde = Math.max(min, Math.min(max, Math.round((juego.presentacion.desde(m.ronda) + Number(que)) * 100) / 100));
+    }
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { desde: m.ronda.desde }).catch(() => {});
+    m.t = juego.presentacion.desde(m.ronda) + 0.4;
+    pintarExtra();
+    dibujarTodo();
 }
 
 // Debajo del tablero: el botón grande de «Marcar escuchando», o Parar mientras suena algo.
@@ -873,7 +942,7 @@ function pintarSalida() {
     if (m.armando) {
         caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
 <div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
-<p class="ronda-nota">Tarda hasta ${seg(duracionDeRonda(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.</p>`;
+<p class="ronda-nota">Tarda hasta ${seg(largoDelVideo(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.</p>`;
         return;
     }
     if (m.video) {
@@ -888,7 +957,7 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'cuadro por cuadro' ? `Armado c
     const magenta = juegoDe(m.ronda).magenta;
     caja.innerHTML = `<button class="boton" data-accion="armar">ARMAR VIDEO</button>
 ${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}`
-    : `<p class="ronda-nota">${magenta ? `Sale la gráfica en 4K (2160 × 3840, 60 cuadros por segundo) con fondo magenta, de ${seg(duracionDeRonda(m.ronda))},` : `Sale el video del tablero (${seg(duracionDeRonda(m.ronda))})`} ${m.audio ? 'con el audio del micrófono, para Sincronizar con la cámara,' : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
+    : `<p class="ronda-nota">${magenta ? `Sale la gráfica en 4K (2160 × 3840, 60 cuadros por segundo) con fondo magenta, de ${seg(largoDelVideo(m.ronda))},` : `Sale el video del tablero (${seg(largoDelVideo(m.ronda))})`} ${m.audio ? `con el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'}, para Sincronizar con la cámara,` : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
 }
 
 // ---------- El video ----------
@@ -899,8 +968,9 @@ async function armarVideo({ en1080 = false } = {}) {
     parar();
     const r = m.ronda;
     const juego = juegoDe(r);
-    const dur = duracionDeRonda(r);
-    const eventos = eventosDelVideo(r);
+    const inicio = inicioDe(r);
+    const dur = largoDelVideo(r);
+    const eventos = eventosDelVideo(r).map((e) => ({ ...e, t: e.t - inicio })).filter((e) => e.t >= 0);
     m.armando = true;
     m.avance = 0;
     m.error = '';
@@ -913,13 +983,16 @@ async function armarVideo({ en1080 = false } = {}) {
     try {
         await juegoDe(r).preparar(r);
         const base = `limpio-${r.juego}-${sello(r.fecha)}${tam ? (en1080 ? '-1080' : '-4k') : ''}`;
-        // De audio, el micrófono desde el segundo 0 (para Sincronizar en CapCut); si no hubo, los efectos.
+        // De audio, el del micrófono (o el del video de la cámara) desde donde arranca el video, para Sincronizar en
+        // CapCut; si no hubo, los efectos.
         let audio;
         if (m.audio) {
             const sr = m.audio.frecuencia;
             const muestras = new Float32Array(Math.round(dur * sr));
-            const desde = Math.round(-m.audio.desde * sr);
-            muestras.set(m.audio.muestras.subarray(desde, desde + muestras.length));
+            const desde = Math.round((inicio - m.audio.desde) * sr); // la muestra del audio guardado que va en el segundo 0
+            const de = Math.max(0, desde);
+            const parte = m.audio.muestras.subarray(de, Math.max(de, desde + muestras.length));
+            muestras.set(parte.subarray(0, muestras.length - (de - desde)), de - desde);
             audio = { muestras, frecuencia: sr };
         } else {
             audio = await muestrasDePista(eventos, dur);
@@ -930,7 +1003,7 @@ async function armarVideo({ en1080 = false } = {}) {
             duracion: dur,
             audio,
             nombre: base,
-            dibujar: (c, t) => juegoDe(r).dibujar(c, t, r),
+            dibujar: (c, t) => juegoDe(r).dibujar(c, t + inicio, r),
             alAvanzar: (x) => {
                 yo.avance = x;
                 const barra = document.getElementById('ronda-avance');

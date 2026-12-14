@@ -3,12 +3,15 @@
 // ronda.aciertos: [{ toque, momento, movido, … }], en el orden en que se tocaron en la cancha.
 //
 // Cada juego: { titulo, ancho, alto, preparar(r), dibujar(c, t, r, marcas), duracion(r), eventos(r),
-//   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos? }
+//   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos?,
+//   inicio?(r) (el segundo de la ronda en que arranca el video limpio; si no está, el 0),
+//   opciones?(r) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
+//   presentacion?: { desde(r), limites(r) → [min, max] } (dónde arranca la presentación, en r.desde; null = sola) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
-import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, palabrasDe, placaDeRonda, VISTA, SALIDA } from './categorias-video.js';
+import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
 
@@ -123,8 +126,18 @@ const categorias = {
         return { corto: it.nombre ?? '?', detalle: palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: 'el escudo va a su franja' };
     },
     resumen: (r) => palabrasDe(r).map((p, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${p.toLowerCase()}`).join(' · '),
-    // Cada respuesta, cuando su escudo ya llegó al centro (depende de la respuesta anterior).
-    limites: (r, a) => [minimoRespuesta(r, r.aciertos.indexOf(a)), Infinity]
+    // Cada respuesta, cuando su escudo ya llegó al centro (depende de la respuesta anterior) y antes de que tenga que
+    // llegar el que sigue.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        return [minimoRespuesta(r, k), maximoRespuesta(r, k)];
+    },
+    inicio: (r) => inicioVideo(r),
+    opciones: (r) => {
+        const placa = placaDeRonda(r);
+        return palabrasDe(r).map((texto, k) => ({ texto, color: placa.franjas[k] ?? '#888' }));
+    },
+    presentacion: { desde: (r) => tiempos(r).desde, limites: (r) => limitesPresentacion(r) }
 };
 
 const JUEGOS = { campeones, carrera, svsq, categorias };

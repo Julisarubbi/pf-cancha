@@ -60,8 +60,11 @@ probado en CapCut (pruebas 1 a 5).
 ## Cómo se arma
 
 - **En la cancha:** tres botones grandes mientras se graba, con el micrófono; la ronda guarda cada respuesta.
-- **Desde un video ya grabado (en la compu):** se carga el video de la cámara, se eligen los escudos en orden y se
-  marca escuchando (teclas 1, 2 y 3). Sale con el mismo audio de la cámara: en CapCut se sincroniza perfecto.
+- **Desde un video ya grabado (en la compu; hecho, en `#/categorias`):** se eligen los escudos en orden y los de la
+  presentación, se carga el video de la cámara y se marca mirándolo, con la gráfica encima (teclas 1, 2 y 3; P marca
+  dónde arranca la presentación). Se guarda solo el audio, desde 6 s antes de la presentación hasta 6 s después de la
+  última respuesta. Sale con el mismo audio de la cámara: en CapCut se sincroniza perfecto.
+- El video limpio arranca 1 s antes de la presentación, no en el segundo 0 de la grabación.
 - En los dos casos, en la pantalla de marcar se ajustan las respuestas y el comienzo de la presentación, y ARMAR VIDEO
   saca el video magenta en 4K y la pista de efectos.
 
@@ -70,3 +73,5 @@ probado en CapCut (pruebas 1 a 5).
 - `js/motor-magenta.js`: lo común (escudos preparados para el magenta, curvas, tiempos, filas, presentación).
 - `js/placas.js`: los colores de cada país y las palabras.
 - `js/categorias-video.js`: grande-mediano-chico y los formatos de categorías, dibujados desde una ronda.
+- `js/categorias.js`: la pantalla «desde el video» (`#/categorias`). `js/escudos-pf.js`: la lista de escudos por
+  carpeta, que arma `scripts/preparar-imagenes.py`.

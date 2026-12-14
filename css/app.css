@@ -723,3 +723,79 @@ a { color: inherit; }
 .limpio-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .limpio-boton { height: 48px; border: 0; border-radius: 12px; background: #fff; color: var(--fondo); font: inherit; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .limpio-boton svg { width: 18px; height: 18px; }
+
+/* Grande, Mediano, Chico desde el video (js/categorias.js). Paso 1: los escudos. */
+.cat-pagina { max-width: 1100px; }
+.cat-pagina .bajada { max-width: 640px; }
+.cat-opciones { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 14px; }
+.cat-campo { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--apagado); text-transform: uppercase; }
+.cat-campo .filtros { margin: 0; }
+.cat-campo select { height: 38px; min-width: 180px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.cat-placa-elegir { display: flex; align-items: center; gap: 10px; }
+.cat-mini { display: flex; flex-direction: column; width: 34px; height: 28px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--borde); }
+.cat-mini i { flex: 1; }
+.cat-modos { margin-bottom: 6px; }
+.cat-ayuda { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--suave); }
+.acciones button:disabled { opacity: 0.4; cursor: default; }
+.cat-escudos { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-bottom: 190px; }
+.cat-escudo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; cursor: pointer; touch-action: manipulation; }
+.cat-escudo img { width: 64px; height: 64px; object-fit: contain; }
+.cat-escudo small { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--suave); text-align: center; overflow-wrap: anywhere; }
+.cat-escudo.juego { border-color: var(--queda); background: #10261a; }
+.cat-escudo.pres { border-color: #75aadb; background: #12202e; }
+.cat-escudo.apagado { opacity: 0.35; cursor: default; }
+.cat-numero { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--queda); color: var(--fondo); font: 800 12px/22px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cat-numero.pres { background: #75aadb; }
+.cat-resumen { margin: 0; font-size: 13px; line-height: 1.5; color: var(--suave); }
+.cat-resumen span { display: inline-block; margin-right: 10px; color: var(--texto); font-weight: 600; }
+
+/* Paso 2: marcar mirando el video, con la gráfica encima (sin el magenta). */
+.cat-marcar .volver { border: 0; background: none; cursor: pointer; }
+.cat-marcar { max-width: 1400px; }
+.cat-cuerpo { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+.cat-pantalla { position: relative; height: min(52dvh, calc((100vw - 36px) * 16 / 9)); width: auto; margin: 0 auto; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
+.cat-pantalla video, .cat-pantalla canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cat-pantalla video { object-fit: cover; }
+.cat-pantalla canvas { pointer-events: none; }
+.cat-der { display: flex; flex-direction: column; gap: 10px; }
+.cat-der .titulo { font-size: 32px; }
+.cat-archivo-nombre { margin: 0; font-size: 13px; color: var(--apagado); overflow-wrap: anywhere; }
+.cat-der .ronda-nota { margin: 0; }
+.cat-der .rojo { color: #ff7b86; }
+.cat-tiempo { display: flex; align-items: center; gap: 10px; }
+.cat-tiempo input { flex: 1; accent-color: #75aadb; }
+.cat-tiempo span { font-size: 13px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat-ahora { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); }
+.cat-ahora img { width: 48px; height: 48px; object-fit: contain; }
+.cat-ahora span { display: flex; flex-direction: column; gap: 2px; }
+.cat-ahora small { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--apagado); }
+.cat-ahora b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.5px; }
+.cat-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cat-categoria { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; border: 0; border-radius: 14px; background: var(--club); color: #fff; font-family: Anton, Impact, sans-serif; font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); cursor: pointer; touch-action: manipulation; }
+.cat-categoria kbd { font: 800 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 6px; border-radius: 5px; background: rgba(0,0,0,0.3); text-shadow: none; }
+.cat-categoria:disabled { opacity: 0.35; cursor: default; }
+.cat-categoria.toco { animation: cat-toco 0.35s ease-out; }
+@keyframes cat-toco { from { transform: scale(0.94); filter: brightness(1.4); } to { transform: none; filter: none; } }
+.cat-tres { grid-template-columns: 1fr 1.2fr 1fr; }
+.cat-der .ronda-aciertos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cat-der .boton:disabled { opacity: 0.4; cursor: default; }
+.cat-der .ronda-teclas { display: block; }
+@media (min-width: 960px) {
+  .cat-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); gap: 32px; align-items: start; }
+  .cat-pantalla { max-width: none; max-height: calc(100dvh - 110px); width: auto; height: calc(100dvh - 110px); }
+}
+@media (prefers-reduced-motion: reduce) { .cat-categoria.toco { animation: none; } }
+
+/* En la pantalla de marcar: en qué va cada respuesta y dónde arranca la presentación. */
+.ronda-extra { order: 6; display: flex; flex-direction: column; gap: 8px; }
+.ronda-extra:empty { display: none; }
+.ronda-opciones { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.ronda-opciones > span, .ronda-presentacion > span { font-size: 13px; font-weight: 700; color: var(--suave); }
+.ronda-opcion { min-height: 40px; padding: 0 8px; border: 1px solid var(--borde); border-left: 4px solid var(--club); border-radius: 10px; background: #0d1410; color: var(--suave); font: 400 15px Anton, Impact, sans-serif; letter-spacing: 0.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.ronda-opcion kbd { font: 800 10px/14px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,0.1); }
+.ronda-opcion.activo { background: var(--club); border-color: var(--club); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+.ronda-presentacion { display: flex; flex-direction: column; gap: 6px; }
+.ronda-presentacion .ronda-ajuste { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ronda-presentacion .ronda-chico { min-height: 38px; font-size: 13px; padding: 0 4px; }
+.cat-der > * { order: 0 !important; }
+.cat-der .boton { flex: none; }

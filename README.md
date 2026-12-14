@@ -107,12 +107,23 @@ Si alguien quiere que además suenen en el celular, en la tanda está «Video y 
 
 Los formatos de Punto Fútbol de poner escudos o jugadores en categorías salen como una gráfica sobre fondo magenta,
 que va arriba de la cámara y en CapCut se saca con Eliminar fondo → Clave cromática (intensidad 20). Todo lo que se
-decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md`. Por ahora está el motor y el
-juego en las rondas guardadas (`categorias`, «Grande, Mediano, Chico»): la placa con los colores de la bandera del
-país y las palabras (GRANDE/MEDIANO/CHICO para clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para
-jugadores), la presentación de escudos, y cada escudo que entra al centro y va a su franja en la marca de la
-respuesta, con woosh al entrar y pop al ubicarse. Una respuesta no puede ir antes de que llegue su escudo al centro.
-Falta la forma de cargar la ronda: desde un video en la compu y con botones en la cancha.
+decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md`. El juego es `categorias`
+(«Grande, Mediano, Chico»): la placa con los colores de la bandera del país y las palabras (GRANDE/MEDIANO/CHICO para
+clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para jugadores), la presentación de escudos, y cada
+escudo que entra al centro y va a su franja en la marca de la respuesta, con woosh al entrar y pop al ubicarse.
+
+Desde el video de la cámara (`#/categorias`, en el inicio como «Grande, Mediano, Chico»): se elige el tipo, de qué
+carpeta de `escudos-pf/` salen los escudos, la placa, los escudos del juego (en el orden en que se le preguntaron al
+hincha) y los de la presentación; queda guardado en el celular (`pfc:categorias`). Después se carga el video y se marca
+mirándolo, con la gráfica encima: 1, 2 y 3 (o los botones) cuando el hincha dice la categoría, ⌫ deshace, P marca
+dónde arranca la presentación (si no, va sola: el primer escudo llega al centro 1 s antes de la primera respuesta).
+GUARDAR Y AJUSTAR la guarda como ronda, con el audio del video desde 6 s antes de la presentación hasta 6 s después de
+la última respuesta (el video no se guarda), y la abre en la pantalla de marcar. Ahí, además, «Va en» cambia la
+categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienzo de la presentación. Una respuesta no
+puede ir antes de que llegue su escudo al centro, ni tan tarde que el que sigue no llegue antes de la suya. El video
+limpio arranca 1 s antes de la presentación, con el audio de la cámara desde ese mismo segundo. Si el navegador no
+llega a leerle el audio a un video muy pesado, avisa: sirve una copia más liviana del mismo video o solo su audio.
+Falta el modo de la cancha (botones en el celular mientras se graba).
 
 Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos, armados cuadro por cuadro, para que
 la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede
@@ -179,7 +190,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
   cuadro de ¿Se va o se queda? para el video. `js/motor-magenta.js`: lo común de los formatos con fondo magenta
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
-  palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/rondas.js`: cómo se guardan las
+  palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
+  video. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los

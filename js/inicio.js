@@ -1,5 +1,6 @@
 // El inicio, por club, como MapaFut: se elige el club y ahí aparecen sus juegos. Abajo, lo que no es de un club
-// (Fútbol argentino: Los últimos 7 campeones) y lo de la edición (Rondas guardadas y Pistas de efectos).
+// (Fútbol argentino: Los últimos 7 campeones), los formatos de Punto Fútbol (Grande, Mediano, Chico) y lo de la
+// edición (Rondas guardadas y Pistas de efectos).
 // Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club). Las de cada juego no cambian: #/svsq/<club>,
 // #/carrera/<club>, #/top/<club>.
 
@@ -90,6 +91,14 @@ export function htmlInicio() {
       <span class="juego-cabeza"><h2>Los últimos 7 campeones</h2><span class="juego-ir">${seguir}</span></span>
       <p>El hincha nombra a los últimos 7 campeones de Primera. Cada acierto destapa el escudo con el torneo y el año.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
+    </a>
+  </div>
+  <h2 class="rotulo">Formatos de Punto Fútbol</h2>
+  <div class="juegos">
+    <a class="juego-tarjeta" href="#/categorias">
+      <span class="juego-cabeza"><h2>Grande, Mediano, Chico</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Desde el video de la cámara: elegís los escudos, marcás con 1, 2 y 3 mientras lo mirás y sale la gráfica en 4K con fondo magenta.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#DA291C">GRANDE</span><span style="background:#C9B800">MEDIANO</span><span style="background:#007A33">CHICO</span></span><small>Clubes y selecciones</small></span>
     </a>
   </div>
   <h2 class="rotulo">Para la edición</h2>

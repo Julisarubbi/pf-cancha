@@ -14,6 +14,7 @@ import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
+import { pantallaCategorias, salirDeCategorias } from './categorias.js';
 import { htmlInicio, pantallaClub } from './inicio.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
@@ -265,6 +266,7 @@ function salirDelJuego() {
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
+    salirDeCategorias();
     if (!partida) return;
     partida = null;
     apagarSvsqSiSeFue();
@@ -434,6 +436,10 @@ function ir() {
     if (partes[0] === 'rondas') {
         salirDelJuego();
         return partes[1] ? pantallaRonda(app, decodeURIComponent(partes[1])) : pantallaRondas(app);
+    }
+    if (partes[0] === 'categorias') {
+        salirDelJuego();
+        return pantallaCategorias(app);
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();
