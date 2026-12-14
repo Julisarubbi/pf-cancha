@@ -293,9 +293,10 @@ export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {
 }
 
 // ---------- Sonidos y duración ----------
-// Woosh ('otra') cuando asoma cada uno de la presentación, cuando sale el último (si no, ahí quedaba en silencio) y a
-// mitad de camino de cada uno que crece (al arrancar a crecer sonaba adelantado: PF, 14/12/2026), más r.woosh cuadros;
-// «correcto» ('si') en cada SÍ y «error» ('no') en cada NO.
+// Woosh ('otra') cuando asoma cada uno de la presentación y cuando sale el último (si no, ahí quedaba en silencio), más
+// r.woosh cuadros; «correcto» ('si') en cada SÍ y «error» ('no') en cada NO. Cuando crece cada jugador, nada: con un
+// woosh más por jugador era mucho (PF, 14/12/2026, que probó también una subida, un golpe grave, un brillo y un blip, y
+// no le gustó ninguno). Con r.wooshCrece, un woosh a mitad de camino de cada uno que crece (en «Woosh», en Ajustes).
 const WOOSH_CRECE = 15; // cuadros desde que arranca a crecer (de 30)
 const WOOSH_ASOMA = 8; // cuadros desde que arranca a moverse uno de la presentación
 export const WOOSH = { min: -10, max: 20 };
@@ -307,7 +308,7 @@ export function eventosGrilla(r) {
     for (let k = 1; k < pasan; k++) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + WOOSH_ASOMA) + mas });
     // El último, cuando sale (los demás salen mientras entra el que sigue, que ya tiene su woosh).
     if (pasan) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * (pasan - 1) + 5 + WOOSH_ASOMA) + mas });
-    ti.entra.forEach((t) => fin(t) && ev.push({ tipo: 'otra', t: t + seg(WOOSH_CRECE) + mas }));
+    if (r.wooshCrece === true) ti.entra.forEach((t) => fin(t) && ev.push({ tipo: 'otra', t: t + seg(WOOSH_CRECE) + mas }));
     // En RESPONDIÓ, el NO SABE no suena.
     r.aciertos.forEach((a) => {
         if (a.cat === 0) ev.push({ tipo: 'si', t: a.momento });

@@ -301,6 +301,7 @@ function pintar(app) {
     const extra = document.getElementById('ronda-extra');
     extra.addEventListener('change', (e) => {
         const campo = e.target.closest?.('[data-campo]')?.dataset.campo;
+        if (campo === 'wooshCrece' && m) return ponerCampo(campo, e.target.checked ? 1 : 0);
         if (campo && m) ponerCampo(campo, e.target.value);
     });
     extra.addEventListener('toggle', (e) => {
@@ -1124,7 +1125,8 @@ ${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre"
     if (juego.woosh) {
         const n = Number(r.woosh) || 0;
         html += `<details class="ronda-caja" data-caja="woosh"${abierta('woosh')}><summary><b>Woosh</b><small>${n === 0 ? 'normal' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'}`}</small></summary>
-<p class="ronda-explica">${r.juego === 'grilla' ? 'Normal: en la presentación, cuando asoma cada uno y cuando sale el último; en el juego, a mitad de camino de cada uno que crece.' : 'Normal: suena cuando ya se ve un tercio del escudo que entra.'} Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
+<p class="ronda-explica">${r.juego === 'grilla' ? `Normal: en la presentación, cuando asoma cada uno y cuando sale el último${r.wooshCrece === true ? '; en el juego, a mitad de camino de cada uno que crece' : ''}.` : 'Normal: suena cuando ya se ve un tercio del escudo que entra.'} Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
+${r.juego === 'grilla' ? `<label class="pres-sola"><input type="checkbox" data-campo="wooshCrece"${r.wooshCrece === true ? ' checked' : ''}> También cuando crece cada jugador (si no, en el juego suenan solo las respuestas)</label>` : ''}
 <div class="ronda-fila"><label class="ronda-etq" for="campo-woosh">Correrlo</label><input class="ronda-campo" id="campo-woosh" type="number" step="1" min="${juego.woosh.min}" max="${juego.woosh.max}" value="${n}" data-campo="woosh"><span class="ronda-unidad">cuadros (más es más tarde)</span></div>
 </details>`;
     }
@@ -1225,6 +1227,9 @@ function ponerCampo(campo, texto) {
         r.posY = entre(Math.round(n), juego.encuadre.posY.min, juego.encuadre.posY.max);
     } else if (campo === 'woosh' && juego.woosh) {
         r.woosh = entre(Math.round(n), juego.woosh.min, juego.woosh.max);
+    } else if (campo === 'wooshCrece' && juego.filas) {
+        if (n) r.wooshCrece = true;
+        else delete r.wooshCrece;
     } else if (campo === 'filas' && juego.filas) {
         const f = entre(Math.round(n), 0, 6);
         if (f) r.filas = f;
@@ -1236,7 +1241,7 @@ function ponerCampo(campo, texto) {
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas }).catch(() => {});
+    cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas, wooshCrece: r.wooshCrece }).catch(() => {});
     if (campo === 'desde') m.t = juego.presentacion.desde(r) + 0.4;
     pintarExtra();
     dibujarTodo();

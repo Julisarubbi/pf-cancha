@@ -220,8 +220,9 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   en el tiempo. Después, cada uno crece desde su lugar hasta el centro en medio segundo (grande, mide de alto lo mismo
   que la grilla); con el SÍ cambia de golpe, con saltito, a la gráfica del SÍ (si no está, un círculo verde con el
   nombre); con el NO le aparece encima el círculo rojo con la X. 1 s después vuelve a su lugar y recién ahí crece el
-  siguiente: nunca se pisan. Woosh al pasar cada uno de la presentación y al salir el último, y a mitad de camino de
-  cada uno que crece; «correcto» en el SÍ y «error» en el NO. «Woosh», en Ajustes, los corre a todos juntos.
+  siguiente: nunca se pisan. Woosh al pasar cada uno de la presentación y al salir el último; en el juego suenan solo
+  las respuestas, «correcto» en el SÍ y «error» en el NO (en «Woosh», en Ajustes, se puede sumar uno a mitad de camino
+  de cada uno que crece, `wooshCrece`, y correrlos a todos de a cuadros).
 - **En Rondas**: cada respuesta tiene, además, dos rayas punteadas que se arrastran, «crece» y «vuelve» (o «Que crezca
   en el cursor» / «Que vuelva en el cursor», y «… solo» para volver a lo automático). «Las gráficas» pone o cambia la de
   antes y la del SÍ de cada jugador (y quedan en el celular). En «Tamaño y lugar», además, «Filas» (0 es automático).
