@@ -368,7 +368,9 @@ function tocar(e) {
     const elegir = e.target.closest('[data-sel]')?.dataset.sel;
     const opcion = e.target.closest('[data-opcion]')?.dataset.opcion;
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
+    const woosh = e.target.closest('[data-woosh]')?.dataset.woosh;
     if (m.armando && accion !== 'ahora') return;
+    if (woosh !== undefined) return moverWoosh(woosh);
     if (opcion !== undefined || presentacion !== undefined) {
         if (m.modo === 'marcar') return;
         return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
@@ -876,8 +878,16 @@ function pintarExtra() {
     }
     if (juego.presentacion) {
         const sola = m.ronda.desde == null;
-        html += `<div class="ronda-presentacion"><span>Presentación: arranca a los <b>${seg(juego.presentacion.desde(m.ronda))}</b>${sola ? ' (sola: el primer escudo llega 1 s antes de la respuesta)' : ''}</span>
+        const [pasan, total] = juego.presentacion.pasan?.(m.ronda) ?? [0, 0];
+        const cuantos = total ? ` · pasan ${pasan === total ? `los ${total}` : `${pasan} de ${total}`}` : '';
+        html += `<div class="ronda-presentacion"><span>Presentación: arranca a los <b>${seg(juego.presentacion.desde(m.ronda))}</b>${cuantos}${sola ? ' (sola: termina 1 s antes de la primera respuesta)' : ''}</span>
 <div class="ronda-ajuste">${['-0.5', '-0.1', '0.1', '0.5'].map((d) => `<button class="ronda-chico" data-presentacion="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '').replace('.', ',')} s</button>`).join('')}<button class="ronda-chico${sola ? ' apagado' : ''}" data-presentacion="sola">Sola</button></div></div>`;
+    }
+    if (juego.woosh) {
+        const n = Number(m.ronda.woosh) || 0;
+        const cuando = n === 0 ? 'justo cuando asoma cada escudo' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'} de que asoma cada escudo`;
+        html += `<div class="ronda-presentacion"><span>Woosh: suena <b>${cuando}</b> (corrélo de a cuadros)</span>
+<div class="ronda-ajuste">${['-2', '-1', '1', '2'].map((d) => `<button class="ronda-chico" data-woosh="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')}</button>`).join('')}<button class="ronda-chico${n ? '' : ' apagado'}" data-woosh="0">Al asomar</button></div></div>`;
     }
     caja.innerHTML = html;
 }
@@ -893,6 +903,18 @@ function elegirOpcion(k) {
     m.t = a.momento + 0.4;
     pintarAciertos();
     dibujarTodo();
+}
+
+function moverWoosh(que) {
+    const { min, max } = juegoDe(m.ronda).woosh ?? {};
+    if (min === undefined) return;
+    parar();
+    m.ronda.woosh = que === '0' ? 0 : Math.max(min, Math.min(max, (Number(m.ronda.woosh) || 0) + Number(que)));
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { woosh: m.ronda.woosh }).catch(() => {});
+    pintarExtra();
 }
 
 function moverPresentacion(que) {

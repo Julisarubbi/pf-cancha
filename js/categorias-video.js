@@ -5,7 +5,8 @@
 // La ronda trae:
 //   tipo ('clubes' | 'selecciones' | 'jugadores'), pais, franjas (los colores de la placa) y palabras (las tres),
 //   items: [{ id, nombre, src }] en el orden en que se preguntaron,
-//   presentacion: [src] los que pasan antes de arrancar (el primero del juego entra como uno más y se queda),
+//   presentacion: [src] los que pueden pasar antes de arrancar, en orden (el primero del juego entra como uno más y
+//   se queda). Pasan los que entren en el tiempo que hay (ver cuantosPasan),
 //   desde: segundo en que arranca la presentación (si no está, se calcula),
 //   aciertos: [{ i, cat, toque, momento, movido }] una por item, en orden: cat 0, 1 o 2; momento = cuando dice la
 //   categoría (el escudo va a su franja y suena el pop).
@@ -24,13 +25,36 @@ export const placaDeRonda = (r) => ({ ...placaDe(r.pais), ...(r.franjas ? { fran
 export const palabrasDe = (r) => r.palabras ?? PALABRAS[r.tipo] ?? PALABRAS.clubes;
 
 // ---------- Los tiempos de la ronda (en segundos) ----------
+// Cuánto tarda en llegar al centro el primer club con n escudos en la presentación.
+const llegaCon = (n) => seg(Math.max(0, entraPrimero(n)) + T.mover);
+export const ESPERA = 1; // el primer club queda en el centro 1 s antes de que el hincha conteste (si hay tiempo)
+
+// Cuántos de los escudos elegidos pasan: los que entren entre que arranca la presentación y que el primer club tiene
+// que estar en el centro (1 s antes de la primera respuesta; si no alcanza, apenas antes). Si va sola (sin r.desde),
+// pasan todos, salvo que no haya lugar desde el segundo 0.
+export function cuantosPasan(r) {
+    const total = r.presentacion?.length ?? 0;
+    const m0 = r.aciertos[0]?.momento;
+    if (m0 === undefined) return total;
+    const desde = r.desde ?? 0;
+    const entran = (hasta) => {
+        let n = total;
+        while (n > 0 && desde + llegaCon(n) > hasta) n--;
+        return n;
+    };
+    if (r.desde == null) return entran(m0 - ESPERA) || entran(m0 - 0.05);
+    const n = entran(m0 - ESPERA);
+    return n > 0 || desde + llegaCon(0) <= m0 - ESPERA ? n : entran(m0 - 0.05);
+}
+export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
+
 // Cuándo arranca la presentación, cuándo entra y cuándo llega al centro cada item.
 export function tiempos(r) {
-    const n = r.presentacion?.length ?? 0;
+    const n = cuantosPasan(r);
     const primero = Math.max(0, entraPrimero(n));
     const llegaPrimero = seg(primero + T.mover);
-    const m0 = r.aciertos[0]?.momento ?? llegaPrimero + 1;
-    const desde = r.desde ?? Math.max(0, m0 - 1 - llegaPrimero);
+    const m0 = r.aciertos[0]?.momento ?? llegaPrimero + ESPERA;
+    const desde = r.desde ?? Math.max(0, m0 - ESPERA - llegaPrimero);
     const entra = [], llega = [];
     r.items.forEach((_, k) => {
         if (k === 0) {
@@ -60,10 +84,9 @@ export function maximoRespuesta(r, k) {
 
 // Entre qué segundos puede arrancar la presentación: que el primer escudo llegue al centro antes de la primera respuesta.
 export function limitesPresentacion(r) {
-    const t = tiempos(r);
-    const largo = (t.llega[0] ?? t.desde) - t.desde;
+    // Lo más tarde: que aunque no pase ninguno, el primer club llegue antes de la primera respuesta.
     const m0 = r.aciertos[0]?.momento;
-    return [0, m0 === undefined ? Infinity : Math.max(0, m0 - 0.05 - largo)];
+    return [0, m0 === undefined ? Infinity : Math.max(0, m0 - 0.05 - llegaCon(0))];
 }
 
 // El video limpio arranca un segundo antes de la presentación (no desde el segundo 0 de la grabación), en un cuadro justo.
@@ -138,7 +161,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
     encima.forEach((d) => d());
     // La presentación, encima de todo.
     const f0 = fr(t - ti.desde);
-    (r.presentacion ?? []).forEach((src, k) => {
+    presentacionQuePasa(r).forEach((src, k) => {
         const x = xPresentacion(k, f0);
         if (x !== null && t >= ti.desde) dibujarEscudo(c, S, imagen(src), x, CY, GRANDE);
     });
@@ -146,14 +169,24 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
 }
 
 // ---------- Sonidos y duración ----------
-// Woosh ('otra') cada vez que entra un escudo (de la presentación o del juego); pop en cada respuesta.
+// Woosh ('otra') cada vez que entra un escudo (de la presentación o del juego), cuando asoma por el borde derecho (al
+// empezar a moverse todavía está afuera de la pantalla), más los cuadros de r.woosh (se ajusta en la pantalla de
+// marcar; puede ser negativo). Pop en cada respuesta.
+export const WOOSH = { min: -10, max: 20 };
+const cuandoAsoma = (xDe, desde, dura) => {
+    for (let f = desde; f <= desde + dura; f++) if (xDe(f) - GRANDE / 2 < ANCHO) return f;
+    return desde;
+};
+const ASOMA_PRESENTACION = cuandoAsoma((f) => FUERA_D + (CX - FUERA_D) * suave(tramo(f, 0, T.mover)), 0, T.mover);
+const ASOMA_JUEGO = cuandoAsoma((f) => FUERA_D + (CX - FUERA_D) * suave(tramo(f, 0, T.entraJuego)), 0, T.entraJuego);
 export function eventosCategorias(r) {
     const ti = tiempos(r);
     const ev = [];
-    (r.presentacion ?? []).forEach((_, k) => {
-        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5)) });
+    const mas = Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0));
+    presentacionQuePasa(r).forEach((_, k) => {
+        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + ASOMA_PRESENTACION + mas) });
     });
-    ti.entra.forEach((t) => ev.push({ tipo: 'otra', t }));
+    ti.entra.forEach((t, k) => ev.push({ tipo: 'otra', t: t + seg((k === 0 ? ASOMA_PRESENTACION : ASOMA_JUEGO) + mas) }));
     r.aciertos.forEach((a) => ev.push({ tipo: 'pop', t: a.momento }));
     return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
 }

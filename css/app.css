@@ -750,7 +750,7 @@ a { color: inherit; }
 .cat-resumen span { display: inline-block; margin-right: 10px; color: var(--texto); font-weight: 600; }
 
 /* Paso 2: marcar mirando el video, con la gráfica encima (sin el magenta). */
-.cat-marcar .volver { border: 0; background: none; cursor: pointer; }
+.cat-marcar .volver, .cat-pagina .volver { border: 0; background: none; cursor: pointer; font-family: inherit; }
 .cat-marcar { max-width: 1400px; }
 .cat-cuerpo { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
 .cat-pantalla { position: relative; height: min(52dvh, calc((100vw - 36px) * 16 / 9)); width: auto; margin: 0 auto; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
@@ -799,3 +799,13 @@ a { color: inherit; }
 .ronda-presentacion .ronda-chico { min-height: 38px; font-size: 13px; padding: 0 4px; }
 .cat-der > * { order: 0 !important; }
 .cat-der .boton { flex: none; }
+.cat-seccion { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--borde); border-radius: 14px; background: #0d1410; }
+.cat-seccion h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.cat-seccion h2 span { flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--queda); color: var(--fondo); font-size: 13px; line-height: 24px; text-align: center; }
+.cat-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cat-dos kbd, .ronda-chico kbd { font: 700 10px/14px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 4px; border: 1px solid var(--borde); border-radius: 4px; }
+.cat-dos .ronda-chico:disabled { opacity: 0.4; cursor: default; }
+.cat-der .paso { margin: 0; }
+.ronda-presentacion .ronda-chico { white-space: nowrap; }
+.cat-seccion .boton { flex: none; }
+.cat-escudo small i { font-style: normal; font-weight: 600; color: var(--apagado); }

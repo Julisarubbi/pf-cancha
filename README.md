@@ -112,11 +112,15 @@ decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md
 clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para jugadores), la presentación de escudos, y cada
 escudo que entra al centro y va a su franja en la marca de la respuesta, con woosh al entrar y pop al ubicarse.
 
-Desde el video de la cámara (`#/categorias`, en el inicio como «Grande, Mediano, Chico»): se elige el tipo, de qué
-carpeta de `escudos-pf/` salen los escudos, la placa, los escudos del juego (en el orden en que se le preguntaron al
-hincha) y los de la presentación; queda guardado en el celular (`pfc:categorias`). Después se carga el video y se marca
-mirándolo, con la gráfica encima: 1, 2 y 3 (o los botones) cuando el hincha dice la categoría, ⌫ deshace, P marca
-dónde arranca la presentación (si no, va sola: el primer escudo llega al centro 1 s antes de la primera respuesta).
+Desde el video de la cámara (`#/categorias`, en el inicio como «Grande, Mediano, Chico»), en tres pasos: 1, el tipo,
+de qué carpeta de `escudos-pf/` salen los escudos, la placa y los clubes del juego, en el orden en que se le
+preguntaron al hincha («Empezar de cero» saca los elegidos); 2, cuáles de esos clubes pueden pasar en la presentación
+(los mismos del juego, salvo el primero, que entra último y se queda; la primera vez, todos); 3, el video. Lo elegido
+queda en el celular (`pfc:categorias`). Pasan los escudos que entren en el tiempo: desde que arranca la presentación
+hasta 1 s antes de la primera respuesta (si no alcanza, apenas antes). Se marca mirando el video, con la gráfica
+encima: 1, 2 y 3 (o los botones) cuando el hincha dice la categoría, ⌫ deshace, P marca dónde arranca la presentación
+(si no, va sola: pasan todos y el primer club llega al centro 1 s antes de la primera respuesta). El woosh suena cuando
+cada escudo asoma por el borde derecho, y en la pantalla de marcar se corre de a cuadros (`woosh` en la ronda).
 GUARDAR Y AJUSTAR la guarda como ronda, con el audio del video desde 6 s antes de la presentación hasta 6 s después de
 la última respuesta (el video no se guarda), y la abre en la pantalla de marcar. Ahí, además, «Va en» cambia la
 categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienzo de la presentación. Una respuesta no

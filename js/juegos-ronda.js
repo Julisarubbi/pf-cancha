@@ -6,12 +6,14 @@
 //   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos?,
 //   inicio?(r) (el segundo de la ronda en que arranca el video limpio; si no está, el 0),
 //   opciones?(r) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
-//   presentacion?: { desde(r), limites(r) → [min, max] } (dónde arranca la presentación, en r.desde; null = sola) }
+//   presentacion?: { desde(r), limites(r) → [min, max], pasan(r) → [cuántos, de cuántos] } (dónde arranca la
+//   presentación, en r.desde; null = sola),
+//   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
-import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA } from './categorias-video.js';
+import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
 
@@ -137,7 +139,8 @@ const categorias = {
         const placa = placaDeRonda(r);
         return palabrasDe(r).map((texto, k) => ({ texto, color: placa.franjas[k] ?? '#888' }));
     },
-    presentacion: { desde: (r) => tiempos(r).desde, limites: (r) => limitesPresentacion(r) }
+    presentacion: { desde: (r) => tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
+    woosh: WOOSH
 };
 
 const JUEGOS = { campeones, carrera, svsq, categorias };
