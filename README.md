@@ -140,14 +140,21 @@ escudo que entra al centro y va a su franja en la marca de la respuesta, con woo
 **Leyenda, Ídolo, Crack** (`#/categorias/jugadores`, su propia tarjeta en el inicio) es el mismo juego con jugadores:
 en el paso 1, «+ Subir fotos» toma los PNG de PF (el círculo con el nombre, hecho en Canva), los achica a 600 de lado y
 los guarda en el celular, en el almacén `fotos` con clave `lic:<id>` (con su nombre, que sale del nombre del archivo);
-la × de cada foto la borra. En la ronda va la imagen misma, así viaja con «Guardar en Archivos» y se abre igual en la
-Mac. La placa es la del país que se elija (Uruguay, por ejemplo) y las palabras, LEYENDA, ÍDOLO y CRACK.
+la × de cada foto la borra. Si no hay tiempo de pasar las fotos (por ejemplo, se arma en la cancha), «Solo el nombre del
+jugador» + «Agregar» lo suma con solo el nombre: un círculo negro con borde blanco y el nombre en blanco (600 × 600, PNG
+transparente, con `sinFoto: true`), que se trata como una foto más. Después, en la pantalla de marcar, «Fotos de los
+jugadores» muestra cada uno con «Poner foto» (o «Cambiar»): la foto reemplaza al círculo en el juego y en la
+presentación, y queda en el celular para ese jugador (con su clave, `items[].clave`). En la ronda va la imagen misma,
+así viaja con «Guardar en Archivos» y se abre igual en la Mac. La placa es la del país que se elija (Uruguay, por
+ejemplo) y las palabras, LEYENDA, ÍDOLO y CRACK. Son dos formatos aparte: Leyenda, Ídolo, Crack no muestra el tipo ni
+las carpetas de escudos, y Grande, Mediano, Chico muestra solo Clubes y Selecciones.
 
-Desde el video de la cámara (`#/categorias`, o `#/categorias/clubes` desde la tarjeta del inicio), en tres pasos: 1, el tipo,
-de qué carpeta de `escudos-pf/` salen los escudos, la placa y los clubes del juego, en el orden en que se le
-preguntaron al hincha («Empezar de cero» saca los elegidos); 2, cuáles de esos clubes pueden pasar en la presentación
-(los mismos del juego, salvo el primero, que entra último y se queda; la primera vez, todos); 3, el video. Lo elegido
-queda en el celular (`pfc:categorias`). Pasan los escudos que entren en el tiempo: desde que arranca la presentación
+En dos pasos (`#/categorias`, o `#/categorias/clubes` desde la tarjeta del inicio): 1, el tipo, de qué carpeta de
+`escudos-pf/` salen los escudos, la placa y los clubes del juego, en el orden en que se le preguntaron al hincha
+(«Empezar de cero» saca los elegidos; abajo dice solo cuántos van); 2, «En la cancha» o «Cargar el video». La
+presentación no se elige antes (en la cancha nadie la mira): pasan todos los del juego, salvo el primero, que entra
+último y se queda, y se sacan o se suman después, en la pantalla del video o en la de marcar. Lo elegido queda en el
+celular (`pfc:categorias`). Pasan los escudos que entren en el tiempo: desde que arranca la presentación
 hasta 1 s antes de la primera respuesta (si no alcanza, apenas antes). Se marca mirando el video, con la gráfica
 encima: A (APARECE) cuando el entrevistador nombra el club, 1, 2 y 3 (o los botones) cuando el hincha dice la
 categoría, ⌫ deshace, P marca dónde arranca la presentación (si no, va sola: pasan todos y el primer club llega al
@@ -163,7 +170,7 @@ categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienz
 puede ir antes de que llegue su escudo al centro, ni tan tarde que el que sigue no llegue antes de la suya. El video
 limpio arranca 1 s antes de la presentación, con el audio de la cámara desde ese mismo segundo. Si el navegador no
 llega a leerle el audio a un video muy pesado, avisa: sirve una copia más liviana del mismo video o solo su audio.
-**En la cancha** (paso 2, «En la cancha»; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
+**En la cancha** («En la cancha», abajo en el paso 1; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
 control, simple: arriba, grande, el escudo y el nombre del club que va ahora; abajo, un botón grande por categoría, con
 los colores de la placa, y DESHACER y ARRANCAR / TERMINAR. Todo entra en la pantalla y los botones no se mueven. No hay
 APARECE ni lista de los que ya pasaron: cada escudo aparece solo y, si hace falta, se corre después en la pantalla de
@@ -241,7 +248,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero.
   En el iPhone, el modo de audio «playback» (que hace sonar los efectos con el celular en silencio) no deja grabar:
   al pedir el micrófono pasa a «auto» y vuelve a «playback» al apagarlo (pasaba al volver a jugar después de marcar).
-  Usa un solo motor de audio para el micrófono, que se suspende al apagarlo. En cada juego, el botoncito MIC dice si
+  Usa un solo motor de audio para el micrófono mientras se está en un juego (todos los hinchas), que se cierra al
+  salir: al volver a entrar se crea otro desde el toque (en el iPhone, el suspendido y vuelto a prender quedaba mudo). En cada juego, el botoncito MIC dice si
   graba (verde), se está prendiendo (amarillo) o no graba (rojo: tocándolo se pide de nuevo, conservando lo grabado). `js/juegos-ronda.js`: lo de cada juego
   para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
   cuadro de ¿Se va o se queda? para el video. `js/motor-magenta.js`: lo común de los formatos con fondo magenta

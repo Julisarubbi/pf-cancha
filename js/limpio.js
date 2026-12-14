@@ -41,8 +41,10 @@ const MAXIMO_MS = 6 * 60 * 1000;
 let mic = null;
 let vez = 0; // cambia al apagar: si se apagó mientras se esperaba el permiso, el que llega se suelta
 let rondaPedida = false; // se pidió guardar la ronda entera (puede llegar antes que el micrófono)
-// Un solo motor de audio para el micrófono en toda la visita: el iPhone deja tener pocos y, si se crean y se
-// cierran muchos (uno por hincha), el siguiente puede no arrancar sin avisar. Al apagar el micrófono se suspende.
+// Un solo motor de audio para el micrófono mientras se está en un juego (todos los hinchas): el iPhone deja tener
+// pocos y, si se crean y se cierran muchos (uno por hincha), el siguiente puede no arrancar sin avisar. Al salir del
+// juego se cierra, y al volver a entrar se crea uno nuevo desde el toque: en el iPhone, el motor suspendido y vuelto a
+// prender con otra captura quedaba mudo (MIC en rojo al salir de Grande, Mediano, Chico en la cancha y volver).
 let motor = null;
 const SILENCIO_MS = 2000; // un micrófono de verdad nunca da ceros exactos: tanto rato en cero es que se cortó
 
@@ -186,13 +188,15 @@ function soltar(conservar) {
     for (const pista of viejo.stream.getTracks()) pista.stop();
 }
 
-// Lo apaga del todo: suelta el micrófono (se va el aviso naranja del iPhone), olvida lo grabado y suspende el motor.
+// Lo apaga del todo: suelta el micrófono (se va el aviso naranja del iPhone), olvida lo grabado y cierra el motor.
 export function apagarMicrofono() {
     vez += 1;
     guardados = null;
-    if (mic) {
-        soltar(false);
-        motor?.suspend?.().catch(() => {});
+    if (mic) soltar(false);
+    if (motor) {
+        const viejo = motor;
+        motor = null;
+        viejo.close?.().catch(() => {});
     }
     if (quierenSonar) ponerModo('playback');
 }

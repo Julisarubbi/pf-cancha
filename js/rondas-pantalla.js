@@ -10,7 +10,7 @@
 // manejarLejos y teclas).
 // Rutas: #/rondas · #/rondas/<id>
 
-import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto } from './rondas.js';
+import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
@@ -319,8 +319,20 @@ function pintarFotos() {
     const caja = document.getElementById('ronda-fotos');
     if (!caja || !m) return;
     const r = m.ronda;
-    if (!juegoDe(r).fotos) {
+    const f = juegoDe(r).fotos;
+    if (!(typeof f === 'function' ? f(r) : f)) {
         caja.innerHTML = '';
+        return;
+    }
+    // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos).
+    if (r.juego === 'categorias') {
+        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos de los jugadores</p>
+${r.items.map((it, k) => `<div class="ronda-foto">
+  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner foto' : 'Cambiar'}</button>
+</div>`).join('')}
+<p class="ronda-nota">Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.</p>`;
         return;
     }
     caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos</p>
@@ -358,6 +370,7 @@ function achicarFoto(archivo) {
 
 async function ponerFoto(k, foto) {
     const r = m.ronda;
+    if (r.juego === 'categorias') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
     cc.foto = foto;
     m.video = null;
@@ -367,6 +380,30 @@ async function ponerFoto(k, foto) {
     await (foto ? guardarFoto(clave, foto) : borrarFoto(clave)).catch(() => {});
     await juegoDe(r).preparar(r);
     pintarFotos();
+    pintarSalida();
+    dibujarTodo();
+}
+
+// Leyenda, Ídolo, Crack: la foto reemplaza a la que había (o al círculo con el nombre) en el juego y en la
+// presentación, y queda en el celular para ese jugador (con su nombre y en el mismo lugar de la lista).
+async function ponerFotoJugador(k, foto) {
+    const r = m.ronda;
+    const it = r.items[k];
+    if (!it || !foto) return;
+    const viejo = it.src;
+    it.src = foto;
+    delete it.sinFoto;
+    r.presentacion = (r.presentacion ?? []).map((x) => (x === viejo ? foto : x));
+    m.video = null;
+    m.efectos = null;
+    await cambiarRonda(m.id, { items: r.items, presentacion: r.presentacion, peso: undefined }).catch(() => {});
+    if (it.clave) {
+        const antes = (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave);
+        await guardarFoto(it.clave, foto, { nombre: it.nombre, fecha: antes?.fecha ?? Date.now() }).catch(() => {});
+    }
+    await juegoDe(r).preparar(r);
+    pintarFotos();
+    pintarPresentacion();
     pintarSalida();
     dibujarTodo();
 }

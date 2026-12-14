@@ -148,6 +148,7 @@ const categorias = {
     presentacion: { desde: (r) => tiempos(r).desde, llega: (r) => tiempos(r).llega[0] ?? tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
     woosh: WOOSH,
     encuadre: ENCUADRE,
+    fotos: (r) => r.tipo === 'jugadores', // Leyenda, Ídolo, Crack: la foto de cada jugador se pone o se cambia acá
     aparece: {
         tiene: (r, k) => k > 0,
         tiempo: (r, k) => apareceDe(r, k),

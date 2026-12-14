@@ -67,7 +67,70 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 let fotos = new Map(); // clave → { foto, nombre }
 const esJugadores = () => s?.tipo === 'jugadores';
 async function cargarFotos() {
-    fotos = new Map((await fotosQueEmpiezan('lic:')).map((f) => [f.clave, { foto: f.foto, nombre: f.nombre ?? 'Jugador' }]));
+    fotos = new Map((await fotosQueEmpiezan('lic:')).map((f) => [f.clave, { foto: f.foto, nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
+}
+// Cada uno de la ronda. En jugadores lleva su clave (para guardar en el celular la foto que se ponga después, en la
+// pantalla de marcar) y si todavía es solo el nombre.
+const itemDe = (n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n), ...(esJugadores() ? { clave: n, ...(fotos.get(n)?.sinFoto ? { sinFoto: true } : {}) } : {}) });
+
+// Sin la foto, solo el nombre: un círculo oscuro con el nombre en blanco (600 × 600, PNG con fondo transparente), que
+// después se cambia por la foto. Hecho como imagen, la gráfica, el video y «Guardar en Archivos» lo tratan como a una foto.
+export async function fotoConNombre(nombre) {
+    try {
+        await document.fonts?.load('100px Anton');
+    } catch {
+        /* sigue con la del sistema */
+    }
+    const L = 600;
+    const c = document.createElement('canvas');
+    c.width = c.height = L;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ffffff';
+    x.beginPath();
+    x.arc(L / 2, L / 2, L / 2 - 6, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#0b0b0b';
+    x.beginPath();
+    x.arc(L / 2, L / 2, L / 2 - 30, 0, Math.PI * 2);
+    x.fill();
+    // El nombre en mayúsculas, en una, dos o tres líneas, lo más grande que entre en el círculo.
+    const palabras = nombre.toLocaleUpperCase('es').split(/\s+/).filter(Boolean);
+    const partir = (n) => {
+        if (n <= 1 || palabras.length < 2) return [palabras.join(' ')];
+        const lineas = [];
+        const por = Math.ceil(palabras.length / n);
+        for (let i = 0; i < palabras.length; i += por) lineas.push(palabras.slice(i, i + por).join(' '));
+        return lineas;
+    };
+    let mejor = null;
+    for (let n = 1; n <= Math.min(3, palabras.length); n++) {
+        const lineas = partir(n);
+        let t = 200;
+        x.font = `${t}px Anton, Impact, sans-serif`;
+        const ancho = Math.max(...lineas.map((l) => x.measureText(l).width));
+        t = Math.min(t, (t * 400) / ancho, 380 / (lineas.length * 1.05));
+        if (!mejor || t > mejor.t) mejor = { lineas, t };
+    }
+    x.fillStyle = '#ffffff';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${mejor.t}px Anton, Impact, sans-serif`;
+    const alto = mejor.t * 1.05;
+    mejor.lineas.forEach((l, i) => x.fillText(l, L / 2, L / 2 + (i - (mejor.lineas.length - 1) / 2) * alto + mejor.t * 0.04));
+    return c.toDataURL('image/png');
+}
+async function agregarPorNombre(nombre) {
+    try {
+        const clave = `lic:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now(), sinFoto: true });
+        await cargarFotos();
+        s.juego.push(clave); // se suma ya elegido, al final
+        s.aviso = '';
+    } catch {
+        s.aviso = 'No se pudo guardar el nombre en este navegador.';
+    }
+    repintar();
+    document.getElementById('cat-nombre-texto')?.focus();
 }
 // Lo que se elige: en clubes y selecciones, los nombres de los escudos de la carpeta; en jugadores, las claves de las fotos.
 const opciones = () => (esJugadores() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
@@ -192,75 +255,59 @@ export function pantallaCategorias(a, tipo) {
     });
 }
 
-// ---------- Paso 1 y 2: los escudos ----------
-// De a una pregunta: primero qué clubes se le preguntaron (en orden), después cuáles pasan en la presentación.
+// ---------- Paso 1: los escudos (o los jugadores) ----------
+// Qué se le preguntó, en orden. La presentación no se elige acá: en la cancha nadie la mira; se ajusta después, en la
+// pantalla del video o en la de marcar (al principio pasan todos los del juego, salvo el primero, que entra último).
+// Grande, Mediano, Chico (clubes o selecciones) y Leyenda, Ídolo, Crack (jugadores) son dos formatos aparte: cada uno
+// muestra solo lo suyo.
 function pintarElegir() {
     const nombres = opciones();
     const P = palabrasDelTipo();
     const placa = placaDe(s.pais);
     const palabras = PALABRAS[s.tipo];
-    const paso2 = s.modo === 'presentacion';
-    // Paso 1: todos los de la carpeta. Paso 2: solo los del juego, en su orden (el primero, apagado: entra último y se queda).
-    const tarjetas = (paso2 ? s.juego : nombres).map((n) => {
+    const fino = matchMedia('(pointer: fine)').matches;
+    const tarjetas = nombres.map((n) => {
         const k = s.juego.indexOf(n);
-        const p = s.presentacion.indexOf(n);
-        const marca = paso2 ? (k > 0 && p >= 0 ? '<span class="cat-numero pres">✓</span>' : '') : k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
-        const clase = paso2 ? (k === 0 ? ' apagado' : p >= 0 ? ' pres' : '') : k >= 0 ? ' juego' : '';
-        const nota = paso2 && k === 0 ? 'entra último y se queda' : '';
-        const quitar = esJugadores() && !paso2 ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar la foto de ${esc(nombreDe(n))}" title="Borrar esta foto">×</span>` : '';
-        return `<button class="cat-escudo${clase}" data-escudo="${esc(n)}">
-  <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${paso2 ? `${k + 1}. ` : ''}${esc(nombreDe(n))}${nota ? `<br><i>${nota}</i>` : ''}</small>
+        const marca = k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
+        const quitar = esJugadores() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
+        const sinFoto = esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
+        return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-escudo="${esc(n)}">
+  <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const enJuego = s.juego.map((n, k) => `<span>${k + 1}. ${esc(nombreDe(n))}</span>`).join('');
-    const libres = s.juego.slice(1).filter((n) => !s.presentacion.includes(n)).length;
     const titulo = palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
+    const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
-    app.innerHTML = paso2 ? `
-<section class="pagina cat-pagina">
-  <div class="arriba"><button class="volver" data-paso="juego">${flecha} Los ${P.varios}</button><p class="marca">PF CANCHA</p></div>
-  <p class="paso">${esc(titulo.toUpperCase())} · PASO 2 DE 3</p>
-  <h1 class="titulo">¿Qué ${P.varios} pueden pasar en la presentación?</h1>
-  <p class="bajada">La presentación es la intro: antes de arrancar, pasan rápido los ${P.varios} del juego, de derecha a izquierda, medio segundo cada uno, y después cada uno vuelve a aparecer cuando le toca. El último en entrar es tu primer ${P.uno} (${esc(nombreDe(s.juego[0] ?? ''))}), que se queda en el centro. No hace falta saber cuánto dura: pasan los que entren en el tiempo que hay, en este orden, y los que sobran no salen. Los marcados con ✓ pueden pasar: tocá los que no quieras.</p>
-  <div class="acciones"><button data-todos${libres ? '' : ' disabled'}>Que pasen todos${libres ? ` (+${libres})` : ''}</button><button data-mezclar${s.presentacion.length > 1 ? '' : ' disabled'}>Mezclar el orden</button><button data-ninguno${s.presentacion.length ? '' : ' disabled'}>Que no pase ninguno</button></div>
-  <div class="cat-escudos">${tarjetas}</div>
-</section>
-<div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${s.presentacion.length ? `<b>${s.presentacion.length}</b> ${s.presentacion.length === 1 ? P.uno : P.varios} para la presentación, y ${esc(nombreDe(s.juego[0] ?? ''))} al final: alcanzan para hasta ${seg1(largoPresentacion(s.presentacion.length))}.` : `Sin presentación: ${esc(nombreDe(s.juego[0] ?? ''))} entra solo.`}</p>
-  <div class="barra-fila">
-    <button class="boton${matchMedia('(pointer: fine)').matches ? ' gris-claro' : ''}" data-cancha>En la cancha</button>
-    <button class="boton${matchMedia('(pointer: fine)').matches ? '' : ' gris-claro'}" data-cargar>Cargar el video</button>
-  </div>
-  <p class="cat-cancha-nota">En la cancha: este celular hace de control mientras la cámara graba. Cargar el video: lo marcás mirando el video ya grabado.</p>
-  <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
-</div></div>` : `
+    app.innerHTML = `
 <section class="pagina cat-pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <p class="paso">${esc(titulo.toUpperCase())} · PASO 1 DE 3</p>
+  <p class="paso">${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esJugadores() ? 'Subí las fotos de los jugadores (tus PNG en círculo, con el nombre) y después tocalos' : 'Tocalos'} en el orden en que se los preguntaste al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después elegís la presentación y cargás el video de la cámara.</p>
-  ${s.juego.length || s.presentacion.length ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
+  <p class="bajada">${esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después, en la cancha o con el video ya grabado.</p>
+  ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    <label class="cat-campo"><span>Tipo</span><span class="filtros">${TIPOS.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>
+    ${esJugadores() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${esJugadores() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     <label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini" aria-hidden="true">${placa.franjas.map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>
   </div>
-  ${esJugadores() ? `<div class="cat-subir"><label class="boton gris">+ Subir fotos<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'foto' : 'fotos'} en este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no subiste fotos. Elegí tus PNG: podés subir varios a la vez.'}</span></div>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
+  ${esJugadores() ? `<div class="cat-subir"><label class="boton gris">+ Subir fotos<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
+  <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del jugador" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-escudos">${tarjetas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${s.juego.length ? enJuego : `Tocá ${P.el} que le preguntaste.`}</p>
+  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? `${P.uno} elegido` : `${P.varios} elegidos`}. ¿Cómo lo vas a marcar?` : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
-    <p class="contador"><b>${s.juego.length}</b><br>${s.juego.length === 1 ? P.uno : P.varios}</p>
-    <button class="boton${s.juego.length ? '' : ' apagado'}" data-paso="presentacion">Siguiente: la presentación</button>
+    <button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>
+    <button class="boton${fino ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
   </div>
+  <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>`;
     const carpeta = document.getElementById('cat-carpeta');
     if (carpeta) carpeta.onchange = (e) => {
         s.carpeta = e.target.value;
         s.juego = [];
         s.presentacion = [];
-        s.presElegida = false;
         if (paisesConPlaca().includes(s.carpeta)) s.pais = s.carpeta;
         if (s.carpeta === 'Selecciones') s.tipo = 'selecciones';
         else if (s.tipo === 'selecciones') s.tipo = 'clubes';
@@ -280,11 +327,22 @@ function pintarElegir() {
         e.target.value = '';
         if (elegidas.length) subirFotos(elegidas);
     };
+    const form = document.getElementById('cat-nombre');
+    if (form) form.onsubmit = (e) => {
+        e.preventDefault();
+        const campo = document.getElementById('cat-nombre-texto');
+        const nombre = campo.value.trim();
+        if (nombre) agregarPorNombre(nombre);
+    };
     const archivo = document.getElementById('cat-archivo');
     if (archivo) archivo.onchange = (e) => {
         const elegido = e.target.files?.[0];
         e.target.value = '';
-        if (elegido) empezarVideo(elegido);
+        if (!elegido || !s.juego.length) return;
+        // Al principio pasan todos los del juego (salvo el primero); en la pantalla del video se sacan los que no.
+        s.presentacion = s.juego.slice(1);
+        guardar();
+        empezarVideo(elegido);
     };
 }
 
@@ -298,7 +356,7 @@ function repintar(arriba = false) {
 function tocarElegir(e) {
     const borrar = e.target.closest('[data-borrar-foto]')?.dataset.borrarFoto;
     if (borrar) {
-        if (!confirm(`¿Borrar la foto de ${nombreDe(borrar)} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Las rondas ya guardadas la conservan.`)) return;
+        if (!confirm(`¿Borrar a ${nombreDe(borrar)} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Las rondas ya guardadas lo conservan.`)) return;
         borrarFoto(borrar).catch(() => {}).then(cargarFotos).then(() => {
             s.juego = s.juego.filter((n) => n !== borrar);
             s.presentacion = s.presentacion.filter((n) => n !== borrar && s.juego.indexOf(n) > 0);
@@ -308,52 +366,26 @@ function tocarElegir(e) {
     }
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
-    const paso = e.target.closest('[data-paso]')?.dataset.paso;
     if (escudo) {
-        if (s.modo === 'juego') {
-            const k = s.juego.indexOf(escudo);
-            if (k >= 0) s.juego.splice(k, 1);
-            else s.juego.push(escudo);
-            // En la presentación, solo los del juego, y no el primero (que entra último y se queda).
-            s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
-        } else {
-            if (s.juego.indexOf(escudo) <= 0) return;
-            const k = s.presentacion.indexOf(escudo);
-            if (k >= 0) s.presentacion.splice(k, 1);
-            else s.presentacion.push(escudo);
-        }
+        const k = s.juego.indexOf(escudo);
+        if (k >= 0) s.juego.splice(k, 1);
+        else s.juego.push(escudo);
     } else if (tipo) {
-        // Entre jugadores y escudos lo elegido no sirve: se empieza de cero.
-        if ((tipo === 'jugadores') !== esJugadores()) Object.assign(s, { juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
         if (tipo === 'selecciones' && ESCUDOS_PF.Selecciones) s.carpeta = 'Selecciones';
+        if (tipo !== s.tipo) s.juego = [];
         s.tipo = tipo;
-    } else if (paso) {
-        if (paso === 'presentacion' && !s.juego.length) return;
-        s.modo = paso;
-        // La primera vez, pasan todos los demás (se sacan los que no van).
-        if (paso === 'presentacion' && !s.presElegida) {
-            s.presentacion = s.juego.slice(1);
-            s.presElegida = true;
-        }
-        return repintar(true);
     } else if (e.target.closest('[data-cero]')) {
         s.juego = [];
         s.presentacion = [];
-        s.presElegida = false;
-    } else if (e.target.closest('[data-todos]')) {
-        s.presentacion.push(...s.juego.slice(1).filter((n) => !s.presentacion.includes(n)));
-    } else if (e.target.closest('[data-mezclar]')) {
-        for (let i = s.presentacion.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [s.presentacion[i], s.presentacion[j]] = [s.presentacion[j], s.presentacion[i]];
-        }
-    } else if (e.target.closest('[data-ninguno]')) {
-        s.presentacion = [];
     } else if (e.target.closest('[data-cargar]')) {
+        if (!s.juego.length) return;
         document.getElementById('cat-archivo').click();
         return;
     } else if (e.target.closest('[data-cancha]')) {
+        if (!s.juego.length) return;
+        s.presentacion = s.juego.slice(1);
+        guardar();
         return irALaCancha();
     } else {
         return;
@@ -361,23 +393,20 @@ function tocarElegir(e) {
     repintar();
 }
 
-// En la cancha (desde un toque: prende el micrófono). Al volver, a la presentación.
+// En la cancha (desde un toque: prende el micrófono). Al volver, a los escudos.
 function irALaCancha() {
     const e = leerEncuadre();
     const base = {
         tipo: s.tipo,
         pais: s.pais,
         lugar: esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
-        items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n) })),
+        items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         escala: e.escala,
         posY: e.posY
     };
     window.scrollTo(0, 0);
-    pantallaCancha(app, base, () => {
-        s.modo = 'presentacion';
-        pintarElegir();
-    });
+    pantallaCancha(app, base, () => pintarElegir());
 }
 
 // La ronda tal como va (con las marcas hechas hasta ahora).
@@ -386,7 +415,7 @@ function ronda() {
         juego: 'categorias',
         tipo: s.tipo,
         pais: s.pais,
-        items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n) })),
+        items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
         escala: v?.encuadre.escala ?? 1,
@@ -452,7 +481,7 @@ function pintarVideo() {
     app.onclick = tocarVideo;
     app.innerHTML = `
 <section class="pagina cat-marcar">
-  <div class="arriba"><button class="volver" data-volver>${flecha} Escudos</button><p class="paso cat-paso">PASO 3 DE 3 · EL VIDEO · <span>${esc(v.archivo.name)} · ${pesoTexto(v.archivo.size)}</span></p><p class="marca">PF CANCHA</p></div>
+  <div class="arriba"><button class="volver" data-volver>${flecha} Escudos</button><p class="paso cat-paso">PASO 2 DE 2 · EL VIDEO · <span>${esc(v.archivo.name)} · ${pesoTexto(v.archivo.size)}</span></p><p class="marca">PF CANCHA</p></div>
   <div class="cat-cuerpo">
     <div class="cat-izq">
       <div class="cat-pantalla" id="cat-pantalla">
