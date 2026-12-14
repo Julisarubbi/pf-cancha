@@ -292,12 +292,14 @@ export function puedeGrabarVideo() {
 // Hace falta que el navegador sepa comprimir H.264 y audio AAC (WebCodecs); si no, devuelve null y se graba en
 // tiempo real como antes.
 const VIDEOS = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']; // H.264 High, Main y Baseline, nivel 4.2 (1080p a 60)
+const VIDEOS_4K = ['avc1.640034', 'avc1.4d0034', 'avc1.420034']; // nivel 5.2 (4K a 60)
 const AUDIO = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 1, bitrate: 128_000 };
 
 async function codecDeVideo(ancho, alto) {
     if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
-    for (const codec of VIDEOS) {
-        const config = { codec, width: ancho, height: alto, bitrate: 12_000_000, framerate: CUADROS, avc: { format: 'avc' } };
+    const grande = ancho * alto > 1920 * 1088;
+    for (const codec of grande ? VIDEOS_4K : VIDEOS) {
+        const config = { codec, width: ancho, height: alto, bitrate: grande ? 24_000_000 : 12_000_000, framerate: CUADROS, avc: { format: 'avc' } };
         try {
             if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
         } catch {
@@ -343,7 +345,7 @@ async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, 
     const destino = new ArrayBufferTarget();
     const muxer = new Muxer({
         target: destino,
-        fastStart: 'in-memory',
+        fastStart: false, // el índice al final: no hace falta copiar todo el video otra vez en la memoria
         firstTimestampBehavior: 'offset',
         video: { codec: 'avc', width: ancho, height: alto, frameRate: CUADROS },
         ...(audio ? { audio: { codec: 'aac', sampleRate: AUDIO.sampleRate, numberOfChannels: 1 } } : {})
@@ -417,15 +419,23 @@ function tipoDeVideo() {
     }) ?? null;
 }
 
-export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, alAvanzar = () => {} }) {
+// `exigir`: los videos con fondo magenta tienen que salir cuadro por cuadro y del tamaño pedido (4K). Si este equipo no
+// puede, no se arma otra cosa por su cuenta: tira un error NO_PUEDE para que la pantalla avise y deje elegir.
+export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, alAvanzar = () => {}, exigir = false }) {
+    let falla = null;
     try {
         const archivo = await armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar });
         if (archivo) {
             ultimaForma = 'cuadro por cuadro';
             return archivo;
         }
-    } catch {
-        /* si algo falla a mitad de camino, se graba en tiempo real */
+    } catch (e) {
+        falla = e; /* si algo falla a mitad de camino, se graba en tiempo real (salvo que se exija) */
+    }
+    if (exigir) {
+        const error = new Error(falla ? `falló a mitad de camino: ${String(falla.message ?? falla).replace(/\.$/, '')}` : 'este navegador no puede armarlo cuadro por cuadro en ese tamaño');
+        error.codigo = 'NO_PUEDE';
+        throw error;
     }
     ultimaForma = 'en tiempo real';
     alAvanzar(0);

@@ -410,6 +410,8 @@ function tocar(e) {
         parar();
     } else if (accion === 'armar') {
         armarVideo();
+    } else if (accion === 'armar-1080') {
+        armarVideo({ en1080: true });
     } else if (accion?.startsWith('salida-')) {
         const [, que, como] = accion.split('-');
         const archivo = m[que];
@@ -876,30 +878,41 @@ function pintarSalida() {
     }
     if (m.video) {
         caja.innerHTML = `<div class="limpio-botones">${boton('salida-video-bajar', 'BAJAR VIDEO', iconoBajar, m.video)}${m.efectos ? boton('salida-efectos-bajar', 'BAJAR EFECTOS', iconoBajar, m.efectos) : ''}</div>
-<p class="ronda-nota">En CapCut: elegí este video y el de la cámara y tocá Sincronizar. Después silenciá el audio de este video y poné los efectos justo donde empieza.</p>
-${m.forma ? `<p class="ronda-nota">${m.forma === 'cuadro por cuadro' ? 'Armado cuadro por cuadro: 60 cuadros por segundo exactos.' : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
+<p class="ronda-nota">${juegoDe(m.ronda).magenta
+    ? 'En CapCut: poné este video arriba del de la cámara, elegí los dos y tocá Sincronizar. Después, en este: silenciá su audio y Eliminar fondo → Clave cromática, con el gotero en el magenta (intensidad 20). Los efectos van justo donde empieza.'
+    : 'En CapCut: elegí este video y el de la cámara y tocá Sincronizar. Después silenciá el audio de este video y poné los efectos justo donde empieza.'}</p>
+${m.forma ? `<p class="ronda-nota">${m.forma === 'cuadro por cuadro' ? `Armado cuadro por cuadro${m.tamano ? `, en ${m.tamano}` : ''}: 60 cuadros por segundo exactos.` : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
 <button class="boton gris" data-accion="armar">Armar de nuevo</button>`;
         return;
     }
+    const magenta = juegoDe(m.ronda).magenta;
     caja.innerHTML = `<button class="boton" data-accion="armar">ARMAR VIDEO</button>
-${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>` : `<p class="ronda-nota">Sale el video del tablero (${seg(duracionDeRonda(m.ronda))}) ${m.audio ? 'con el audio del micrófono, para Sincronizar con la cámara,' : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
+${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}`
+    : `<p class="ronda-nota">${magenta ? `Sale la gráfica en 4K (2160 × 3840, 60 cuadros por segundo) con fondo magenta, de ${seg(duracionDeRonda(m.ronda))},` : `Sale el video del tablero (${seg(duracionDeRonda(m.ronda))})`} ${m.audio ? 'con el audio del micrófono, para Sincronizar con la cámara,' : 'con los efectos de audio (no hubo micrófono),'} y la pista de efectos aparte.</p>`}`;
 }
 
 // ---------- El video ----------
-async function armarVideo() {
+// Los formatos con fondo magenta salen en 4K (juego.salida), en un lienzo aparte (la vista previa es chica). Si el equipo
+// no puede, avisa y ofrece «Armar en 1080 igual»: nunca baja solo (puede convenir liberar espacio o pasar a la compu).
+async function armarVideo({ en1080 = false } = {}) {
     if (!m || m.armando || !puedeGrabarVideo()) return;
     parar();
     const r = m.ronda;
+    const juego = juegoDe(r);
     const dur = duracionDeRonda(r);
     const eventos = eventosDelVideo(r);
     m.armando = true;
     m.avance = 0;
     m.error = '';
+    m.ofrecer1080 = false;
+    const tam = juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : null;
+    const lienzo = tam ? Object.assign(document.createElement('canvas'), { width: tam.ancho, height: tam.alto }) : document.getElementById('ronda-tablero');
+    m.tamano = tam ? (en1080 ? '1080 × 1920' : '4K (2160 × 3840)') : '';
     pintarSalida();
     const yo = m;
     try {
         await juegoDe(r).preparar(r);
-        const base = `limpio-${r.juego}-${sello(r.fecha)}`;
+        const base = `limpio-${r.juego}-${sello(r.fecha)}${tam ? (en1080 ? '-1080' : '-4k') : ''}`;
         // De audio, el micrófono desde el segundo 0 (para Sincronizar en CapCut); si no hubo, los efectos.
         let audio;
         if (m.audio) {
@@ -912,7 +925,8 @@ async function armarVideo() {
             audio = await muestrasDePista(eventos, dur);
         }
         const video = await grabarVideo({
-            lienzo: document.getElementById('ronda-tablero'),
+            lienzo,
+            exigir: !!tam && !en1080,
             duracion: dur,
             audio,
             nombre: base,
@@ -928,8 +942,15 @@ async function armarVideo() {
         Object.assign(m, { video, efectos, forma: ultimaForma });
         m.ronda.video = true;
         cambiarRonda(m.id, { video: true }).catch(() => {});
-    } catch {
-        if (m === yo) m.error = 'No se pudo armar el video en este celular.';
+    } catch (e) {
+        if (m === yo) {
+            if (e?.codigo === 'NO_PUEDE') {
+                m.error = `Este equipo no pudo armar el video en 4K (${e.message}). Probá liberar espacio y cerrar otras apps, o armarlo desde la compu con Chrome o Safari. Si igual lo necesitás ahora, podés armarlo en 1080.`;
+                m.ofrecer1080 = true;
+            } else {
+                m.error = 'No se pudo armar el video en este celular.';
+            }
+        }
     }
     if (m !== yo) return;
     m.armando = false;

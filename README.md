@@ -103,6 +103,21 @@ va el comienzo del archivo de efectos, y de ahí en adelante cada sonido cae sol
 
 Si alguien quiere que además suenen en el celular, en la tanda está «Video y celu».
 
+## Formatos con fondo magenta (Grande, Mediano, Chico)
+
+Los formatos de Punto Fútbol de poner escudos o jugadores en categorías salen como una gráfica sobre fondo magenta,
+que va arriba de la cámara y en CapCut se saca con Eliminar fondo → Clave cromática (intensidad 20). Todo lo que se
+decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md`. Por ahora está el motor y el
+juego en las rondas guardadas (`categorias`, «Grande, Mediano, Chico»): la placa con los colores de la bandera del
+país y las palabras (GRANDE/MEDIANO/CHICO para clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para
+jugadores), la presentación de escudos, y cada escudo que entra al centro y va a su franja en la marca de la
+respuesta, con woosh al entrar y pop al ubicarse. Una respuesta no puede ir antes de que llegue su escudo al centro.
+Falta la forma de cargar la ronda: desde un video en la compu y con botones en la cancha.
+
+Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos, armados cuadro por cuadro, para que
+la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede
+armarlo en 4K, no baja solo: avisa y ofrece «Armar en 1080 igual».
+
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
@@ -162,7 +177,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   Usa un solo motor de audio para el micrófono, que se suspende al apagarlo. En cada juego, el botoncito MIC dice si
   graba (verde), se está prendiendo (amarillo) o no graba (rojo: tocándolo se pide de nuevo, conservando lo grabado). `js/juegos-ronda.js`: lo de cada juego
   para la pantalla de marcar. `js/carrera-video.js`: el tablero de la carrera para el video. `js/svsq-video.js`: el
-  cuadro de ¿Se va o se queda? para el video. `js/rondas.js`: cómo se guardan las
+  cuadro de ¿Se va o se queda? para el video. `js/motor-magenta.js`: lo común de los formatos con fondo magenta
+  (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
+  palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
@@ -171,4 +188,5 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.
-- `fonts/`: Anton y Plus Jakarta Sans, con licencia SIL Open Font License.
+- `fonts/`: Anton, Plus Jakarta Sans y Alfa Slab One (la de los formatos con fondo magenta), con licencia SIL Open
+  Font License.

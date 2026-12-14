@@ -1,0 +1,72 @@
+# Formatos con fondo magenta: la base
+
+Los formatos nuevos de PF Cancha (grande-mediano-chico, leyenda-ídolo-crack, más grande o más chico, pelo para rato…)
+arman la gráfica que va **encima de la cámara**: piezas sueltas (escudos, caras, placas) sobre un fondo magenta que
+CapCut saca con «Eliminar fondo → Clave cromática». Esto es lo que vale para todos. Lo decidió PF el 13/12/2026 y está
+probado en CapCut (pruebas 1 a 5).
+
+## El video
+
+- **4K vertical: 2160 × 3840, a 60 cuadros por segundo exactos.** Se arma cuadro por cuadro (ver `js/limpio.js`).
+  En 1080 quedaba un filo violeta en los bordes al sacar el fondo; en 4K, en la prueba 5, bajó de 19.355 a 29 píxeles.
+- **Si el equipo no puede armar en 4K, avisa.** Nunca baja solo a 1080 ni a tiempo real: ofrece armar en 1080 solo si
+  se lo pide. Puede convenir liberar espacio o pasar a la compu y armarlo en 4K.
+- **Fondo magenta puro, `#FF00FF`.** Medido sobre los 462 escudos: es el color que menos aparece (1 escudo con
+  tolerancia ajustada, 12 con tolerancia amplia; el verde, 59, y además borraría el verde de cancha).
+- **En CapCut, intensidad 20** (la que pone solo). No hace falta subirla; subirla mucho borra fucsias y violetas de
+  algunos escudos (Deportes Concepción, St. Louis City, Salzburgo).
+- **Todo se piensa en 1080 × 1920** (las medidas de abajo) y se dibuja al doble.
+
+## La placa (grande-mediano-chico y parecidos)
+
+- Tres franjas de lado a lado de la placa (900 × 750, en x 90, y 880), con los colores de la bandera del país:
+  si tiene tres colores, en orden; si tiene dos, alternados (Argentina: celeste, blanco, celeste). Algunos países
+  llevan su placa hecha a mano (por ejemplo Japón: todo blanco con el círculo rojo y líneas negras entre franjas).
+- **Tipografía: Alfa Slab One** (`fonts/alfa-slab-one.woff2`, licencia OFL en `fonts/OFL-AlfaSlabOne.txt`), centrada a lo alto y a lo ancho en su
+  franja (a lo alto, por la altura de las mayúsculas).
+- **Color de la palabra:** tono sobre tono (el color de la franja con 32 % de blanco). En las franjas claras
+  (amarillo, blanco, celeste claro), **negro al 20 %**.
+- **Las palabras según el caso:** clubes GRANDE / MEDIANO / CHICO; selecciones GRANDE / MEDIANA / CHICA;
+  jugadores LEYENDA / ÍDOLO / CRACK; o las que se escriban.
+
+## Los escudos
+
+- **En el centro:** 520 de alto. **En su franja:** hasta el 83 % del alto de la franja, centrados; si llega otro, entra
+  a la derecha y se vuelven a centrar; cuantos más hay en la fila, más chicos.
+- **El que llega va siempre por encima** de los que ya están.
+- **Sombra suave solo sobre la placa** (sobre el magenta sería un halo violeta que CapCut no saca).
+- **Afuera de la placa, el borde se acomoda a bloques de 2 × 2 píxeles** (así guarda el color el MP4) y se engorda
+  2 píxeles con sus propios colores: cada bloque queda todo escudo o todo fondo y no queda filo rosa. Sobre la placa,
+  el escudo va normal, con bordes suaves. Se probó además compensar el borde con verde y se descartó (agregaba verde).
+
+## Los tiempos (en cuadros, a 60 por segundo)
+
+- **Presentación:** cada escudo entra desde el borde derecho, queda **10 cuadros** quieto en el centro y sale por el
+  borde izquierdo; cada movimiento dura **20 cuadros** (curva que arranca suave, acelera y frena). El primero arranca
+  quieto en el centro. Uno nuevo cada medio segundo.
+- **El último de la presentación es el primero del juego:** entra igual (20 cuadros) y se queda en el centro.
+- **Los siguientes del juego entran en 30 cuadros** (medio segundo), con la misma curva, 10 cuadros después de que el
+  anterior cayó a su franja.
+- **Mientras espera la respuesta:** zoom muy lento, de 100 % a 104 %.
+- **A su franja: 20 cuadros**, arranca rápido y frena; los que ya estaban se corren a la vez.
+- La presentación dura lo que tarde el periodista en presentar: arranca en su marca (se ajusta en la onda) y termina
+  cuando entra el primero del juego. Los escudos que pasan se eligen.
+
+## Los sonidos
+
+- **Woosh** cada vez que un escudo entra.
+- **Pop** cuando el hincha dice la categoría y el escudo va a su franja (la marca de la respuesta).
+
+## Cómo se arma
+
+- **En la cancha:** tres botones grandes mientras se graba, con el micrófono; la ronda guarda cada respuesta.
+- **Desde un video ya grabado (en la compu):** se carga el video de la cámara, se eligen los escudos en orden y se
+  marca escuchando (teclas 1, 2 y 3). Sale con el mismo audio de la cámara: en CapCut se sincroniza perfecto.
+- En los dos casos, en la pantalla de marcar se ajustan las respuestas y el comienzo de la presentación, y ARMAR VIDEO
+  saca el video magenta en 4K y la pista de efectos.
+
+## Dónde está el código
+
+- `js/motor-magenta.js`: lo común (escudos preparados para el magenta, curvas, tiempos, filas, presentación).
+- `js/placas.js`: los colores de cada país y las palabras.
+- `js/categorias-video.js`: grande-mediano-chico y los formatos de categorías, dibujados desde una ronda.

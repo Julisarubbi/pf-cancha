@@ -8,6 +8,7 @@
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
+import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, palabrasDe, placaDeRonda, VISTA, SALIDA } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
 
@@ -102,7 +103,31 @@ const svsq = {
     }
 };
 
-const JUEGOS = { campeones, carrera, svsq };
+// Los formatos de categorías (grande-mediano-chico, leyenda-ídolo-crack…): gráfica para poner encima de la cámara,
+// con fondo magenta, en 4K (ver docs/formatos-magenta.md). La vista previa muestra solo la parte de la placa.
+const categorias = {
+    titulo: 'Grande, mediano o chico',
+    tituloDe: (r) => r.titulo ?? palabrasDe(r).map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '),
+    ancho: VISTA.ancho,
+    alto: VISTA.alto,
+    salida: SALIDA, // el video sale en 4K, con fondo magenta
+    magenta: true,
+    preparar: (r) => prepararCategorias(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarCategorias(c, t, r, marcas),
+    duracion: (r) => duracionCategorias(r),
+    eventos: (r) => eventosCategorias(r),
+    etiqueta: (r, a) => {
+        const it = r.items[a.i] ?? {};
+        const placa = placaDeRonda(r);
+        const color = placa.franjas[a.cat] ?? '#888';
+        return { corto: it.nombre ?? '?', detalle: palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: 'el escudo va a su franja' };
+    },
+    resumen: (r) => palabrasDe(r).map((p, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${p.toLowerCase()}`).join(' · '),
+    // Cada respuesta, cuando su escudo ya llegó al centro (depende de la respuesta anterior).
+    limites: (r, a) => [minimoRespuesta(r, r.aciertos.indexOf(a)), Infinity]
+};
+
+const JUEGOS = { campeones, carrera, svsq, categorias };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
-export const tituloDe = (r) => juegoDe(r).titulo;
+export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;
