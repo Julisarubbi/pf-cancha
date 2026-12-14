@@ -139,7 +139,12 @@ Falta el modo de la cancha (botones en el celular mientras se graba).
 
 Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos, armados cuadro por cuadro, para que
 la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede
-armarlo en 4K, no baja solo: avisa y ofrece «Armar en 1080 igual».
+armarlo en 4K, no baja solo: avisa y ofrece «Armar en 1080 igual». El tamaño y la altura de la gráfica se ajustan en
+PF Cancha (en la pantalla del video y en la de marcar, con los mismos números que Escala y Posición Y de CapCut en un
+proyecto 4K; `escala` y `posY` en la ronda, y los últimos usados en `pfc:categorias:encuadre`), porque achicada en
+CapCut los escudos entran cortados: acá se achica la placa y los escudos siguen entrando y saliendo por el borde de la
+pantalla. En CapCut la gráfica va en 100 % y 0. Los bordes de los escudos y de la placa caen en bloques de 4 × 4
+píxeles (ver `docs/formatos-magenta.md`).
 
 ## Sin señal
 

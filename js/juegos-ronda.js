@@ -9,12 +9,13 @@
 //   presentacion?: { desde(r), limites(r) → [min, max], pasan(r) → [cuántos, de cuántos] } (dónde arranca la
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
-//   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece) }
+//   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece),
+//   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
-import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH } from './categorias-video.js';
+import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
 
@@ -142,6 +143,7 @@ const categorias = {
     },
     presentacion: { desde: (r) => tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
     woosh: WOOSH,
+    encuadre: ENCUADRE,
     aparece: {
         tiene: (r, k) => k > 0,
         tiempo: (r, k) => apareceDe(r, k),

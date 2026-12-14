@@ -63,19 +63,30 @@ export function filaPos(fila, i, n, franjas = 3) {
 }
 
 // ---------- La placa ----------
+// Los bordes que tocan el magenta caen en bloques enteros de píxeles (de 4 × 4 en el 4K, que al exportar en 1080 son de
+// 2 × 2): así el MP4 no mezcla el color del borde con el magenta y la clave cromática no deja una raya rosa.
+export const bloque = (S) => (S >= 1.5 ? 4 : 2);
+const alBloque = (v, B) => Math.round(v / B) * B;
+export function placaEnPixeles(S) {
+    const B = bloque(S);
+    const px = alBloque(PLACA.x * S, B), py = alBloque(PLACA.y * S, B);
+    return { px, py, pw: alBloque((PLACA.x + PLACA.w) * S, B) - px, ph: alBloque((PLACA.y + PLACA.h) * S, B) - py };
+}
 const tamPalabras = new Map();
 export function dibujarPlaca(c, S, placa, palabras) {
     const P = PLACA;
     const n = placa.franjas.length;
     const alto = P.h / n;
+    const R = placaEnPixeles(S);
     placa.franjas.forEach((col, k) => {
         c.fillStyle = col;
-        c.fillRect(P.x * S, (P.y + alto * k) * S, P.w * S, Math.ceil(alto * S));
+        const y0 = k ? Math.round(R.py + (R.ph * k) / n) : R.py, y1 = k === n - 1 ? R.py + R.ph : Math.round(R.py + (R.ph * (k + 1)) / n);
+        c.fillRect(R.px, y0, R.pw, y1 - y0);
     });
-    placa.adorno?.(c, { x: P.x * S, y: P.y * S, w: P.w * S, h: P.h * S });
+    placa.adorno?.(c, { x: R.px, y: R.py, w: R.pw, h: R.ph });
     if (placa.lineas) {
         c.fillStyle = placa.lineas;
-        for (let k = 1; k < n; k++) c.fillRect(P.x * S, (P.y + alto * k) * S - 3 * S, P.w * S, 6 * S);
+        for (let k = 1; k < n; k++) c.fillRect(R.px, (P.y + alto * k) * S - 3 * S, R.pw, 6 * S);
     }
     // Alfa Slab One, la misma medida en las tres: mayúsculas de la mitad de la franja, y la palabra más ancha hasta el
     // 80 % de la placa. Centradas a lo alto por la altura de las mayúsculas.
@@ -106,13 +117,13 @@ export function dibujarPlaca(c, S, placa, palabras) {
 // engordado 2 px con sus propios colores y acomodado a bloques de 2 × 2 (así guarda el color el MP4). Sobre la placa,
 // el escudo va normal (bordes suaves) y con sombra.
 const preparados = new Map();
-function preparado(im, f) {
-    const clave = `${im.src}|${Math.round(f)}`;
+function preparado(im, f, B = 2) {
+    const clave = `${im.src}|${Math.round(f)}|${B}`;
     if (preparados.has(clave)) return preparados.get(clave);
     const s = Math.min(f / im.naturalWidth, f / im.naturalHeight);
-    const w = Math.round((im.naturalWidth * s) / 2) * 2;
-    const h = Math.round((im.naturalHeight * s) / 2) * 2;
-    const M = 2;
+    const w = Math.round((im.naturalWidth * s) / B) * B;
+    const h = Math.round((im.naturalHeight * s) / B) * B;
+    const M = B; // se engorda lo que mide un bloque (y queda lugar para hacerlo también en los bordes de la imagen)
     const cv = document.createElement('canvas');
     cv.width = w + 2 * M;
     cv.height = h + 2 * M;
@@ -155,22 +166,24 @@ function preparado(im, f) {
         }
         op.set(nuevo);
     }
-    for (let yy = 0; yy < H2; yy += 2) {
-        for (let xx = 0; xx < W2; xx += 2) {
+    for (let yy = 0; yy < H2; yy += B) {
+        for (let xx = 0; xx < W2; xx += B) {
             const ids = [];
             let n = 0;
-            for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-                const X = xx + dx, Y = yy + dy;
-                if (X < W2 && Y < H2) {
-                    const i = Y * W2 + X;
-                    ids.push(i);
-                    n += op[i];
+            for (let dy = 0; dy < B; dy++) {
+                for (let dx = 0; dx < B; dx++) {
+                    const X = xx + dx, Y = yy + dy;
+                    if (X < W2 && Y < H2) {
+                        const i = Y * W2 + X;
+                        ids.push(i);
+                        n += op[i];
+                    }
                 }
             }
             if (n === 0 || n === ids.length) continue;
             const ref = ids.find((i) => op[i]);
             for (const i of ids) {
-                if (n >= 2) {
+                if (n * 2 >= ids.length) {
                     if (!op[i]) {
                         a[i * 4] = a[ref * 4];
                         a[i * 4 + 1] = a[ref * 4 + 1];
@@ -208,7 +221,8 @@ export function dibujarEscudo(c, S, im, x, y, f) {
     const s0 = Math.min(f / im.naturalWidth, f / im.naturalHeight);
     const w0 = im.naturalWidth * s0 * S, h0 = im.naturalHeight * s0 * S;
     const X = x * S, Y = y * S;
-    const px = P.x * S, py = P.y * S, pw = P.w * S, ph = P.h * S;
+    const { px, py, pw, ph } = placaEnPixeles(S);
+    const B = bloque(S);
     const adentro = X - w0 / 2 >= px && X + w0 / 2 <= px + pw && Y - h0 / 2 >= py && Y + h0 / 2 <= py + ph;
     if (adentro) {
         conSombra(c, f * S, () => c.drawImage(im, X - w0 / 2, Y - h0 / 2, w0, h0));
@@ -221,11 +235,11 @@ export function dibujarEscudo(c, S, im, x, y, f) {
     c.clip();
     conSombra(c, f * S, () => c.drawImage(im, X - w0 / 2, Y - h0 / 2, w0, h0));
     c.restore();
-    const pr = preparado(im, f * S);
-    const x0 = Math.round((X - pr.w / 2) / 2) * 2, y0 = Math.round((Y - pr.h / 2) / 2) * 2;
+    const pr = preparado(im, f * S, B);
+    const x0 = Math.round((X - pr.w / 2) / B) * B, y0 = Math.round((Y - pr.h / 2) / B) * B;
     c.save();
     c.beginPath();
-    c.rect(0, 0, c.canvas.width, c.canvas.height);
+    c.rect(-c.canvas.width, -c.canvas.height, c.canvas.width * 3, c.canvas.height * 3); // todo el lienzo, aunque esté corrido
     c.rect(px, py, pw, ph);
     c.clip('evenodd');
     c.imageSmoothingEnabled = false;
@@ -236,7 +250,10 @@ export function dibujarEscudo(c, S, im, x, y, f) {
 // ---------- La presentación ----------
 // Escudo k de la presentación en el cuadro `fr` (desde que arranca): su x, o null si no se ve. El 0 arranca quieto en
 // el centro; cada uno entra en 20 cuadros, queda 10 quieto y sale en 20; uno nuevo cada 30.
-export function xPresentacion(k, fr) {
+// `bordes`: desde dónde entran y hasta dónde salen (si la gráfica está achicada, más afuera, para que igual entren y
+// salgan por el borde de la pantalla).
+export function xPresentacion(k, fr, { derecha = FUERA_D, izquierda = FUERA_I } = {}) {
+    const FUERA_D = derecha, FUERA_I = izquierda;
     const { mover, quieto } = T;
     const ciclo = mover + quieto;
     const sale = ciclo * k + 5;

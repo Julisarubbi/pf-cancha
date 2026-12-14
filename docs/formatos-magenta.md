@@ -35,9 +35,14 @@ probado en CapCut (pruebas 1 a 5).
   a la derecha y se vuelven a centrar; cuantos más hay en la fila, más chicos.
 - **El que llega va siempre por encima** de los que ya están.
 - **Sombra suave solo sobre la placa** (sobre el magenta sería un halo violeta que CapCut no saca).
-- **Afuera de la placa, el borde se acomoda a bloques de 2 × 2 píxeles** (así guarda el color el MP4) y se engorda
-  2 píxeles con sus propios colores: cada bloque queda todo escudo o todo fondo y no queda filo rosa. Sobre la placa,
-  el escudo va normal, con bordes suaves. Se probó además compensar el borde con verde y se descartó (agregaba verde).
+- **Afuera de la placa, el borde se acomoda a bloques de 4 × 4 píxeles en el 4K** (2 × 2 en 1080; al exportar CapCut
+  en 1080, cada bloque de 4 × 4 queda de 2 × 2, que es como guarda el color el MP4) y se engorda lo que mide un bloque
+  con sus propios colores: cada bloque queda todo escudo o todo fondo y no queda filo rosa. Los bordes de la placa
+  también caen en bloques enteros. Sobre la placa, el escudo va normal, con bordes suaves. Con bloques de 2 × 2 en el
+  4K, en la exportación de CapCut quedaba una raya finita en el borde de arriba de los escudos cuadrados; simulando la
+  clave, pasó de 824 a 1 píxel rosa. Se probó además compensar el borde con verde y se descartó (agregaba verde).
+- **Tamaño y altura** (`escala`, `posY`): se ajustan en PF Cancha con los números de CapCut, y en CapCut la gráfica va
+  en 100 % y 0. Achicada en CapCut, los escudos entran cortados (el borde del video queda adentro de la pantalla).
 
 ## Los tiempos (en cuadros, a 60 por segundo)
 

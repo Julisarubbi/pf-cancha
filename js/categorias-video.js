@@ -14,15 +14,30 @@
 
 import { PALABRAS, placaDe } from './placas.js';
 import {
-    MAGENTA, ANCHO, ALTO, T, seg, PLACA, GRANDE, CX, CY, FUERA_D, tramo, suave, frena,
+    MAGENTA, ANCHO, ALTO, T, seg, PLACA, GRANDE, CX, CY, tramo, suave, frena,
     cargarFuente, cargarEscudos, imagen, filaPos, dibujarPlaca, dibujarEscudo, xPresentacion, entraPrimero
 } from './motor-magenta.js';
 
-const VISTA_Y = 760; // la vista previa muestra de acá para abajo (la placa y un poco de aire)
+const VISTA_Y_AIRE = PLACA.y - 760; // la vista previa muestra la placa y 120 de aire arriba
 export const VISTA = { ancho: ANCHO, alto: 1100 };
 export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
 
 export const placaDeRonda = (r) => ({ ...placaDe(r.pais), ...(r.franjas ? { franjas: r.franjas } : {}) });
+
+// ---------- Tamaño y lugar de la gráfica ----------
+// r.escala (1 = 100 %) achica la gráfica desde el centro de la pantalla y r.posY la sube o la baja, con los mismos
+// números que «Escala» y «Posición Y» de CapCut en un proyecto 4K (positivo, arriba). Se hace acá y no en CapCut para
+// que los escudos sigan entrando y saliendo por el borde de la pantalla (achicada en CapCut, entran cortados).
+export const ENCUADRE = { escala: { min: 0.6, max: 1.1 }, posY: { min: -1600, max: 1600 } };
+export function encuadreDe(r) {
+    const k = Math.max(ENCUADRE.escala.min, Math.min(ENCUADRE.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(ENCUADRE.posY.min, Math.min(ENCUADRE.posY.max, Number(r.posY) || 0)) / 2; // CapCut: 4K y para arriba
+    const ox = (ANCHO / 2) * (1 - k), oy = (ALTO / 2) * (1 - k) + dy;
+    // Desde dónde entran y hasta dónde salen los escudos grandes, en medidas de la gráfica, para que en la pantalla
+    // arranquen y terminen apenas afuera del borde.
+    const derecha = (ANCHO + (GRANDE * k) / 2 + 20 - ox) / k, izquierda = (-(GRANDE * k) / 2 - 20 - ox) / k;
+    return { k, ox, oy, derecha, izquierda };
+}
 export const palabrasDe = (r) => r.palabras ?? PALABRAS[r.tipo] ?? PALABRAS.clubes;
 
 // ---------- Los tiempos de la ronda (en segundos) ----------
@@ -115,8 +130,8 @@ export async function prepararCategorias(r) {
 // t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
 // Con fondo: false, sin el magenta (para verla encima del video de la cámara).
 export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
-    const S = c.canvas.width / ANCHO;
-    const vista = c.canvas.height < ALTO * S - 1;
+    const S0 = c.canvas.width / ANCHO; // píxeles del lienzo por cada medida de 1080 × 1920
+    const vista = c.canvas.height < ALTO * S0 - 1;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (fondo) {
@@ -125,7 +140,12 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
-    if (vista) c.translate(0, -VISTA_Y * S);
+    const E = encuadreDe(r);
+    // La vista previa (de la pantalla de marcar) muestra la parte de la placa, esté donde esté.
+    if (vista) c.translate(0, -Math.round(((PLACA.y * E.k + E.oy - VISTA_Y_AIRE) * S0) / 4) * 4);
+    // Todo se dibuja en medidas de la gráfica, corrido y achicado; el corrimiento, en bloques enteros (ver bloque()).
+    c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);
+    const S = S0 * E.k;
     const placa = placaDeRonda(r);
     const palabras = palabrasDe(r);
     dibujarPlaca(c, S, placa, palabras);
@@ -145,7 +165,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
         // En el centro: entra (el primero en 20 cuadros, los demás en 30) y espera con un zoom muy lento.
         const dura = k === 0 ? T.mover : T.entraJuego;
         const p = tramo(fr(t), fr(ti.entra[k]), fr(ti.entra[k]) + dura);
-        const x = FUERA_D + (CX - FUERA_D) * suave(p);
+        const x = E.derecha + (CX - E.derecha) * suave(p);
         const z = 1 + T.zoom * tramo(t, ti.llega[k], a ? a.momento : ti.llega[k] + 4);
         encima.push(() => dibujarEscudo(c, S, imagen(it.src), x, CY, GRANDE * z));
     });
@@ -175,7 +195,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
     // La presentación, encima de todo.
     const f0 = fr(t - ti.desde);
     presentacionQuePasa(r).forEach((src, k) => {
-        const x = xPresentacion(k, f0);
+        const x = xPresentacion(k, f0, E);
         if (x !== null && t >= ti.desde) dibujarEscudo(c, S, imagen(src), x, CY, GRANDE);
     });
     c.restore();
@@ -186,14 +206,19 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
 // por el borde derecho (al empezar a moverse todavía está afuera de la pantalla), más los cuadros de r.woosh (se ajusta
 // en la pantalla de marcar; puede ser negativo). Pop en cada respuesta.
 export const WOOSH = { min: -10, max: 20 };
-const cuandoAsoma = (xDe, desde, dura) => {
-    for (let f = desde; f <= desde + dura; f++) if (ANCHO - (xDe(f) - GRANDE / 2) >= GRANDE / 3) return f;
-    return desde;
+// En qué cuadro, desde que arranca a moverse, ya se ve un tercio del escudo en la pantalla (con la gráfica achicada, el
+// escudo es más chico y viene de más afuera).
+const cuandoAsoma = (E, dura) => {
+    for (let f = 0; f <= dura; f++) {
+        const x = E.ox + E.k * (E.derecha + (CX - E.derecha) * suave(tramo(f, 0, dura)));
+        if (ANCHO - (x - (GRANDE * E.k) / 2) >= (GRANDE * E.k) / 3) return f;
+    }
+    return 0;
 };
-const ASOMA_PRESENTACION = cuandoAsoma((f) => FUERA_D + (CX - FUERA_D) * suave(tramo(f, 0, T.mover)), 0, T.mover);
-const ASOMA_JUEGO = cuandoAsoma((f) => FUERA_D + (CX - FUERA_D) * suave(tramo(f, 0, T.entraJuego)), 0, T.entraJuego);
 export function eventosCategorias(r) {
     const ti = tiempos(r);
+    const E = encuadreDe(r);
+    const ASOMA_PRESENTACION = cuandoAsoma(E, T.mover), ASOMA_JUEGO = cuandoAsoma(E, T.entraJuego);
     const ev = [];
     const mas = Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0));
     presentacionQuePasa(r).forEach((_, k) => {

@@ -374,7 +374,10 @@ function tocar(e) {
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
     const woosh = e.target.closest('[data-woosh]')?.dataset.woosh;
     const aparece = e.target.closest('[data-aparece]')?.dataset.aparece;
+    const escala = e.target.closest('[data-escala]')?.dataset.escala;
+    const posy = e.target.closest('[data-posy]')?.dataset.posy;
     if (m.armando && accion !== 'ahora') return;
+    if (escala !== undefined || posy !== undefined) return moverEncuadre(escala, posy);
     if (woosh !== undefined) return moverWoosh(woosh);
     if (aparece !== undefined) {
         if (!sePuedeMover()) return;
@@ -979,6 +982,12 @@ function pintarExtra() {
         html += `<div class="ronda-presentacion"><span>Presentación: arranca a los <b>${seg(juego.presentacion.desde(m.ronda))}</b>${cuantos}${sola ? ' (sola: termina 1 s antes de la primera respuesta)' : ''}</span>
 <div class="ronda-ajuste">${['-0.5', '-0.1', '0.1', '0.5'].map((d) => `<button class="ronda-chico" data-presentacion="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '').replace('.', ',')} s</button>`).join('')}<button class="ronda-chico${sola ? ' apagado' : ''}" data-presentacion="sola">Sola</button></div></div>`;
     }
+    if (juego.encuadre) {
+        const k = Math.round((Number(m.ronda.escala) || 1) * 100), y = Math.round(Number(m.ronda.posY) || 0);
+        html += `<div class="ronda-presentacion"><span>Tamaño de la gráfica: <b>${k} %</b> · Posición Y: <b>${y}</b> (los mismos números que Escala y Posición en CapCut; dejá CapCut en 100 % y 0, así los escudos entran desde el borde)</span>
+<div class="ronda-ajuste">${['-5', '-1', '1', '5'].map((d) => `<button class="ronda-chico" data-escala="${d}">${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')} %</button>`).join('')}<button class="ronda-chico${k === 100 ? ' apagado' : ''}" data-escala="0">100 %</button></div>
+<div class="ronda-ajuste">${['-50', '-10', '10', '50'].map((d) => `<button class="ronda-chico" data-posy="${d}">Y ${d.startsWith('-') ? '−' : '+'}${d.replace('-', '')}</button>`).join('')}<button class="ronda-chico${y === 0 ? ' apagado' : ''}" data-posy="0">Y 0</button></div></div>`;
+    }
     if (juego.woosh) {
         const n = Number(m.ronda.woosh) || 0;
         const cuando = n === 0 ? 'cuando ya se ve un tercio de cada escudo' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'} de que se ve un tercio de cada escudo`;
@@ -997,6 +1006,32 @@ function elegirOpcion(k) {
     a.movido = true;
     guardarMarcas();
     pintarAciertos();
+    dibujarTodo();
+}
+
+// Tamaño y altura de la gráfica (en los formatos con fondo magenta).
+function moverEncuadre(escala, posy) {
+    const E = juegoDe(m.ronda).encuadre;
+    if (!E) return;
+    parar();
+    if (escala !== undefined) {
+        const k = escala === '0' ? 1 : Math.round((Number(m.ronda.escala) || 1) * 100 + Number(escala)) / 100;
+        m.ronda.escala = Math.max(E.escala.min, Math.min(E.escala.max, k));
+    }
+    if (posy !== undefined) {
+        const y = posy === '0' ? 0 : (Number(m.ronda.posY) || 0) + Number(posy);
+        m.ronda.posY = Math.max(E.posY.min, Math.min(E.posY.max, y));
+    }
+    try {
+        localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: m.ronda.escala ?? 1, posY: m.ronda.posY ?? 0 }));
+    } catch {
+        /* queda solo en la ronda */
+    }
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { escala: m.ronda.escala, posY: m.ronda.posY }).catch(() => {});
+    pintarExtra();
     dibujarTodo();
 }
 
