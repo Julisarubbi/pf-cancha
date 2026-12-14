@@ -441,6 +441,10 @@ function ir() {
         salirDelJuego();
         return pantallaCategorias(app, partes[1]); // #/categorias/jugadores: Leyenda, Ídolo, Crack
     }
+    if (partes[0] === 'grilla') {
+        salirDelJuego();
+        return pantallaCategorias(app, 'grilla'); // la grilla de gráficas (js/grilla-video.js)
+    }
     if (partes[0] === 'carrera') {
         salirDelJuego();
         if (!partes[1]) return carreraClubes(app);

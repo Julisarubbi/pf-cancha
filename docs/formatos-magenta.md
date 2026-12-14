@@ -78,6 +78,18 @@ probado en CapCut (pruebas 1 a 5).
 - **Woosh** cada vez que un escudo entra.
 - **Pop** cuando el hincha dice la categoría y el escudo va a su franja (la marca de la respuesta).
 
+## La grilla de gráficas (js/grilla-video.js)
+
+- Sin placa: todo va sobre el magenta, así que todo (las gráficas, la X) se dibuja con el borde en bloques de 4 × 4
+  (`dibujarSuelto` en `js/motor-magenta.js`). Mientras crece o vuelve, la versión preparada de cada tamaño no se
+  guarda (si no, llenaría la memoria).
+- Zona de la grilla: 960 × 700, centrada en y 1330. El grande mide de alto lo mismo que la grilla.
+- Tiempos: crece en 30 cuadros, vuelve en 27; vuelve 1 s después de la respuesta (menos si el siguiente no llega a
+  crecer antes de la suya, nunca menos de 0,25 s); el siguiente crece 0,25 s después de que el anterior llegó a su
+  lugar. El primero llega al centro 1 s antes de su respuesta. La presentación termina 0,1 s antes de que crezca el
+  primero.
+- La X: círculo rojo `#e53935` con borde y cruz blancos, del 62 % del círculo, con un saltito al aparecer.
+
 ## Cómo se arma
 
 - **En la cancha (hecho, en `js/categorias-cancha.js`):** APARECE y un botón grande por categoría mientras la cámara

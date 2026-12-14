@@ -124,7 +124,8 @@ const PLACAS_A_MANO = {
 export const PALABRAS = {
     clubes: ['GRANDE', 'MEDIANO', 'CHICO'],
     selecciones: ['GRANDE', 'MEDIANA', 'CHICA'],
-    jugadores: ['LEYENDA', 'ÍDOLO', 'CRACK']
+    jugadores: ['LEYENDA', 'ÍDOLO', 'CRACK'],
+    grilla: ['SÍ', 'NO'] // la grilla de gráficas (js/grilla-video.js): no tiene placa, son los botones
 };
 
 export const paisesConPlaca = () => [...new Set([...Object.keys(BANDERAS), ...Object.keys(PLACAS_A_MANO)])].sort((a, b) => a.localeCompare(b, 'es'));

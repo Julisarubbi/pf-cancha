@@ -12,6 +12,7 @@
 
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
+import { grillaDeRonda } from './grilla-video.js';
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
@@ -324,6 +325,19 @@ function pintarFotos() {
         caja.innerHTML = '';
         return;
     }
+    // La grilla: cada uno con sus dos gráficas, la de antes y la del SÍ (la segunda, si no está, va en verde con el nombre).
+    if (r.juego === 'grilla') {
+        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Las gráficas</p>
+${r.items.map((it, k) => `<div class="ronda-foto">
+  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
+  <span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
+  <button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? 'Cambiar la del SÍ' : 'Poner la del SÍ'}</button>
+</div>`).join('')}
+<p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; la del SÍ, la que aparece cuando contesta que sí. Quedan en la ronda y en este equipo, para la próxima.</p>`;
+        return;
+    }
     // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos).
     if (r.juego === 'categorias') {
         caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos de los jugadores</p>
@@ -370,7 +384,7 @@ function achicarFoto(archivo) {
 
 async function ponerFoto(k, foto) {
     const r = m.ronda;
-    if (r.juego === 'categorias') return ponerFotoJugador(k, foto);
+    if (r.juego === 'categorias' || r.juego === 'grilla') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
     cc.foto = foto;
     m.video = null;
@@ -390,16 +404,27 @@ async function ponerFotoJugador(k, foto) {
     const r = m.ronda;
     const it = r.items[k];
     if (!it || !foto) return;
-    const viejo = it.src;
-    it.src = foto;
-    delete it.sinFoto;
-    r.presentacion = (r.presentacion ?? []).map((x) => (x === viejo ? foto : x));
+    const segunda = r.juego === 'grilla' && m.fotoCual === 2;
+    if (segunda) {
+        it.src2 = foto;
+    } else {
+        const viejo = it.src;
+        it.src = foto;
+        delete it.sinFoto;
+        r.presentacion = (r.presentacion ?? []).map((x) => (x === viejo ? foto : x));
+    }
     m.video = null;
     m.efectos = null;
     await cambiarRonda(m.id, { items: r.items, presentacion: r.presentacion, peso: undefined }).catch(() => {});
     if (it.clave) {
-        const antes = (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave);
-        await guardarFoto(it.clave, foto, { nombre: it.nombre, fecha: antes?.fecha ?? Date.now() }).catch(() => {});
+        // Lo que había en el celular para ese jugador, con la foto nueva (en la grilla, las dos gráficas).
+        const antes = (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave) ?? {};
+        const { clave: _c, foto: f1, ...resto } = antes;
+        const nueva = segunda ? f1 ?? it.src : foto;
+        const extra = { ...resto, nombre: it.nombre, fecha: antes.fecha ?? Date.now() };
+        if (segunda) extra.foto2 = foto;
+        else delete extra.sinFoto;
+        await guardarFoto(it.clave, nueva, extra).catch(() => {});
     }
     await juegoDe(r).preparar(r);
     pintarFotos();
@@ -437,7 +462,7 @@ function tocar(e) {
     const elegir = e.target.closest('[data-sel]')?.dataset.sel;
     const opcion = e.target.closest('[data-opcion]')?.dataset.opcion;
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
-    const aparece = e.target.closest('[data-aparece]')?.dataset.aparece;
+    const extra = e.target.closest('[data-extra]')?.dataset.extra;
     const cero = e.target.closest('[data-campo-cero]')?.dataset.campoCero;
     const pres = e.target.closest('[data-pres],[data-pres-quitar],[data-pres-sumar]');
     if (pres && !m.armando) {
@@ -460,15 +485,16 @@ function tocar(e) {
         ponerCampo('escala', 100);
         return ponerCampo('posY', 0);
     }
-    if (aparece !== undefined) {
+    if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
-        if (aparece === 'solo') {
-            delete m.ronda.aciertos[m.sel].aparece;
+        const [que, como] = extra.split(':');
+        if (como === 'solo') {
+            delete m.ronda.aciertos[m.sel][que];
             m.ronda.aciertos[m.sel].movido = true;
             pintarExtra();
         } else {
-            correrAparece(m.t);
+            correrExtra(que, m.t);
         }
         guardarMarcas();
         m.ventana = null;
@@ -482,6 +508,7 @@ function tocar(e) {
     const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
     if (foto !== undefined) {
         m.fotoK = Number(foto);
+        m.fotoCual = Number(e.target.closest('[data-foto]')?.dataset.fotoCual) || 1;
         document.getElementById('ronda-foto-archivo')?.click();
         return;
     }
@@ -603,14 +630,23 @@ function guardarMarcas() {
 function ventanaCerca() {
     if (m.ventana) return m.ventana;
     const a = m.ronda.aciertos[m.sel];
-    const juego = juegoDe(m.ronda);
-    const ap = juego.aparece?.tiene(m.ronda, m.sel) ? juego.aparece.tiempo(m.ronda, m.sel) : a.momento;
+    const marcas = extrasQueTiene(m.ronda, m.sel).map((x) => x.tiempo(m.ronda, m.sel)).filter(Number.isFinite);
     const toque = m.ronda.origen === 'video' ? a.momento : a.toque;
-    m.ventana = [Math.max(-0.2, Math.min(toque - 3, a.momento - 2.5, ap - 0.6)), Math.max(toque + 0.8, a.momento + 1.5)];
+    m.ventana = [Math.max(-0.2, Math.min(toque - 3, a.momento - 2.5, ...marcas.map((t) => t - 0.6))), Math.max(toque + 0.8, a.momento + 1.5, ...marcas.map((t) => t + 0.8))];
     return m.ventana;
 }
 
 const sePuedeMover = () => m && !m.armando && m.modo !== 'marcar' && m.ronda.aciertos.length;
+
+// Las marcas de más de cada respuesta, en los juegos que las usan: cuándo aparece su escudo (Grande, Mediano, Chico) o
+// cuándo crece y cuándo vuelve a su lugar (la grilla). Se arrastran en la onda de cerca y se eligen en la caja de la
+// respuesta.
+function extrasDe(juego) {
+    if (juego.extras) return juego.extras;
+    if (!juego.aparece) return [];
+    return [{ que: 'aparece', rotulo: 'Aparece', ...juego.aparece, solo: () => 'solo, medio segundo después de la respuesta anterior', aca: 'Que aparezca en el cursor', volver: 'Que aparezca solo' }];
+}
+const extrasQueTiene = (r, k) => extrasDe(juegoDe(r)).filter((x) => x.tiene(r, k));
 
 // La onda de cerca, como en CapCut: clic o arrastrar mueve el cursor amarillo (lo que se ve y desde donde se escucha),
 // sin tocar la marca. Para correr una marca hay que agarrarla (con el mouse encima, se pone la flechita ↔) y arrastrarla;
@@ -627,9 +663,9 @@ function manejarCerca(c) {
         const caja = c.getBoundingClientRect();
         const [a, b] = ventanaCerca();
         const enPx = (t) => caja.left + ((t - a) / (b - a)) * caja.width;
-        const r = m.ronda, juego = juegoDe(r);
+        const r = m.ronda;
         const candidatas = [{ que: 'respuesta', t: r.aciertos[m.sel].momento }];
-        if (juego.aparece?.tiene(r, m.sel)) candidatas.push({ que: 'aparece', t: juego.aparece.tiempo(r, m.sel) });
+        for (const x of extrasQueTiene(r, m.sel)) candidatas.push({ que: x.que, t: x.tiempo(r, m.sel) });
         let mejor = null, dist = 9;
         for (const x of candidatas) {
             const d = Math.abs(enPx(x.t) - clientX);
@@ -640,7 +676,7 @@ function manejarCerca(c) {
         }
         return mejor;
     };
-    let arrastre = null; // { que: 'cursor' | 'respuesta' | 'aparece', seguia }
+    let arrastre = null; // { que: 'cursor' | 'respuesta' | 'aparece' | 'vuelve', seguia }
     c.onpointerdown = (e) => {
         if (!m || m.armando || m.modo === 'marcar' || e.button > 0) return;
         const mk = e.pointerType === 'touch' ? null : marcaEn(e.clientX);
@@ -659,7 +695,7 @@ function manejarCerca(c) {
             const t = tiempo(e.clientX);
             if (arrastre.que === 'cursor') m.t = Math.max(0, t);
             else if (arrastre.que === 'respuesta') correrA(t);
-            else correrAparece(t);
+            else correrExtra(arrastre.que, t);
             dibujarTodo();
         } else if (e.pointerType === 'mouse') {
             c.style.cursor = marcaEn(e.clientX) ? 'ew-resize' : 'pointer';
@@ -671,7 +707,7 @@ function manejarCerca(c) {
         if (!arrastre || !m) return;
         const { que, seguia } = arrastre;
         arrastre = null;
-        if (que === 'respuesta' || que === 'aparece') guardarMarcas();
+        if (que !== 'cursor') guardarMarcas();
         else if (seguia) escuchar(); // si estaba sonando, sigue desde donde se dejó el cursor
     };
     c.onpointerup = soltar;
@@ -699,13 +735,13 @@ function correrA(t) {
     pintarAciertos();
 }
 
-// Corre cuándo aparece el escudo elegido (en los juegos que lo usan).
-function correrAparece(t) {
-    const juego = juegoDe(m.ronda);
-    if (!juego.aparece?.tiene(m.ronda, m.sel)) return;
-    const [min, max] = juego.aparece.limites(m.ronda, m.sel);
+// Corre una marca de más de la respuesta elegida (cuándo aparece su escudo, cuándo vuelve…), en los juegos que la usan.
+function correrExtra(que, t) {
+    const x = extrasQueTiene(m.ronda, m.sel).find((e) => e.que === que);
+    if (!x) return;
+    const [min, max] = x.limites(m.ronda, m.sel);
     const a = m.ronda.aciertos[m.sel];
-    a.aparece = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
+    a[que] = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
     a.movido = true;
     pintarExtra();
 }
@@ -990,15 +1026,15 @@ function dibujarOndas() {
     x.textAlign = 'left';
     x.textBaseline = 'bottom';
     x.fillText(item.corto, enX(a.momento) + 5, h - 4);
-    // Cuándo aparece el escudo (en los juegos que lo usan): punteada blanca, se agarra y se arrastra.
-    const juego = juegoDe(r);
-    if (juego.aparece?.tiene(r, m.sel)) {
-        const ap = juego.aparece.tiempo(r, m.sel);
+    // Las marcas de más (cuándo aparece el escudo, cuándo vuelve…): punteadas blancas, se agarran y se arrastran.
+    for (const ex of extrasQueTiene(r, m.sel)) {
+        const ap = ex.tiempo(r, m.sel);
+        if (!Number.isFinite(ap)) continue;
         x.fillStyle = 'rgba(255,255,255,0.85)';
         for (let y = 0; y < h; y += 6) x.fillRect(enX(ap) - 1, y, 2, 3);
         x.textAlign = 'left';
         x.textBaseline = 'top';
-        x.fillText(`aparece ${item.corto}`, enX(ap) + 5, 4);
+        x.fillText(`${ex.rotulo.toLowerCase()} ${item.corto}`, enX(ap) + 5, 4);
     }
     // El cursor, siempre a la vista.
     if (m.t >= t0 && m.t <= t1) {
@@ -1051,20 +1087,20 @@ function pintarExtra() {
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     // 1. Lo del club elegido: en qué categoría va y cuándo aparece.
-    if (a && (juego.opciones || juego.aparece)) {
+    if (a && (juego.opciones || extrasDe(juego).length)) {
         const nombre = juego.etiqueta(r, a).corto;
         html += `<section class="ronda-caja"><h3>${esc(nombre)}</h3>`;
         if (juego.opciones) {
             html += `<div class="ronda-fila"><span class="ronda-etq">Va en</span><div class="ronda-opciones">${juego.opciones(r).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}"><kbd>${k + 1}</kbd>${esc(o.texto)}</button>`).join('')}</div></div>`;
         }
-        if (juego.aparece) {
-            if (juego.aparece.tiene(r, m.sel)) {
-                const elegido = juego.aparece.elegido(r, m.sel);
-                html += `<div class="ronda-fila"><span class="ronda-etq">Aparece</span><span class="ronda-valor">a los ${seg(juego.aparece.tiempo(r, m.sel))}${elegido ? '' : ' <small>(solo, medio segundo después de la respuesta anterior)</small>'}</span></div>
-<div class="ronda-botones"><button class="ronda-chico" data-aparece="aca">Que aparezca en el cursor</button>${elegido ? '<button class="ronda-chico" data-aparece="solo">Que aparezca solo</button>' : ''}</div>
-<p class="ronda-explica">También podés arrastrar la raya punteada «aparece» en la onda.</p>`;
-            } else {
-                html += `<div class="ronda-fila"><span class="ronda-etq">Aparece</span><span class="ronda-valor">al final de la presentación <small>(es el primero)</small></span></div>`;
+        for (const ex of extrasDe(juego)) {
+            if (ex.tiene(r, m.sel)) {
+                const elegido = ex.elegido(r, m.sel);
+                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">a los ${seg(ex.tiempo(r, m.sel))}${elegido ? '' : ` <small>(${esc(ex.solo(r, m.sel))})</small>`}</span></div>
+<div class="ronda-botones"><button class="ronda-chico" data-extra="${ex.que}:aca">${esc(ex.aca)}</button>${elegido ? `<button class="ronda-chico" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}</div>
+<p class="ronda-explica">También podés arrastrar la raya punteada «${esc(ex.rotulo.toLowerCase())}» en la onda.</p>`;
+            } else if (ex.que === 'aparece') {
+                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">al final de la presentación <small>(es el primero)</small></span></div>`;
             }
         }
         html += '</section>';
@@ -1077,6 +1113,10 @@ function pintarExtra() {
 <p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así los escudos entran desde el borde de la pantalla y no aparecen cortados.</p>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-escala">Escala</label><input class="ronda-campo" id="campo-escala" type="number" step="1" min="${juego.encuadre.escala.min * 100}" max="${juego.encuadre.escala.max * 100}" value="${k}" data-campo="escala"><span class="ronda-unidad">%</span></div>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-posy">Posición Y</label><input class="ronda-campo" id="campo-posy" type="number" step="1" min="${juego.encuadre.posY.min}" max="${juego.encuadre.posY.max}" value="${y}" data-campo="posY"><span class="ronda-unidad">más es más arriba</span></div>
+${juego.filas ? (() => {
+    const G = grillaDeRonda(r);
+    return `<div class="ronda-fila"><label class="ronda-etq" for="campo-filas">Filas</label><input class="ronda-campo" id="campo-filas" type="number" step="1" min="0" max="6" value="${Number.isInteger(r.filas) ? r.filas : 0}" data-campo="filas"><span class="ronda-unidad">0 es automático · hoy: ${G.fila.join(' + ')}</span></div>`;
+})() : ''}
 ${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (100 % y 0)</button>' : ''}
 </details>`;
     }
@@ -1110,12 +1150,13 @@ function pintarPresentacion() {
     const llega = juego.presentacion.llega(r);
     const sola = r.desde == null;
     const nombreDe = (src) => r.items.find((it) => it.src === src)?.nombre ?? decodeURI(src.split('/').pop().replace(/\.\w+$/, ''));
-    const primero = r.items[0];
-    const libres = r.items.slice(1).filter((it) => !lista.includes(it.src));
+    const todos = !!juego.presentacion.todos; // en la grilla pueden pasar todos: el primero no entra último
+    const primero = todos ? null : r.items[0];
+    const libres = (todos ? r.items : r.items.slice(1)).filter((it) => !lista.includes(it.src));
     const viendo = m.modo === 'previa' && m.verPres;
     caja.innerHTML = `<h2 class="ronda-rotulo">1 · Presentación</h2>
 <section class="ronda-caja">
-  <p class="ronda-explica">Antes de arrancar pasan rápido estos ${r.tipo === 'jugadores' ? 'jugadores' : 'escudos'}, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primero')} y se queda en el centro.</p>
+  <p class="ronda-explica">${todos ? 'Con la grilla atrás, antes de arrancar pasan rápido estos, de derecha a izquierda, medio segundo cada uno. Después crece el primero.' : `Antes de arrancar pasan rápido estos ${r.tipo === 'jugadores' ? 'jugadores' : 'escudos'}, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primero')} y se queda en el centro.`}</p>
   <div class="pres-fila">${lista.map((src, k) => `<span class="pres-escudo${k < pasan ? '' : ' fuera'}" title="${esc(nombreDe(src))}${k < pasan ? '' : ': no entra en el tiempo'}"><img src="${src}" alt=""><button class="pres-quitar" data-pres-quitar="${k}" aria-label="Sacar ${esc(nombreDe(src))}">×</button></span>`).join('')}${primero ? `<span class="pres-escudo primero" title="${esc(primero.nombre)}: entra último y se queda"><img src="${primero.src}" alt=""><small>queda</small></span>` : ''}</div>
   ${pasan < lista.length ? `<p class="ronda-explica aviso">Pasan ${pasan} de ${lista.length}: los apagados no llegan a pasar antes de que el hincha conteste. Para que pasen todos, hacé que empiece antes.</p>` : ''}
   <div class="ronda-botones">
@@ -1157,7 +1198,7 @@ function tocarPresentacion(que, k, src) {
         }
     } else return;
     r.presentacion = lista;
-    if (que === 'agregar' && !r.items.slice(1).some((it) => !lista.includes(it.src))) m.sumandoPres = false;
+    if (que === 'agregar' && !(juego.presentacion.todos ? r.items : r.items.slice(1)).some((it) => !lista.includes(it.src))) m.sumandoPres = false;
     m.video = null;
     m.efectos = null;
     pintarSalida();
@@ -1183,6 +1224,10 @@ function ponerCampo(campo, texto) {
         r.posY = entre(Math.round(n), juego.encuadre.posY.min, juego.encuadre.posY.max);
     } else if (campo === 'woosh' && juego.woosh) {
         r.woosh = entre(Math.round(n), juego.woosh.min, juego.woosh.max);
+    } else if (campo === 'filas' && juego.filas) {
+        const f = entre(Math.round(n), 0, 6);
+        if (f) r.filas = f;
+        else delete r.filas;
     } else {
         return;
     }
@@ -1190,7 +1235,7 @@ function ponerCampo(campo, texto) {
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh }).catch(() => {});
+    cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas }).catch(() => {});
     if (campo === 'desde') m.t = juego.presentacion.desde(r) + 0.4;
     pintarExtra();
     dibujarTodo();

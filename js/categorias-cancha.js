@@ -10,6 +10,7 @@
 
 import { PALABRAS, placaDe } from './placas.js';
 import { minimoRespuesta } from './categorias-video.js';
+import { minimoRespuesta as minimoGrilla } from './grilla-video.js';
 import { htmlIndicador, conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
@@ -110,10 +111,11 @@ export function armarRonda({ base, toques, inicio }) {
     const t = (hora) => Math.round((hora - inicio + ANTES)) / 1000;
     const cats = toques.filter((x) => x.tipo === 'cat');
     const r = {
-        juego: 'categorias',
+        juego: base.juego ?? 'categorias',
         tipo: base.tipo,
         pais: base.pais,
-        items: base.items.slice(0, cats.length),
+        ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '' } : {}),
+        items: base.juego === 'grilla' ? [...base.items] : base.items.slice(0, cats.length), // la grilla, entera
         presentacion: [...base.presentacion],
         desde: null,
         escala: base.escala,
@@ -123,7 +125,7 @@ export function armarRonda({ base, toques, inicio }) {
     cats.forEach((x, k) => {
         const a = { i: k, cat: x.cat, toque: t(x.hora), momento: Math.max(0, t(x.hora) - ADELANTO), movido: false };
         r.aciertos.push(a);
-        a.momento = cuadro(Math.max(a.momento, minimoRespuesta(r, k)));
+        a.momento = cuadro(Math.max(a.momento, (r.juego === 'grilla' ? minimoGrilla : minimoRespuesta)(r, k)));
     });
     return r;
 }
@@ -137,7 +139,7 @@ async function guardarLaRonda(foto, esta) {
     const r = armarRonda(foto);
     const ronda = {
         ...r,
-        id: `categorias-${fecha}`,
+        id: `${r.juego}-${fecha}`,
         fecha,
         nombre: `${await nombreNuevo(fecha)} · ${foto.base.lugar}`,
         origen: 'cancha',
@@ -212,7 +214,7 @@ function pintar() {
     const { base } = c;
     const n = base.items.length;
     const k = Math.min(vaAhora(), n);
-    const placa = placaDe(base.pais);
+    const placa = base.colores ? { franjas: base.colores } : placaDe(base.pais);
     const palabras = PALABRAS[base.tipo] ?? PALABRAS.clubes;
     const color = (j) => (placa.botones ?? placa.franjas)[j] ?? '#888';
     const fin = c.estado === 'fin', completo = c.estado === 'completo';
@@ -238,7 +240,7 @@ function pintar() {
         medio = `<div class="cancha-final">${r?.estado === 'guardada' ? `<a class="cancha-marcar" href="#/rondas/${encodeURIComponent(r.id)}">MARCAR Y VIDEO</a>` : ''}<button class="cancha-principal verde" data-accion="principal">OTRO HINCHA</button></div>`;
         abajo = '';
     } else {
-        medio = `<div class="cancha-cats">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}</button>`).join('')}</div>`;
+        medio = `<div class="cancha-cats" style="--n:${palabras.length}">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}</button>`).join('')}</div>`;
         const puedeDeshacer = (c.estado === 'jugando' && c.toques.length) || completo;
         const principal = c.estado === 'jugando' ? ['TERMINAR', 'rojo'] : c.estado === 'listo' ? ['ARRANCAR', 'verde'] : null;
         abajo = `<div class="cancha-abajo">
@@ -251,7 +253,7 @@ function pintar() {
 <section class="cancha">
   <div class="cancha-arriba">
     <button class="cancha-volver" data-volver aria-label="Volver a la presentación">${flecha}</button>
-    <p>${esc(palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA · ${esc(base.lugar)}</small></p>
+    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
     ${htmlIndicador('en-pie')}
   </div>
   <div class="cancha-ahora${fin || completo ? ' solo-texto' : ''}">${ahora}</div>

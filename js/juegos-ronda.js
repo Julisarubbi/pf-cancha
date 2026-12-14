@@ -12,12 +12,16 @@
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
 //   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece),
+//   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver }] (las marcas de más de cada respuesta,
+//   que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no está, la
+//   de `aparece`),
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
+import * as GR from './grilla-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
@@ -178,7 +182,60 @@ const top = {
     limites: (r) => [0, Math.max(0, r.fin - 0.05)]
 };
 
-const JUEGOS = { campeones, carrera, svsq, categorias, top };
+// La grilla de gráficas («¿Te hubiese gustado que juegue en…?» y parecidos): cada respuesta es SÍ (cambia a la
+// segunda gráfica) o NO (la X); cada jugador crece desde su lugar, contesta y vuelve (ver js/grilla-video.js).
+const grilla = {
+    titulo: 'Grilla de gráficas',
+    tituloDe: (r) => r.titulo || 'Grilla de gráficas',
+    ancho: GR.VISTA.ancho,
+    alto: GR.VISTA.alto,
+    salida: GR.SALIDA,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    preparar: (r) => GR.prepararGrilla(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => GR.dibujarGrilla(c, t, r, marcas, opciones),
+    duracion: (r) => GR.duracionGrilla(r),
+    eventos: (r) => GR.eventosGrilla(r),
+    etiqueta: (r, a) => ({ corto: r.items[a.i]?.nombre ?? '?', detalle: GR.BOTONES[a.cat] ?? '', color: GR.COLORES[a.cat] ?? '#888', frase: a.cat === 1 ? 'le aparece la X' : 'cambia a la segunda gráfica' }),
+    resumen: (r) => `${r.aciertos.filter((a) => a.cat === 0).length} sí · ${r.aciertos.filter((a) => a.cat === 1).length} no`,
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        return [GR.minimoRespuesta(r, k), GR.maximoRespuesta(r, k)];
+    },
+    inicio: (r) => GR.inicioVideo(r),
+    opciones: () => GR.BOTONES.map((texto, k) => ({ texto, color: GR.COLORES[k] })),
+    presentacion: { todos: true, desde: (r) => GR.tiempos(r).desde, llega: (r) => (Number.isFinite(GR.tiempos(r).entra[0]) ? GR.tiempos(r).entra[0] : GR.tiempos(r).desde), limites: (r) => GR.limitesPresentacion(r), pasan: (r) => [GR.cuantosPasan(r), r.presentacion?.length ?? 0] },
+    woosh: GR.WOOSH,
+    encuadre: GR.ENCUADRE,
+    filas: true,
+    fotos: () => true,
+    extras: [
+        {
+            que: 'aparece',
+            rotulo: 'Crece',
+            tiene: () => true,
+            tiempo: (r, k) => GR.tiempos(r).entra[k],
+            limites: (r, k) => GR.limitesAparece(r, k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: (r, k) => (k ? 'solo, apenas volvió el anterior' : 'solo, 1 s antes de la respuesta'),
+            aca: 'Que crezca en el cursor',
+            volver: 'Que crezca solo'
+        },
+        {
+            que: 'vuelve',
+            rotulo: 'Vuelve',
+            tiene: (r, k) => !!r.aciertos[k],
+            tiempo: (r, k) => GR.tiempos(r).vuelve[k],
+            limites: (r, k) => GR.limitesVuelve(r, k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.vuelve),
+            solo: () => 'solo, 1 s después de la respuesta',
+            aca: 'Que vuelva en el cursor',
+            volver: 'Que vuelva solo'
+        }
+    ]
+};
+
+const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;

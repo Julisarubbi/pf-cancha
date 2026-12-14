@@ -146,7 +146,8 @@ export function dibujarPlaca(c, S, placa, palabras, factor = 1) {
 // engordado 2 px con sus propios colores y acomodado a bloques de 2 × 2 (así guarda el color el MP4). Sobre la placa,
 // el escudo va normal (bordes suaves) y con sombra.
 const preparados = new Map();
-function preparado(im, f, B = 2) {
+// `guardar`: false para los tamaños que cambian en cada cuadro (un círculo que crece), que si no llenan la memoria.
+function preparado(im, f, B = 2, guardar = true) {
     const clave = `${im.src}|${Math.round(f)}|${B}`;
     if (preparados.has(clave)) return preparados.get(clave);
     const s = Math.min(f / im.naturalWidth, f / im.naturalHeight);
@@ -229,6 +230,7 @@ function preparado(im, f, B = 2) {
     }
     x.putImageData(d, 0, 0);
     const r = { cv, w: W2, h: H2 };
+    if (!guardar) return r;
     preparados.set(clave, r);
     if (preparados.size > 400) preparados.delete(preparados.keys().next().value); // que no crezca sin fin
     return r;
@@ -288,6 +290,27 @@ export function dibujarEscudo(c, S, im, x, y, f) {
     c.rect(-c.canvas.width, -c.canvas.height, c.canvas.width * 3, c.canvas.height * 3); // todo el lienzo, aunque esté corrido
     c.rect(px, py, pw, ph);
     c.clip('evenodd');
+    c.imageSmoothingEnabled = false;
+    c.drawImage(pr.cv, x0, y0);
+    c.restore();
+}
+
+// Una imagen suelta sobre el magenta (sin placa abajo: la grilla), centrada en (x, y), de `f` de alto como mucho.
+// Con magenta, el borde en bloques (como afuera de la placa); sin magenta, con bordes suaves. `quieta`: si va a quedar
+// de ese tamaño (se guarda la versión preparada) o si está cambiando de tamaño (no se guarda).
+export function dibujarSuelto(c, S, im, x, y, f, quieta = true) {
+    if (!im) return;
+    const s0 = Math.min(f / im.naturalWidth, f / im.naturalHeight);
+    const w0 = im.naturalWidth * s0 * S, h0 = im.naturalHeight * s0 * S;
+    const X = x * S, Y = y * S;
+    if (suaves) {
+        c.drawImage(im, X - w0 / 2, Y - h0 / 2, w0, h0);
+        return;
+    }
+    const B = bloque(S);
+    const pr = preparado(im, f * S, B, quieta);
+    const x0 = Math.round((X - pr.w / 2) / B) * B, y0 = Math.round((Y - pr.h / 2) / B) * B;
+    c.save();
     c.imageSmoothingEnabled = false;
     c.drawImage(pr.cv, x0, y0);
     c.restore();

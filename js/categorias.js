@@ -16,6 +16,8 @@ import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { pantallaCancha, salirDeCancha } from './categorias-cancha.js';
+import * as GR from './grilla-video.js';
+import { fotoConNombre } from './foto-nombre.js';
 
 const CLAVE = 'pfc:categorias';
 const CLAVE_ENCUADRE = 'pfc:categorias:encuadre'; // tamaño y altura de la gráfica, los últimos que se usaron
@@ -64,64 +66,29 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 // ---------- Las fotos de los jugadores (Leyenda, Ídolo, Crack) ----------
 // PF las sube desde acá: sus PNG de Canva, ya recortados en círculo y con el nombre. Quedan en el celular (en «fotos»,
 // con clave 'lic:<id>'), achicadas a 600 de lado. En la ronda va la imagen misma, así viaja con «Guardar en Archivos».
-let fotos = new Map(); // clave → { foto, nombre }
+// La grilla de gráficas (#/grilla, js/grilla-video.js) usa lo mismo, con clave 'grilla:<id>' y dos gráficas por jugador:
+// la de antes (`foto`) y la del SÍ (`foto2`, de un archivo con el mismo nombre y «-si» al final).
+let fotos = new Map(); // clave → { foto, foto2?, nombre, sinFoto? }
 const esJugadores = () => s?.tipo === 'jugadores';
+const esGrilla = () => s?.tipo === 'grilla';
+const conFotos = () => esJugadores() || esGrilla();
+const prefijo = () => (esGrilla() ? 'grilla:' : 'lic:');
 async function cargarFotos() {
-    fotos = new Map((await fotosQueEmpiezan('lic:')).map((f) => [f.clave, { foto: f.foto, nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
+    fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
-// Cada uno de la ronda. En jugadores lleva su clave (para guardar en el celular la foto que se ponga después, en la
-// pantalla de marcar) y si todavía es solo el nombre.
-const itemDe = (n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n), ...(esJugadores() ? { clave: n, ...(fotos.get(n)?.sinFoto ? { sinFoto: true } : {}) } : {}) });
+// Cada uno de la ronda. Con fotos lleva su clave (para guardar en el celular la foto que se ponga después, en la
+// pantalla de marcar) y si todavía es solo el nombre; en la grilla, también la gráfica del SÍ.
+const itemDe = (n, k) => ({
+    id: `e${k}`,
+    nombre: nombreDe(n),
+    src: src(n),
+    ...(conFotos() ? { clave: n, ...(fotos.get(n)?.sinFoto ? { sinFoto: true } : {}) } : {}),
+    ...(esGrilla() && fotos.get(n)?.foto2 ? { src2: fotos.get(n).foto2 } : {})
+});
 
-// Sin la foto, solo el nombre: un círculo oscuro con el nombre en blanco (600 × 600, PNG con fondo transparente), que
-// después se cambia por la foto. Hecho como imagen, la gráfica, el video y «Guardar en Archivos» lo tratan como a una foto.
-export async function fotoConNombre(nombre) {
-    try {
-        await document.fonts?.load('100px Anton');
-    } catch {
-        /* sigue con la del sistema */
-    }
-    const L = 600;
-    const c = document.createElement('canvas');
-    c.width = c.height = L;
-    const x = c.getContext('2d');
-    x.fillStyle = '#ffffff';
-    x.beginPath();
-    x.arc(L / 2, L / 2, L / 2 - 6, 0, Math.PI * 2);
-    x.fill();
-    x.fillStyle = '#0b0b0b';
-    x.beginPath();
-    x.arc(L / 2, L / 2, L / 2 - 30, 0, Math.PI * 2);
-    x.fill();
-    // El nombre en mayúsculas, en una, dos o tres líneas, lo más grande que entre en el círculo.
-    const palabras = nombre.toLocaleUpperCase('es').split(/\s+/).filter(Boolean);
-    const partir = (n) => {
-        if (n <= 1 || palabras.length < 2) return [palabras.join(' ')];
-        const lineas = [];
-        const por = Math.ceil(palabras.length / n);
-        for (let i = 0; i < palabras.length; i += por) lineas.push(palabras.slice(i, i + por).join(' '));
-        return lineas;
-    };
-    let mejor = null;
-    for (let n = 1; n <= Math.min(3, palabras.length); n++) {
-        const lineas = partir(n);
-        let t = 200;
-        x.font = `${t}px Anton, Impact, sans-serif`;
-        const ancho = Math.max(...lineas.map((l) => x.measureText(l).width));
-        t = Math.min(t, (t * 400) / ancho, 380 / (lineas.length * 1.05));
-        if (!mejor || t > mejor.t) mejor = { lineas, t };
-    }
-    x.fillStyle = '#ffffff';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.font = `${mejor.t}px Anton, Impact, sans-serif`;
-    const alto = mejor.t * 1.05;
-    mejor.lineas.forEach((l, i) => x.fillText(l, L / 2, L / 2 + (i - (mejor.lineas.length - 1) / 2) * alto + mejor.t * 0.04));
-    return c.toDataURL('image/png');
-}
 async function agregarPorNombre(nombre) {
     try {
-        const clave = `lic:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        const clave = `${prefijo()}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now(), sinFoto: true });
         await cargarFotos();
         s.juego.push(clave); // se suma ya elegido, al final
@@ -133,10 +100,10 @@ async function agregarPorNombre(nombre) {
     document.getElementById('cat-nombre-texto')?.focus();
 }
 // Lo que se elige: en clubes y selecciones, los nombres de los escudos de la carpeta; en jugadores, las claves de las fotos.
-const opciones = () => (esJugadores() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
-const src = (n) => (esJugadores() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
-const nombreDe = (n) => (esJugadores() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
-const palabrasDelTipo = () => (esJugadores() ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' } : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
+const opciones = () => (conFotos() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
+const src = (n) => (conFotos() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
+const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
+const palabrasDelTipo = () => (conFotos() ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' } : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
 
 function achicarFoto(archivo) {
     return new Promise((ok, mal) => {
@@ -159,14 +126,45 @@ function achicarFoto(archivo) {
         im.src = url;
     });
 }
+// En la grilla, un archivo que termina en «-si» (o « si», «_si») es la gráfica del SÍ del jugador del mismo nombre: si
+// ya está, se le suma; si no, se crea con el círculo del nombre como gráfica de antes, hasta que llegue la suya.
+const SEGUNDA = /[\s_-]+s[ií]$/i;
+const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 async function subirFotos(archivos) {
     let fallaron = 0;
-    for (const [k, archivo] of [...archivos].entries()) {
+    // Primero las de antes, después las del SÍ (así se emparejan aunque vengan mezcladas).
+    const lista = [...archivos].map((archivo) => ({ archivo, base: archivo.name.replace(/\.[^.]+$/, '').trim() || 'Jugador' }));
+    lista.sort((a, b) => Number(esGrilla() && SEGUNDA.test(a.base)) - Number(esGrilla() && SEGUNDA.test(b.base)));
+    for (const [k, { archivo, base }] of lista.entries()) {
         try {
             const foto = await achicarFoto(archivo);
-            const clave = `lic:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
-            const nombre = archivo.name.replace(/\.[^.]+$/, '').trim() || 'Jugador';
-            await guardarFoto(clave, foto, { nombre, fecha: Date.now() + k });
+            if (esGrilla() && SEGUNDA.test(base)) {
+                const nombre = base.replace(SEGUNDA, '').trim() || 'Jugador';
+                await cargarFotos();
+                const ya = [...fotos.entries()].find(([, f]) => sinTildes(f.nombre) === sinTildes(nombre));
+                if (ya) {
+                    const [clave, f] = ya;
+                    const { foto: f1, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
+                    await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto2: foto });
+                } else {
+                    const clave = `grilla:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+                    await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto2: foto });
+                }
+                continue;
+            }
+            if (esGrilla()) {
+                // Si ya estaba (por ejemplo, con solo el nombre), se le cambia la gráfica de antes.
+                await cargarFotos();
+                const ya = [...fotos.entries()].find(([, f]) => sinTildes(f.nombre) === sinTildes(base));
+                if (ya) {
+                    const [clave, f] = ya;
+                    const { foto: _vieja, sinFoto: _sin, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
+                    await guardarFoto(clave, foto, { ...resto, nombre: f.nombre });
+                    continue;
+                }
+            }
+            const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+            await guardarFoto(clave, foto, { nombre: base, fecha: Date.now() + k });
         } catch {
             fallaron++;
         }
@@ -205,7 +203,28 @@ function leer() {
     if (!PALABRAS[e.tipo] || !TIPOS.some(([t]) => t === e.tipo)) e.tipo = 'clubes';
     return e;
 }
+// La grilla guarda lo suyo aparte (así no se pierde lo elegido en Grande, Mediano, Chico al pasar de uno a otro).
+const CLAVE_GRILLA = 'pfc:grilla';
+function leerGrilla() {
+    let e = null;
+    try {
+        e = JSON.parse(localStorage.getItem(CLAVE_GRILLA) || 'null');
+    } catch {
+        /* de cero */
+    }
+    e = e && typeof e === 'object' ? e : {};
+    const juego = Array.isArray(e.juego) ? e.juego.filter((n) => typeof n === 'string' && n.startsWith('grilla:')) : [];
+    return { tipo: 'grilla', carpeta: '', pais: '', titulo: typeof e.titulo === 'string' ? e.titulo : '', juego, presentacion: [], presElegida: false };
+}
 function guardar() {
+    if (esGrilla()) {
+        try {
+            localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ titulo: s.titulo, juego: s.juego }));
+        } catch {
+            /* sin lugar: se pierde al salir */
+        }
+        return;
+    }
     try {
         localStorage.setItem(CLAVE, JSON.stringify({ tipo: s.tipo, carpeta: s.carpeta, pais: s.pais, juego: s.juego, presentacion: s.presentacion, presElegida: s.presElegida }));
     } catch {
@@ -235,11 +254,12 @@ export function salirDeCategorias() {
     v = null;
 }
 
-// `tipo`: 'jugadores' (Leyenda, Ídolo, Crack) o 'clubes', según de qué tarjeta del inicio se entró; si no, el último.
+// `tipo`: 'jugadores' (Leyenda, Ídolo, Crack), 'clubes' o 'grilla', según de qué tarjeta del inicio se entró; si no,
+// el último.
 export function pantallaCategorias(a, tipo) {
     salirDeCategorias();
     app = a;
-    s = { ...leer(), modo: 'juego' };
+    s = tipo === 'grilla' ? { ...leerGrilla(), modo: 'juego' } : { ...leer(), modo: 'juego' };
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
         Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
@@ -247,7 +267,7 @@ export function pantallaCategorias(a, tipo) {
     app.innerHTML = '<section class="pagina cat-pagina"></section>';
     cargarFotos().then(() => {
         if (!s) return;
-        if (esJugadores()) {
+        if (conFotos()) {
             s.juego = s.juego.filter((n) => fotos.has(n));
             s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         }
@@ -269,13 +289,15 @@ function pintarElegir() {
     const tarjetas = nombres.map((n) => {
         const k = s.juego.indexOf(n);
         const marca = k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
-        const quitar = esJugadores() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
-        const sinFoto = esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
+        const quitar = conFotos() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
+        const sinFoto = esGrilla()
+            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}</i>`
+            : esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
         return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-escudo="${esc(n)}">
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const titulo = palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const titulo = esGrilla() ? 'Grilla de gráficas' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
     const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
@@ -284,14 +306,15 @@ function pintarElegir() {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después, en la cancha o con el video ya grabado.</p>
+  <p class="bajada">${esGrilla() ? 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda. Después tocalos' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después, en la cancha o con el video ya grabado.</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esJugadores() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
-    ${esJugadores() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
-    <label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>
+    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="¿Te hubiese gustado que juegue en Bolivia?" autocomplete="off"></label>` : ''}
+    ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
+    ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
+    ${esGrilla() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
   </div>
-  ${esJugadores() ? `<div class="cat-subir"><label class="boton gris">+ Subir fotos<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
+  ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
   <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del jugador" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-escudos">${tarjetas}</div>
 </section>
@@ -321,6 +344,11 @@ function pintarElegir() {
         guardar();
         pintarElegir();
     };
+    const tit = document.getElementById('cat-titulo');
+    if (tit) tit.oninput = tit.onchange = (e) => {
+        s.titulo = e.target.value.trim();
+        guardar();
+    };
     const subir = document.getElementById('cat-fotos');
     if (subir) subir.onchange = (e) => {
         const elegidas = [...(e.target.files ?? [])];
@@ -340,7 +368,7 @@ function pintarElegir() {
         e.target.value = '';
         if (!elegido || !s.juego.length) return;
         // Al principio pasan todos los del juego (salvo el primero); en la pantalla del video se sacan los que no.
-        s.presentacion = s.juego.slice(1);
+        s.presentacion = esGrilla() ? [...s.juego] : s.juego.slice(1);
         guardar();
         empezarVideo(elegido);
     };
@@ -384,7 +412,7 @@ function tocarElegir(e) {
         return;
     } else if (e.target.closest('[data-cancha]')) {
         if (!s.juego.length) return;
-        s.presentacion = s.juego.slice(1);
+        s.presentacion = esGrilla() ? [...s.juego] : s.juego.slice(1);
         guardar();
         return irALaCancha();
     } else {
@@ -397,9 +425,12 @@ function tocarElegir(e) {
 function irALaCancha() {
     const e = leerEncuadre();
     const base = {
+        juego: esGrilla() ? 'grilla' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
-        lugar: esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        titulo: esGrilla() ? s.titulo || '' : undefined,
+        colores: esGrilla() ? GR.COLORES : undefined,
+        lugar: esGrilla() ? s.titulo || 'Grilla' : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         escala: e.escala,
@@ -412,18 +443,24 @@ function irALaCancha() {
 // La ronda tal como va (con las marcas hechas hasta ahora).
 function ronda() {
     return {
-        juego: 'categorias',
+        juego: esGrilla() ? 'grilla' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
+        ...(esGrilla() ? { titulo: s.titulo || '' } : {}),
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
-        aciertos: (v?.marcas ?? []).map((a, k) => (k > 0 && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
+        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || esGrilla()) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
         aparece: v?.aparece ?? {}
     };
 }
+
+// Lo que cambia entre Grande, Mediano, Chico y la grilla: cómo se dibuja y cómo van los tiempos.
+const MOTOR_CATEGORIAS = { dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
+const MOTOR_GRILLA = { dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
+const M = () => (esGrilla() ? MOTOR_GRILLA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -431,7 +468,7 @@ async function empezarVideo(archivo) {
     v = { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, encuadre: leerEncuadre(), desde: null, audio: null, picos: null, leyendo: true, error: '', grafica: true, cuadro: 0, dibujado: '', lineaDibujada: '', ventana: 8 };
     pintarVideo();
     const r = ronda();
-    prepararCategorias(r).then(() => v && (v.dibujado = '')).catch(() => {});
+    M().preparar(r).then(() => v && (v.dibujado = '')).catch(() => {});
     const yo = v;
     try {
         const audio = await leerAudio(archivo);
@@ -472,6 +509,7 @@ const tc = (t) => {
     return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
 };
 const colorDe = (k) => {
+    if (esGrilla()) return GR.COLORES[k] ?? '#888';
     const p = placaDe(s.pais);
     const c = (p.botones ?? p.franjas)[k] ?? '#888';
     return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
@@ -615,7 +653,7 @@ function picos(audio, paso) {
 function marcasDeLinea() {
     const r = ronda();
     const lista = [];
-    if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
+    if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${PALABRAS[s.tipo][a.cat]}` }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
@@ -836,7 +874,7 @@ function moverMarca(que, t) {
     const r = ronda();
     const redondo = (x) => Math.round(x * 60) / 60;
     if (que === 'p') {
-        const [min, max] = limitesPresentacion(r);
+        const [min, max] = M().limitesPresentacion(r);
         v.desde = redondo(Math.max(min, Math.min(max, t)));
     } else if (String(que).startsWith('a')) {
         const k = Number(String(que).slice(1));
@@ -844,7 +882,7 @@ function moverMarca(que, t) {
         v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
     } else {
         const a = v.marcas[que];
-        a.momento = redondo(Math.max(minimoRespuesta(r, que), Math.min(maximoRespuesta(r, que), t)));
+        a.momento = redondo(Math.max(M().minimoRespuesta(r, que), Math.min(M().maximoRespuesta(r, que), t)));
         a.toque = a.momento;
     }
     v.dibujado = '';
@@ -865,7 +903,7 @@ function dibujarEncima() {
     // presentación va sola, todavía no se sabe dónde va: solo la placa.
     r = { ...r, items: r.items.slice(0, r.aciertos.length + 1) };
     if (r.desde == null && !r.aciertos.length) r = { ...r, items: [], presentacion: [] };
-    dibujarCategorias(x, t, r, r.aciertos, { fondo: false });
+    M().dibujar(x, t, r, r.aciertos, { fondo: false });
 }
 
 function pintarPlay() {
@@ -890,10 +928,10 @@ function pintarPool() {
     const caja = document.getElementById('cat-pool');
     if (!caja) return;
     const r = ronda();
-    const pasan = new Set(r.presentacion.slice(0, cuantosPasan(r)));
+    const pasan = new Set(r.presentacion.slice(0, M().cuantosPasan(r)));
     caja.innerHTML = s.juego.map((n, k) => {
         const imagen = src(n);
-        if (k === 0) return `<span class="cat-pool-escudo primero" title="${esc(nombreDe(n))}: entra último y se queda"><img src="${imagen}" alt=""><small>al final</small></span>`;
+        if (k === 0 && !esGrilla()) return `<span class="cat-pool-escudo primero" title="${esc(nombreDe(n))}: entra último y se queda"><img src="${imagen}" alt=""><small>al final</small></span>`;
         const esta = s.presentacion.includes(n);
         return `<button class="cat-pool-escudo${esta ? ' si' : ''}${esta && !pasan.has(imagen) ? ' sobra' : ''}" data-pool="${esc(n)}" title="${esc(nombreDe(n))}${esta && !pasan.has(imagen) ? ': no entra en el tiempo' : ''}"><img src="${imagen}" alt=""></button>`;
     }).join('');
@@ -907,8 +945,10 @@ function pintarMarcas() {
     const caja0 = document.getElementById('cat-ahora');
     if (caja0) {
         caja0.innerHTML = k < n
-            ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b><small class="cat-cuando">${k === 0
-                ? (v.desde == null ? 'Aparece al final de la presentación (con APARECE la corrés)' : `Aparece al final de la presentación, en ${tc(tiempos(r).entra[0]).slice(3)}`)
+            ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b><small class="cat-cuando">${esGrilla()
+                ? (Number.isFinite(v.aparece[k]) ? `Crece en ${tc(v.aparece[k]).slice(3)}` : k === 0 ? 'Crece solo, 1 s antes de la respuesta (con APARECE lo corrés)' : 'Crece solo, apenas vuelve el anterior (con APARECE lo corrés)')
+                : k === 0
+                ? (v.desde == null ? 'Aparece al final de la presentación (con APARECE la corrés)' : `Aparece al final de la presentación, en ${tc(M().tiempos(r).entra[0]).slice(3)}`)
                 : Number.isFinite(v.aparece[k]) ? `Aparece en ${tc(v.aparece[k]).slice(3)}` : 'Aparece solo, medio segundo después de la respuesta anterior'}</small></span>`
             : `<span><small>LISTO</small><b>Los ${n} ubicados</b></span>`;
     }
@@ -919,16 +959,16 @@ function pintarMarcas() {
     }
     const pres = document.getElementById('cat-pres');
     if (pres) {
-        const pasan = cuantosPasan(r), total = r.presentacion.length;
+        const pasan = M().cuantosPasan(r), total = r.presentacion.length;
         const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los que entran en el tiempo)`) : 'no pasa ninguno';
-        const primero = r.items[0]?.nombre ?? 'el primer club';
+        const primero = esGrilla() ? 'después crece el primero' : `${r.items[0]?.nombre ?? 'el primer club'} queda en el centro`;
         pres.textContent = !r.aciertos.length
             ? (v.desde == null
                 ? `Ahora van solos: van a pasar justo antes de la primera respuesta. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
                 : `Empiezan a pasar en ${tc(v.desde).slice(3)}. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
             : v.desde == null
-                ? `Van solos: ${cuantos} y ${primero} queda en el centro ${seg1(ESPERA)} antes de que el hincha conteste.`
-                : `Empiezan a pasar en ${tc(v.desde).slice(3)}: ${cuantos} y ${primero} queda en el centro en ${tc(tiempos(r).llega[0]).slice(3)}.`;
+                ? `Van solos: ${cuantos} y ${primero} ${seg1(ESPERA)} antes de que el hincha conteste.`
+                : `Empiezan a pasar en ${tc(v.desde).slice(3)}: ${cuantos} y ${primero} en ${tc(M().tiempos(r).llega[0]).slice(3)}.`;
     }
     pintarPool();
     const sola = document.getElementById('cat-sola');
@@ -956,7 +996,7 @@ function marcar(cat) {
     const r = ronda();
     const k = v.marcas.length;
     if (k >= r.items.length) return;
-    const momento = Math.round(Math.max(minimoRespuesta(r, k), ahora()) * 60) / 60;
+    const momento = Math.round(Math.max(M().minimoRespuesta(r, k), ahora()) * 60) / 60;
     v.marcas.push({ i: k, cat, toque: momento, momento, movido: false });
     const b = document.querySelector(`.cat-categoria[data-cat="${cat}"]`);
     if (b) {
@@ -979,6 +1019,7 @@ function deshacer() {
 // Entre qué segundos puede aparecer el escudo k: después de que el anterior empezó a ir a su franja y (si ya tiene
 // respuesta) a tiempo para llegar al centro antes de ella.
 function limitesApareceVideo(r, k) {
+    if (esGrilla()) return GR.limitesAparece(r, k);
     const antes = v.marcas[k - 1];
     const min = antes ? antes.momento + seg(T.aFila) : 0;
     const este = v.marcas[k];
@@ -992,7 +1033,7 @@ function apareceAhora() {
     const k = v.marcas.length;
     if (k >= r.items.length) return;
     const t = ahora();
-    if (k === 0) {
+    if (k === 0 && !esGrilla()) {
         v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length)))) * 60) / 60;
     } else {
         const [min] = limitesApareceVideo(r, k);
@@ -1008,7 +1049,7 @@ function apareceAhora() {
 }
 
 function presentacionAca() {
-    const [min, max] = limitesPresentacion(ronda());
+    const [min, max] = M().limitesPresentacion(ronda());
     v.desde = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
     pintarMarcas();
 }
@@ -1046,9 +1087,9 @@ function tocarVideo(e) {
     else if (pool) {
         const k = s.presentacion.indexOf(pool);
         if (k >= 0) s.presentacion.splice(k, 1);
-        else if (s.juego.indexOf(pool) > 0) s.presentacion.push(pool);
+        else if (s.juego.indexOf(pool) > (esGrilla() ? -1 : 0)) s.presentacion.push(pool);
         guardar();
-        prepararCategorias(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+        M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
         pintarMarcas();
     } else if (ir !== undefined && v.video) irA(Number(ir));
     else if (accion === 'play') alternar();
@@ -1100,8 +1141,8 @@ async function guardarYAjustar() {
     v.video?.pause();
     const completa = ronda();
     const k = v.marcas.length;
-    const r = { ...completa, items: completa.items.slice(0, k) };
-    const ti = tiempos(r);
+    const r = { ...completa, items: esGrilla() ? completa.items : completa.items.slice(0, k) }; // la grilla, entera
+    const ti = M().tiempos(r);
     const ultimo = Math.max(...r.aciertos.map((a) => a.momento));
     const { frecuencia, muestras } = v.audio;
     const desde = Math.max(0, Math.floor(Math.min(ti.desde, r.aciertos[0].momento) - MARGEN));
@@ -1111,9 +1152,9 @@ async function guardarYAjustar() {
     delete r.aparece; // lo que quedó marcado va en cada respuesta (a.aparece)
     const guardada = {
         ...r,
-        id: `categorias-${fecha}`,
+        id: `${r.juego}-${fecha}`,
         fecha,
-        nombre: esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        nombre: esGrilla() ? s.titulo || 'Grilla' : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         origen: 'video',
         archivo: v.archivo.name,
         pista: null,

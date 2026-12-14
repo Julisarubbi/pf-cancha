@@ -195,6 +195,32 @@ CapCut los escudos entran cortados: acá se achica la placa y los escudos siguen
 pantalla. En CapCut la gráfica va en 100 % y 0. Los bordes de los escudos y de la placa caen en bloques de 4 × 4
 píxeles (ver `docs/formatos-magenta.md`).
 
+## Grilla de gráficas
+
+`#/grilla` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»): «¿Te hubiese gustado que juegue en Bolivia?» y
+parecidos («el mejor que enfrentaste, por país»…). Un diseño para muchos formatos: solo cambian las gráficas. Lo decidió
+PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
+
+- **Paso 1** (la misma pantalla que Leyenda, Ídolo, Crack): el título del video, «+ Subir gráficas» con los PNG de PF
+  (la de antes de cada jugador y, si está, la del SÍ, con el mismo nombre y «-si» al final: `Moreno.png` y
+  `Moreno-si.png`; se emparejan solas, sin importar tildes ni mayúsculas) o «Solo el nombre del jugador» (un círculo
+  con el nombre, hasta que esté la gráfica). Se tocan en el orden en que se preguntan: es también su lugar en la
+  grilla. Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto` y `foto2`); lo elegido, en
+  `pfc:grilla`, aparte de Grande, Mediano, Chico.
+- **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo).
+  **Cargar el video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).
+- **La gráfica** (`js/grilla-video.js`): la grilla está puesta desde el principio, con las filas que dejan los círculos
+  más grandes en una zona de 960 × 700 (8 → 4 + 4, 16 → 4 de 4, 21 → 5 + 5 + 5 + 6; las filas con uno más, abajo).
+  Presentación como Grande, Mediano, Chico: encima de la grilla pasan grandes, de derecha a izquierda, los que entren
+  en el tiempo. Después, cada uno crece desde su lugar hasta el centro en medio segundo (grande, mide de alto lo mismo
+  que la grilla); con el SÍ cambia de golpe, con saltito, a la gráfica del SÍ (si no está, un círculo verde con el
+  nombre); con el NO le aparece encima el círculo rojo con la X. 1 s después vuelve a su lugar y recién ahí crece el
+  siguiente: nunca se pisan. Woosh al pasar y al crecer, «correcto» en el SÍ y «error» en el NO.
+- **En Rondas**: cada respuesta tiene, además, dos rayas punteadas que se arrastran, «crece» y «vuelve» (o «Que crezca
+  en el cursor» / «Que vuelva en el cursor», y «… solo» para volver a lo automático). «Las gráficas» pone o cambia la de
+  antes y la del SÍ de cada jugador (y quedan en el celular). En «Tamaño y lugar», además, «Filas» (0 es automático).
+  El video sale igual que Grande, Mediano, Chico: transparente o magenta en 4K.
+
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
@@ -258,7 +284,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   cuadro de ¿Se va o se queda? para el video. `js/motor-magenta.js`: lo común de los formatos con fondo magenta
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
-  video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
+  gráficas. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).

@@ -105,6 +105,11 @@ export function htmlInicio() {
       <p>Con tus fotos de jugadores: subís los PNG en círculo, marcás con 1, 2 y 3 mientras mirás el video y sale la gráfica sin fondo.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span><small>Jugadores</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/grilla">
+      <span class="juego-cabeza"><h2>Grilla de gráficas</h2><span class="juego-ir">${seguir}</span></span>
+      <p>«¿Te hubiese gustado que juegue en…?» y parecidos: tus gráficas en una grilla, cada una crece cuando la nombran y cambia con el SÍ o se lleva la X con el NO.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#19e065;color:#0a0f0c">SÍ</span><span style="background:#ff4757">NO</span></span><small>Gráficas en grilla</small></span>
+    </a>
   </div>
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>

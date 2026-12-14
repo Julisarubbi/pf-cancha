@@ -1,0 +1,307 @@
+// La grilla de gráficas («¿Te hubiese gustado que juegue en…?», «el mejor que enfrentaste, por país»…), dibujada desde
+// una ronda, sobre el fondo magenta o sin fondo (ver docs/formatos-magenta.md). La usan la vista previa de la pantalla
+// de marcar (1080 de ancho, la parte de la grilla), el video en 4K y la pantalla del video de la cámara.
+//
+// Cómo va (lo decidió PF el 14/12/2026, sobre el boceto «Grilla de gráficas»):
+// - La grilla está puesta desde el principio: los círculos, en filas lo más parejas posible (las que llevan uno más,
+//   abajo), del tamaño más grande que entre en la zona. `r.filas` fuerza cuántas filas (si no, automático).
+// - Presentación como Grande, Mediano, Chico: encima de la grilla pasan grandes, de derecha a izquierda, uno cada medio
+//   segundo, los que entren en el tiempo hasta que crece el primero.
+// - Cada uno, en orden: crece desde su lugar hasta el centro (medio segundo); grande, mide de alto lo mismo que la
+//   grilla. En la respuesta: SÍ (cat 0) cambia de golpe, con saltito, a la segunda gráfica; NO (cat 1) le aparece
+//   encima el círculo rojo con la X. 1 s después vuelve a su lugar, y recién cuando llegó crece el siguiente: nunca se
+//   pisan. Cuándo crece (`aparece`) y cuándo vuelve (`vuelve`) se corren a mano en la pantalla de marcar.
+//
+// La ronda trae: titulo, items: [{ id, nombre, src, src2?, clave?, sinFoto?, sinFoto2? }] en el orden en que se
+// preguntaron (es también su lugar en la grilla), presentacion: [src] (los que pueden pasar, en orden), desde (cuándo
+// arranca la presentación; si no está, se calcula), filas, escala, posY, woosh y
+// aciertos: [{ i, cat, toque, momento, movido, aparece?, vuelve? }].
+
+import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion } from './motor-magenta.js';
+import { fotoConNombre } from './foto-nombre.js';
+
+export const VISTA = { ancho: ANCHO, alto: 1100 };
+export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
+export const BOTONES = ['SÍ', 'NO'];
+export const COLORES = ['#19e065', '#ff4757'];
+
+// ---------- Los tiempos fijos ----------
+const CRECE = 30; // cuadros: de su lugar al centro
+const VUELVE = 27; // cuadros: del centro a su lugar
+const MIRA = 1; // segundos: después de la respuesta, hasta que vuelve (si no se eligió)
+const HUECO = 0.25; // segundos: entre que llegó a su lugar y que crece el siguiente (si no se eligió)
+export const ESPERA = 1; // el primero llega al centro 1 s antes de que el hincha conteste (si no se eligió)
+const MINIMO = 0.25; // lo menos que se queda grande después de la respuesta
+
+// ---------- La grilla ----------
+// Zona de la grilla: 960 de ancho, hasta 700 de alto, centrada en y 1330 (en la gráfica de 1080 × 1920).
+export const ZONA = { w: 960, h: 700, cy: 1330 };
+const tamDe = (filas, cols) => Math.min(ZONA.w / (cols + (cols - 1) * 0.1), ZONA.h / (filas + (filas - 1) * 0.1), 300);
+export function reparto(n, filas) {
+    const base = Math.floor(n / filas), mas = n % filas;
+    return Array.from({ length: filas }, (_, i) => base + (i >= filas - mas ? 1 : 0));
+}
+// Cuántas filas van: las que dejan los círculos más grandes (o las elegidas).
+export function filasDe(n, elegidas) {
+    if (Number.isInteger(elegidas) && elegidas >= 1) return Math.min(elegidas, Math.max(1, n));
+    let mejor = 1, tam = 0;
+    for (let f = 1; f <= 6; f++) {
+        const t = tamDe(f, Math.ceil(n / f));
+        if (t > tam + 0.5) {
+            tam = t;
+            mejor = f;
+        }
+    }
+    return Math.min(mejor, Math.max(1, n));
+}
+const grillas = new Map();
+export function grillaDe(n, elegidas) {
+    const clave = `${n}|${elegidas}`;
+    if (grillas.has(clave)) return grillas.get(clave);
+    const filas = filasDe(n, elegidas);
+    const fila = reparto(Math.max(1, n), filas);
+    const d = tamDe(filas, Math.max(...fila));
+    const gap = d * 0.1;
+    const alto = filas * d + (filas - 1) * gap;
+    const top = ZONA.cy - alto / 2;
+    const lugares = [];
+    fila.forEach((cant, i) => {
+        const ancho = cant * d + (cant - 1) * gap;
+        for (let j = 0; j < cant; j++) lugares.push({ x: ANCHO / 2 - ancho / 2 + d / 2 + j * (d + gap), y: top + d / 2 + i * (d + gap), d });
+    });
+    const g = { filas, fila, lugares, grande: { x: ANCHO / 2, y: ZONA.cy, d: Math.min(alto, ZONA.w + 40) } };
+    grillas.set(clave, g);
+    return g;
+}
+const filasDeRonda = (r) => (Number.isInteger(r.filas) ? r.filas : 'auto');
+export const grillaDeRonda = (r) => grillaDe(r.items.length, filasDeRonda(r));
+
+// ---------- Tamaño y lugar ----------
+// Como en Grande, Mediano, Chico: escala y posY con los números de CapCut en un proyecto 4K; en CapCut, 100 % y 0.
+export const ENCUADRE = { escala: { min: 0.6, max: 1.1 }, posY: { min: -1600, max: 1600 } };
+export function encuadreDe(r) {
+    const k = Math.max(ENCUADRE.escala.min, Math.min(ENCUADRE.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(ENCUADRE.posY.min, Math.min(ENCUADRE.posY.max, Number(r.posY) || 0)) / 2;
+    const ox = (ANCHO / 2) * (1 - k), oy = (ALTO / 2) * (1 - k) + dy;
+    const D = grillaDeRonda(r).grande.d;
+    // La presentación entra y sale apenas afuera del borde de la pantalla, aunque la gráfica esté achicada.
+    const derecha = (ANCHO + (D * k) / 2 + 20 - ox) / k, izquierda = (-(D * k) / 2 - 20 - ox) / k;
+    return { k, ox, oy, derecha, izquierda };
+}
+
+// ---------- Los tiempos de la ronda (en segundos) ----------
+// Cuánto dura la presentación con m que pasan (hasta que sale el último): el 0 arranca quieto en el centro y sale a
+// los 5 cuadros; cada uno, 30 cuadros después.
+const largoPres = (m) => (m ? seg((T.mover + T.quieto) * (m - 1) + 5 + T.mover) : 0);
+const fin = (x) => Number.isFinite(x);
+
+export function tiempos(r) {
+    const A = r.aciertos, n = r.items.length;
+    const elegidoAparece = (k) => (fin(A[k]?.aparece) ? A[k].aparece : fin(r.aparece?.[k]) ? r.aparece[k] : null);
+    const entra = [], llega = [], vuelve = [], fuera = [];
+    for (let k = 0; k < n; k++) {
+        const a = A[k], el = elegidoAparece(k);
+        // Sin respuesta, no crece (salvo en la pantalla del video, que trae r.aparece: el que va ahora sí).
+        if (!a && !r.aparece) entra.push(Infinity);
+        else if (k === 0) entra.push(el ?? (a ? Math.max(0, a.momento - ESPERA - seg(CRECE)) : Infinity));
+        else if (!fin(fuera[k - 1])) entra.push(Infinity);
+        else entra.push(el !== null ? Math.max(el, fuera[k - 1] + 0.02) : fuera[k - 1] + HUECO);
+        llega.push(entra[k] + seg(CRECE));
+        // Cuándo vuelve: el elegido, o 1 s después de la respuesta (menos, si el siguiente no llega a crecer antes de su
+        // respuesta).
+        let v = Infinity;
+        if (a) {
+            if (fin(a.vuelve)) v = Math.max(a.vuelve, a.momento + 0.05);
+            else {
+                v = a.momento + MIRA;
+                const sig = A[k + 1], ap = elegidoAparece(k + 1);
+                if (ap !== null) v = Math.min(v, ap - seg(VUELVE) - 0.02);
+                else if (sig) v = Math.min(v, sig.momento - 0.05 - seg(CRECE) - HUECO - seg(VUELVE));
+                v = Math.max(v, a.momento + MINIMO);
+            }
+        }
+        vuelve.push(v);
+        fuera.push(v + seg(VUELVE));
+    }
+    // La presentación: termina 0,1 s antes de que crezca el primero.
+    const total = r.presentacion?.length ?? 0;
+    const hasta = fin(entra[0]) ? entra[0] - 0.1 : Infinity;
+    let m = total, desde;
+    if (r.desde != null) {
+        desde = r.desde;
+        while (m > 0 && desde + largoPres(m) > hasta) m--;
+    } else {
+        while (m > 0 && largoPres(m) > hasta) m--;
+        desde = fin(hasta) ? Math.max(0, hasta - largoPres(m)) : 0;
+    }
+    return { desde, n: m, entra, llega, vuelve, fuera };
+}
+export const cuantosPasan = (r) => tiempos(r).n;
+export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
+
+// Lo más temprano que puede ir cada respuesta: cuando su gráfica ya llegó al centro.
+export function minimoRespuesta(r, k) {
+    const l = tiempos(r).llega[k];
+    return fin(l) ? l + 0.05 : 0;
+}
+// Lo más tarde: que vuelva (como mínimo 0,25 s después) antes de lo elegido, y que el que sigue llegue a crecer antes de
+// su respuesta.
+export function maximoRespuesta(r, k) {
+    const a = r.aciertos[k], sig = r.aciertos[k + 1];
+    let max = Infinity;
+    if (fin(a?.vuelve)) max = Math.min(max, a.vuelve - MINIMO);
+    if (fin(sig?.aparece)) max = Math.min(max, sig.aparece - seg(VUELVE) - 0.02 - MINIMO);
+    else if (sig) max = Math.min(max, sig.momento - 0.05 - seg(CRECE) - HUECO - seg(VUELVE) - MINIMO);
+    return max;
+}
+// Entre qué segundos puede crecer cada uno: después de que el anterior volvió a su lugar, y a tiempo para llegar al
+// centro antes de su respuesta.
+export function limitesAparece(r, k) {
+    const a = r.aciertos[k], antes = r.aciertos[k - 1];
+    let min = 0;
+    if (antes) min = (fin(antes.vuelve) ? antes.vuelve : antes.momento + MINIMO) + seg(VUELVE) + 0.02;
+    return [min, a ? a.momento - seg(CRECE) - 0.05 : Infinity];
+}
+// Entre qué segundos puede volver: un poco después de la respuesta, y a tiempo para que el que sigue crezca antes de la
+// suya.
+export function limitesVuelve(r, k) {
+    const a = r.aciertos[k], sig = r.aciertos[k + 1];
+    if (!a) return [0, 0];
+    let max = Infinity;
+    if (fin(sig?.aparece)) max = sig.aparece - seg(VUELVE) - 0.02;
+    else if (sig) max = sig.momento - 0.05 - seg(CRECE) - HUECO - seg(VUELVE);
+    return [a.momento + MINIMO, Math.max(a.momento + MINIMO, max)];
+}
+// Entre qué segundos puede arrancar la presentación: que pase al menos uno antes de que crezca el primero.
+export function limitesPresentacion(r) {
+    const e = tiempos(r).entra[0];
+    return [0, fin(e) ? Math.max(0, e - 0.1 - largoPres(1)) : Infinity];
+}
+// El video limpio arranca un segundo antes de la presentación, en un cuadro justo.
+export const inicioVideo = (r) => Math.max(0, Math.floor((tiempos(r).desde - 1) * 60) / 60);
+
+// ---------- Preparar ----------
+// Las imágenes, la X (hecha una vez, como imagen, para que tenga el mismo borde en bloques que las fotos) y, para los
+// que dicen SÍ sin segunda gráfica todavía, el círculo con el nombre en verde.
+let cruz = null;
+const verdes = new Map(); // nombre → src del círculo verde
+async function hacerCruz() {
+    const L = 600, c = document.createElement('canvas');
+    c.width = c.height = L;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ffffff';
+    x.beginPath();
+    x.arc(L / 2, L / 2, L / 2 - 4, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#e53935';
+    x.beginPath();
+    x.arc(L / 2, L / 2, L / 2 - 34, 0, Math.PI * 2);
+    x.fill();
+    x.strokeStyle = '#ffffff';
+    x.lineCap = 'round';
+    x.lineWidth = 70;
+    const a = 125;
+    x.beginPath();
+    x.moveTo(L / 2 - a, L / 2 - a);
+    x.lineTo(L / 2 + a, L / 2 + a);
+    x.moveTo(L / 2 + a, L / 2 - a);
+    x.lineTo(L / 2 - a, L / 2 + a);
+    x.stroke();
+    return c.toDataURL('image/png');
+}
+export const segundaDe = (it) => it.src2 || verdes.get(it.nombre) || it.src;
+export async function prepararGrilla(r) {
+    cruz ??= await hacerCruz();
+    for (const it of r.items) {
+        if (!it.src2 && !verdes.has(it.nombre)) verdes.set(it.nombre, await fotoConNombre(it.nombre, { fondo: '#0b6b2e', borde: '#ffffff' }));
+    }
+    await cargarEscudos([cruz, ...(r.presentacion ?? []), ...r.items.flatMap((it) => [it.src, segundaDe(it)])]);
+}
+
+// ---------- Dibujar ----------
+const mezcla = (a, b, p) => a + (b - a) * p;
+const salto = (p) => 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2); // se pasa un poco y vuelve
+// t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
+// Con fondo: false, sin el magenta (el video transparente, o la vista encima de la cámara).
+export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+    const S0 = c.canvas.width / ANCHO;
+    const vista = c.canvas.height < ALTO * S0 - 1;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (fondo) {
+        c.fillStyle = MAGENTA;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    } else {
+        c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    }
+    // En la vista previa, bordes suaves (los bloques solo hacen falta en el video, y así anda fluida).
+    bordesSuaves(!fondo || vista);
+    const E = encuadreDe(r);
+    const G = grillaDeRonda(r);
+    if (vista) c.translate(0, -Math.round((((ZONA.cy - 550) * E.k + E.oy) * S0) / 4) * 4);
+    c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);
+    const S = S0 * E.k;
+    const ti = tiempos(r);
+    const quietos = [], moviendo = [];
+    r.items.forEach((it, k) => {
+        const lugar = G.lugares[k];
+        if (!lugar) return;
+        // (Sin respuesta todavía, no crece, o no vuelve: Infinity daría NaN.)
+        const ida = fin(ti.entra[k]) ? suave(tramo(t, ti.entra[k], ti.llega[k])) : 0;
+        const vuelta = fin(ti.vuelve[k]) ? suave(tramo(t, ti.vuelve[k], ti.fuera[k])) : 0;
+        const p = ida * (1 - vuelta);
+        const a = marcas[k];
+        const contesto = a && t >= a.momento;
+        let d = mezcla(lugar.d, G.grande.d, p);
+        const x = mezcla(lugar.x, G.grande.x, p), y = mezcla(lugar.y, G.grande.y, p);
+        // El saltito del SÍ.
+        let quieta = p === 0 || p === 1;
+        if (contesto && a.cat === 0) {
+            const q = tramo(t, a.momento, a.momento + 0.35);
+            if (q < 1) {
+                d *= 1 + 0.07 * Math.sin(q * Math.PI);
+                quieta = false;
+            }
+        }
+        const dibujo = () => {
+            dibujarSuelto(c, S, imagen(contesto && a.cat === 0 ? segundaDe(it) : it.src), x, y, d, quieta);
+            if (contesto && a.cat === 1) {
+                const q = tramo(t, a.momento, a.momento + 0.3);
+                const f = d * 0.62 * Math.max(0, salto(q));
+                if (f > 1) dibujarSuelto(c, S, imagen(cruz), x, y, f, quieta && q >= 1);
+            }
+        };
+        (p > 0 ? moviendo : quietos).push({ k, entra: ti.entra[k], dibujo });
+    });
+    quietos.forEach((q) => q.dibujo());
+    moviendo.sort((a, b) => a.entra - b.entra).forEach((q) => q.dibujo());
+    // La presentación, encima de todo: grandes, de derecha a izquierda, a la altura del centro de la grilla.
+    const f0 = (t - ti.desde) * 60;
+    presentacionQuePasa(r).forEach((src, k) => {
+        const px = xPresentacion(k, f0, E);
+        if (px !== null && t >= ti.desde) dibujarSuelto(c, S, imagen(src), px + (G.grande.x - CX), G.grande.y, G.grande.d, false);
+    });
+    c.restore();
+    bordesSuaves(false);
+}
+
+// ---------- Sonidos y duración ----------
+// Woosh ('otra') cuando asoma cada uno de la presentación y cuando crece cada uno del juego (más r.woosh cuadros);
+// «correcto» ('si') en cada SÍ y «error» ('no') en cada NO.
+export const WOOSH = { min: -10, max: 20 };
+export function eventosGrilla(r) {
+    const ti = tiempos(r);
+    const mas = seg(Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0)));
+    const ev = [];
+    presentacionQuePasa(r).forEach((_, k) => {
+        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + 8) + mas });
+    });
+    ti.entra.forEach((t) => fin(t) && ev.push({ tipo: 'otra', t: t + mas }));
+    r.aciertos.forEach((a) => ev.push({ tipo: a.cat === 1 ? 'no' : 'si', t: a.momento }));
+    return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
+}
+export function duracionGrilla(r) {
+    const ti = tiempos(r);
+    const ultimo = Math.max(0, ...ti.fuera.filter(fin), ...r.aciertos.map((a) => a.momento + MIRA));
+    return Math.round((ultimo + 1.5) * 10) / 10;
+}
