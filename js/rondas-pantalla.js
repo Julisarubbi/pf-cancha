@@ -327,15 +327,16 @@ function pintarFotos() {
     }
     // La grilla: cada uno con sus dos gráficas, la de antes y la del SÍ (la segunda, si no está, va en verde con el nombre).
     if (r.juego === 'grilla') {
+        const segunda = r.botones === 'respondio' ? 'la de la respuesta' : 'la del SÍ';
         caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Las gráficas</p>
 ${r.items.map((it, k) => `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   <span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
   <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
-  <button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? 'Cambiar la del SÍ' : 'Poner la del SÍ'}</button>
+  <button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? `Cambiar ${segunda}` : `Poner ${segunda}`}</button>
 </div>`).join('')}
-<p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; la del SÍ, la que aparece cuando contesta que sí. Quedan en la ronda y en este equipo, para la próxima.</p>`;
+<p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
         return;
     }
     // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos).

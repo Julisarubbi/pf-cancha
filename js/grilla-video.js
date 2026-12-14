@@ -22,8 +22,15 @@ import { fotoConNombre } from './foto-nombre.js';
 
 export const VISTA = { ancho: ANCHO, alto: 1100 };
 export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
+// Los botones: SÍ (cambia a la segunda gráfica) y NO (la X), o, en «el mejor que enfrentaste, por país» y parecidos
+// (r.botones === 'respondio'), RESPONDIÓ (cambia a la gráfica de lo que nombró, que se pone después en Rondas) y
+// NO SABE (queda como estaba).
 export const BOTONES = ['SÍ', 'NO'];
 export const COLORES = ['#19e065', '#ff4757'];
+export const esRespondio = (r) => r?.botones === 'respondio';
+export const botonesDe = (r) => (esRespondio(r) ? ['RESPONDIÓ', 'NO SABE'] : BOTONES);
+export const coloresDe = (r) => (esRespondio(r) ? ['#19e065', '#8a96a0'] : COLORES);
+const conCruz = (r, a) => a.cat === 1 && !esRespondio(r);
 
 // ---------- Los tiempos fijos ----------
 const CRECE = 30; // cuadros: de su lugar al centro
@@ -265,7 +272,7 @@ export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {
         }
         const dibujo = () => {
             dibujarSuelto(c, S, imagen(contesto && a.cat === 0 ? segundaDe(it) : it.src), x, y, d, quieta);
-            if (contesto && a.cat === 1) {
+            if (contesto && conCruz(r, a)) {
                 const q = tramo(t, a.momento, a.momento + 0.3);
                 const f = d * 0.62 * Math.max(0, salto(q));
                 if (f > 1) dibujarSuelto(c, S, imagen(cruz), x, y, f, quieta && q >= 1);
@@ -297,7 +304,11 @@ export function eventosGrilla(r) {
         if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + 8) + mas });
     });
     ti.entra.forEach((t) => fin(t) && ev.push({ tipo: 'otra', t: t + mas }));
-    r.aciertos.forEach((a) => ev.push({ tipo: a.cat === 1 ? 'no' : 'si', t: a.momento }));
+    // En RESPONDIÓ, el NO SABE no suena.
+    r.aciertos.forEach((a) => {
+        if (a.cat === 0) ev.push({ tipo: 'si', t: a.momento });
+        else if (conCruz(r, a)) ev.push({ tipo: 'no', t: a.momento });
+    });
     return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
 }
 export function duracionGrilla(r) {

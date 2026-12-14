@@ -196,14 +196,14 @@ const grilla = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => GR.dibujarGrilla(c, t, r, marcas, opciones),
     duracion: (r) => GR.duracionGrilla(r),
     eventos: (r) => GR.eventosGrilla(r),
-    etiqueta: (r, a) => ({ corto: r.items[a.i]?.nombre ?? '?', detalle: GR.BOTONES[a.cat] ?? '', color: GR.COLORES[a.cat] ?? '#888', frase: a.cat === 1 ? 'le aparece la X' : 'cambia a la segunda gráfica' }),
-    resumen: (r) => `${r.aciertos.filter((a) => a.cat === 0).length} sí · ${r.aciertos.filter((a) => a.cat === 1).length} no`,
+    etiqueta: (r, a) => ({ corto: r.items[a.i]?.nombre ?? '?', detalle: GR.botonesDe(r)[a.cat] ?? '', color: GR.coloresDe(r)[a.cat] ?? '#888', frase: a.cat !== 1 ? 'cambia a la segunda gráfica' : GR.esRespondio(r) ? 'queda como estaba' : 'le aparece la X' }),
+    resumen: (r) => GR.botonesDe(r).map((b, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${b.toLowerCase()}`).join(' · '),
     limites: (r, a) => {
         const k = r.aciertos.indexOf(a);
         return [GR.minimoRespuesta(r, k), GR.maximoRespuesta(r, k)];
     },
     inicio: (r) => GR.inicioVideo(r),
-    opciones: () => GR.BOTONES.map((texto, k) => ({ texto, color: GR.COLORES[k] })),
+    opciones: (r) => GR.botonesDe(r).map((texto, k) => ({ texto, color: GR.coloresDe(r)[k] })),
     presentacion: { todos: true, desde: (r) => GR.tiempos(r).desde, llega: (r) => (Number.isFinite(GR.tiempos(r).entra[0]) ? GR.tiempos(r).entra[0] : GR.tiempos(r).desde), limites: (r) => GR.limitesPresentacion(r), pasan: (r) => [GR.cuantosPasan(r), r.presentacion?.length ?? 0] },
     woosh: GR.WOOSH,
     encuadre: GR.ENCUADRE,

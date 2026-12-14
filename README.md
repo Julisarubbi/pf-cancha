@@ -207,7 +207,12 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   con el nombre, hasta que esté la gráfica). Se tocan en el orden en que se preguntan: es también su lugar en la
   grilla. Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto` y `foto2`); lo elegido, en
   `pfc:grilla`, aparte de Grande, Mediano, Chico.
-- **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo).
+- **Botones** (en el paso 1; `botones` en la ronda): **SÍ / NO** (SÍ cambia a la gráfica del SÍ, NO le pone la X) o
+  **RESPONDIÓ / NO SABE**, para «el mejor que enfrentaste, por país» y parecidos: la gráfica de antes es el país,
+  RESPONDIÓ pasa a la gráfica de lo que nombró (que se pone después, en Rondas: «Poner la de la respuesta») y NO SABE la
+  deja como está, sin X y sin sonido.
+- **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo), o
+  RESPONDIÓ (verde) y NO SABE (gris).
   **Cargar el video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).
 - **La gráfica** (`js/grilla-video.js`): la grilla está puesta desde el principio, con las filas que dejan los círculos
   más grandes en una zona de 960 × 700 (8 → 4 + 4, 16 → 4 de 4, 21 → 5 + 5 + 5 + 6; las filas con uno más, abajo).

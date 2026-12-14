@@ -114,7 +114,7 @@ export function armarRonda({ base, toques, inicio }) {
         juego: base.juego ?? 'categorias',
         tipo: base.tipo,
         pais: base.pais,
-        ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '' } : {}),
+        ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '', botones: base.botones ?? 'sino' } : {}),
         items: base.juego === 'grilla' ? [...base.items] : base.items.slice(0, cats.length), // la grilla, entera
         presentacion: [...base.presentacion],
         desde: null,
@@ -215,7 +215,7 @@ function pintar() {
     const n = base.items.length;
     const k = Math.min(vaAhora(), n);
     const placa = base.colores ? { franjas: base.colores } : placaDe(base.pais);
-    const palabras = PALABRAS[base.tipo] ?? PALABRAS.clubes;
+    const palabras = base.palabras ?? PALABRAS[base.tipo] ?? PALABRAS.clubes;
     const color = (j) => (placa.botones ?? placa.franjas)[j] ?? '#888';
     const fin = c.estado === 'fin', completo = c.estado === 'completo';
     const r = c.ronda;

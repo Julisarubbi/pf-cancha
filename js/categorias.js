@@ -71,6 +71,8 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 let fotos = new Map(); // clave → { foto, foto2?, nombre, sinFoto? }
 const esJugadores = () => s?.tipo === 'jugadores';
 const esGrilla = () => s?.tipo === 'grilla';
+// Las palabras de los botones: las del tipo (GRANDE, MEDIANO, CHICO…) o, en la grilla, SÍ / NO o RESPONDIÓ / NO SABE.
+const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : PALABRAS[s.tipo]);
 const conFotos = () => esJugadores() || esGrilla();
 const prefijo = () => (esGrilla() ? 'grilla:' : 'lic:');
 async function cargarFotos() {
@@ -214,12 +216,12 @@ function leerGrilla() {
     }
     e = e && typeof e === 'object' ? e : {};
     const juego = Array.isArray(e.juego) ? e.juego.filter((n) => typeof n === 'string' && n.startsWith('grilla:')) : [];
-    return { tipo: 'grilla', carpeta: '', pais: '', titulo: typeof e.titulo === 'string' ? e.titulo : '', juego, presentacion: [], presElegida: false };
+    return { tipo: 'grilla', carpeta: '', pais: '', titulo: typeof e.titulo === 'string' ? e.titulo : '', botones: e.botones === 'respondio' ? 'respondio' : 'sino', juego, presentacion: [], presElegida: false };
 }
 function guardar() {
     if (esGrilla()) {
         try {
-            localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ titulo: s.titulo, juego: s.juego }));
+            localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ titulo: s.titulo, botones: s.botones, juego: s.juego }));
         } catch {
             /* sin lugar: se pierde al salir */
         }
@@ -284,14 +286,14 @@ function pintarElegir() {
     const nombres = opciones();
     const P = palabrasDelTipo();
     const placa = placaDe(s.pais);
-    const palabras = PALABRAS[s.tipo];
+    const palabras = palabrasJuego();
     const fino = matchMedia('(pointer: fine)').matches;
     const tarjetas = nombres.map((n) => {
         const k = s.juego.indexOf(n);
         const marca = k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
         const quitar = conFotos() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
         const sinFoto = esGrilla()
-            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}</i>`
+            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica' : ''}${s.botones === 'respondio' ? '' : `${fotos.get(n)?.sinFoto ? ' · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}`}</i>`
             : esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
         return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-escudo="${esc(n)}">
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
@@ -309,7 +311,8 @@ function pintarElegir() {
   <p class="bajada">${esGrilla() ? 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda. Después tocalos' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después, en la cancha o con el video ya grabado.</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="¿Te hubiese gustado que juegue en Bolivia?" autocomplete="off"></label>` : ''}
+    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="¿Te hubiese gustado que juegue en Bolivia?" autocomplete="off"></label>
+    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa a la gráfica de lo que nombró (la ponés después, en Rondas); NO SABE la deja como está. Para «el mejor que enfrentaste, por país» y parecidos.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esGrilla() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
@@ -394,7 +397,10 @@ function tocarElegir(e) {
     }
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
-    if (escudo) {
+    const botones = e.target.closest('[data-botones]')?.dataset.botones;
+    if (botones) {
+        s.botones = botones === 'respondio' ? 'respondio' : 'sino';
+    } else if (escudo) {
         const k = s.juego.indexOf(escudo);
         if (k >= 0) s.juego.splice(k, 1);
         else s.juego.push(escudo);
@@ -429,7 +435,9 @@ function irALaCancha() {
         tipo: s.tipo,
         pais: s.pais,
         titulo: esGrilla() ? s.titulo || '' : undefined,
-        colores: esGrilla() ? GR.COLORES : undefined,
+        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : undefined,
+        palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : undefined,
+        botones: esGrilla() ? s.botones : undefined,
         lugar: esGrilla() ? s.titulo || 'Grilla' : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
@@ -446,7 +454,7 @@ function ronda() {
         juego: esGrilla() ? 'grilla' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
-        ...(esGrilla() ? { titulo: s.titulo || '' } : {}),
+        ...(esGrilla() ? { titulo: s.titulo || '', botones: s.botones } : {}),
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
@@ -509,14 +517,14 @@ const tc = (t) => {
     return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
 };
 const colorDe = (k) => {
-    if (esGrilla()) return GR.COLORES[k] ?? '#888';
+    if (esGrilla()) return GR.coloresDe({ botones: s.botones })[k] ?? '#888';
     const p = placaDe(s.pais);
     const c = (p.botones ?? p.franjas)[k] ?? '#888';
     return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
 };
 
 function pintarVideo() {
-    const palabras = PALABRAS[s.tipo];
+    const palabras = palabrasJuego();
     app.onclick = tocarVideo;
     app.innerHTML = `
 <section class="pagina cat-marcar">
@@ -654,7 +662,7 @@ function marcasDeLinea() {
     const r = ronda();
     const lista = [];
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
-    v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${PALABRAS[s.tipo][a.cat]}` }));
+    v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
         if (Number(k) > 0 && Number(k) <= v.marcas.length && Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${r.items[k]?.nombre ?? ''}`, sola: true, abajo: true });
@@ -952,7 +960,7 @@ function pintarMarcas() {
                 : Number.isFinite(v.aparece[k]) ? `Aparece en ${tc(v.aparece[k]).slice(3)}` : 'Aparece solo, medio segundo después de la respuesta anterior'}</small></span>`
             : `<span><small>LISTO</small><b>Los ${n} ubicados</b></span>`;
     }
-    const palabras = PALABRAS[s.tipo];
+    const palabras = palabrasJuego();
     const caja = document.getElementById('cat-marcas');
     if (caja) {
         caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabras[a.cat])} · ${tc(a.momento).slice(3)}</small></button>`).join('');
@@ -1108,7 +1116,7 @@ function tocarVideo(e) {
 function teclas(e) {
     if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest?.('input, textarea, select')) return;
-    const n = PALABRAS[s.tipo].length;
+    const n = palabrasJuego().length;
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) {
         e.preventDefault();
         marcar(Number(e.key) - 1);
