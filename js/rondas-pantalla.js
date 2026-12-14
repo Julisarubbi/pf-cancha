@@ -12,7 +12,7 @@
 
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
-import { puedeGrabarVideo, grabarVideo, modoParaSonar } from './limpio.js';
+import { puedeGrabarVideo, grabarVideo, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -871,12 +871,13 @@ function pintarSalida() {
     if (m.armando) {
         caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
 <div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
-<p class="ronda-nota">Tarda ${seg(duracionDeRonda(m.ronda))}, lo que dura el video. No bloquees el celular ni salgas de esta pantalla.</p>`;
+<p class="ronda-nota">Tarda hasta ${seg(duracionDeRonda(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.</p>`;
         return;
     }
     if (m.video) {
         caja.innerHTML = `<div class="limpio-botones">${boton('salida-video-bajar', 'BAJAR VIDEO', iconoBajar, m.video)}${m.efectos ? boton('salida-efectos-bajar', 'BAJAR EFECTOS', iconoBajar, m.efectos) : ''}</div>
 <p class="ronda-nota">En CapCut: elegí este video y el de la cámara y tocá Sincronizar. Después silenciá el audio de este video y poné los efectos justo donde empieza.</p>
+${m.forma ? `<p class="ronda-nota">${m.forma === 'cuadro por cuadro' ? 'Armado cuadro por cuadro: 60 cuadros por segundo exactos.' : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
 <button class="boton gris" data-accion="armar">Armar de nuevo</button>`;
         return;
     }
@@ -924,7 +925,7 @@ async function armarVideo() {
         });
         const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });
         if (m !== yo) return;
-        Object.assign(m, { video, efectos });
+        Object.assign(m, { video, efectos, forma: ultimaForma });
         m.ronda.video = true;
         cambiarRonda(m.id, { video: true }).catch(() => {});
     } catch {

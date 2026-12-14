@@ -281,7 +281,128 @@ export function primerasMarcas(toques, adelanto = ADELANTO) {
 // `lienzo` es el <canvas> (que conviene que esté en la pantalla: así lo ve quien espera y el iPhone no lo frena).
 const CUADROS = 60;
 export function puedeGrabarVideo() {
-    return typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!tipoDeVideo();
+    return (typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!tipoDeVideo())
+        || typeof VideoEncoder !== 'undefined';
+}
+
+// ---------- Armar el video cuadro por cuadro ----------
+// En vez de grabar la animación mientras pasa (como una cámara filmando la tele), se dibuja el cuadro 1, se comprime,
+// se dibuja el 2, y así hasta el final; después se juntan en un MP4 con js/vendor/mp4-muxer.js. Salen siempre 60
+// cuadros parejos por segundo, aunque el equipo sea lento (solo tarda más). Comprime el mismo chip que la cámara.
+// Hace falta que el navegador sepa comprimir H.264 y audio AAC (WebCodecs); si no, devuelve null y se graba en
+// tiempo real como antes.
+const VIDEOS = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']; // H.264 High, Main y Baseline, nivel 4.2 (1080p a 60)
+const AUDIO = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 1, bitrate: 128_000 };
+
+async function codecDeVideo(ancho, alto) {
+    if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+    for (const codec of VIDEOS) {
+        const config = { codec, width: ancho, height: alto, bitrate: 12_000_000, framerate: CUADROS, avc: { format: 'avc' } };
+        try {
+            if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+        } catch {
+            /* probamos el siguiente */
+        }
+    }
+    return null;
+}
+
+async function sePuedeAudio() {
+    try {
+        return typeof AudioEncoder !== 'undefined' && (await AudioEncoder.isConfigSupported(AUDIO)).supported;
+    } catch {
+        return false;
+    }
+}
+
+// El audio a 48 000 muestras por segundo, que es lo que aceptan todos los compresores AAC.
+async function a48k({ muestras, frecuencia }, duracion) {
+    const n = Math.max(1, Math.round(duracion * AUDIO.sampleRate));
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OAC(1, n, AUDIO.sampleRate);
+    const b = off.createBuffer(1, Math.max(1, muestras.length), frecuencia);
+    b.copyToChannel(muestras, 0);
+    const f = off.createBufferSource();
+    f.buffer = b;
+    f.connect(off.destination);
+    f.start();
+    return (await off.startRendering()).getChannelData(0);
+}
+
+const respirar = () => new Promise((ok) => setTimeout(ok, 0));
+
+async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
+    // H.264 pide medidas pares: si el lienzo tiene una impar (¿Se va o se queda? es de 1080 × 875), se pasa a una
+    // copia un píxel más grande (se estira un 0,1 %, no se nota).
+    const ancho = lienzo.width + (lienzo.width % 2);
+    const alto = lienzo.height + (lienzo.height % 2);
+    const config = await codecDeVideo(ancho, alto);
+    if (!config) return null;
+    if (audio && !(await sePuedeAudio())) return null;
+    const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.js');
+    const destino = new ArrayBufferTarget();
+    const muxer = new Muxer({
+        target: destino,
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'offset',
+        video: { codec: 'avc', width: ancho, height: alto, frameRate: CUADROS },
+        ...(audio ? { audio: { codec: 'aac', sampleRate: AUDIO.sampleRate, numberOfChannels: 1 } } : {})
+    });
+    let error = null;
+    const video = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: (e) => (error = e) });
+    video.configure(config);
+    const ctx = lienzo.getContext('2d');
+    const copia = ancho === lienzo.width && alto === lienzo.height ? null : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+    const despierto = await mantenerDespierto();
+    try {
+        // El audio primero (es rápido).
+        if (audio) {
+            const pcm = await a48k(audio, duracion);
+            const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, meta), error: (e) => (error = e) });
+            enc.configure(AUDIO);
+            const TROZO = 4800; // una décima de segundo
+            for (let i = 0; i < pcm.length; i += TROZO) {
+                const datos = pcm.slice(i, i + TROZO);
+                const trozo = new AudioData({ format: 'f32-planar', sampleRate: AUDIO.sampleRate, numberOfFrames: datos.length, numberOfChannels: 1, timestamp: Math.round((i / AUDIO.sampleRate) * 1e6), data: datos });
+                enc.encode(trozo);
+                trozo.close();
+            }
+            await enc.flush();
+            enc.close();
+        }
+        // Los cuadros, uno por uno.
+        const total = Math.max(1, Math.round(duracion * CUADROS));
+        const dura = 1e6 / CUADROS;
+        for (let i = 0; i < total; i++) {
+            if (error) throw error;
+            dibujar(ctx, i / CUADROS);
+            let fuente = lienzo;
+            if (copia) {
+                copia.getContext('2d').drawImage(lienzo, 0, 0, ancho, alto);
+                fuente = copia;
+            }
+            const cuadro = new VideoFrame(fuente, { timestamp: Math.round(i * dura), duration: Math.round(dura) });
+            video.encode(cuadro, { keyFrame: i % (CUADROS * 2) === 0 });
+            cuadro.close();
+            while (video.encodeQueueSize > 6) await new Promise((ok) => setTimeout(ok, 2));
+            if (i % 3 === 0) {
+                alAvanzar(i / total);
+                await respirar(); // que se vea la barrita y la pantalla no se congele
+            }
+        }
+        await video.flush();
+        if (error) throw error;
+        muxer.finalize();
+        alAvanzar(1);
+        return new File([destino.buffer], `${nombre}.mp4`, { type: 'video/mp4' });
+    } finally {
+        try {
+            video.close();
+        } catch {
+            /* ya estaba cerrado */
+        }
+        despierto?.release?.().catch(() => {});
+    }
 }
 
 function tipoDeVideo() {
@@ -297,6 +418,23 @@ function tipoDeVideo() {
 }
 
 export async function grabarVideo({ lienzo, dibujar, duracion, audio, nombre, alAvanzar = () => {} }) {
+    try {
+        const archivo = await armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar });
+        if (archivo) {
+            ultimaForma = 'cuadro por cuadro';
+            return archivo;
+        }
+    } catch {
+        /* si algo falla a mitad de camino, se graba en tiempo real */
+    }
+    ultimaForma = 'en tiempo real';
+    alAvanzar(0);
+    return grabarEnTiempoReal({ lienzo, dibujar, duracion, audio, nombre, alAvanzar });
+}
+// Cómo se armó el último video ('cuadro por cuadro' o 'en tiempo real'), para las pruebas y para mostrarlo.
+export let ultimaForma = '';
+
+async function grabarEnTiempoReal({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
     const tipo = tipoDeVideo();
     const ctx = lienzo.getContext('2d');
     const AC = window.AudioContext || window.webkitAudioContext;

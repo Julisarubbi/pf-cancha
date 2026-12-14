@@ -24,7 +24,7 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 PEDIDAS = RAIZ / 'scripts' / 'imagenes-pedidas.json'
 HECHAS = RAIZ / 'scripts' / 'imagenes-hechas.json'
-BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js',
+BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js', 'js/vendor/mp4-muxer.js',
         'fonts/anton.woff2', 'fonts/plus-jakarta-sans-latin.woff2', 'manifest.webmanifest']
 
 

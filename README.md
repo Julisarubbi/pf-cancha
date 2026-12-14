@@ -152,7 +152,10 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
-- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. Si el micrófono ya se pidió y espera
+- `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. El video se arma cuadro por cuadro
+  (WebCodecs: H.264 y audio AAC, 60 cuadros por segundo exactos, juntados en MP4 con `js/vendor/mp4-muxer.js`, MIT);
+  si el navegador no lo permite, se graba en tiempo real con MediaRecorder, como antes. La pantalla de marcar dice
+  cómo se armó. Si el micrófono ya se pidió y espera
   el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero.
   En el iPhone, el modo de audio «playback» (que hace sonar los efectos con el celular en silencio) no deja grabar:
   al pedir el micrófono pasa a «auto» y vuelve a «playback» al apagarlo (pasaba al volver a jugar después de marcar).
