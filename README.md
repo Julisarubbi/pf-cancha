@@ -164,15 +164,17 @@ puede ir antes de que llegue su escudo al centro, ni tan tarde que el que sigue 
 limpio arranca 1 s antes de la presentación, con el audio de la cámara desde ese mismo segundo. Si el navegador no
 llega a leerle el audio a un video muy pesado, avisa: sirve una copia más liviana del mismo video o solo su audio.
 **En la cancha** (paso 2, «En la cancha»; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
-control. Arriba, el club que va ahora; abajo, APARECE (cuando el entrevistador lo nombra; si no se toca, aparece solo)
-y un botón grande por categoría, con los colores de la placa; DESHACER y ARRANCAR / TERMINAR / OTRO HINCHA. Arranca
-con ARRANCAR o con el primer toque, y termina solo con la última respuesta (o con TERMINAR, con las que haya). El
-micrófono se prende al tocar «En la cancha» (si estaba apagado en los ajustes, se prende igual: sin él no se puede
-sincronizar) y se apaga al salir; la pantalla queda prendida mientras tanto, si el navegador lo deja. Unos 5 segundos
-después de terminar (hasta ahí, DESHACER sigue andando) la ronda se guarda (`origen: 'cancha'`, nombre «Hincha N ·
-Bolivia») con el audio del micrófono desde 6 s antes de arrancar hasta 5 s después del final, y aparece MARCAR Y VIDEO.
-Los tiempos van en segundos desde el comienzo de ese audio. Cada respuesta va 0,8 s antes de su toque, sin quedar antes
-de que su escudo llegue al centro; APARECE va en el momento del toque (en el primer club, corre la presentación).
+control, simple: arriba, grande, el escudo y el nombre del club que va ahora; abajo, un botón grande por categoría, con
+los colores de la placa, y DESHACER y ARRANCAR / TERMINAR. Todo entra en la pantalla y los botones no se mueven. No hay
+APARECE ni lista de los que ya pasaron: cada escudo aparece solo y, si hace falta, se corre después en la pantalla de
+marcar. Arranca con ARRANCAR o con el primer toque, y termina solo con la última respuesta (o con TERMINAR, con las que
+haya). El micrófono se prende al tocar «En la cancha» (si estaba apagado en los ajustes, se prende igual: sin él no se
+puede sincronizar) y se apaga al salir; la pantalla queda prendida mientras tanto, si el navegador lo deja. Unos 5
+segundos después de terminar (hasta ahí, DESHACER sigue andando) la ronda se guarda (`origen: 'cancha'`, nombre
+«Hincha N · Bolivia») con el audio del micrófono desde 6 s antes de arrancar hasta 5 s después del final, y en lugar de
+las categorías aparecen MARCAR Y VIDEO y OTRO HINCHA. Los tiempos van en segundos desde el comienzo de ese audio. Cada
+respuesta va 0,8 s antes de su toque, sin quedar antes de que su escudo llegue al centro. Arriba deja lugar de más: en
+el iPhone, el sistema difumina lo que queda cerca de la hora.
 
 Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos, armados cuadro por cuadro, para que
 la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede

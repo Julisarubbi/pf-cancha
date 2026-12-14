@@ -54,7 +54,8 @@ probado en CapCut (pruebas 1 a 5).
 - **El último de la presentación es el primero del juego:** entra igual (20 cuadros) y se queda en el centro.
 - **Los siguientes del juego entran en 30 cuadros** (medio segundo), con la misma curva, 10 cuadros después de que el
   anterior cayó a su franja.
-- **Mientras espera la respuesta:** zoom muy lento, de 100 % a 104 %.
+- **Mientras espera la respuesta:** quieto, siempre del mismo tamaño. Hasta el 14/12/2026 tenía un zoom muy lento
+  (de 100 % a 104 %), pero al cortar silencios en CapCut el escudo saltaba de tamaño en cada corte: PF lo sacó.
 - **A su franja: 20 cuadros**, arranca rápido y frena; los que ya estaban se corren a la vez.
 - La presentación dura lo que tarde el periodista en presentar: arranca en su marca (se ajusta en la onda) y termina
   cuando entra el primero del juego. Los escudos que pasan se eligen.

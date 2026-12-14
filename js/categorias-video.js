@@ -163,12 +163,12 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
             return;
         }
         if (t < ti.entra[k]) return;
-        // En el centro: entra (el primero en 20 cuadros, los demás en 30) y espera con un zoom muy lento.
+        // En el centro: entra (el primero en 20 cuadros, los demás en 30) y espera quieto, siempre del mismo tamaño
+        // (con un zoom, al cortar silencios en CapCut el escudo saltaba de tamaño en cada corte).
         const dura = k === 0 ? T.mover : T.entraJuego;
         const p = tramo(fr(t), fr(ti.entra[k]), fr(ti.entra[k]) + dura);
         const x = E.derecha + (CX - E.derecha) * suave(p);
-        const z = 1 + T.zoom * tramo(t, ti.llega[k], a ? a.momento : ti.llega[k] + 4);
-        encima.push(() => dibujarEscudo(c, S, imagen(it.src), x, CY, GRANDE * z));
+        encima.push(() => dibujarEscudo(c, S, imagen(it.src), x, CY, GRANDE));
     });
     enFila.forEach((lista, fila) => {
         const n = lista.length;
@@ -179,7 +179,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
             const p = filaPos(fila, i, n);
             if (e === nuevo && b < 1) {
                 // El que llega: del centro (grande) a su lugar, por encima de todos.
-                const z0 = GRANDE * (1 + T.zoom), q = frena(b);
+                const z0 = GRANDE, q = frena(b);
                 encima.unshift(() => dibujarEscudo(c, S, imagen(e.it.src), CX + (p.x - CX) * q, CY + (p.y - CY) * q, z0 + (p.f - z0) * q));
                 return;
             }

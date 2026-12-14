@@ -10,7 +10,7 @@ export const CUADROS = 60;
 export const ANCHO = 1080;
 export const ALTO = 1920;
 // Los tiempos, en cuadros a 60 por segundo.
-export const T = { mover: 20, quieto: 10, entraJuego: 30, aFila: 20, zoom: 0.04 };
+export const T = { mover: 20, quieto: 10, entraJuego: 30, aFila: 20 };
 export const seg = (cuadros) => cuadros / CUADROS;
 
 // La geometría (en 1080 × 1920): la placa, el centro, el tamaño grande y por dónde entran y salen.
