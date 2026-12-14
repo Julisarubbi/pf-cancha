@@ -14,7 +14,7 @@ const E = 1080 / W; // 2,769 (875 / 316 también)
 const ANCHO = 346, ALTO = 108, GAP = 6, TOPE = 104;
 const VERDE = '#19e065', ROJO = '#ff4757', BORDE = '#2a3d30', FONDO = '#0a0f0c';
 
-function bezier(x1, y1, x2, y2) {
+export function bezier(x1, y1, x2, y2) {
     const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
     const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
     return (x) => {
@@ -62,7 +62,7 @@ function partir(s) {
 }
 // Pinta un fondo de CSS (color, linear-gradient o repeating-linear-gradient) en el rectángulo, como si el
 // rectángulo midiera w × h (para recortar una parte, se clipea afuera).
-function pintarFondo(c, css, x, y, w, h) {
+export function pintarFondo(c, css, x, y, w, h) {
     const m = /^(repeating-)?linear-gradient\((.*)\)$/.exec(css.trim());
     if (!m) {
         c.fillStyle = css;

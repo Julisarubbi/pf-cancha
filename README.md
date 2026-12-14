@@ -24,7 +24,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   fichas de SONIDOS y MICRÓFONO; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
 - **Los ajustes de antes de jugar** van en una fila de fichas, cada una con su valor: en la barra de abajo en la
   carrera (RELOJ, SONIDOS, MICRÓFONO), ¿Se va o se queda? (SONIDOS, MICRÓFONO) y campeones (RELOJ, SONIDOS,
-  MICRÓFONO, con A jugar al lado); en El top, arriba de las listas (CUÁNTOS, RELOJ, SONIDOS). Al tocar una se abre una hoja
+  MICRÓFONO, con A jugar al lado); en El top, arriba de las listas (CUÁNTOS, RELOJ, SONIDOS, MICRÓFONO; en el
+  celular, de a dos). Al tocar una se abre una hoja
   desde abajo con las opciones explicadas (`js/ajustes.js`). Con el celular acostado, la hoja gira con la pantalla.
 - **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
@@ -38,6 +39,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   El reloj arranca con el primer nombre o con el botón. Al terminar, los que faltaron aparecen en gris.
   Las listas están en `js/listas.js`, con una nota de cómo se armó cada una. Bajo cada lista, «Corregir números»
   suma o resta a mano (por ejemplo, un gol de hoy): la lista se reordena sola, queda en ese celular y anda sin señal.
+  Con el MICRÓFONO prendido (el botoncito MIC queda arriba, al lado de volver), cada hincha queda como ronda guardada:
+  al terminar, MARCAR (al lado de BAJAR) lleva a la pantalla de marcar. El reloj baja justo cada segundo desde que
+  arranca, para que coincida con el del video limpio.
 - **Los últimos 7 campeones.** El hincha nombra a los últimos 7 campeones de Primera, torneos jugados y sin la
   tabla anual. Se juega con el celular acostado: lo que se graba es el 16:9 del medio, con la copa de fondo y 7
   casilleros con el torneo y el año. Cuando acierta, tocás ese casillero y se destapa el escudo; si tocaste mal,
@@ -55,7 +59,7 @@ pista el sonido que deshace.
 
 ## Rondas guardadas y video limpio
 
-Se guardan las rondas de «Los últimos 7 campeones», de «¿De quién es esta carrera?» y de «¿Se va o se queda?» (en la carrera, al llegar al
+Se guardan las rondas de «Los últimos 7 campeones», de «El top», de «¿De quién es esta carrera?» y de «¿Se va o se queda?» (en la carrera, al llegar al
 resultado, con cuándo apareció cada carrera y cada respuesta; MARCAR aparece en la columna de la izquierda). Lo que
 cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) está en `js/juegos-ronda.js`. En la
 carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
@@ -68,6 +72,10 @@ que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el
 elección: en su momento cae la cara en su fila, suena el pop y aparece el que sigue. Cada una va al menos 0,3 s
 después de la anterior, para que se vea al jugador. El video (`js/svsq-video.js`) copia el cuadro del juego en
 1080 × 875, hasta 2,5 s después de la última elección.
+
+En «El top», igual que en los campeones: cada marca es un nombre que dijo, y en su momento su fila se destapa con la
+barra del club y da el saltito del juego; la cuenta sube y el reloj baja como en el juego, y al terminar los que
+faltaron aparecen en gris. El video (`js/top-video.js`) copia el cuadro de 1080 × 1080, hasta 2 s después del final.
 
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si el MICRÓFONO está prendido, lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
@@ -155,7 +163,16 @@ categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienz
 puede ir antes de que llegue su escudo al centro, ni tan tarde que el que sigue no llegue antes de la suya. El video
 limpio arranca 1 s antes de la presentación, con el audio de la cámara desde ese mismo segundo. Si el navegador no
 llega a leerle el audio a un video muy pesado, avisa: sirve una copia más liviana del mismo video o solo su audio.
-Falta el modo de la cancha (botones en el celular mientras se graba).
+**En la cancha** (paso 2, «En la cancha»; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
+control. Arriba, el club que va ahora; abajo, APARECE (cuando el entrevistador lo nombra; si no se toca, aparece solo)
+y un botón grande por categoría, con los colores de la placa; DESHACER y ARRANCAR / TERMINAR / OTRO HINCHA. Arranca
+con ARRANCAR o con el primer toque, y termina solo con la última respuesta (o con TERMINAR, con las que haya). El
+micrófono se prende al tocar «En la cancha» (si estaba apagado en los ajustes, se prende igual: sin él no se puede
+sincronizar) y se apaga al salir; la pantalla queda prendida mientras tanto, si el navegador lo deja. Unos 5 segundos
+después de terminar (hasta ahí, DESHACER sigue andando) la ronda se guarda (`origen: 'cancha'`, nombre «Hincha N ·
+Bolivia») con el audio del micrófono desde 6 s antes de arrancar hasta 5 s después del final, y aparece MARCAR Y VIDEO.
+Los tiempos van en segundos desde el comienzo de ese audio. Cada respuesta va 0,8 s antes de su toque, sin quedar antes
+de que su escudo llegue al centro; APARECE va en el momento del toque (en el primer club, corre la presentación).
 
 Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos, armados cuadro por cuadro, para que
 la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede
@@ -228,13 +245,13 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   cuadro de ¿Se va o se queda? para el video. `js/motor-magenta.js`: lo común de los formatos con fondo magenta
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
-  video. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.
-- `js/top.js` y `js/listas.js`: El top y sus listas. `js/marca.js`: la pantalla marca, que usan los dos juegos.
+- `js/top.js` y `js/listas.js`: El top y sus listas. `js/top-video.js`: su cuadro dibujado para el video limpio. `js/marca.js`: la pantalla marca, que usan los dos juegos.
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.

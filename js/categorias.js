@@ -1,4 +1,5 @@
-// Grande, Mediano, Chico desde el video de la cámara (en la compu, o en el celular con el video ya grabado).
+// Grande, Mediano, Chico desde el video de la cámara (en la compu, o en el celular con el video ya grabado), o en la
+// cancha, con el celular como control mientras la cámara graba (js/categorias-cancha.js).
 // #/categorias, en dos pasos:
 //   1. Se elige el tipo (clubes o selecciones), de qué carpeta salen los escudos, la placa (los colores de qué país) y
 //      los escudos del juego, en el orden en que se le preguntaron al hincha; después, cuáles de esos pueden pasar en la
@@ -14,6 +15,7 @@ import { PALABRAS, paisesConPlaca, placaDe } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { pantallaCancha, salirDeCancha } from './categorias-cancha.js';
 
 const CLAVE = 'pfc:categorias';
 const CLAVE_ENCUADRE = 'pfc:categorias:encuadre'; // tamaño y altura de la gráfica, los últimos que se usaron
@@ -156,6 +158,7 @@ let v = null; // el paso 2: el video, su audio y las marcas
 let app = null;
 
 export function salirDeCategorias() {
+    salirDeCancha();
     if (!v) return;
     cancelAnimationFrame(v.cuadro);
     removeEventListener('keydown', teclas);
@@ -225,9 +228,10 @@ function pintarElegir() {
 <div class="barra-abajo"><div class="barra-tanda">
   <p class="cat-resumen">${s.presentacion.length ? `<b>${s.presentacion.length}</b> ${s.presentacion.length === 1 ? P.uno : P.varios} para la presentación, y ${esc(nombreDe(s.juego[0] ?? ''))} al final: alcanzan para hasta ${seg1(largoPresentacion(s.presentacion.length))}.` : `Sin presentación: ${esc(nombreDe(s.juego[0] ?? ''))} entra solo.`}</p>
   <div class="barra-fila">
-    <p class="contador"><b>3</b><br>el video</p>
-    <button class="boton" data-cargar>Siguiente: cargar el video</button>
+    <button class="boton${matchMedia('(pointer: fine)').matches ? ' gris-claro' : ''}" data-cancha>En la cancha</button>
+    <button class="boton${matchMedia('(pointer: fine)').matches ? '' : ' gris-claro'}" data-cargar>Cargar el video</button>
   </div>
+  <p class="cat-cancha-nota">En la cancha: este celular hace de control mientras la cámara graba. Cargar el video: lo marcás mirando el video ya grabado.</p>
   <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>` : `
 <section class="pagina cat-pagina">
@@ -349,10 +353,31 @@ function tocarElegir(e) {
     } else if (e.target.closest('[data-cargar]')) {
         document.getElementById('cat-archivo').click();
         return;
+    } else if (e.target.closest('[data-cancha]')) {
+        return irALaCancha();
     } else {
         return;
     }
     repintar();
+}
+
+// En la cancha (desde un toque: prende el micrófono). Al volver, a la presentación.
+function irALaCancha() {
+    const e = leerEncuadre();
+    const base = {
+        tipo: s.tipo,
+        pais: s.pais,
+        lugar: esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        items: s.juego.map((n, k) => ({ id: `e${k}`, nombre: nombreDe(n), src: src(n) })),
+        presentacion: s.presentacion.map((n) => src(n)),
+        escala: e.escala,
+        posY: e.posY
+    };
+    window.scrollTo(0, 0);
+    pantallaCancha(app, base, () => {
+        s.modo = 'presentacion';
+        pintarElegir();
+    });
 }
 
 // La ronda tal como va (con las marcas hechas hasta ahora).

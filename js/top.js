@@ -3,12 +3,16 @@
 // Rutas: #/top (clubes) · #/top/<club> (elegir la lista, cuántos y el reloj) · #/top/<club>/<lista> (el juego)
 //        · #/top/<club>/<lista>/corregir (sumar o restar a mano, por ejemplo un gol de hoy, sin internet)
 //        · #/top/<club>/<lista>/elegir (marcar a mano quiénes van, por ejemplo entre empatados)
+// Con el MICRÓFONO prendido, cada hincha queda además como ronda (js/rondas.js), con lo que escuchó el micrófono: al
+// terminar, MARCAR lleva a la pantalla de marcar, que arma el video limpio del cuadro (js/top-video.js).
 
 import { LISTAS } from './listas.js';
 import { medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
-import { htmlFichas, fichaReloj, fichaSonidos, ICONOS, abrirOpciones, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
-import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, ICONOS, abrirOpciones, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -34,6 +38,7 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const iconoDeshacer = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
+const iconoOnda = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>';
 const reloj = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 // Las correcciones hechas en el celular: { nombre: cuánto se suma o resta }. Quedan solo en ese celular.
@@ -114,11 +119,16 @@ export function topListas(app, slug) {
   <p class="paso" style="margin-top: 14px">PASO 2 DE 2</p>
   <h1 class="titulo">¿Qué lista jugamos?</h1>
   <p class="bajada">El hincha nombra a los que están en la lista. Vos tocás los que acierta.</p>
-  ${htmlFichas([{ clave: 'cuantos', rotulo: 'CUÁNTOS', valor: `Top ${cant}`, icono: ICONOS.cuantos }, fichaReloj(seg), fichaSonidos()])}
+  ${htmlFichas([{ clave: 'cuantos', rotulo: 'CUÁNTOS', valor: `Top ${cant}`, icono: ICONOS.cuantos }, fichaReloj(seg), fichaSonidos(), fichaMicrofono()])}
   <div class="listas-top">${tarjetas}</div>
   <p class="nota">Si hay empate en el último lugar, entran todos los empatados.</p>
 </section>`;
     app.onclick = (e) => {
+        // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque) y empieza a escuchar.
+        if (e.target.closest('.tarjeta-lista')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
         const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
         if (!ajuste) return;
         const repintar = () => {
@@ -246,6 +256,12 @@ export function topCorregir(app, slug, id) {
 
 // ---------- El juego ----------
 let juego = null;
+let guardando = 0; // rondas que todavía esperan su audio (se guardan 2,6 s después de terminar)
+
+// Al salir del juego se apaga el micrófono; si una ronda todavía espera su audio, se apaga cuando se guarda.
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
 
 export function salirDeTop() {
     if (!juego) return;
@@ -254,6 +270,7 @@ export function salirDeTop() {
     visualViewport?.removeEventListener('resize', pintar);
     document.body.style.overflow = '';
     juego = null;
+    apagarSiSeFue();
 }
 
 export function topJugar(app, slug, id) {
@@ -262,7 +279,7 @@ export function topJugar(app, slug, id) {
     if (!lista) return (location.hash = club ? `#/top/${slug}` : '#/top');
     const items = enJuego(itemsDe(lista, leer(claveAjustes(slug, id), {})), leer(claveElegidos(slug, id), null), leer(CLAVE_CANTIDAD, 10));
     const seg = leer(CLAVE_RELOJ, 90);
-    juego = { slug, club, lista, items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null };
+    juego = { slug, club, lista, items, seg, t: seg, dichos: [], corriendo: false, fin: false, intervalo: 0, efectos: null, toques: [], finHora: 0, ronda: null };
     document.body.style.overflow = 'hidden';
     app.innerHTML = '<div class="escena"><div class="lienzo" id="lienzo"></div></div>';
     app.onclick = tocar;
@@ -289,7 +306,14 @@ function correr() {
 function arrancar() {
     const g = juego;
     g.corriendo = true;
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
     empezarPista(g.slug);
+    // El reloj baja justo cada segundo desde que arranca (así coincide con el video limpio).
+    clearInterval(g.intervalo);
+    g.intervalo = setInterval(correr, 1000);
     mostrarMarca();
 }
 
@@ -297,9 +321,45 @@ function terminar() {
     const g = juego;
     g.corriendo = false;
     g.fin = true;
+    g.finHora = performance.now();
     anotarResultado(`${g.lista.cabecera} · nombró ${g.dichos.length} de ${g.items.length}`);
     prepararPista(g);
+    guardarLaRonda(g);
     pintar();
+}
+
+// La ronda se guarda un rato después de terminar, para que entre la cola del audio (desde 4 segundos antes de la
+// marca hasta 2,5 después del final). Se guarda aunque ya se haya tocado OTRO HINCHA.
+function guardarLaRonda(g) {
+    if (!g.toques.length) return;
+    const inicio = inicioDePista();
+    const fin = g.finHora;
+    const p = pistaActual();
+    const fecha = p?.fecha ?? Date.now();
+    const toques = g.toques.map((x) => Math.round(x.hora - inicio) / 1000);
+    const marcas = primerasMarcas(toques);
+    const aciertos = g.toques.map((x, k) => ({ i: x.i, toque: toques[k], momento: marcas[k], movido: false }));
+    const items = g.items.map(({ nombre, corto, valor }) => ({ nombre, corto, valor }));
+    const club = { nombre: g.club.nombre, corto: g.club.corto, escudo: g.club.escudo, colores: { ...g.club.colores } };
+    const lista = { id: g.lista.id, titulo: g.lista.titulo, cabecera: g.lista.cabecera, corta: g.lista.corta, unidad: g.lista.unidad };
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
+    const esta = { estado: 'guardando' };
+    g.ronda = esta;
+    guardando += 1;
+    setTimeout(async () => {
+        const a = conMicrofono() ? audioEntre(inicio - 4000, fin + 2500) : null;
+        if (!juego?.corriendo) terminarRondaMicrofono(); // si ya arrancó otro hincha, el micrófono sigue con ese
+        guardando -= 1;
+        apagarSiSeFue();
+        const ronda = { id: `top-${fecha}`, juego: 'top', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), slug: g.slug, club, lista, items, seg: g.seg, fin: Math.round(fin - inicio) / 1000, aciertos, eventos, video: false };
+        try {
+            await guardarRonda(ronda, a ? comprimirAudio({ ...a, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.ronda === esta) pintar();
+    }, 2600);
 }
 
 function tocar(e) {
@@ -312,15 +372,17 @@ function tocar(e) {
         if (g.fin || g.dichos.includes(i)) return;
         if (!g.corriendo) arrancar();
         g.dichos.push(i);
+        g.toques.push({ i, hora: performance.now() });
         sonar('si');
         if (g.dichos.length === g.items.length) return terminar();
     } else if (accion === 'deshacer') {
         if (g.fin || !g.dichos.length) return;
         g.dichos.pop();
+        g.toques.pop();
         deshacerSonido();
     } else if (accion === 'principal') {
         if (g.fin) {
-            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null });
+            Object.assign(g, { t: g.seg, dichos: [], corriendo: false, fin: false, efectos: null, toques: [], finHora: 0, ronda: null });
         } else if (g.corriendo) {
             return terminar();
         } else {
@@ -432,10 +494,13 @@ function pintar() {
 </button>`;
     }).join('');
     const ef = g.efectos;
+    const r = g.fin ? g.ronda : null;
+    const marcar = r?.estado === 'guardada' ? `<a class="top-accion marcar" href="#/rondas/${encodeURIComponent(r.id)}">${iconoOnda}MARCAR</a>`
+        : r?.estado === 'guardando' ? `<button class="top-accion marcar" disabled>${iconoOnda}…</button>` : '';
     const acciones = g.fin
-        ? ef?.archivo
+        ? marcar + (ef?.archivo
             ? `<button class="top-accion" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="top-accion" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
-            : ef?.estado === 'armando' ? '<button class="top-accion" disabled>…</button>' : ''
+            : ef?.estado === 'armando' ? '<button class="top-accion" disabled>…</button>' : '')
         : g.dichos.length ? `<button class="top-accion" data-accion="deshacer">${iconoDeshacer}DESHACER</button>` : '';
     const principal = g.fin ? ['OTRO HINCHA', '#19e065'] : g.corriendo ? ['TERMINAR', '#ff4757'] : [g.seg ? 'ARRANCAR EL RELOJ' : 'ARRANCAR', '#19e065'];
     const ayuda = g.fin ? 'TERMINÓ · EN GRIS, LOS QUE FALTARON' : g.corriendo || !g.seg ? 'TOCÁ EL NOMBRE QUE DIJO' : 'ARRANCA CON EL PRIMER NOMBRE';
@@ -443,6 +508,7 @@ function pintar() {
     lienzo.innerHTML = `
 <div class="top-arriba" style="top:${tope}px">
   <a class="top-volver" href="#/top/${g.slug}" aria-label="Volver a las listas">${flecha}</a>
+  ${conMicrofono() ? htmlIndicador('en-pie top-mic') : ''}
   <div><p>${esc(g.lista.titulo)}</p><small style="color:${c.acento}">${esc(g.club.nombre.toUpperCase())}</small></div>
   ${enElCentro ? '<span class="top-hueco"></span>' : `<button class="top-principal" data-accion="principal" style="background:${principal[1]}">${principal[0]}</button>`}
 </div>

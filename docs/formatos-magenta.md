@@ -66,7 +66,8 @@ probado en CapCut (pruebas 1 a 5).
 
 ## Cómo se arma
 
-- **En la cancha:** tres botones grandes mientras se graba, con el micrófono; la ronda guarda cada respuesta.
+- **En la cancha (hecho, en `js/categorias-cancha.js`):** APARECE y un botón grande por categoría mientras la cámara
+  graba, con el micrófono; la ronda guarda cada respuesta y el audio, para sincronizar en CapCut.
 - **Desde un video ya grabado (en la compu; hecho, en `#/categorias`):** se eligen los escudos en orden y los de la
   presentación, se carga el video de la cámara y se marca mirándolo, con la gráfica encima (teclas 1, 2 y 3; P marca
   dónde arranca la presentación). Se guarda solo el audio, desde 6 s antes de la presentación hasta 6 s después de la

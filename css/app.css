@@ -919,3 +919,41 @@ button.pres-escudo { cursor: pointer; }
 .cat-borrar { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 11px; background: rgba(229,72,77,0.92); color: #fff; font: 800 14px/22px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity 0.15s; }
 .cat-escudo:hover .cat-borrar, .cat-escudo:focus-within .cat-borrar, .cat-borrar:focus-visible { opacity: 1; }
 @media (pointer: coarse) { .cat-borrar { opacity: 1; } }
+
+/* Grande, Mediano, Chico en la cancha: el celular como control mientras la cámara graba (js/categorias-cancha.js). */
+.cancha { box-sizing: border-box; max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
+.cancha button, .cancha a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+.cancha-arriba { display: flex; align-items: center; gap: 10px; }
+.cancha-arriba p { flex: 1; margin: 0; font-size: 15px; font-weight: 800; line-height: 1.2; min-width: 0; }
+.cancha-arriba small { display: block; font-size: 11px; letter-spacing: 1.2px; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cancha-volver { width: 44px; height: 44px; flex: none; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cancha-ahora { display: flex; align-items: center; gap: 14px; min-height: 112px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.cancha-ahora img { width: 96px; height: 96px; object-fit: contain; flex: none; }
+.cancha-ahora span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cancha-ahora small { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: var(--apagado); line-height: 1.35; }
+.cancha-ahora b { font-size: 24px; line-height: 1.1; }
+.cancha-hechos { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.cancha-hecho { display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--panel); border: 1px solid var(--club); font-size: 10px; font-weight: 800; letter-spacing: 0.5px; }
+.cancha-hecho img { width: 24px; height: 24px; object-fit: contain; }
+.cancha-aparece { min-height: 64px; border: 0; border-radius: 14px; background: #f4f7f5; color: var(--fondo); font-size: 20px; font-weight: 800; letter-spacing: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; }
+.cancha-aparece small { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.6; }
+.cancha-aparece.hecho { background: #c9d4cd; }
+.cancha-cats { flex: 1; display: grid; grid-auto-rows: minmax(72px, 1fr); gap: 10px; }
+.cancha-cat { border: 0; border-radius: 16px; background: var(--club); font-family: Anton, Impact, sans-serif; font-size: 34px; letter-spacing: 2px; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.12); }
+.cancha-cat:disabled, .cancha-aparece:disabled { opacity: 0.3; cursor: default; }
+.cancha-cat.toco, .cancha-aparece.toco { animation: cat-toco 0.35s ease-out; }
+.cancha-abajo { display: flex; gap: 10px; }
+.cancha-abajo > * { flex: 1; height: 56px; border-radius: 14px; border: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: none; }
+.cancha-deshacer { flex: 0 0 auto; padding: 0 14px; background: var(--panel); border: 1px solid var(--borde) !important; color: #fff; }
+.cancha-deshacer:disabled { opacity: 0.35; cursor: default; }
+.cancha-principal.verde { background: var(--queda); color: var(--fondo); }
+.cancha-principal.rojo { background: #ff4757; color: #fff; }
+.cancha-marcar { background: #f4f7f5; color: var(--fondo); }
+.cancha-nota { margin: 0; font-size: 11px; line-height: 1.4; color: var(--apagado); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .cancha-cat.toco, .cancha-aparece.toco { animation: none; } }
+.boton.gris-claro { background: var(--panel); border: 1px solid var(--borde); color: var(--texto); }
+.cat-cancha-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--apagado); }
+.top-mic { margin-left: 6px; }
+.top-accion.marcar { background: #f4f7f5; color: var(--fondo); border-color: #f4f7f5; text-decoration: none; }
+/* Cuatro fichas (El top: cuántos, reloj, sonidos y micrófono): en el celular, de a dos. */
+@media (max-width: 560px) { .pagina > .ajustes[style*="--n:4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

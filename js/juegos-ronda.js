@@ -17,6 +17,7 @@
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
+import { prepararTop, dibujarTop } from './top-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
@@ -155,7 +156,28 @@ const categorias = {
     }
 };
 
-const JUEGOS = { campeones, carrera, svsq, categorias };
+// El top: como los campeones, cada marca es un nombre que dijo; en su momento se destapa su fila.
+const top = {
+    titulo: 'El top',
+    tituloDe: (r) => `El top · ${r.lista?.titulo ?? ''}`,
+    ancho: 1080,
+    alto: 1080,
+    preparar: (r) => prepararTop(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarTop(c, t, r, marcas),
+    // Hasta el final de la ronda o la última marca, más 2 segundos.
+    duracion: (r) => decima(Math.max(r.fin, ...r.aciertos.map((a) => a.momento), 0) + 2),
+    // Los «correcto» en las marcas; el reloj y lo demás, donde estaban.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const x = r.items[a.i] ?? {};
+        return { corto: x.corto ?? '?', detalle: `#${a.i + 1} · ${x.valor ?? ''}`, color: r.club?.colores?.barra ?? '#888', frase: 'su fila se destapa' };
+    },
+    resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
+    // Antes de que termine (después, ya se ven todos).
+    limites: (r) => [0, Math.max(0, r.fin - 0.05)]
+};
+
+const JUEGOS = { campeones, carrera, svsq, categorias, top };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;
