@@ -144,7 +144,7 @@ const categorias = {
         const placa = placaDeRonda(r);
         return palabrasDe(r).map((texto, k) => ({ texto, color: placa.franjas[k] ?? '#888' }));
     },
-    presentacion: { desde: (r) => tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
+    presentacion: { desde: (r) => tiempos(r).desde, llega: (r) => tiempos(r).llega[0] ?? tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
     woosh: WOOSH,
     encuadre: ENCUADRE,
     aparece: {

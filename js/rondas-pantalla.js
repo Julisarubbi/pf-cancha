@@ -252,13 +252,14 @@ function pintar(app) {
     <div class="ronda-der">
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
       <p class="ronda-datos">${esc(tituloDe(r))} · ${dia(r.fecha)} ${hora(r.fecha)} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))}</p>
-      <h2 class="ronda-rotulo">Respuestas</h2>
+      <div class="ronda-pres" id="ronda-pres"></div>
+      <h2 class="ronda-rotulo" id="rotulo-respuestas">Respuestas</h2>
       <div class="ronda-aciertos" id="ronda-aciertos"></div>
       <div class="ronda-extra" id="ronda-extra"></div>
       <div class="ronda-fotos" id="ronda-fotos"></div>
       <input type="file" accept="image/*" id="ronda-foto-archivo" hidden>
       <section class="ronda-video">
-        <h2 class="ronda-rotulo">El video</h2>
+        <h2 class="ronda-rotulo" id="rotulo-video">El video</h2>
         <div id="ronda-salida"></div>
       </section>
       <div class="ronda-pie">
@@ -282,6 +283,17 @@ function pintar(app) {
     pintarAciertos();
     pintarModo();
     pintarSalida();
+    pintarPresentacion();
+    if (juegoDe(r).presentacion) {
+        document.getElementById('rotulo-respuestas').textContent = '2 · Respuestas';
+        document.getElementById('rotulo-video').textContent = '4 · El video';
+    }
+    document.getElementById('ronda-pres').addEventListener('change', (e) => {
+        const campo = e.target.closest?.('[data-campo]')?.dataset.campo;
+        if (!campo || !m) return;
+        if (campo === 'sola') return e.target.checked ? moverPresentacion('sola') : ponerCampo('desde', juegoDe(m.ronda).presentacion.desde(m.ronda));
+        ponerCampo(campo, e.target.value);
+    });
     pintarEfectos();
     pintarFotos();
     document.getElementById('ronda-foto-archivo').onchange = elegirFoto;
@@ -390,6 +402,12 @@ function tocar(e) {
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
     const aparece = e.target.closest('[data-aparece]')?.dataset.aparece;
     const cero = e.target.closest('[data-campo-cero]')?.dataset.campoCero;
+    const pres = e.target.closest('[data-pres],[data-pres-quitar],[data-pres-sumar]');
+    if (pres && !m.armando) {
+        if (pres.dataset.presQuitar !== undefined) return tocarPresentacion('quitar', Number(pres.dataset.presQuitar));
+        if (pres.dataset.presSumar !== undefined) return tocarPresentacion('agregar', 0, pres.dataset.presSumar);
+        return tocarPresentacion(pres.dataset.pres);
+    }
     if (m.armando && accion !== 'ahora') return;
     const formato = e.target.closest('[data-formato]')?.dataset.formato;
     if (formato) {
@@ -1015,16 +1033,7 @@ function pintarExtra() {
         html += '</section>';
     }
     // 2. Lo de toda la ronda, en cajas que se abren.
-    if (juego.presentacion || juego.encuadre || juego.woosh) html += '<h2 class="ronda-rotulo">Ajustes</h2>';
-    if (juego.presentacion) {
-        const sola = r.desde == null;
-        const [pasan, total] = juego.presentacion.pasan?.(r) ?? [0, 0];
-        const desde = juego.presentacion.desde(r);
-        html += `<details class="ronda-caja" data-caja="presentacion"${abierta('presentacion')}><summary><b>Presentación</b><small>arranca a los ${seg(desde)}${total ? ` · pasan ${pasan === total ? `los ${total}` : `${pasan} de ${total}`}` : ''}${sola ? ' · sola' : ''}</small></summary>
-<p class="ronda-explica">Los escudos que pasan rápido antes del primer club. ${sola ? 'Ahora va sola: termina 1 s antes de la primera respuesta.' : ''}</p>
-<div class="ronda-fila"><label class="ronda-etq" for="campo-desde">Arranca a los</label><input class="ronda-campo" id="campo-desde" type="number" step="0.1" min="0" value="${Math.round(desde * 10) / 10}" data-campo="desde"><span class="ronda-unidad">segundos</span>${sola ? '' : '<button class="ronda-chico" data-presentacion="sola">Que vaya sola</button>'}</div>
-</details>`;
-    }
+    if (juego.encuadre || juego.woosh) html += `<h2 class="ronda-rotulo">${juego.presentacion ? '3 · ' : ''}Ajustes</h2>`;
     if (juego.encuadre) {
         const k = Math.round((Number(r.escala) || 1) * 100), y = Math.round(Number(r.posY) || 0);
         html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === 100 && y === 0 ? 'como viene' : `escala ${k} % · posición Y ${y}`}</small></summary>
@@ -1042,6 +1051,82 @@ ${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre"
 </details>`;
     }
     caja.innerHTML = html;
+    pintarPresentacion();
+}
+
+// ---------- 1 · La presentación (en los formatos de categorías) ----------
+// Los escudos que pasan antes del primer club, en fila y en orden: se sacan con la cruz, se suman de los clubes del
+// juego que no están, y se ve cómo queda con «Ver la presentación». Arranca en un segundo del video que se elige (o
+// sola: termina 1 s antes de la primera respuesta). Los que no entran en el tiempo se ven apagados.
+function pintarPresentacion() {
+    const caja = document.getElementById('ronda-pres');
+    if (!caja || !m) return;
+    const r = m.ronda;
+    const juego = juegoDe(r);
+    if (!juego.presentacion) {
+        caja.innerHTML = '';
+        return;
+    }
+    const lista = r.presentacion ?? [];
+    const [pasan] = juego.presentacion.pasan(r);
+    const desde = juego.presentacion.desde(r);
+    const llega = juego.presentacion.llega(r);
+    const sola = r.desde == null;
+    const nombreDe = (src) => r.items.find((it) => it.src === src)?.nombre ?? decodeURI(src.split('/').pop().replace(/\.\w+$/, ''));
+    const primero = r.items[0];
+    const libres = r.items.slice(1).filter((it) => !lista.includes(it.src));
+    const viendo = m.modo === 'previa' && m.verPres;
+    caja.innerHTML = `<h2 class="ronda-rotulo">1 · Presentación</h2>
+<section class="ronda-caja">
+  <p class="ronda-explica">Antes del primer club pasan rápido estos escudos, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primer club')} y se queda en el centro.</p>
+  <div class="pres-fila">${lista.map((src, k) => `<span class="pres-escudo${k < pasan ? '' : ' fuera'}" title="${esc(nombreDe(src))}${k < pasan ? '' : ': no entra en el tiempo'}"><img src="${src}" alt=""><button class="pres-quitar" data-pres-quitar="${k}" aria-label="Sacar ${esc(nombreDe(src))}">×</button></span>`).join('')}${primero ? `<span class="pres-escudo primero" title="${esc(primero.nombre)}: entra último y se queda"><img src="${primero.src}" alt=""><small>queda</small></span>` : ''}</div>
+  ${pasan < lista.length ? `<p class="ronda-explica aviso">Pasan ${pasan} de ${lista.length}: los apagados no llegan a pasar antes de que el hincha conteste. Para que pasen todos, hacé que empiece antes.</p>` : ''}
+  <div class="ronda-botones">
+    <button class="ronda-chico fuerte" data-pres="ver">${viendo ? `${iconoPausa}Parar` : `${iconoPlay}Ver la presentación`}</button>
+    <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar escudo</button>
+    <button class="ronda-chico" data-pres="mezclar"${lista.length > 1 ? '' : ' disabled'}>Mezclar</button>
+  </div>
+  ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar (va al final):</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${it.src}" alt=""></button>`).join('')}</div></div>` : ''}
+  <div class="ronda-fila"><label class="ronda-etq" for="campo-desde">Empieza a los</label><input class="ronda-campo" id="campo-desde" type="number" step="0.1" min="0" value="${Math.round(desde * 10) / 10}" data-campo="desde"><span class="ronda-unidad">segundos del video · dura ${seg(Math.max(0, llega - desde))}</span></div>
+  <div class="ronda-botones"><button class="ronda-chico" data-pres="cursor">Que empiece donde está el cursor</button></div>
+  <label class="pres-sola"><input type="checkbox" data-campo="sola"${sola ? ' checked' : ''}> Ubicarla sola: que termine justo antes de la primera respuesta</label>
+</section>`;
+}
+
+function tocarPresentacion(que, k, src) {
+    const r = m.ronda;
+    const juego = juegoDe(r);
+    if (que === 'ver') {
+        if (m.modo === 'previa' && m.verPres) return parar();
+        const desde = juego.presentacion.desde(r);
+        const hasta = Math.min(duracionDeRonda(r), juego.presentacion.llega(r) + 0.8);
+        reproducir(Math.max(0, desde - 0.4), hasta, { modo: 'previa', efectos: true });
+        m.verPres = true;
+        return pintarPresentacion();
+    }
+    if (que === 'sumar') {
+        m.sumandoPres = !m.sumandoPres;
+        return pintarPresentacion();
+    }
+    if (que === 'cursor') return ponerCampo('desde', m.t);
+    parar();
+    const lista = [...(r.presentacion ?? [])];
+    if (que === 'quitar') lista.splice(k, 1);
+    else if (que === 'agregar' && src && !lista.includes(src)) lista.push(src);
+    else if (que === 'mezclar') {
+        for (let i = lista.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [lista[i], lista[j]] = [lista[j], lista[i]];
+        }
+    } else return;
+    r.presentacion = lista;
+    if (que === 'agregar' && !r.items.slice(1).some((it) => !lista.includes(it.src))) m.sumandoPres = false;
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { presentacion: lista }).catch(() => {});
+    pintarExtra();
+    dibujarTodo();
 }
 
 // Un número escrito en una de las cajas (presentación, tamaño, woosh).
@@ -1117,6 +1202,10 @@ function moverPresentacion(que) {
 function pintarModo() {
     const caja = document.getElementById('ronda-modo');
     if (!caja || !m) return;
+    if (m.modo !== 'previa' && m.verPres) {
+        m.verPres = false;
+        pintarPresentacion();
+    }
     if (m.modo === 'marcar') {
         const a = m.ronda.aciertos[m.sigue];
         const x = a && juegoDe(m.ronda).etiqueta(m.ronda, a);

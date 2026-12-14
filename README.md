@@ -83,7 +83,9 @@ pasa desde ahí. Escuchar (o Espacio) pasa desde el cursor y otra vez pausa ahí
 lugar, así la pantalla no se mueve. Teclado: ← y → mueven el cursor de a un cuadro (con Mayús, 10), M pone la marca en
 el cursor, ↑ y ↓ cambian de acierto (en «Marcar escuchando», Espacio es AHORA). Al elegir un acierto, el cursor queda
 1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. Debajo de la onda, Vista previa, Marcar escuchando y
-Efectos. A la derecha, por partes: «Respuestas» (los aciertos y, en Grande, Mediano, Chico, una caja con el club
+Efectos. A la derecha, por partes (en Grande, Mediano, Chico, numeradas y empezando por «1 · Presentación»: los escudos
+que pasan, en fila, con una cruz para sacarlos, «+ Sumar escudo» con los clubes del juego que no están, «Mezclar»,
+«Ver la presentación», cuándo empieza y «Ubicarla sola»; los que no entran en el tiempo se ven apagados): «Respuestas» (los aciertos y, en Grande, Mediano, Chico, una caja con el club
 elegido: en qué categoría va y cuándo aparece), «Ajustes» (tres cajas que se abren: Presentación, Tamaño y lugar de la
 gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir) y «El video» (el formato, ARMAR
 VIDEO y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos en CapCut). Las
