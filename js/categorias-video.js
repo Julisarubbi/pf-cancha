@@ -39,6 +39,9 @@ export function encuadreDe(r) {
     return { k, ox, oy, derecha, izquierda };
 }
 export const palabrasDe = (r) => r.palabras ?? PALABRAS[r.tipo] ?? PALABRAS.clubes;
+// El tamaño de las palabras de la placa: en Leyenda, Ídolo, Crack, más chicas (LEYENDA resaltaba demasiado).
+export const TAM_JUGADORES = 0.75;
+export const tamPalabras = (r) => (Number.isFinite(r.tamPalabras) ? r.tamPalabras : r.tipo === 'jugadores' ? TAM_JUGADORES : 1);
 
 // ---------- Los tiempos de la ronda (en segundos) ----------
 // Cuánto tarda en llegar al centro el primer club con n escudos en la presentación.
@@ -149,7 +152,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true }
     const S = S0 * E.k;
     const placa = placaDeRonda(r);
     const palabras = palabrasDe(r);
-    dibujarPlaca(c, S, placa, palabras);
+    dibujarPlaca(c, S, placa, palabras, tamPalabras(r));
 
     const ti = tiempos(r);
     const fr = (seg2) => seg2 * 60; // segundos → cuadros

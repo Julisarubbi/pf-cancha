@@ -87,7 +87,8 @@ export function placaEnPixeles(S) {
     return { px, py, pw: alBloque((PLACA.x + PLACA.w) * S, B) - px, ph: alBloque((PLACA.y + PLACA.h) * S, B) - py };
 }
 const tamPalabras = new Map();
-export function dibujarPlaca(c, S, placa, palabras) {
+// `factor`: las palabras, más chicas que la medida de siempre (1 = la de siempre).
+export function dibujarPlaca(c, S, placa, palabras, factor = 1) {
     const P = PLACA;
     const n = placa.franjas.length;
     const alto = P.h / n;
@@ -104,14 +105,14 @@ export function dibujarPlaca(c, S, placa, palabras) {
     }
     // Alfa Slab One, la misma medida en las tres: mayúsculas de la mitad de la franja, y la palabra más ancha hasta el
     // 80 % de la placa. Centradas a lo alto por la altura de las mayúsculas.
-    const clave = palabras.join('|');
+    const clave = `${palabras.join('|')}|${factor}`;
     if (!tamPalabras.has(clave)) {
         c.save();
         c.font = "100px 'Alfa Slab One', Georgia, serif";
         const mayus = c.measureText('H').actualBoundingBoxAscent || 72;
         const ancho = Math.max(...palabras.map((p) => c.measureText(p).width));
         c.restore();
-        const tam = Math.min((100 * alto * 0.5) / mayus, (100 * P.w * 0.8) / ancho);
+        const tam = Math.min((100 * alto * 0.5) / mayus, (100 * P.w * 0.8) / ancho) * factor;
         tamPalabras.set(clave, { tam, mayus: (mayus * tam) / 100 });
     }
     const { tam, mayus } = tamPalabras.get(clave);
