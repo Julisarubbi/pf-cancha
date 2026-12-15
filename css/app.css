@@ -646,6 +646,11 @@ a { color: inherit; }
 .ronda-borrar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ronda-borrar:empty { display: none; }
 .ronda-borrar .boton { flex: none; height: 48px; width: 100%; margin-top: 0; }
+.ronda-falta { align-self: flex-start; margin-top: 5px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; background: #3a2a10; color: #ffc46b; }
+.ronda-faltan { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #6b4a14; background: #241a0b; color: #ffd89a; font-size: 13.5px; line-height: 1.4; }
+.ronda-faltan b { display: block; font-size: 15px; color: #ffc46b; }
+.ronda-faltan ul { margin: 6px 0; padding-left: 18px; }
+.ronda-faltan small { color: #d9b77a; }
 .ronda-estado { flex: none; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; background: #17231b; color: var(--suave); }
 .ronda-estado.marcada { background: #1d3550; color: #b9d6f2; }
 .ronda-estado.video { background: var(--queda); color: var(--fondo); }

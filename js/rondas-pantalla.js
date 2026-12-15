@@ -126,7 +126,10 @@ export async function pantallaRondas(app) {
   <span class="ronda-mini"><canvas data-mini="${esc(r.id)}" width="440" height="240"></canvas></span>
   <span class="pista-datos">
     <span class="pista-hora">${hora(r.fecha)}</span>
-    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(tituloDe(r))} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small></span>
+    <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(tituloDe(r))} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small>${(() => {
+        const n = faltanDe(r).length;
+        return n ? `<span class="ronda-falta">Falta${n === 1 ? '' : 'n'} ${n} ${n === 1 ? 'gráfica' : 'gráficas'}</span>` : '';
+    })()}</span>
     <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
   </span>
 </a>`;
@@ -563,7 +566,7 @@ function tocar(e) {
         if (que === 'otro') {
             m.video = null;
             m.efectos = null;
-            juegoDe(m.ronda).preparar(m.ronda).then(() => (pintarFotos(), dibujarTodo())).catch(() => {});
+            juegoDe(m.ronda).preparar(m.ronda).then(() => (pintarFotos(), pintarSalida(), dibujarTodo())).catch(() => {});
         }
         return dibujarTodo();
     }
@@ -1433,6 +1436,27 @@ const pesoAprox = (seg) => {
     return mb >= 1000 ? `${(Math.round(mb / 100) / 10).toLocaleString('es-AR')} GB` : `${Math.round(mb / 10) * 10} MB`;
 };
 
+// ---------- Lo que falta ----------
+// Las gráficas que todavía no están (lo dice cada juego, en juegos-ronda.js: `faltan`). En la lista de rondas, cuántas;
+// antes de armar el video, cuáles. Se puede armar igual: van con el círculo del nombre.
+const faltanDe = (r) => {
+    try {
+        return juegoDe(r).faltan?.(r) ?? [];
+    } catch {
+        return [];
+    }
+};
+function avisoFaltan(r) {
+    const f = faltanDe(r);
+    if (!f.length) return '';
+    const MAX = 8;
+    return `<div class="ronda-faltan" role="status">
+  <b>Falta${f.length === 1 ? '' : 'n'} ${f.length} ${f.length === 1 ? 'gráfica' : 'gráficas'}</b>
+  <ul>${f.slice(0, MAX).map((x) => `<li>${esc(x.nombre)}: ${esc(x.que)}</li>`).join('')}${f.length > MAX ? `<li>y ${f.length - MAX} más</li>` : ''}</ul>
+  <small>Se ponen en «Las gráficas», más arriba. Si armás igual, van con el círculo del nombre.</small>
+</div>`;
+}
+
 function pintarSalida() {
     const caja = document.getElementById('ronda-salida');
     if (!caja || !m) return;
@@ -1475,7 +1499,7 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transp
             ? `Sale con fondo magenta, en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
             : `Sale el video del tablero, de ${seg(largo)}.`;
     const conAudio = m.audio ? `Trae el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'} para Sincronizar, y los efectos van en un archivo aparte.` : 'Trae los efectos de audio (no hubo micrófono), y también van en un archivo aparte.';
-    caja.innerHTML = `${elegir}
+    caja.innerHTML = `${elegir}${avisoFaltan(m.ronda)}
 <button class="boton" data-accion="armar">ARMAR VIDEO</button>
 ${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}` : `<p class="ronda-nota">${queSale} ${conAudio}</p>`}`;
 }

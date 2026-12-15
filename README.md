@@ -72,6 +72,11 @@ resultado, con cuándo apareció cada carrera y cada respuesta; MARCAR aparece e
 cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) está en `js/juegos-ronda.js`. En la
 carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
 (`js/carrera-video.js`) copia el tablero del juego con sus animaciones, hasta 4 segundos después del resultado.
+
+**Lo que falta.** Cada juego dice qué gráficas faltan (`faltan(r)` en `js/juegos-ronda.js`): en la grilla, la de antes
+de los que quedaron solo con el nombre, la del SÍ o el jugador que nombró de los que contestaron que sí, y el segundo
+jugador si se marcó OTRO; en Leyenda, Ídolo, Crack, las fotos que faltan. En la lista de rondas aparece «Faltan N
+gráficas» y, antes de ARMAR VIDEO, cuáles son. Se puede armar igual: van con el círculo del nombre.
 Fotos: en una ronda de la carrera, «Poner foto» elige una imagen del celular (se achica a 700 px; mejor un recorte
 en PNG con fondo transparente). Va en la ronda y queda guardada en el celular para ese jugador (IndexedDB,
 almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha acierta.

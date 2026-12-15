@@ -154,6 +154,8 @@ const categorias = {
     woosh: WOOSH,
     encuadre: ENCUADRE,
     fotos: (r) => r.tipo === 'jugadores', // Leyenda, Ídolo, Crack: la foto de cada jugador se pone o se cambia acá
+    // Lo que falta antes de armar el video: en Leyenda, Ídolo, Crack, las fotos de los que quedaron solo con el nombre.
+    faltan: (r) => (r.tipo === 'jugadores' ? r.items.slice(0, r.aciertos.length + 1).filter((it) => it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la foto' })) : []),
     aparece: {
         tiene: (r, k) => k > 0,
         tiempo: (r, k) => apareceDe(r, k),
@@ -210,6 +212,17 @@ const grilla = {
     encuadre: GR.ENCUADRE,
     filas: true,
     fotos: () => true,
+    // Lo que falta antes de armar el video: la gráfica de antes de los que quedaron solo con el nombre; la del SÍ (o el
+    // jugador que nombró, con RESPONDIÓ) de los que contestaron que sí; y el segundo jugador, si se marcó OTRO.
+    faltan: (r) => r.items.flatMap((it, k) => {
+        const a = r.aciertos.find((x) => x.i === k);
+        const respondio = GR.esRespondio(r);
+        return [
+            ...(it.sinFoto ? [{ nombre: it.nombre, que: 'la gráfica de antes' }] : []),
+            ...(a?.cat === 0 && !it.src2 ? [{ nombre: it.nombre, que: respondio ? 'el jugador que nombró' : 'la del SÍ' }] : []),
+            ...(respondio && a?.cat === 0 && Number.isFinite(a.otro) && !it.src3 ? [{ nombre: it.nombre, que: 'el segundo jugador' }] : [])
+        ];
+    }),
     extras: [
         {
             que: 'aparece',
