@@ -17,6 +17,7 @@ import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespues
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { pantallaCancha, salirDeCancha } from './categorias-cancha.js';
 import * as GR from './grilla-video.js';
+import * as ES from './escala-video.js';
 import { fotoConNombre } from './foto-nombre.js';
 
 const CLAVE = 'pfc:categorias';
@@ -71,8 +72,19 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 let fotos = new Map(); // clave → { foto, foto2?, nombre, sinFoto? }
 const esJugadores = () => s?.tipo === 'jugadores';
 const esGrilla = () => s?.tipo === 'grilla';
-// Las palabras de los botones: las del tipo (GRANDE, MEDIANO, CHICO…) o, en la grilla, SÍ / NO o RESPONDIÓ / NO SABE.
-const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : PALABRAS[s.tipo]);
+// «Más grande o más chico» (#/escala, js/escala-video.js): como Grande, Mediano, Chico (clubes o selecciones), con el
+// equipo del hincha (`propio`, que va en el círculo de la barra) y los colores de la barra (`tonos`).
+const esEscala = () => s?.formato === 'escala';
+// Las palabras de los botones: las del tipo (GRANDE, MEDIANO, CHICO…), en la grilla SÍ / NO o RESPONDIÓ / NO SABE, y en
+// «Más grande o más chico», MÁS GRANDE / IGUAL / MÁS CHICO.
+const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? ES.palabrasDe({ tipo: s.tipo }) : PALABRAS[s.tipo]);
+// Lo de «Más grande o más chico» que va en la ronda.
+const propioDe = () => (s.propio ? { nombre: lindo(s.propio), src: srcDe(s.carpeta, s.propio) } : null);
+function propioPorDefecto(carpeta, pais) {
+    const lista = ESCUDOS_PF[carpeta] ?? [];
+    return lista.find((n) => sinTildes(n) === sinTildes(pais ?? '')) ?? lista[0] ?? '';
+}
+const extraEscala = () => ({ propio: propioDe(), ...(s.tonos ? { tonos: { ...s.tonos } } : {}) });
 const conFotos = () => esJugadores() || esGrilla();
 const prefijo = () => (esGrilla() ? 'grilla:' : 'lic:');
 async function cargarFotos() {
@@ -176,10 +188,10 @@ async function subirFotos(archivos) {
     repintar();
 }
 
-function leer() {
+function leer(clave = CLAVE) {
     let e = null;
     try {
-        e = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+        e = JSON.parse(localStorage.getItem(clave) || 'null');
     } catch {
         /* queda lo de siempre */
     }
@@ -205,6 +217,28 @@ function leer() {
     if (!PALABRAS[e.tipo] || !TIPOS.some(([t]) => t === e.tipo)) e.tipo = 'clubes';
     return e;
 }
+// «Más grande o más chico» guarda lo suyo aparte, como la grilla: el tipo, la carpeta, la placa, los rivales, el equipo
+// del hincha y los colores elegidos a mano (si no, los de la placa).
+const CLAVE_ESCALA = 'pfc:escala';
+const HEX = /^#[0-9a-f]{6}$/i;
+function leerEscala() {
+    const e = leer(CLAVE_ESCALA);
+    if (e.tipo === 'jugadores') Object.assign(e, { tipo: 'clubes', carpeta: 'Bolivia', juego: [], presentacion: [] });
+    let guardado = null;
+    try {
+        guardado = JSON.parse(localStorage.getItem(CLAVE_ESCALA) || 'null');
+    } catch {
+        /* de cero */
+    }
+    const lista = ESCUDOS_PF[e.carpeta] ?? [];
+    e.propio = typeof guardado?.propio === 'string' && lista.includes(guardado.propio) ? guardado.propio : propioPorDefecto(e.carpeta, e.pais);
+    const t = guardado?.tonos;
+    e.tonos = t && HEX.test(t.barra ?? '') && HEX.test(t.circulo ?? '') ? { barra: t.barra, circulo: t.circulo } : null;
+    e.juego = e.juego.filter((n) => n !== e.propio);
+    e.presentacion = e.presentacion.filter((n) => e.juego.indexOf(n) > 0);
+    e.formato = 'escala';
+    return e;
+}
 // La grilla guarda lo suyo aparte (así no se pierde lo elegido en Grande, Mediano, Chico al pasar de uno a otro).
 const CLAVE_GRILLA = 'pfc:grilla';
 function leerGrilla() {
@@ -219,6 +253,14 @@ function leerGrilla() {
     return { tipo: 'grilla', carpeta: '', pais: '', titulo: typeof e.titulo === 'string' ? e.titulo : '', botones: e.botones === 'respondio' ? 'respondio' : 'sino', juego, presentacion: [], presElegida: false };
 }
 function guardar() {
+    if (esEscala()) {
+        try {
+            localStorage.setItem(CLAVE_ESCALA, JSON.stringify({ tipo: s.tipo, carpeta: s.carpeta, pais: s.pais, propio: s.propio, tonos: s.tonos, juego: s.juego, presentacion: s.presentacion, presElegida: s.presElegida }));
+        } catch {
+            /* sin lugar: se pierde al salir */
+        }
+        return;
+    }
     if (esGrilla()) {
         try {
             localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ titulo: s.titulo, botones: s.botones, juego: s.juego }));
@@ -261,7 +303,7 @@ export function salirDeCategorias() {
 export function pantallaCategorias(a, tipo) {
     salirDeCategorias();
     app = a;
-    s = tipo === 'grilla' ? { ...leerGrilla(), modo: 'juego' } : { ...leer(), modo: 'juego' };
+    s = tipo === 'grilla' ? { ...leerGrilla(), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(), modo: 'juego' } : { ...leer(), modo: 'juego' };
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
         Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
@@ -283,7 +325,7 @@ export function pantallaCategorias(a, tipo) {
 // Grande, Mediano, Chico (clubes o selecciones) y Leyenda, Ídolo, Crack (jugadores) son dos formatos aparte: cada uno
 // muestra solo lo suyo.
 function pintarElegir() {
-    const nombres = opciones();
+    const nombres = esEscala() ? opciones().filter((n) => n !== s.propio) : opciones();
     const P = palabrasDelTipo();
     const placa = placaDe(s.pais);
     const palabras = palabrasJuego();
@@ -299,7 +341,7 @@ function pintarElegir() {
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const titulo = esGrilla() ? 'Grilla de gráficas' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const titulo = esGrilla() ? 'Grilla de gráficas' : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
     const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
@@ -315,8 +357,13 @@ function pintarElegir() {
     <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa a la gráfica de lo que nombró (la ponés después, en Rondas); NO SABE la deja como está. Para «el mejor que enfrentaste, por país» y parecidos.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
+    ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
     ${esGrilla() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
   </div>
+  ${esEscala() ? (() => {
+        const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
+        return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de la placa</button>' : ''}</span><small class="cat-botones-nota">Salen de la placa; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
+    })() : ''}
   ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
   <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del jugador" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-escudos">${tarjetas}</div>
@@ -338,6 +385,7 @@ function pintarElegir() {
         if (s.carpeta === 'Selecciones') s.tipo = 'selecciones';
         else if (s.tipo === 'selecciones') s.tipo = 'clubes';
         if (s.carpeta === 'MLS') s.pais = 'MLS';
+        if (esEscala()) s.propio = propioPorDefecto(s.carpeta, s.pais);
         guardar();
         pintarElegir();
     };
@@ -347,6 +395,22 @@ function pintarElegir() {
         guardar();
         pintarElegir();
     };
+    const propio = document.getElementById('cat-propio');
+    if (propio) propio.onchange = (e) => {
+        s.propio = e.target.value;
+        s.juego = s.juego.filter((n) => n !== s.propio);
+        s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
+        repintar();
+    };
+    for (const cual of ['barra', 'circulo']) {
+        const campo = document.getElementById(`cat-tono-${cual}`);
+        if (campo) campo.onchange = (e) => {
+            const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
+            t[cual] = e.target.value.toUpperCase();
+            s.tonos = t;
+            repintar();
+        };
+    }
     const tit = document.getElementById('cat-titulo');
     if (tit) tit.oninput = tit.onchange = (e) => {
         s.titulo = e.target.value.trim();
@@ -409,6 +473,9 @@ function tocarElegir(e) {
         if (tipo === 'selecciones' && ESCUDOS_PF.Selecciones) s.carpeta = 'Selecciones';
         if (tipo !== s.tipo) s.juego = [];
         s.tipo = tipo;
+        if (esEscala() && !(ESCUDOS_PF[s.carpeta] ?? []).includes(s.propio)) s.propio = propioPorDefecto(s.carpeta, s.pais);
+    } else if (e.target.closest('[data-tonos-cero]')) {
+        s.tonos = null;
     } else if (e.target.closest('[data-cero]')) {
         s.juego = [];
         s.presentacion = [];
@@ -431,14 +498,15 @@ function tocarElegir(e) {
 function irALaCancha() {
     const e = leerEncuadre();
     const base = {
-        juego: esGrilla() ? 'grilla' : 'categorias',
+        juego: esGrilla() ? 'grilla' : esEscala() ? 'escala' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
         titulo: esGrilla() ? s.titulo || '' : undefined,
-        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : undefined,
-        palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : undefined,
+        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: s.tonos }) : undefined,
+        palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? palabrasJuego() : undefined,
         botones: esGrilla() ? s.botones : undefined,
-        lugar: esGrilla() ? s.titulo || 'Grilla' : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        extra: esEscala() ? extraEscala() : undefined,
+        lugar: esGrilla() ? s.titulo || 'Grilla' : esEscala() ? propioDe()?.nombre ?? s.carpeta : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         escala: e.escala,
@@ -451,10 +519,11 @@ function irALaCancha() {
 // La ronda tal como va (con las marcas hechas hasta ahora).
 function ronda() {
     return {
-        juego: esGrilla() ? 'grilla' : 'categorias',
+        juego: esGrilla() ? 'grilla' : esEscala() ? 'escala' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
         ...(esGrilla() ? { titulo: s.titulo || '', botones: s.botones } : {}),
+        ...(esEscala() ? extraEscala() : {}),
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
@@ -468,7 +537,8 @@ function ronda() {
 // Lo que cambia entre Grande, Mediano, Chico y la grilla: cómo se dibuja y cómo van los tiempos.
 const MOTOR_CATEGORIAS = { dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
 const MOTOR_GRILLA = { dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
-const M = () => (esGrilla() ? MOTOR_GRILLA : MOTOR_CATEGORIAS);
+const MOTOR_ESCALA = { dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
+const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -518,6 +588,10 @@ const tc = (t) => {
 };
 const colorDe = (k) => {
     if (esGrilla()) return GR.coloresDe({ botones: s.botones })[k] ?? '#888';
+    if (esEscala()) {
+        const c = ES.coloresDe({ pais: s.pais, tonos: s.tonos })[k] ?? '#888';
+        return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
+    }
     const p = placaDe(s.pais);
     const c = (p.botones ?? p.franjas)[k] ?? '#888';
     return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
@@ -1162,7 +1236,7 @@ async function guardarYAjustar() {
         ...r,
         id: `${r.juego}-${fecha}`,
         fecha,
-        nombre: esGrilla() ? s.titulo || 'Grilla' : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
+        nombre: esGrilla() ? s.titulo || 'Grilla' : esEscala() ? propioDe()?.nombre ?? s.carpeta : esJugadores() ? s.pais : s.carpeta === 'Selecciones' ? 'Selecciones' : s.carpeta,
         origen: 'video',
         archivo: v.archivo.name,
         pista: null,

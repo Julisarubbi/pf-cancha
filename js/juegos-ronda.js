@@ -22,6 +22,7 @@ import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
+import * as ES from './escala-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
@@ -235,7 +236,45 @@ const grilla = {
     ]
 };
 
-const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla };
+// «Más grande o más chico»: cada rival va a la barra, del lado que dijo el hincha (ver js/escala-video.js). Los tiempos
+// son los de Grande, Mediano, Chico.
+const escala = {
+    titulo: 'Más grande o más chico',
+    tituloDe: (r) => `Más grande o más chico · ${r.propio?.nombre ?? ''}`,
+    ancho: ES.VISTA.ancho,
+    alto: ES.VISTA.alto,
+    salida: ES.SALIDA,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    preparar: (r) => ES.prepararEscala(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => ES.dibujarEscala(c, t, r, marcas, opciones),
+    duracion: (r) => ES.duracionEscala(r),
+    eventos: (r) => ES.eventosEscala(r),
+    etiqueta: (r, a) => {
+        const color = ES.coloresDe(r)[a.cat] ?? '#888';
+        return { corto: r.items[a.i]?.nombre ?? '?', detalle: ES.palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: 'el escudo va a la barra' };
+    },
+    resumen: (r) => ES.palabrasDe(r).map((p, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${p.toLowerCase()}`).join(' · '),
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        return [ES.minimoRespuesta(r, k), ES.maximoRespuesta(r, k)];
+    },
+    inicio: (r) => ES.inicioVideo(r),
+    opciones: (r) => ES.palabrasDe(r).map((texto, k) => ({ texto, color: ES.coloresDe(r)[k] })),
+    presentacion: { desde: (r) => ES.tiempos(r).desde, llega: (r) => ES.tiempos(r).llega[0] ?? ES.tiempos(r).desde, limites: (r) => ES.limitesPresentacion(r), pasan: (r) => [ES.cuantosPasan(r), r.presentacion?.length ?? 0] },
+    woosh: ES.WOOSH,
+    encuadre: ES.ENCUADRE,
+    tonos: (r) => ES.tonosDe(r), // los colores de la barra y del círculo, que se cambian en Ajustes
+    tonosDePais: (r) => ES.tonosDePais(r.pais),
+    aparece: {
+        tiene: (r, k) => k > 0,
+        tiempo: (r, k) => ES.apareceDe(r, k),
+        limites: (r, k) => ES.limitesAparece(r, k),
+        elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece)
+    }
+};
+
+const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla, escala };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;

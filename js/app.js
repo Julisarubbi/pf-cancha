@@ -445,6 +445,10 @@ function ir() {
         salirDelJuego();
         return pantallaCategorias(app, 'grilla'); // la grilla de gráficas (js/grilla-video.js)
     }
+    if (partes[0] === 'escala') {
+        salirDelJuego();
+        return pantallaCategorias(app, 'escala'); // «Más grande o más chico» (js/escala-video.js)
+    }
     if (partes[0] === 'carrera') {
         salirDelJuego();
         if (!partes[1]) return carreraClubes(app);

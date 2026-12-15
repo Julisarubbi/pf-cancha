@@ -115,6 +115,7 @@ export function armarRonda({ base, toques, inicio }) {
         tipo: base.tipo,
         pais: base.pais,
         ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '', botones: base.botones ?? 'sino' } : {}),
+        ...(base.extra ?? {}), // lo propio de cada formato (en «Más grande o más chico», el equipo y los colores)
         items: base.juego === 'grilla' ? [...base.items] : base.items.slice(0, cats.length), // la grilla, entera
         presentacion: [...base.presentacion],
         desde: null,
@@ -240,7 +241,11 @@ function pintar() {
         medio = `<div class="cancha-final">${r?.estado === 'guardada' ? `<a class="cancha-marcar" href="#/rondas/${encodeURIComponent(r.id)}">MARCAR Y VIDEO</a>` : ''}<button class="cancha-principal verde" data-accion="principal">OTRO HINCHA</button></div>`;
         abajo = '';
     } else {
-        medio = `<div class="cancha-cats" style="--n:${palabras.length}">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}</button>`).join('')}</div>`;
+        // En «Más grande o más chico», cada botón dice dónde queda el rival, con su nombre: si el hincha lo dice al revés
+        // («Bolivia es más grande que Brasil»), se toca lo que significa («Brasil es más chica que Bolivia»).
+        const rival = base.items[Math.min(k, n - 1)]?.nombre ?? '', propio = base.extra?.propio?.nombre ?? '';
+        const frase = (j) => (base.juego === 'escala' && rival && propio ? `<small>${esc(j === 1 ? `${rival} es igual a ${propio}` : `${rival} es ${palabras[j].toLowerCase()} que ${propio}`)}</small>` : '');
+        medio = `<div class="cancha-cats" style="--n:${palabras.length}">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}${frase(j)}</button>`).join('')}</div>`;
         const puedeDeshacer = (c.estado === 'jugando' && c.toques.length) || completo;
         const principal = c.estado === 'jugando' ? ['TERMINAR', 'rojo'] : c.estado === 'listo' ? ['ARRANCAR', 'verde'] : null;
         abajo = `<div class="cancha-abajo">
@@ -253,7 +258,7 @@ function pintar() {
 <section class="cancha">
   <div class="cancha-arriba">
     <button class="cancha-volver" data-volver aria-label="Volver a la presentación">${flecha}</button>
-    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
+    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : base.juego === 'escala' ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
     ${htmlIndicador('en-pie')}
   </div>
   <div class="cancha-ahora${fin || completo ? ' solo-texto' : ''}">${ahora}</div>

@@ -110,6 +110,11 @@ export function htmlInicio() {
       <p>«¿Te hubiese gustado que juegue en…?» y parecidos: tus gráficas en una grilla, cada una crece cuando la nombran y cambia con el SÍ o se lleva la X con el NO.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#19e065;color:#0a0f0c">SÍ</span><span style="background:#ff4757">NO</span></span><small>Gráficas en grilla</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/escala">
+      <span class="juego-cabeza"><h2>Más grande o más chico</h2><span class="juego-ir">${seguir}</span></span>
+      <p>El escudo del hincha en una barra y cada rival que se mete de un lado o del otro: al final se ve dónde quedó su equipo entre todos.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span><small>Clubes y selecciones</small></span>
+    </a>
   </div>
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>

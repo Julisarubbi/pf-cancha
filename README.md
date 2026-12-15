@@ -228,6 +228,27 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   antes y la del SÍ de cada jugador (y quedan en el celular). En «Tamaño y lugar», además, «Filas» (0 es automático).
   El video sale igual que Grande, Mediano, Chico: transparente o magenta en 4K.
 
+## Más grande o más chico
+
+`#/escala` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»): ¿este club (o selección) es más grande o más
+chico que el del hincha? Lo decidió PF el 15/12/2026 sobre los bocetos «regla».
+
+- **Paso 1** (el de Grande, Mediano, Chico): el tipo, la carpeta, **el equipo del hincha** (el que va en el círculo de
+  la barra; no aparece entre los rivales), la placa y **los colores de la barra**: salen de la placa y se pueden
+  cambiar a mano (o «Volver a los de la placa»). Los rivales se tocan en el orden en que se preguntan. Lo elegido
+  queda en `pfc:escala`, aparte de Grande, Mediano, Chico.
+- **En la cancha**: MÁS GRANDE, IGUAL y MÁS CHICO (en selecciones, MÁS CHICA), cada uno con lo que significa abajo,
+  con el nombre del rival: «Brasil es más grande que Bolivia». Si el hincha lo dice al revés («Bolivia es más grande
+  que Brasil»), se toca lo que significa («Brasil es más chica que Bolivia»). **Cargar el video**: con 1, 2 y 3.
+- **La gráfica** (`js/escala-video.js`, medidas en `docs/formatos-magenta.md`): arriba, la barra con el escudo del
+  hincha en el círculo, «MÁS CHICO» y «MÁS GRANDE» encima y 2 lugares vacíos de cada lado. Abajo entra grande cada
+  rival, de derecha a izquierda y seco; con la respuesta, se achica y se mete en la barra pegado al escudo del hincha,
+  del lado que va. Los iguales, chiquitos adentro del círculo. La barra se estira hacia el lado que se llena y el
+  escudo del hincha se corre: dónde queda cuenta cómo le fue. Si no entran a buen tamaño, dos filas. Nada pasa los
+  bordes laterales de la plantilla de PF.
+- **En Rondas**, como Grande, Mediano, Chico, y en Ajustes, «Colores de la barra». El video sale transparente o
+  magenta en 4K.
+
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
@@ -292,7 +313,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
-  gráficas. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  gráficas. `js/escala-video.js`: Más grande o más chico. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).

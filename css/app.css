@@ -868,6 +868,7 @@ details.ronda-caja > :not(summary) { margin: 0 12px 10px; }
 .ronda-botones { display: flex; flex-wrap: wrap; gap: 6px; }
 .ronda-botones .ronda-chico, .ronda-fila .ronda-chico { min-height: 38px; font-size: 13px; }
 .ronda-explica { margin: 0; font-size: 12px; line-height: 1.45; color: var(--apagado); }
+.ronda-color { width: 56px; height: 38px; padding: 2px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); }
 .ronda-campo { width: 92px; height: 38px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .ronda-campo:focus { outline: 2px solid #75aadb; outline-offset: 1px; }
 .ronda-unidad { font-size: 12px; color: var(--apagado); }
@@ -937,6 +938,7 @@ button.pres-escudo { cursor: pointer; }
 .cancha-ahora.solo-texto .cancha-texto b { font-size: 34px; }
 .cancha-cats { flex: none; display: grid; grid-template-rows: repeat(var(--n, 3), minmax(0, 1fr)); height: 272px; gap: 10px; }
 .cancha-cat { border: 0; border-radius: 16px; background: var(--club); font-family: Anton, Impact, sans-serif; font-size: 40px; letter-spacing: 2px; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.12); }
+.cancha-cat small { display: block; margin-top: 2px; font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; opacity: 0.85; }
 .cancha-cat:disabled { opacity: 0.3; cursor: default; }
 .cancha-cat.toco { animation: cat-toco 0.35s ease-out; }
 .cancha-abajo { flex: none; display: flex; gap: 10px; }
@@ -962,3 +964,7 @@ button.pres-escudo { cursor: pointer; }
 .cat-titulo { flex: 1 1 100%; }
 .cat-titulo input { text-transform: none; letter-spacing: 0; width: 100%; max-width: 560px; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-botones-nota { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--suave); max-width: 560px; }
+.cat-tonos { margin: 4px 0 16px; }
+.cat-tonos-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; text-transform: none; letter-spacing: 0; font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--texto); }
+.cat-tonos-fila label { display: flex; align-items: center; gap: 8px; }
+.cat-titulo .cat-tonos-fila input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }

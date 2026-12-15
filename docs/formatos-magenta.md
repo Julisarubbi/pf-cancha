@@ -90,6 +90,27 @@ probado en CapCut (pruebas 1 a 5).
   primero.
 - La X: círculo rojo `#e53935` con borde y cruz blancos, del 62 % del círculo, con un saltito al aparecer.
 
+## Más grande o más chico (js/escala-video.js)
+
+Lo decidió PF el 15/12/2026 sobre los bocetos «regla» (en 804 de ancho; acá, todo por 1,343).
+
+- Arriba, la barra (desde y 1115), con el color del equipo, y adentro el escudo del equipo del hincha en un círculo
+  del otro color, que mide de alto lo mismo que la barra y toca sus bordes. Encima, en Anton blanco de 38,
+  «MÁS CHICO» a la izquierda y «MÁS GRANDE» a la derecha (en selecciones, MÁS CHICA).
+- Arranca con 2 lugares vacíos de cada lado. Cada rival que contesta se mete pegado al círculo: los más chicos a la
+  izquierda, los más grandes a la derecha. Los iguales, chiquitos (60 % del radio) adentro del círculo, alternando
+  derecha e izquierda. Cuando un lado pasa de 2, la barra se estira hacia ese lado y el círculo se corre.
+- Cada lugar mide 124 como mucho; si en una fila quedan de menos de 97, pasa a dos filas. El aire arriba, entre filas
+  y abajo es el mismo (17 % del lugar, 15 como mínimo). En las puntas se deja lo que hace falta para que los escudos
+  de las esquinas queden en la parte recta.
+- Nada pasa los bordes de la plantilla de PF: 4,24 % del ancho de cada lado (46 de 1080).
+- El rival, de 376, a 48 debajo de la barra (si la barra crece, baja con ella). Entra de derecha a izquierda en 13
+  cuadros y frena seco; con la respuesta, en 20 cuadros, se achica y va a su lugar. La presentación pasa por ahí
+  mismo. Los tiempos y los límites son los de Grande, Mediano, Chico.
+- La barra y las palabras tocan el magenta: sus bordes caen en bloques de 4 × 4, como los escudos.
+- Los colores salen de la placa (la barra, el más oscuro; el círculo, el más claro; Bolivia y Brasil, verde y
+  amarillo; Argentina, celeste y blanco) y se cambian a mano en el paso 1 o en la ronda (`tonos`).
+
 ## Cómo se arma
 
 - **En la cancha (hecho, en `js/categorias-cancha.js`):** APARECE y un botón grande por categoría mientras la cámara
@@ -113,5 +134,6 @@ probado en CapCut (pruebas 1 a 5).
 - `js/motor-magenta.js`: lo común (escudos preparados para el magenta, curvas, tiempos, filas, presentación).
 - `js/placas.js`: los colores de cada país y las palabras.
 - `js/categorias-video.js`: grande-mediano-chico y los formatos de categorías, dibujados desde una ronda.
-- `js/categorias.js`: la pantalla «desde el video» (`#/categorias`). `js/escudos-pf.js`: la lista de escudos por
+- `js/escala-video.js`: «Más grande o más chico».
+- `js/categorias.js`: la pantalla «desde el video» (`#/categorias`, `#/grilla` y `#/escala`). `js/escudos-pf.js`: la lista de escudos por
   carpeta, que arma `scripts/preparar-imagenes.py`.

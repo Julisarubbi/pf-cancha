@@ -487,6 +487,7 @@ function tocar(e) {
         ponerCampo('escala', 100);
         return ponerCampo('posY', 0);
     }
+    if (cero === 'tonos') return ponerTono(null);
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
@@ -1130,6 +1131,16 @@ ${r.juego === 'grilla' ? `<label class="pres-sola"><input type="checkbox" data-c
 <div class="ronda-fila"><label class="ronda-etq" for="campo-woosh">Correrlo</label><input class="ronda-campo" id="campo-woosh" type="number" step="1" min="${juego.woosh.min}" max="${juego.woosh.max}" value="${n}" data-campo="woosh"><span class="ronda-unidad">cuadros (más es más tarde)</span></div>
 </details>`;
     }
+    if (juego.tonos) {
+        const t = juego.tonos(r);
+        const aMano = !!(r.tonos?.barra || r.tonos?.circulo);
+        html += `<details class="ronda-caja" data-caja="tonos"${abierta('tonos')}><summary><b>Colores de la barra</b><small>${aMano ? 'elegidos a mano' : 'los de la placa'}</small></summary>
+<p class="ronda-explica">La barra y el círculo con el escudo del equipo. Salen de la placa; si querés otros, elegilos acá.</p>
+<div class="ronda-fila"><label class="ronda-etq" for="campo-tono-barra">Barra</label><input class="ronda-color" id="campo-tono-barra" type="color" value="${t.barra.toLowerCase()}" data-campo="tonoBarra"></div>
+<div class="ronda-fila"><label class="ronda-etq" for="campo-tono-circulo">Círculo</label><input class="ronda-color" id="campo-tono-circulo" type="color" value="${t.circulo.toLowerCase()}" data-campo="tonoCirculo"></div>
+${aMano ? '<button class="ronda-texto" data-campo-cero="tonos">Volver a los de la placa</button>' : ''}
+</details>`;
+    }
     caja.innerHTML = html;
     pintarPresentacion();
 }
@@ -1212,6 +1223,7 @@ function tocarPresentacion(que, k, src) {
 
 // Un número escrito en una de las cajas (presentación, tamaño, woosh).
 function ponerCampo(campo, texto) {
+    if (campo === 'tonoBarra' || campo === 'tonoCirculo') return ponerTono(campo === 'tonoBarra' ? 'barra' : 'circulo', texto);
     const juego = juegoDe(m.ronda);
     const n = Number(String(texto).replace(',', '.'));
     if (!Number.isFinite(n)) return pintarExtra();
@@ -1243,6 +1255,25 @@ function ponerCampo(campo, texto) {
     pintarSalida();
     cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas, wooshCrece: r.wooshCrece }).catch(() => {});
     if (campo === 'desde') m.t = juego.presentacion.desde(r) + 0.4;
+    pintarExtra();
+    dibujarTodo();
+}
+
+// Los colores de la barra en «Más grande o más chico» (cual: 'barra' o 'circulo'; null vuelve a los de la placa).
+function ponerTono(cual, valor) {
+    const juego = juegoDe(m.ronda);
+    if (!juego.tonos) return;
+    const r = m.ronda;
+    if (cual === null) delete r.tonos;
+    else {
+        if (!/^#[0-9a-f]{6}$/i.test(valor ?? '')) return pintarExtra();
+        r.tonos = { ...juego.tonos(r), [cual]: valor.toUpperCase() };
+    }
+    parar();
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { tonos: r.tonos ?? null }).catch(() => {});
     pintarExtra();
     dibujarTodo();
 }
