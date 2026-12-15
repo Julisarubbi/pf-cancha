@@ -967,3 +967,33 @@ button.pres-escudo { cursor: pointer; }
 .cat-tonos-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; text-transform: none; letter-spacing: 0; font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--texto); }
 .cat-tonos-fila label { display: flex; align-items: center; gap: 8px; }
 .cat-titulo .cat-tonos-fila input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
+
+/* En la compu: el inicio a lo ancho, en dos columnas (clubes y fútbol argentino a la izquierda; formatos y edición a
+   la derecha, que es lo que más se usa ahí); las listas de rondas y pistas, más anchas; la barra de abajo del paso 1,
+   del ancho de la página, con los botones a la derecha. En el celular queda todo como estaba. */
+.inicio-cuerpo, .inicio-col { display: contents; }
+@media (hover: hover) and (pointer: fine) {
+    .juego-tarjeta, .inicio-club, .enlace-pistas { transition: border-color 0.15s, transform 0.15s, background-color 0.15s; }
+    .juego-tarjeta:hover, .inicio-club:hover, .enlace-pistas:hover { border-color: var(--queda); background-color: #142019; transform: translateY(-2px); }
+    .juego-tarjeta:hover .juego-ir { transform: translateX(3px); }
+    .juego-ir { transition: transform 0.15s; }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+    .pagina.inicio { max-width: 1240px; padding: 36px 48px 56px; }
+    .inicio .paso { margin-top: 34px; }
+    .inicio .titulo { font-size: 68px; }
+    .inicio .bajada { max-width: 640px; font-size: 17px; }
+    .inicio-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 44px; align-items: start; margin-top: 10px; }
+    .inicio-col { display: flex; flex-direction: column; }
+    .inicio-clubes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .inicio-club:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: flex-start; }
+    .juegos-formatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .juegos-formatos .juego-tarjeta { min-height: 190px; }
+    .juegos-formatos .juego-pie { margin-top: auto; flex-wrap: wrap; }
+    .juegos-formatos .juego-pie small { margin-left: auto; }
+    .juego-tarjeta .etiquetas span { white-space: nowrap; }
+    .pagina:has(.lista-rondas), .pagina:has(.lista-pistas) { max-width: 820px; padding-top: 36px; }
+    .cat-pagina + .barra-abajo > div { max-width: 1100px; }
+    .cat-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
+    .cat-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 220px; }
+}

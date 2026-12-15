@@ -83,6 +83,7 @@ export function htmlInicio() {
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
   <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
+  <div class="inicio-cuerpo"><div class="inicio-col">
   <h2 class="rotulo">Clubes</h2>
   <div class="inicio-clubes">${clubes}</div>
   <h2 class="rotulo">Fútbol argentino</h2>
@@ -93,8 +94,9 @@ export function htmlInicio() {
       <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
     </a>
   </div>
+  </div><div class="inicio-col">
   <h2 class="rotulo">Formatos de Punto Fútbol</h2>
-  <div class="juegos">
+  <div class="juegos juegos-formatos">
     <a class="juego-tarjeta" href="#/categorias/clubes">
       <span class="juego-cabeza"><h2>Grande, Mediano, Chico</h2><span class="juego-ir">${seguir}</span></span>
       <p>Desde el video de la cámara: elegís los escudos, marcás con 1, 2 y 3 mientras lo mirás y sale la gráfica en 4K con fondo magenta.</p>
@@ -119,6 +121,7 @@ export function htmlInicio() {
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
+  </div></div>
   <p class="nota" id="sin-senal"></p>
 </section>`;
 }
