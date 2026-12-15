@@ -114,8 +114,8 @@ export function htmlInicio() {
     </a>
     <a class="juego-tarjeta" href="#/grilla">
       <span class="juego-cabeza"><h2>Grilla de gráficas</h2><span class="juego-ir">${seguir}</span></span>
-      <p>«¿Te hubiese gustado que juegue en…?» y parecidos: tus gráficas en una grilla, cada una crece cuando la nombran y cambia con el SÍ o se lleva la X con el NO.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#19e065;color:#0a0f0c">SÍ</span><span style="background:#ff4757">NO</span></span><small>Gráficas en grilla</small></span>
+      <p>Tus gráficas en una grilla: cada una crece cuando la nombran. Tres estilos: ¿te hubiese gustado…? (SÍ o NO), el mejor por país y el mejor por equipo.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#19e065;color:#0a0f0c">SÍ</span><span style="background:#ff4757">NO</span><span style="background:#8a96a0">NO SABE</span></span><small>Gráficas en grilla</small></span>
     </a>
     <a class="juego-tarjeta" href="#/escala">
       <span class="juego-cabeza"><h2>Más grande o más chico</h2><span class="juego-ir">${seguir}</span></span>
@@ -135,7 +135,8 @@ export function htmlInicio() {
 // ---------- Editar un video ----------
 // Los formatos, para un video que ya está grabado (cuando no se puede marcar en la cancha: por ejemplo, si no se sabe a
 // quién va a nombrar el hincha). Cada uno lleva a su paso 1 en modo edición (#/editar/<formato>): se arma la lista y
-// se carga el video, sin la cancha. «grilla-pais» es la grilla con RESPONDIÓ / NO SABE ya elegido.
+// se carga el video, sin la cancha. La grilla va por estilo: «grilla» (¿te hubiese gustado…?), «grilla-pais» y
+// «grilla-equipo» (el mejor, por país o por equipo; ESTILOS_GRILLA, en js/categorias.js).
 export const FORMATOS_EDITAR = [
     {
         id: 'clubes',
@@ -153,17 +154,24 @@ export const FORMATOS_EDITAR = [
     },
     {
         id: 'grilla',
-        titulo: 'Grilla de SÍ o NO',
+        titulo: 'Grilla: ¿te hubiese gustado?',
         desc: '«¿Te hubiese gustado que juegue en…?» y parecidos: cada gráfica crece cuando la nombran y cambia con el SÍ o se lleva la X con el NO.',
         etiquetas: [['SÍ', '#19e065', '#0a0f0c'], ['NO', '#ff4757']],
         dato: 'Gráficas en grilla'
     },
     {
         id: 'grilla-pais',
-        titulo: 'Grilla por país',
+        titulo: 'Grilla: el mejor, por país',
         desc: '«El mejor con el que compartiste cancha, por país», como el de Saviola: banderas en grilla y, cuando nombra al jugador, la bandera pasa a su cara. Si nombra a dos, quedan los dos.',
         etiquetas: [['RESPONDIÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#8a96a0']],
         dato: 'Banderas y jugadores'
+    },
+    {
+        id: 'grilla-equipo',
+        titulo: 'Grilla: el mejor, por equipo',
+        desc: 'Lo mismo, pero por equipo: escudos en grilla y, cuando nombra al jugador, el escudo pasa a su cara. Si nombra a dos, quedan los dos.',
+        etiquetas: [['RESPONDIÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#8a96a0']],
+        dato: 'Escudos y jugadores'
     },
     {
         id: 'escala',

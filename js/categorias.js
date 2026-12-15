@@ -86,7 +86,7 @@ function propioPorDefecto(carpeta, pais) {
 }
 const extraEscala = () => ({ propio: propioDe(), ...(s.tonos ? { tonos: { ...s.tonos } } : {}) });
 const conFotos = () => esJugadores() || esGrilla();
-const prefijo = () => (esGrilla() ? 'grilla:' : 'lic:');
+const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : 'lic:');
 async function cargarFotos() {
     fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
@@ -118,9 +118,9 @@ async function agregarPorNombre(nombre) {
 const opciones = () => (conFotos() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
 const src = (n) => (conFotos() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
 const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
-// En la grilla con RESPONDIÓ / NO SABE (por país, como Saviola) lo que se pregunta son países.
-const palabrasDelTipo = () => (esGrilla() && s.botones === 'respondio'
-    ? { uno: 'país', varios: 'países', cosas: 'banderas', el: 'el primer país' }
+// En la grilla, lo que se pregunta depende del estilo: jugadores, países o equipos.
+const palabrasDelTipo = () => (esGrilla()
+    ? estiloGrilla().palabras
     : conFotos()
     ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' }
     : s.tipo === 'selecciones'
@@ -174,7 +174,7 @@ async function subirFotos(archivos) {
                     const { foto: f1, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
                     await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto3: foto });
                 } else {
-                    const clave = `grilla:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+                    const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
                     await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto3: foto });
                 }
                 continue;
@@ -188,7 +188,7 @@ async function subirFotos(archivos) {
                     const { foto: f1, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
                     await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto2: foto });
                 } else {
-                    const clave = `grilla:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+                    const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
                     await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto2: foto });
                 }
                 continue;
@@ -268,7 +268,43 @@ function leerEscala() {
 }
 // La grilla guarda lo suyo aparte (así no se pierde lo elegido en Grande, Mediano, Chico al pasar de uno a otro).
 const CLAVE_GRILLA = 'pfc:grilla';
-function leerGrilla() {
+// Los estilos de la grilla. Cada uno con sus botones, sus palabras y sus gráficas aparte en el celular (`prefijo`):
+// las banderas no se mezclan con los escudos ni con los jugadores. Las gráficas de antes de los estilos (todas en
+// `grilla:`) quedan en «¿Te hubiese gustado…?».
+export const ESTILOS_GRILLA = {
+    gustado: {
+        nombre: '¿Te hubiese gustado…?',
+        botones: 'sino',
+        prefijo: 'grilla:',
+        palabras: { uno: 'jugador', varios: 'jugadores', cosas: 'gráficas', el: 'el primer jugador' },
+        titulo: '¿Te hubiese gustado que juegue en Bolivia?',
+        bajada: 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda.',
+        nota: 'SÍ cambia a la gráfica del SÍ; NO le pone la X.'
+    },
+    pais: {
+        nombre: 'El mejor, por país',
+        botones: 'respondio',
+        prefijo: 'grilla-pais:',
+        palabras: { uno: 'país', varios: 'países', cosas: 'banderas', el: 'el primer país' },
+        titulo: 'El mejor con el que compartiste cancha, por país',
+        bajada: 'Subí las banderas en PNG (Brasil.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png). Si todavía no tenés las banderas, escribí solo el país; los jugadores se ponen después, en la ronda.',
+        nota: 'RESPONDIÓ pasa de la bandera al jugador que nombró; NO SABE la deja como está. Si nombra a dos del mismo país, en el video tocás OTRO JUGADOR.'
+    },
+    equipo: {
+        nombre: 'El mejor, por equipo',
+        botones: 'respondio',
+        prefijo: 'grilla-equipo:',
+        palabras: { uno: 'equipo', varios: 'equipos', cosas: 'escudos', el: 'el primer equipo' },
+        titulo: 'El mejor con el que compartiste cancha, por equipo',
+        bajada: 'Subí los escudos en PNG (Boca.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Boca-si.png; si nombra a dos, el segundo es Boca-si2.png). Si todavía no tenés los escudos, escribí solo el equipo; los jugadores se ponen después, en la ronda.',
+        nota: 'RESPONDIÓ pasa del escudo al jugador que nombró; NO SABE lo deja como está. Si nombra a dos del mismo equipo, en el video tocás OTRO JUGADOR.'
+    }
+};
+const estiloGrilla = () => ESTILOS_GRILLA[s?.estilo] ?? ESTILOS_GRILLA.gustado;
+// Lo guardado: el estilo de la última vez y, por estilo, su título y sus elegidos (`porEstilo`). Lo de antes de los
+// estilos (titulo, botones y juego sueltos) se sigue leyendo: es de «¿Te hubiese gustado…?», o del de país si tenía
+// RESPONDIÓ.
+function leerGrilla(pedido) {
     let e = null;
     try {
         e = JSON.parse(localStorage.getItem(CLAVE_GRILLA) || 'null');
@@ -276,8 +312,14 @@ function leerGrilla() {
         /* de cero */
     }
     e = e && typeof e === 'object' ? e : {};
-    const juego = Array.isArray(e.juego) ? e.juego.filter((n) => typeof n === 'string' && n.startsWith('grilla:')) : [];
-    return { tipo: 'grilla', carpeta: '', pais: '', titulo: typeof e.titulo === 'string' ? e.titulo : '', botones: e.botones === 'respondio' ? 'respondio' : 'sino', juego, presentacion: [], presElegida: false };
+    const ultimo = ESTILOS_GRILLA[e.estilo] ? e.estilo : e.botones === 'respondio' ? 'pais' : 'gustado';
+    const estilo = ESTILOS_GRILLA[pedido] ? pedido : ultimo;
+    const viejo = e.estilo ? null : { titulo: e.titulo, juego: e.juego };
+    const suyo = (e.porEstilo && typeof e.porEstilo === 'object' ? e.porEstilo[estilo] : null) ?? (estilo === ultimo ? viejo ?? e : null) ?? {};
+    const { prefijo: pre, botones } = ESTILOS_GRILLA[estilo];
+    const juego = Array.isArray(suyo.juego) ? suyo.juego.filter((n) => typeof n === 'string' && n.startsWith(pre)) : [];
+    const porEstilo = e.porEstilo && typeof e.porEstilo === 'object' ? e.porEstilo : {};
+    return { tipo: 'grilla', carpeta: '', pais: '', estilo, porEstilo, titulo: typeof suyo.titulo === 'string' ? suyo.titulo : '', botones, juego, presentacion: [], presElegida: false };
 }
 function guardar() {
     if (esEscala()) {
@@ -290,7 +332,8 @@ function guardar() {
     }
     if (esGrilla()) {
         try {
-            localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ titulo: s.titulo, botones: s.botones, juego: s.juego }));
+            s.porEstilo = { ...(s.porEstilo ?? {}), [s.estilo]: { titulo: s.titulo, juego: s.juego } };
+            localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ estilo: s.estilo, titulo: s.titulo, botones: s.botones, juego: s.juego, porEstilo: s.porEstilo }));
         } catch {
             /* sin lugar: se pierde al salir */
         }
@@ -328,16 +371,12 @@ export function salirDeCategorias() {
 
 // `tipo`: 'jugadores' (Leyenda, Ídolo, Crack), 'clubes' o 'grilla', según de qué tarjeta del inicio se entró; si no,
 // el último.
-// `como.editar`: se entró por «Editar un video»; `como.botones`: en la grilla, SÍ / NO o RESPONDIÓ / NO SABE.
+// `como.editar`: se entró por «Editar un video»; `como.estilo`: en la grilla, cuál (ESTILOS_GRILLA); si no, el último.
 export function pantallaCategorias(a, tipo, como = {}) {
     salirDeCategorias();
     app = a;
     editar = como.editar === true;
-    s = tipo === 'grilla' ? { ...leerGrilla(), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(), modo: 'juego' } : { ...leer(), modo: 'juego' };
-    if (tipo === 'grilla' && (como.botones === 'sino' || como.botones === 'respondio') && s.botones !== como.botones) {
-        s.botones = como.botones;
-        guardar();
-    }
+    s = tipo === 'grilla' ? { ...leerGrilla(como.estilo), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(), modo: 'juego' } : { ...leer(), modo: 'juego' };
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
         Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
@@ -375,7 +414,7 @@ function pintarElegir() {
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const titulo = esGrilla() ? 'Grilla de gráficas' : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const titulo = esGrilla() ? `Grilla · ${estiloGrilla().nombre}` : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
     const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
@@ -384,11 +423,11 @@ function pintarElegir() {
   <div class="arriba"><a class="volver" href="${editar ? '#/editar' : '#/'}">${flecha} ${editar ? 'Editar un video' : 'Juegos'}</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${editar ? 'EDITAR · ' : ''}${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esGrilla() && s.botones === 'respondio' ? 'Subí las banderas en PNG (Brasil.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png). Si todavía no tenés las banderas, escribí solo el país; los jugadores se ponen después, en la ronda. Después tocalos' : esGrilla() ? 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda. Después tocalos' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}</p>
+  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Después tocalos` : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${s.botones === 'respondio' ? 'El mejor con el que compartiste cancha, por país' : '¿Te hubiese gustado que juegue en Bolivia?'}" autocomplete="off"></label>
-    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa de la bandera al jugador que nombró; NO SABE la deja como está. Si nombra a dos del mismo país, en el video tocás OTRO JUGADOR. Para «el mejor con el que compartiste cancha, por país» y parecidos.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
+    ${esGrilla() ? `<div class="cat-campo cat-titulo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">Botones: ${GR.botonesDe({ botones: s.botones }).join(' / ')}. ${esc(estiloGrilla().nota)} Cada estilo guarda sus gráficas aparte.</small></div>
+    <label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
@@ -559,9 +598,19 @@ function tocarElegir(e) {
     }
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
-    const botones = e.target.closest('[data-botones]')?.dataset.botones;
-    if (botones) {
-        s.botones = botones === 'respondio' ? 'respondio' : 'sino';
+    const estilo = e.target.closest('[data-estilo]')?.dataset.estilo;
+    if (estilo && ESTILOS_GRILLA[estilo]) {
+        // Otro estilo: sus botones, su título, sus elegidos y sus gráficas.
+        if (estilo === s.estilo) return;
+        guardar();
+        s = { ...leerGrilla(estilo), modo: 'juego' };
+        guardar();
+        cargarFotos().then(() => {
+            if (!s) return;
+            s.juego = s.juego.filter((n) => fotos.has(n));
+            repintar();
+        });
+        return;
     } else if (escudo) {
         const k = s.juego.indexOf(escudo);
         if (k >= 0) s.juego.splice(k, 1);

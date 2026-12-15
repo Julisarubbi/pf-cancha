@@ -17,11 +17,11 @@ edición.
 
 **Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
-Chico; Leyenda, Ídolo, Crack; Grilla de SÍ o NO; Grilla por país (la grilla con RESPONDIÓ / NO SABE ya elegido, como
-la de Saviola) y Más grande o más chico. Cada uno va a su paso 1 en modo edición (`#/editar/<formato>`, con
-`clubes`, `jugadores`, `grilla`, `grilla-pais` o `escala`): sin el botón «En la cancha», con «Cargar el video» y
-«← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual. En la
-Grilla por país, el paso 1 habla de países y banderas. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
+Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su paso 1 en modo edición
+(`#/editar/<formato>`, con `clubes`, `jugadores`, `grilla`, `grilla-pais`, `grilla-equipo` o `escala`): sin el botón «En la cancha», con «Cargar el video» y
+«← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual; `#/grilla`
+abre en el último estilo. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
@@ -216,10 +216,16 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   grilla. Con RESPONDIÓ / NO SABE, «Brasil-si2.png» es el segundo que nombró para ese país (ver OTRO JUGADOR, abajo).
   Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto`, `foto2` y, si hay, `foto3`); lo elegido, en
   `pfc:grilla`, aparte de Grande, Mediano, Chico.
-- **Botones** (en el paso 1; `botones` en la ronda): **SÍ / NO** (SÍ cambia a la gráfica del SÍ, NO le pone la X) o
-  **RESPONDIÓ / NO SABE**, para «el mejor que enfrentaste, por país» y parecidos: la gráfica de antes es el país,
-  RESPONDIÓ pasa a la gráfica de lo que nombró (que se pone después, en Rondas: «Poner la de la respuesta») y NO SABE la
-  deja como está, sin X y sin sonido.
+- **Estilos** (en el paso 1, arriba; `ESTILOS_GRILLA` en `js/categorias.js`). Cada uno trae sus botones (`botones`
+  en la ronda), sus palabras (jugadores, países o equipos), su título de ejemplo y sus gráficas aparte en el celular,
+  para que no se mezclen; el título y los elegidos se guardan por estilo (`porEstilo` en `pfc:grilla`):
+  - **¿Te hubiese gustado…?** (`grilla:`): SÍ / NO. SÍ cambia a la gráfica del SÍ, NO le pone la X.
+  - **El mejor, por país** (`grilla-pais:`) y **El mejor, por equipo** (`grilla-equipo:`): RESPONDIÓ / NO SABE. La
+    gráfica de antes es la bandera o el escudo; RESPONDIÓ pasa al jugador que nombró (que se pone después, en Rondas:
+    «Poner la de la respuesta») y NO SABE la deja como está, sin X y sin sonido.
+
+  Lo guardado antes de los estilos se sigue leyendo: las gráficas que estaban (todas en `grilla:`) quedan en
+  «¿Te hubiese gustado…?», y si lo último tenía RESPONDIÓ, abre en «El mejor, por país».
 - **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo), o
   RESPONDIÓ (verde) y NO SABE (gris).
   **Cargar el video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).

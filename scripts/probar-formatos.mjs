@@ -51,7 +51,7 @@ for (const F of FORMATOS) {
     const elegir = async () => {
         await p.goto(BASE + F.hash);
         await p.waitForSelector('.cat-pagina');
-        const boton = await p.$(`[data-botones="${F.respondio ? 'respondio' : 'sino'}"]`);
+        const boton = await p.$(`[data-estilo="${F.respondio ? 'pais' : 'gustado'}"]`);
         if (boton) await boton.click();
         if (F.nombres) {
             for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']) {
