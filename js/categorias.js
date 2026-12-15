@@ -933,10 +933,11 @@ function pintarVideo() {
       <div class="cat-seccion">
         <h2><span>1</span>¿Cuándo empiezan a pasar los escudos?</h2>
         <p class="ronda-nota" id="cat-pres"></p>
-        <div class="cat-dos">
+        <div class="cat-dos" id="cat-pres-botones">
           <button class="ronda-chico" data-accion="presentacion">Acá arrancan <kbd>P</kbd></button>
           <button class="ronda-chico" data-accion="sola" id="cat-sola">Que vayan solos</button>
         </div>
+        <button class="ronda-texto" data-accion="sin-pres" id="cat-sin-pres">Sin presentación</button>
         <p class="cat-pool-titulo">Los que pueden pasar (tocá para sumar o sacar):</p>
         <div class="cat-pool" id="cat-pool"></div>
       </div>
@@ -1374,7 +1375,9 @@ function pintarMarcas() {
         const pasan = M().cuantosPasan(r), total = r.presentacion.length;
         const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los prendidos; tocá uno apagado y pasa también)`) : 'no pasa ninguno';
         const primero = esGrilla() ? 'después crece el primero' : `${r.items[0]?.nombre ?? 'el primer club'} queda en el centro`;
-        pres.textContent = !r.aciertos.length
+        pres.textContent = !total
+            ? `Sin presentación: ${esGrilla() ? 'la grilla está desde el principio y el primero crece cuando lo preguntan' : 'el primero aparece solo, sin que pase nadie antes'}. Para ponerla, tocá «Poner la presentación» o sumá alguno de abajo.`
+            : !r.aciertos.length
             ? (v.desde == null
                 ? `Ahora van solos: van a pasar justo antes de la primera respuesta. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
                 : `Empiezan a pasar en ${tc(v.desde).slice(3)}. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
@@ -1383,6 +1386,11 @@ function pintarMarcas() {
                 : `Empiezan a pasar en ${tc(v.desde).slice(3)}: ${cuantos} y ${primero} en ${tc(M().tiempos(r).llega[0]).slice(3)}.`;
     }
     pintarPool();
+    // Con la presentación o sin ella: un toque saca a todos o los vuelve a poner.
+    const sinPres = document.getElementById('cat-sin-pres');
+    if (sinPres) sinPres.textContent = s.presentacion.length ? 'Sin presentación (sacar a todos)' : 'Poner la presentación (todos)';
+    const presBotones = document.getElementById('cat-pres-botones');
+    if (presBotones) presBotones.hidden = !s.presentacion.length;
     const sola = document.getElementById('cat-sola');
     if (sola) sola.disabled = v.desde == null;
     document.querySelectorAll('.cat-categoria').forEach((b) => (b.disabled = k >= n));
@@ -1557,7 +1565,18 @@ function tocarVideoAdentro(e) {
     else if (accion === 'vuelve') vuelveAhora();
     else if (accion === 'otro') otroAhora();
     else if (accion === 'presentacion') presentacionAca();
-    else if (accion === 'sola') {
+    else if (accion === 'sin-pres') {
+        if (s.presentacion.length) {
+            s.presentacion = [];
+            v.desde = null;
+        } else {
+            s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
+            hacerLugarEnLaPresentacion(s.presentacion.length);
+        }
+        guardar();
+        M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+        pintarMarcas();
+    } else if (accion === 'sola') {
         v.desde = null;
         pintarMarcas();
     } else if (accion === 'grafica') {

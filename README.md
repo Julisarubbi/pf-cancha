@@ -294,6 +294,9 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   pasa también: si no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio del video).
   Lo mismo en Rondas, con «+ Sumar». Sin límite de cuántos. Y al marcar cuándo aparece (o contesta) el primero, los
   que pasaban siguen pasando: si hace falta, la presentación arranca antes.
+- **Sin presentación:** en la pantalla del video, «Sin presentación (sacar a todos)» la saca de un toque (y «Poner la
+  presentación» la vuelve a poner); en Rondas, lo mismo con «Sin presentación» y «Poner la presentación (todos)».
+  Sin presentación, en la grilla está la grilla desde el principio y el primero crece cuando lo preguntan.
 - **En la grilla, la presentación nunca saca a nadie:** con el arranque marcado, pasan todos los elegidos a su ritmo
   de siempre, aunque los últimos sigan pasando mientras crece el primero (la presentación va por encima).
 - **OTRO JUGADOR (O)**, en la pantalla del video de la grilla con RESPONDIÓ / NO SABE (el formato de Saviola: «el

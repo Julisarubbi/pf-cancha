@@ -1245,19 +1245,26 @@ function pintarPresentacion() {
     const viendo = m.modo === 'previa' && m.verPres;
     caja.innerHTML = `<h2 class="ronda-rotulo">1 · Presentación</h2>
 <section class="ronda-caja">
-  <p class="ronda-explica">${todos ? 'Con la grilla atrás, antes de arrancar pasan rápido estos, de derecha a izquierda, medio segundo cada uno. Después crece el primero.' : `Antes de arrancar pasan rápido estos ${r.tipo === 'jugadores' ? 'jugadores' : 'escudos'}, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primero')} y se queda en el centro.`}</p>
+  ${!lista.length ? `<p class="ronda-explica">Sin presentación: ${todos ? 'la grilla está desde el principio y el primero crece cuando lo preguntan' : 'el primero aparece solo, sin que pase nadie antes'}.</p>
+  <div class="ronda-botones">
+    <button class="ronda-chico fuerte" data-pres="todas">Poner la presentación (todos)</button>
+    <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar uno</button>
+  </div>
+  ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar:</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${it.src}" alt=""></button>`).join('')}</div></div>` : ''}
+</section>` : `<p class="ronda-explica">${todos ? 'Con la grilla atrás, antes de arrancar pasan rápido estos, de derecha a izquierda, medio segundo cada uno. Después crece el primero.' : `Antes de arrancar pasan rápido estos ${r.tipo === 'jugadores' ? 'jugadores' : 'escudos'}, de derecha a izquierda, medio segundo cada uno. Al final entra ${esc(primero?.nombre ?? 'el primero')} y se queda en el centro.`}</p>
   <div class="pres-fila">${lista.map((src, k) => `<span class="pres-escudo${k < pasan ? '' : ' fuera'}" title="${esc(nombreDe(src))}${k < pasan ? '' : ': no entra en el tiempo'}"><img src="${src}" alt=""><button class="pres-quitar" data-pres-quitar="${k}" aria-label="Sacar ${esc(nombreDe(src))}">×</button></span>`).join('')}${primero ? `<span class="pres-escudo primero" title="${esc(primero.nombre)}: entra último y se queda"><img src="${primero.src}" alt=""><small>queda</small></span>` : ''}</div>
   ${pasan < lista.length ? `<p class="ronda-explica aviso">Pasan ${pasan} de ${lista.length}: los apagados no llegan a pasar antes de que el hincha conteste. Para que pasen todos, hacé que empiece antes.</p>` : ''}
   <div class="ronda-botones">
     <button class="ronda-chico fuerte" data-pres="ver">${viendo ? `${iconoPausa}Parar` : `${iconoPlay}Ver la presentación`}</button>
     <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar</button>
     <button class="ronda-chico" data-pres="mezclar"${lista.length > 1 ? '' : ' disabled'}>Mezclar</button>
+    <button class="ronda-chico" data-pres="ninguna">Sin presentación</button>
   </div>
   ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar (va al final):</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${it.src}" alt=""></button>`).join('')}</div></div>` : ''}
   <div class="ronda-fila"><label class="ronda-etq" for="campo-desde">Empieza a los</label><input class="ronda-campo" id="campo-desde" type="number" step="0.1" min="0" value="${Math.round(desde * 10) / 10}" data-campo="desde"><span class="ronda-unidad">segundos del video · dura ${seg(Math.max(0, llega - desde))}</span></div>
   <div class="ronda-botones"><button class="ronda-chico" data-pres="cursor">Que empiece donde está el cursor</button></div>
   <label class="pres-sola"><input type="checkbox" data-campo="sola"${sola ? ' checked' : ''}> Ubicarla sola: que termine justo antes de la primera respuesta</label>
-</section>`;
+</section>`}`;
 }
 
 function tocarPresentacion(que, k, src) {
@@ -1280,6 +1287,10 @@ function tocarPresentacion(que, k, src) {
     const lista = [...(r.presentacion ?? [])];
     const pasanAntes = juego.presentacion.pasan(r)[0];
     if (que === 'quitar') lista.splice(k, 1);
+    else if (que === 'ninguna') {
+        lista.splice(0);
+        r.desde = null;
+    } else if (que === 'todas') lista.splice(0, lista.length, ...(juego.presentacion.todos ? r.items : r.items.slice(1)).map((it) => it.src));
     else if (que === 'agregar' && src && !lista.includes(src)) lista.splice(pasanAntes, 0, src); // a la fila de los que pasan
     else if (que === 'mezclar') {
         for (let i = lista.length - 1; i > 0; i--) {
@@ -1291,7 +1302,7 @@ function tocarPresentacion(que, k, src) {
     if (que === 'agregar' && !(juego.presentacion.todos ? r.items : r.items.slice(1)).some((it) => !lista.includes(it.src))) m.sumandoPres = false;
     // Si el que se sumó no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio): así
     // siempre se puede probar cómo queda con uno más, y si no gusta, se saca (PF, 15/12/2026).
-    const cambios = { presentacion: lista };
+    const cambios = { presentacion: lista, ...(que === 'ninguna' ? { desde: null } : {}) };
     if (que === 'agregar' && r.desde != null) {
         const [min] = juego.presentacion.limites(r);
         while (r.desde > min && juego.presentacion.pasan(r)[0] < pasanAntes + 1) r.desde = Math.max(min, Math.round((r.desde - 1 / 60) * 60) / 60);
