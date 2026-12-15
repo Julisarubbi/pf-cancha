@@ -260,7 +260,7 @@ const partidos = new Map(); // srcs unidas con | → el círculo partido en fran
 // Las gráficas de los n primeros que nombró (si falta la de alguno, un círculo verde con «+1», «+2»…).
 const losDe = (it, n) => [segundaDe(it), ...SRC_OTROS.slice(0, n - 1).map((q, j) => it[q] || verdes.get(`${it.nombre}·${j + 2}`))];
 export const dosDe = (it, n = 2) => dos.get(losDe(it, n).join('|')) ?? segundaDe(it);
-export const partidoDe = (it, n = 2) => partidos.get(losDe(it, n).join('|')) ?? dosDe(it, n);
+export const partidoDe = (it, n = 2) => partidos.get([it.src, ...losDe(it, n)].join('|')) ?? dosDe(it, n);
 const cargar = (src) => new Promise((ok, mal) => {
     const im = new Image();
     im.onload = () => ok(im);
@@ -298,39 +298,41 @@ function circuloDe(im) {
     if (x1 < 0) return { cx: im.naturalWidth / 2, cy: im.naturalHeight / 2, r: Math.min(im.naturalWidth, im.naturalHeight) / 2 };
     return { cx: ((x0 + x1 + 1) / 2 - ox) / k, cy: ((y0 + y1 + 1) / 2 - oy) / k, r: Math.max(x1 - x0 + 1, y1 - y0 + 1) / 2 / k };
 }
-// Un solo círculo partido en franjas, una por jugador, de izquierda a derecha en el orden en que los nombró: cada una
-// con la franja del medio de su gráfica (las caras quedan enteras, sin estirar); un aro blanco alrededor y rayas
-// blancas entre las franjas.
-async function hacerPartido(srcs) {
+// Un solo círculo partido en franjas, una por jugador, de izquierda a derecha en el orden en que los nombró. Atrás va
+// la gráfica de antes (la bandera), entera, por si las de los jugadores tienen partes transparentes; cada franja lleva
+// su gráfica a tamaño real (sin agrandar: así se ve su fondo) corrida para que la cara quede en el medio de la franja.
+// Sin aro agregado (las gráficas de PF no lo tienen) y con rayas blancas finas que no se salen del círculo
+// (PF, 15/12/2026: el aro blanco, las rayas que sobresalían y la bandera perdida quedaban feos).
+async function hacerPartido(srcs, fondo) {
     const ims = await Promise.all(srcs.map(cargar));
+    const atras = fondo ? await cargar(fondo).catch(() => null) : null;
     const n = ims.length;
-    const L = 800, R = L / 2, aro = L * 0.035, ancho = L / n;
+    const L = 800, R = L / 2, raya = L * 0.012, ancho = L / n;
     const c = document.createElement('canvas');
     c.width = c.height = L;
     const x = c.getContext('2d');
-    const franja = (im, j) => {
+    // Cada gráfica, con su círculo del tamaño de este, con el centro en (cx, R).
+    const poner = (im, cx) => {
         const o = circuloDe(im);
-        const adentro = o.r * 0.93; // sin el aro que trae el PNG
-        const k = (R - aro / 2) / adentro;
+        const k = R / o.r;
+        x.drawImage(im, cx - o.cx * k, R - o.cy * k, im.naturalWidth * k, im.naturalHeight * k);
+    };
+    x.save();
+    x.beginPath();
+    x.arc(R, R, R, 0, Math.PI * 2);
+    x.clip();
+    if (atras) poner(atras, R);
+    ims.forEach((im, j) => {
         x.save();
         x.beginPath();
         x.rect(j * ancho, 0, ancho, L);
         x.clip();
-        x.beginPath();
-        x.arc(R, R, R - aro / 2, 0, Math.PI * 2);
-        x.clip();
-        // La cara, centrada en su franja.
-        x.drawImage(im, (j + 0.5) * ancho - o.cx * k, R - o.cy * k, im.naturalWidth * k, im.naturalHeight * k);
+        poner(im, (j + 0.5) * ancho);
         x.restore();
-    };
-    ims.forEach(franja);
-    x.strokeStyle = '#ffffff';
-    x.lineWidth = aro;
-    x.beginPath();
-    x.arc(R, R, R - aro / 2, 0, Math.PI * 2);
-    x.stroke();
+    });
     x.fillStyle = '#ffffff';
-    for (let j = 1; j < n; j++) x.fillRect(j * ancho - aro / 2, 0, aro, L);
+    for (let j = 1; j < n; j++) x.fillRect(j * ancho - raya / 2, 0, raya, L);
+    x.restore();
     return c.toDataURL('image/png');
 }
 export async function prepararGrilla(r) {
@@ -350,7 +352,8 @@ export async function prepararGrilla(r) {
         for (let m = 2; m <= n; m++) {
             const srcs = losDe(it, m), clave = srcs.join('|');
             if (!dos.has(clave)) dos.set(clave, await hacerDos(srcs).catch(() => segundaDe(it)));
-            if (!partidos.has(clave)) partidos.set(clave, await hacerPartido(srcs).catch(() => dosDe(it, m)));
+            const conFondo = [it.src, ...srcs].join('|');
+            if (!partidos.has(conFondo)) partidos.set(conFondo, await hacerPartido(srcs, it.src).catch(() => dosDe(it, m)));
             pedidas.push(dosDe(it, m), partidoDe(it, m));
         }
     }
