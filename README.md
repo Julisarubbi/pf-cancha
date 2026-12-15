@@ -224,6 +224,14 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
     gráfica de antes es la bandera o el escudo; RESPONDIÓ pasa al jugador que nombró (que se pone después, en Rondas:
     «Poner la de la respuesta») y NO SABE la deja como está, sin X y sin sonido.
 
+  **Banderas y escudos para tocar** (`catalogo()` en `js/categorias.js`): en «El mejor, por país» están las banderas
+  de `banderas/` (37, de las PNG de PF, en `js/banderas.js`); en «El mejor, por equipo», los escudos de PF de la
+  carpeta que se elige en «Escudos de». Se tocan como los escudos de Grande, Mediano, Chico: al tocar uno se guarda
+  como una gráfica más del estilo (la de antes) y queda elegido. Si ya estaba solo con el nombre, se le pone la
+  imagen. Un «Brasil-si.png» que se sube sin haber tocado Brasil se arma con la bandera, no con el círculo del nombre.
+  Lo que no está (por ejemplo, Japón) se sube o se escribe como siempre, y aparece en la misma lista, por orden
+  alfabético.
+
   Lo guardado antes de los estilos se sigue leyendo: las gráficas que estaban (todas en `grilla:`) quedan en
   «¿Te hubiese gustado…?», y si lo último tenía RESPONDIÓ, abre en «El mejor, por país».
 - **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo), o
@@ -337,6 +345,12 @@ vuelve a armar `sw-archivos.js`. De cada carrera se ven 5 escudos como mucho: el
 hincha y donde estuvo más tiempo. `scripts/escudos-de-mapafut.txt` lista los clubes que todavía usan el escudo de
 MapaFut, de más a menos usado: son los que conviene sumar a la carpeta de PF. Si un escudo de PF tiene otro nombre
 que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-carreras.mjs`.
+
+**Banderas.** Las banderas en círculo de PF (las exporta de Canva en 3375 × 3375) van en `banderas/`, achicadas a
+1000 × 1000 (WebP calidad 92), con el nombre del país: `python3 scripts/sumar-banderas.py "<carpeta con las PNG>"`
+(un archivo sin nombre se nombra con `42=Venezuela`) y después `python3 scripts/preparar-imagenes.py`, que arma
+`js/banderas.js` y las suma a lo que se guarda para andar sin señal. 1000 y no 600: en el video en 1080p el círculo
+grande del centro llega a unos 700 px.
 
 Los escudos de PF también están en el repo, en `escudos-pf/`: los 462 de «Escudos SOLO LIGAS», con las mismas
 carpetas y los mismos nombres, achicados de 3375 × 3375 a 600 × 600 en WebP (21 MB en vez de 860 MB; la app los

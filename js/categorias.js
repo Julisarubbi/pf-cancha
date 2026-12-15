@@ -11,6 +11,7 @@
 // antes de la presentación hasta un rato después de la última respuesta.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
+import { BANDERAS } from './banderas.js';
 import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
@@ -104,7 +105,8 @@ const itemDe = (n, k) => ({
 async function agregarPorNombre(nombre) {
     try {
         const clave = `${prefijo()}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-        await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now(), sinFoto: true });
+        const antes = await antesDe(nombre); // si hay bandera o escudo con ese nombre, con su imagen
+        await guardarFoto(clave, antes.foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now(), ...(antes.sinFoto ? { sinFoto: true } : {}) });
         await cargarFotos();
         s.juego.push(clave); // se suma ya elegido, al final
         s.aviso = '';
@@ -113,6 +115,84 @@ async function agregarPorNombre(nombre) {
     }
     repintar();
     document.getElementById('cat-nombre-texto')?.focus();
+}
+// Lo que trae PF Cancha para tocar sin subir nada, en la grilla: las banderas de banderas/ (por país) y los escudos de
+// PF de la carpeta elegida (por equipo). Al tocar uno se guarda como una gráfica más de ese estilo (la de antes), así
+// después le llegan las del jugador por el nombre («Brasil-si.png»), igual que si se hubiera subido.
+function catalogo() {
+    if (!esGrilla()) return [];
+    if (s.estilo === 'pais') return BANDERAS.map((n) => ({ nombre: n, src: encodeURI(`banderas/${n}.webp`) }));
+    if (s.estilo === 'equipo') return (ESCUDOS_PF[s.carpeta] ?? []).map((n) => ({ nombre: lindo(n), src: srcDe(s.carpeta, n) }));
+    return [];
+}
+const claveDeNombre = (nombre) => [...fotos.entries()].find(([, f]) => sinTildes(f.nombre) === sinTildes(nombre))?.[0];
+const delCatalogo = (nombre) => catalogo().find((c) => sinTildes(c.nombre) === sinTildes(nombre));
+function comoDato(url) {
+    return fetch(url).then((r) => {
+        if (!r.ok) throw new Error('no está');
+        return r.blob();
+    }).then((b) => new Promise((ok, mal) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(fr.result);
+        fr.onerror = mal;
+        fr.readAsDataURL(b);
+    }));
+}
+// La gráfica de antes para un nombre nuevo: la del catálogo, si está; si no, el círculo con el nombre.
+async function antesDe(nombre) {
+    const c = delCatalogo(nombre);
+    if (c) {
+        try {
+            return { foto: await comoDato(c.src), sinFoto: false };
+        } catch {
+            /* sin señal y sin guardar: el círculo */
+        }
+    }
+    return { foto: await fotoConNombre(nombre), sinFoto: true };
+}
+// Los que están solo con el nombre y tienen bandera o escudo en el catálogo pasan a tener su imagen (por ejemplo, un
+// país escrito a mano antes de que estuvieran las banderas).
+async function completarConCatalogo() {
+    if (!catalogo().length) return;
+    let cambio = false;
+    for (const [clave, f] of fotos) {
+        if (!f.sinFoto || !delCatalogo(f.nombre)) continue;
+        const { foto, sinFoto } = await antesDe(f.nombre);
+        if (sinFoto) continue;
+        const { clave: _c, foto: _f, sinFoto: _s, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
+        await guardarFoto(clave, foto, { ...resto, nombre: f.nombre });
+        cambio = true;
+    }
+    if (cambio) await cargarFotos();
+}
+// Tocar uno del catálogo: si no estaba, se suma con su gráfica; si estaba solo con el nombre, se le pone; y queda
+// elegido. Si ya estaba elegido, sale (como cualquier otro).
+async function tocarCatalogo(nombre) {
+    const ya = claveDeNombre(nombre);
+    if (ya && s.juego.includes(ya)) {
+        s.juego.splice(s.juego.indexOf(ya), 1);
+        s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
+        return repintar();
+    }
+    try {
+        let clave = ya;
+        if (!ya || fotos.get(ya).sinFoto) {
+            const { foto, sinFoto } = await antesDe(nombre);
+            if (ya) {
+                const { clave: _c, foto: _f, sinFoto: _s, ...resto } = (await fotosQueEmpiezan(ya)).find((x) => x.clave === ya) ?? {};
+                await guardarFoto(ya, foto, { ...resto, nombre: fotos.get(ya).nombre, ...(sinFoto ? { sinFoto } : {}) });
+            } else {
+                clave = `${prefijo()}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+                await guardarFoto(clave, foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now(), ...(sinFoto ? { sinFoto } : {}) });
+            }
+            await cargarFotos();
+        }
+        s.juego.push(clave);
+        s.aviso = '';
+    } catch {
+        s.aviso = 'No se pudo guardar en este navegador.';
+    }
+    repintar();
 }
 // Lo que se elige: en clubes y selecciones, los nombres de los escudos de la carpeta; en jugadores, las claves de las fotos.
 const opciones = () => (conFotos() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
@@ -175,7 +255,8 @@ async function subirFotos(archivos) {
                     await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto3: foto });
                 } else {
                     const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
-                    await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto3: foto });
+                    const antes = await antesDe(nombre);
+                    await guardarFoto(clave, antes.foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now() + k, ...(antes.sinFoto ? { sinFoto: true } : {}), foto3: foto });
                 }
                 continue;
             }
@@ -189,7 +270,8 @@ async function subirFotos(archivos) {
                     await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto2: foto });
                 } else {
                     const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
-                    await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto2: foto });
+                    const antes = await antesDe(nombre);
+                    await guardarFoto(clave, antes.foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now() + k, ...(antes.sinFoto ? { sinFoto: true } : {}), foto2: foto });
                 }
                 continue;
             }
@@ -287,7 +369,7 @@ export const ESTILOS_GRILLA = {
         prefijo: 'grilla-pais:',
         palabras: { uno: 'país', varios: 'países', cosas: 'banderas', el: 'el primer país' },
         titulo: 'El mejor con el que compartiste cancha, por país',
-        bajada: 'Subí las banderas en PNG (Brasil.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png). Si todavía no tenés las banderas, escribí solo el país; los jugadores se ponen después, en la ronda.',
+        bajada: 'Las banderas ya están acá abajo: tocalas. Si falta alguna, subila en PNG con el nombre del país (Brasil.png) o escribí solo el país. Los jugadores que nombró van con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png); si todavía no los tenés, se ponen después, en la ronda.',
         nota: 'RESPONDIÓ pasa de la bandera al jugador que nombró; NO SABE la deja como está. Si nombra a dos del mismo país, en el video tocás OTRO JUGADOR.'
     },
     equipo: {
@@ -296,7 +378,7 @@ export const ESTILOS_GRILLA = {
         prefijo: 'grilla-equipo:',
         palabras: { uno: 'equipo', varios: 'equipos', cosas: 'escudos', el: 'el primer equipo' },
         titulo: 'El mejor con el que compartiste cancha, por equipo',
-        bajada: 'Subí los escudos en PNG (Boca.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Boca-si.png; si nombra a dos, el segundo es Boca-si2.png). Si todavía no tenés los escudos, escribí solo el equipo; los jugadores se ponen después, en la ronda.',
+        bajada: 'Los escudos de PF ya están acá abajo: elegí la carpeta y tocalos. Si falta alguno, subilo en PNG con el nombre del equipo (Boca.png) o escribí solo el equipo. Los jugadores que nombró van con el mismo nombre y «-si» al final (Boca-si.png; si nombra a dos, el segundo es Boca-si2.png); si todavía no los tenés, se ponen después, en la ronda.',
         nota: 'RESPONDIÓ pasa del escudo al jugador que nombró; NO SABE lo deja como está. Si nombra a dos del mismo equipo, en el video tocás OTRO JUGADOR.'
     }
 };
@@ -319,7 +401,8 @@ function leerGrilla(pedido) {
     const { prefijo: pre, botones } = ESTILOS_GRILLA[estilo];
     const juego = Array.isArray(suyo.juego) ? suyo.juego.filter((n) => typeof n === 'string' && n.startsWith(pre)) : [];
     const porEstilo = e.porEstilo && typeof e.porEstilo === 'object' ? e.porEstilo : {};
-    return { tipo: 'grilla', carpeta: '', pais: '', estilo, porEstilo, titulo: typeof suyo.titulo === 'string' ? suyo.titulo : '', botones, juego, presentacion: [], presElegida: false };
+    const carpeta = estilo === 'equipo' ? (ESCUDOS_PF[suyo.carpeta] ? suyo.carpeta : ESCUDOS_PF.Argentina ? 'Argentina' : Object.keys(ESCUDOS_PF)[0] ?? '') : '';
+    return { tipo: 'grilla', carpeta, pais: '', estilo, porEstilo, titulo: typeof suyo.titulo === 'string' ? suyo.titulo : '', botones, juego, presentacion: [], presElegida: false };
 }
 function guardar() {
     if (esEscala()) {
@@ -332,7 +415,7 @@ function guardar() {
     }
     if (esGrilla()) {
         try {
-            s.porEstilo = { ...(s.porEstilo ?? {}), [s.estilo]: { titulo: s.titulo, juego: s.juego } };
+            s.porEstilo = { ...(s.porEstilo ?? {}), [s.estilo]: { titulo: s.titulo, juego: s.juego, ...(s.carpeta ? { carpeta: s.carpeta } : {}) } };
             localStorage.setItem(CLAVE_GRILLA, JSON.stringify({ estilo: s.estilo, titulo: s.titulo, botones: s.botones, juego: s.juego, porEstilo: s.porEstilo }));
         } catch {
             /* sin lugar: se pierde al salir */
@@ -382,7 +465,7 @@ export function pantallaCategorias(a, tipo, como = {}) {
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
     }
     app.innerHTML = '<section class="pagina cat-pagina"></section>';
-    cargarFotos().then(() => {
+    cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
         if (!s) return;
         if (conFotos()) {
             s.juego = s.juego.filter((n) => fotos.has(n));
@@ -403,12 +486,26 @@ function pintarElegir() {
     const placa = placaDe(s.pais);
     const palabras = palabrasJuego();
     const fino = matchMedia('(pointer: fine)').matches;
-    const tarjetas = nombres.map((n) => {
+    // En la grilla con catálogo (banderas o escudos): uno por nombre, todos juntos por orden alfabético; los del
+    // catálogo que todavía no se tocaron van con su imagen y `data-catalogo`.
+    const cat = catalogo();
+    const sueltos = cat.length ? nombres.filter((n) => !delCatalogo(fotos.get(n)?.nombre ?? '')) : nombres;
+    const lista = cat.length
+        ? [...cat.map((c) => ({ c, n: claveDeNombre(c.nombre) })), ...sueltos.map((n) => ({ n }))]
+            .sort((a, b) => sinTildes(a.c?.nombre ?? nombreDe(a.n)).localeCompare(sinTildes(b.c?.nombre ?? nombreDe(b.n)), 'es'))
+        : nombres.map((n) => ({ n }));
+    const tarjetas = lista.map(({ c, n }) => {
+        if (c && (!n || fotos.get(n)?.sinFoto)) {
+            const k = n ? s.juego.indexOf(n) : -1;
+            return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-catalogo="${esc(c.nombre)}">
+  <img src="${c.src}" alt="" loading="lazy">${k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : ''}<small>${esc(c.nombre)}${n && fotos.get(n)?.foto2 ? '<br><i>con el jugador</i>' : ''}</small>
+</button>`;
+        }
         const k = s.juego.indexOf(n);
         const marca = k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
         const quitar = conFotos() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
         const sinFoto = esGrilla()
-            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica' : ''}${s.botones === 'respondio' ? '' : `${fotos.get(n)?.sinFoto ? ' · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}`}</i>`
+            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica' : ''}${s.botones === 'respondio' ? `${fotos.get(n)?.foto2 ? `${fotos.get(n)?.sinFoto ? ' · ' : ''}con el jugador${fotos.get(n)?.foto3 ? ' y el otro' : ''}` : ''}` : `${fotos.get(n)?.sinFoto ? ' · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}`}</i>`
             : esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
         return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-escudo="${esc(n)}">
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
@@ -427,7 +524,7 @@ function pintarElegir() {
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
     ${esGrilla() ? `<div class="cat-campo cat-titulo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">Botones: ${GR.botonesDe({ botones: s.botones }).join(' / ')}. ${esc(estiloGrilla().nota)} Cada estilo guarda sus gráficas aparte.</small></div>
-    <label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>` : ''}
+    <label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>${s.estilo === 'equipo' ? `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta-grilla">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
@@ -460,6 +557,12 @@ function pintarElegir() {
   <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>`;
     arrastrarOrden();
+    const carpetaGrilla = document.getElementById('cat-carpeta-grilla');
+    if (carpetaGrilla) carpetaGrilla.onchange = (e) => {
+        s.carpeta = e.target.value;
+        guardar();
+        completarConCatalogo().catch(() => {}).then(repintar);
+    };
     const carpeta = document.getElementById('cat-carpeta');
     if (carpeta) carpeta.onchange = (e) => {
         s.carpeta = e.target.value;
@@ -596,6 +699,8 @@ function tocarElegir(e) {
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         return repintar();
     }
+    const delCat = e.target.closest('[data-catalogo]')?.dataset.catalogo;
+    if (delCat) return tocarCatalogo(delCat);
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
     const estilo = e.target.closest('[data-estilo]')?.dataset.estilo;
@@ -605,7 +710,7 @@ function tocarElegir(e) {
         guardar();
         s = { ...leerGrilla(estilo), modo: 'juego' };
         guardar();
-        cargarFotos().then(() => {
+        cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
             if (!s) return;
             s.juego = s.juego.filter((n) => fotos.has(n));
             repintar();

@@ -84,6 +84,8 @@ Siempre, también en las correcciones chicas, para que no tenga que buscar nada 
 - Los escudos originales de PF («Escudos SOLO LIGAS», 3375 × 3375) están solo en la Mac. En el repo están todos,
   achicados a 600 × 600, en `escudos-pf/`: desde la nube, `importar-carreras.mjs` usa esos. Un escudo nuevo que
   mande PF se achica igual (600 × 600, WebP calidad 92, centrado en un cuadrado transparente) y va a su carpeta.
+- Las banderas en círculo de PF van en `banderas/`, en 1000 × 1000 (WebP calidad 92), con
+  `scripts/sumar-banderas.py`. Una bandera nueva que mande PF se suma igual.
 - `scripts/imagenes-pedidas.json` y `scripts/imagenes-hechas.json` no se suben.
 
 Desde la nube eso no se alcanza: se le pide a PF que mande los archivos por el chat. Una carrera nueva la puede

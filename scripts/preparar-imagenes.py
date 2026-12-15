@@ -25,7 +25,7 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 PEDIDAS = RAIZ / 'scripts' / 'imagenes-pedidas.json'
 HECHAS = RAIZ / 'scripts' / 'imagenes-hechas.json'
-BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js', 'js/vendor/mp4-muxer.js', 'js/motor-magenta.js', 'js/placas.js', 'js/categorias-video.js', 'js/categorias.js', 'js/escudos-pf.js', 'js/mov-png.js', 'js/categorias-cancha.js', 'js/top-video.js', 'js/grilla-video.js', 'js/foto-nombre.js', 'js/escala-video.js',
+BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/estilos.js', 'js/planteles.js', 'js/carreras.js', 'js/carrera.js', 'js/sonidos.js', 'js/efectos.js', 'js/marca.js', 'js/top.js', 'js/listas.js', 'js/campeones.js', 'js/campeones-video.js', 'js/limpio.js', 'js/rondas.js', 'js/rondas-pantalla.js', 'js/inicio.js', 'js/pantalla.js', 'js/juegos-ronda.js', 'js/carrera-video.js', 'js/svsq-video.js', 'js/ajustes.js', 'js/vendor/mp4-muxer.js', 'js/motor-magenta.js', 'js/placas.js', 'js/categorias-video.js', 'js/categorias.js', 'js/escudos-pf.js', 'js/mov-png.js', 'js/categorias-cancha.js', 'js/top-video.js', 'js/grilla-video.js', 'js/foto-nombre.js', 'js/escala-video.js', 'js/banderas.js',
         'fonts/anton.woff2', 'fonts/alfa-slab-one.woff2', 'fonts/plus-jakarta-sans-latin.woff2', 'manifest.webmanifest']
 
 
@@ -53,6 +53,7 @@ def main() -> None:
     else:
         print('Sin scripts/imagenes-pedidas.json: las imágenes quedan como están.')
     armar_escudos_pf()
+    armar_banderas()
     armar_lista()
 
 
@@ -75,6 +76,17 @@ def armar_escudos_pf() -> None:
         '// Lo escribe scripts/preparar-imagenes.py: los escudos de escudos-pf/, por carpeta. No se edita a mano.\n'
         f'export const ESCUDOS_PF = {json.dumps(carpetas, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
     print(f'Escudos para elegir: {sum(len(v) for v in carpetas.values())} en {len(carpetas)} carpetas.')
+
+
+def armar_banderas() -> None:
+    """js/banderas.js: las banderas de banderas/ (las suma scripts/sumar-banderas.py), para la grilla por país."""
+    carpeta = RAIZ / 'banderas'
+    nombres = sorted((unicodedata.normalize('NFC', f.stem) for f in carpeta.iterdir()
+                      if f.suffix.lower() == '.webp' and not f.name.startswith('.')), key=orden) if carpeta.exists() else []
+    (RAIZ / 'js' / 'banderas.js').write_text(
+        '// Lo escribe scripts/preparar-imagenes.py: las banderas de banderas/. No se edita a mano.\n'
+        f'export const BANDERAS = {json.dumps(nombres, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+    print(f'Banderas para elegir: {len(nombres)}.')
 
 
 def preparar_imagenes() -> None:
@@ -108,7 +120,7 @@ def preparar_imagenes() -> None:
 
 
 def armar_lista() -> None:
-    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos')
+    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos', 'banderas')
                       for f in (RAIZ / carpeta).rglob('*') if f.is_file() and not f.name.startswith('.'))
     version = time.strftime('%Y%m%d%H%M', time.gmtime())  # en hora universal, igual en la Mac y en la nube
     (RAIZ / 'sw-archivos.js').write_text(
