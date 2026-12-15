@@ -1,0 +1,116 @@
+// Prueba cada formato de la pantalla compartida (Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o
+// más chico) por todos lados: el paso 1, la cancha con el micrófono falso, la ronda guardada y la pantalla del video.
+// Un formato es un formato: lo que se arregla en uno no puede romper otro. Se corre antes de publicar cualquier cambio
+// en js/categorias.js, js/categorias-cancha.js, los *-video.js o js/rondas-pantalla.js.
+//
+//   python3 -m http.server 8765          (en otra terminal, desde la carpeta del repo)
+//   node scripts/probar-formatos.mjs [video vertical, para la pantalla del video]
+//
+// Hace falta Playwright con Chromium (PLAYWRIGHT=ruta/a/playwright/index.mjs si no está instalado como «playwright»).
+// Sin video, la pantalla del video no se prueba. Termina con 1 si algo falla.
+
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const BASE = process.env.PFC_URL ?? 'http://localhost:8765/index.html';
+const video = process.argv[2];
+
+const FORMATOS = [
+    { nombre: 'Grande, Mediano, Chico', hash: '#/categorias/clubes', todos: false },
+    { nombre: 'Leyenda, Ídolo, Crack', hash: '#/categorias/jugadores', nombres: true, todos: false },
+    { nombre: 'Grilla de gráficas', hash: '#/grilla', nombres: true, todos: true },
+    { nombre: 'Más grande o más chico', hash: '#/escala', todos: false }
+];
+
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+const filas = [];
+let falla = false;
+// ¿Hay algo dibujado en el lienzo? (cuántos píxeles no transparentes)
+const dibujado = (p, sel) => p.$eval(sel, (c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 16) if (d[i] > 0) n++;
+    return n;
+});
+
+for (const F of FORMATOS) {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(String(e)));
+    p.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+    const fila = { formato: F.nombre };
+    const paso = async (que, hacer) => {
+        try {
+            await hacer();
+            fila[que] = errores.length ? `FALLA: ${errores[0]}` : 'bien';
+        } catch (e) {
+            fila[que] = `FALLA: ${String(e.message ?? e).split('\n')[0]}`;
+        }
+        if (fila[que] !== 'bien') falla = true;
+    };
+    const elegir = async () => {
+        await p.goto(BASE + F.hash);
+        await p.waitForSelector('.cat-pagina');
+        if (F.nombres) {
+            for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']) {
+                await p.fill('#cat-nombre-texto', n);
+                await p.click('#cat-nombre button');
+                await p.waitForTimeout(200);
+            }
+        }
+        // Los primeros 3 (sin tocar los que ya están elegidos: tocarlos los saca).
+        const todos = await p.$$eval('[data-escudo]', (xs) => xs.map((x) => x.dataset.escudo));
+        for (const n of todos.slice(0, 3)) {
+            const ya = await p.$eval(`[data-escudo="${n}"]`, (x) => x.classList.contains('juego'));
+            if (!ya) await p.click(`[data-escudo="${n}"]`);
+        }
+    };
+    await paso('paso 1', async () => {
+        await elegir();
+        const n = await p.$$eval('.cat-orden-item', (xs) => xs.length);
+        if (n < 3) throw new Error(`quedaron ${n} elegidos`);
+    });
+    await paso('cancha y ronda', async () => {
+        await p.click('[data-cancha]');
+        await p.waitForSelector('[data-cat="0"]');
+        await p.click('[data-accion="principal"]');
+        for (const c of [0, 1, 0]) {
+            await p.waitForTimeout(1500);
+            await p.click(`[data-cat="${c}"]`);
+        }
+        await p.waitForSelector('.cancha-marcar', { timeout: 15000 });
+        await p.click('.cancha-marcar');
+        await p.waitForFunction(() => location.hash.startsWith('#/rondas/'), null, { timeout: 15000 });
+        await p.waitForTimeout(2500);
+        const n = await dibujado(p, 'canvas');
+        if (!n) throw new Error('la vista de la ronda quedó vacía');
+    });
+    if (video) {
+        await paso('pantalla del video', async () => {
+            await elegir();
+            await p.setInputFiles('#cat-archivo', video);
+            await p.waitForSelector('video');
+            await p.waitForTimeout(3000);
+            const ir = async (t) => {
+                await p.evaluate((t) => { document.querySelector('video').currentTime = t; }, t);
+                await p.waitForTimeout(900);
+            };
+            await ir(1);
+            const alArranque = await dibujado(p, '#cat-encima');
+            if (F.todos && !alArranque) throw new Error('al arranque no se ve la grilla entera');
+            await ir(2);
+            await p.keyboard.press('p');
+            await ir(4);
+            if (!(await dibujado(p, '#cat-encima'))) throw new Error('con la presentación marcada no se ve nada');
+            await ir(9);
+            await p.keyboard.press('1');
+            await ir(9.6);
+            if (!(await dibujado(p, '#cat-encima'))) throw new Error('después de la respuesta no se ve nada');
+        });
+    }
+    filas.push(fila);
+    await ctx.close();
+}
+await b.close();
+console.table(filas);
+console.log(falla ? 'ALGO FALLA' : 'Todos los formatos, bien.');
+process.exit(falla ? 1 : 0);

@@ -28,6 +28,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--fondo); color: var(--texto); }
+/* Que deslizar con dos dedos hacia los costados (en el trackpad, sobre la línea de tiempo) no sea «volver a la página
+   anterior» del navegador: se perdía lo marcado (PF, 15/12/2026). */
+html, body { overscroll-behavior-x: none; }
 body {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;

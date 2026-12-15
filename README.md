@@ -260,6 +260,17 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   (× saca uno). En «Más grande o más chico», arriba del panel, el equipo del hincha.
 - **Rondas guardadas**, en tarjetas, cada una con su gráfica como queda al final (solo lo dibujado, sin el aire de
   alrededor).
+- **Deslizar con dos dedos** hacia los costados (sobre la línea de tiempo) ya no es «volver a la página anterior» del
+  navegador (`overscroll-behavior-x: none`).
+- **En la pantalla del video**, si se suma uno a la presentación y no entra en el tiempo, la presentación arranca antes
+  (lo justo, no antes del principio del video), así pasan todos los elegidos.
+
+## Pruebas
+
+`scripts/probar-formatos.mjs` recorre Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla y Más grande o más
+chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la pantalla del video (si se le pasa un
+video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
+entera desde el arranque). Cómo se corre, en `CLAUDE.md`.
 
 ## Sin señal
 

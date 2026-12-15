@@ -450,7 +450,7 @@ function pintarElegir() {
         e.target.value = '';
         if (!elegido || !s.juego.length) return;
         // Al principio pasan todos los del juego (salvo el primero); en la pantalla del video se sacan los que no.
-        s.presentacion = esGrilla() ? [...s.juego] : s.juego.slice(1);
+        s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
         guardar();
         empezarVideo(elegido);
     };
@@ -553,7 +553,7 @@ function tocarElegir(e) {
         return;
     } else if (e.target.closest('[data-cancha]')) {
         if (!s.juego.length) return;
-        s.presentacion = esGrilla() ? [...s.juego] : s.juego.slice(1);
+        s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
         guardar();
         return irALaCancha();
     } else {
@@ -597,15 +597,29 @@ function ronda() {
         desde: v?.desde ?? null,
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
-        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || esGrilla()) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
+        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
         aparece: v?.aparece ?? {}
     };
 }
 
-// Lo que cambia entre Grande, Mediano, Chico y la grilla: cómo se dibuja y cómo van los tiempos.
-const MOTOR_CATEGORIAS = { dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
-const MOTOR_GRILLA = { dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
-const MOTOR_ESCALA = { dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
+// UN FORMATO ES UN FORMATO. Esta pantalla la comparten Grande, Mediano, Chico (con Leyenda, Ídolo, Crack), la grilla y
+// «Más grande o más chico», pero cada uno es distinto: todo lo que cambia la forma de jugar (cómo se dibuja, cómo van
+// los tiempos, quién está desde el arranque, quién pasa en la presentación) lo dice su motor, acá abajo, y la pantalla
+// solo le pregunta. Un formato nuevo trae su motor con TODO esto completo: nada se hereda en silencio de otro.
+// (El 15/12/2026 la pantalla del video le aplicó a la grilla una regla de Grande, Mediano, Chico y no mostraba la
+// grilla: PF pidió que no vuelva a pasar.)
+// - todos: los elegidos están todos en la gráfica desde el arranque (la grilla) o van entrando de a uno.
+// - primeroPasa: el primero también pasa en la presentación (la grilla) o entra último y se queda (los demás).
+// - limitesAparece(r, k): entre qué segundos puede aparecer el k, en la pantalla del video.
+const limitesApareceEnOrden = (r, k) => {
+    const antes = v.marcas[k - 1];
+    const min = antes ? antes.momento + seg(T.aFila) : 0;
+    const este = v.marcas[k];
+    return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
+};
+const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
+const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
+const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
@@ -1052,8 +1066,8 @@ function dibujarEncima() {
     // Solo hasta el escudo que va ahora (los que siguen todavía no entraron). Antes de la primera respuesta, si la
     // presentación va sola, todavía no se sabe dónde va: solo la placa. En la grilla, en cambio, están todos desde el
     // arranque, cada uno en su lugar (así se diseñó): no se corta ninguno.
-    if (!esGrilla()) r = { ...r, items: r.items.slice(0, r.aciertos.length + 1) };
-    if (r.desde == null && !r.aciertos.length) r = { ...r, ...(esGrilla() ? {} : { items: [] }), presentacion: [] };
+    if (!M().todos) r = { ...r, items: r.items.slice(0, r.aciertos.length + 1) };
+    if (r.desde == null && !r.aciertos.length) r = { ...r, ...(M().todos ? {} : { items: [] }), presentacion: [] };
     M().dibujar(x, t, r, r.aciertos, { fondo: false });
 }
 
@@ -1082,7 +1096,7 @@ function pintarPool() {
     const pasan = new Set(r.presentacion.slice(0, M().cuantosPasan(r)));
     caja.innerHTML = s.juego.map((n, k) => {
         const imagen = src(n);
-        if (k === 0 && !esGrilla()) return `<span class="cat-pool-escudo primero" title="${esc(nombreDe(n))}: entra último y se queda"><img src="${imagen}" alt=""><small>al final</small></span>`;
+        if (k === 0 && !M().primeroPasa) return `<span class="cat-pool-escudo primero" title="${esc(nombreDe(n))}: entra último y se queda"><img src="${imagen}" alt=""><small>al final</small></span>`;
         const esta = s.presentacion.includes(n);
         return `<button class="cat-pool-escudo${esta ? ' si' : ''}${esta && !pasan.has(imagen) ? ' sobra' : ''}" data-pool="${esc(n)}" title="${esc(nombreDe(n))}${esta && !pasan.has(imagen) ? ': no entra en el tiempo' : ''}"><img src="${imagen}" alt=""></button>`;
     }).join('');
@@ -1170,11 +1184,7 @@ function deshacer() {
 // Entre qué segundos puede aparecer el escudo k: después de que el anterior empezó a ir a su franja y (si ya tiene
 // respuesta) a tiempo para llegar al centro antes de ella.
 function limitesApareceVideo(r, k) {
-    if (esGrilla()) return GR.limitesAparece(r, k);
-    const antes = v.marcas[k - 1];
-    const min = antes ? antes.momento + seg(T.aFila) : 0;
-    const este = v.marcas[k];
-    return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
+    return M().limitesAparece(r, k);
 }
 
 // APARECE (A): el escudo que va ahora empieza a entrar en este momento. El primero entra al final de la presentación,
@@ -1184,7 +1194,7 @@ function apareceAhora() {
     const k = v.marcas.length;
     if (k >= r.items.length) return;
     const t = ahora();
-    if (k === 0 && !esGrilla()) {
+    if (k === 0 && !M().primeroPasa) {
         v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length)))) * 60) / 60;
     } else {
         const [min] = limitesApareceVideo(r, k);
@@ -1238,7 +1248,10 @@ function tocarVideo(e) {
     else if (pool) {
         const k = s.presentacion.indexOf(pool);
         if (k >= 0) s.presentacion.splice(k, 1);
-        else if (s.juego.indexOf(pool) > (esGrilla() ? -1 : 0)) s.presentacion.push(pool);
+        else if (s.juego.indexOf(pool) > (M().primeroPasa ? -1 : 0)) {
+            s.presentacion.push(pool);
+            hacerLugarEnLaPresentacion();
+        }
         guardar();
         M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
         pintarMarcas();
@@ -1285,6 +1298,16 @@ function teclas(e) {
     }
 }
 
+// Si se suma uno a la presentación y no entra en el tiempo, la presentación arranca antes (lo justo, y no antes del
+// principio del video): pasan todos los que se eligieron (PF, 15/12/2026: «quiero tener libertad para agregar el
+// cuarto»). Si ni desde el principio entran, pasan los que entren.
+function hacerLugarEnLaPresentacion() {
+    if (v?.desde == null) return; // van solos: ya se acomodan antes de la primera respuesta
+    const total = s.presentacion.length;
+    while (v.desde > 0 && M().cuantosPasan(ronda()) < total) v.desde = Math.max(0, Math.round((v.desde - 1 / 60) * 60) / 60);
+    v.dibujado = '';
+}
+
 // Guarda la ronda con el audio del video (desde un rato antes de la presentación hasta un rato después de la última
 // respuesta) y la abre en la pantalla de marcar.
 async function guardarYAjustar() {
@@ -1292,7 +1315,7 @@ async function guardarYAjustar() {
     v.video?.pause();
     const completa = ronda();
     const k = v.marcas.length;
-    const r = { ...completa, items: esGrilla() ? completa.items : completa.items.slice(0, k) }; // la grilla, entera
+    const r = { ...completa, items: M().todos ? completa.items : completa.items.slice(0, k) }; // la grilla, entera
     const ti = M().tiempos(r);
     const ultimo = Math.max(...r.aciertos.map((a) => a.momento));
     const { frecuencia, muestras } = v.audio;

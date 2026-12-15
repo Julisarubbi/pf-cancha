@@ -34,6 +34,12 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 - **Fotos de jugadores:** salen de MapaFut o las manda PF. No se bajan de internet.
 - **En el iPhone:** los efectos no suenan en la cancha, van a la pista de efectos (ver `README.md`). El audio y el
   micrófono solo arrancan desde un toque. El micrófono anda solo mientras se está en la pantalla del juego.
+- **Un formato es un formato.** Grande, Mediano, Chico (con Leyenda, Ídolo, Crack), la grilla y «Más grande o más
+  chico» comparten pantallas (`js/categorias.js`, `js/categorias-cancha.js`, `js/rondas-pantalla.js`), pero cada uno
+  juega distinto. Lo que cambia la forma de jugar lo dice el motor de cada formato (`MOTOR_…` en `js/categorias.js`,
+  su adaptador en `js/juegos-ronda.js` y su `*-video.js`), nunca una regla escrita para otro formato en la pantalla
+  compartida. Un formato nuevo trae su motor completo. (El 15/12/2026 la pantalla del video le aplicó a la grilla una
+  regla de Grande, Mediano, Chico y no mostraba la grilla: PF pidió que no vuelva a pasar.)
 
 ## Antes de dar algo por terminado
 
@@ -53,6 +59,10 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   - con el celular parado, 390 × 844, y acostado, 844 × 390, en los juegos que se juegan acostados;
   - lo que usa el micrófono, con el micrófono falso de Chromium;
   - con 0 errores en la consola.
+- **`node scripts/probar-formatos.mjs <video vertical>`** (con el servidor local) en cada cambio de las pantallas
+  compartidas o de un `*-video.js`: recorre los cuatro formatos por el paso 1, la cancha, la ronda y la pantalla del
+  video, y tiene que dar «Todos los formatos, bien». Sin video a mano: `ffmpeg -f lavfi -i testsrc=size=1080x1920:rate=30
+  -f lavfi -i sine -t 25 -c:v libx264 -pix_fmt yuv420p -c:a aac vert.mp4`.
 - **El md5 de cada archivo**, medido después de escribirlo.
 - Cada número que se le dice a PF sale de un script, no de memoria.
 
