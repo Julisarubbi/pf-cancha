@@ -264,7 +264,13 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   navegador (`overscroll-behavior-x: none`).
 - **En la pantalla del video**, en «Los que pueden pasar», los prendidos pasan y los apagados no. Tocando uno apagado,
   pasa también: si no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio del video).
-  Lo mismo en Rondas, con «+ Sumar». Sin límite de cuántos.
+  Lo mismo en Rondas, con «+ Sumar». Sin límite de cuántos. Y al marcar cuándo aparece (o contesta) el primero, los
+  que pasaban siguen pasando: si hace falta, la presentación arranca antes.
+- **VUELVE A SU LUGAR (V)**, en la pantalla del video de la grilla: el último que contestó vuelve a su lugar recién
+  ahí (si no, vuelve solo, 1 s después de la respuesta), para dejar más tiempo la gráfica cuando se quedan hablando
+  del jugador. Queda como marca punteada «vuelve …», que se arrastra, y pasa a Rondas como la marca «vuelve».
+- **Atajos como en CapCut**, en la pantalla del video: ← y → un cuadro (con ⇧, 1 s); ↑ y ↓ la marca anterior o la
+  siguiente; Inicio y Fin, al principio o al final; ⌘+ y ⌘− acercan o alejan la línea de tiempo.
 - **⌘Z deshace y ⌘⇧Z rehace** en la pantalla del video (en Windows, Ctrl): las marcas, las apariciones, el arranque de
   la presentación y quiénes pasan.
 - **Pellizcar en el trackpad** acerca o aleja la línea de tiempo de a un paso, sin saltar de golpe.

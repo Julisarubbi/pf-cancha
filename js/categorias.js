@@ -611,15 +611,17 @@ function ronda() {
 // - todos: los elegidos están todos en la gráfica desde el arranque (la grilla) o van entrando de a uno.
 // - primeroPasa: el primero también pasa en la presentación (la grilla) o entra último y se queda (los demás).
 // - limitesAparece(r, k): entre qué segundos puede aparecer el k, en la pantalla del video.
+// - limitesVuelve(r, k): entre qué segundos puede volver a su lugar el k después de la respuesta (la grilla: PF quiere
+//   dejar más tiempo la gráfica cuando se quedan hablando del jugador), o null si en ese formato no hay «vuelve».
 const limitesApareceEnOrden = (r, k) => {
     const antes = v.marcas[k - 1];
     const min = antes ? antes.momento + seg(T.aFila) : 0;
     const este = v.marcas[k];
     return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
 };
-const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
-const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
-const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
+const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
+const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
+const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
@@ -705,7 +707,7 @@ function pintarVideo() {
       </div>
       <canvas class="cat-lejos" id="cat-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="cat-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece el escudo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> la categoría · <kbd>⌫</kbd> deshacer · <kbd>P</kbd> la presentación arranca acá · <kbd>G</kbd> ver u ocultar la gráfica.</p>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece el escudo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> la categoría · <kbd>⌫</kbd> deshacer · <kbd>P</kbd> la presentación arranca acá${M().limitesVuelve ? ' · <kbd>V</kbd> vuelve a su lugar el último que contestó' : ''} · <kbd>G</kbd> ver u ocultar la gráfica · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="cat-estado"></p>
@@ -723,6 +725,7 @@ function pintarVideo() {
         <h2><span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
+        ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer">Deshacer la última <kbd>⌫</kbd></button>
@@ -820,6 +823,8 @@ function marcasDeLinea() {
     const lista = [];
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
+    // Cuándo vuelve a su lugar, si se marcó (punteada blanca, como «aparece»).
+    if (M().limitesVuelve) v.marcas.forEach((a, k) => Number.isFinite(a.vuelve) && lista.push({ que: `v${k}`, t: a.vuelve, color: '#FFFFFF', texto: `vuelve ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
         if ((Number(k) > 0 || M().primeroPasa) && Number(k) <= v.marcas.length && Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${r.items[k]?.nombre ?? ''}`, sola: true, abajo: true });
@@ -1054,7 +1059,13 @@ function moverMarca(que, t) {
     } else if (String(que).startsWith('a')) {
         const k = Number(String(que).slice(1));
         const [min, max] = limitesApareceVideo(r, k);
+        const pasaban = pasanAhora(r);
         v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
+        if (k === 0) hacerLugarEnLaPresentacion(pasaban);
+    } else if (String(que).startsWith('v')) {
+        const k = Number(String(que).slice(1));
+        const [min, max] = M().limitesVuelve(r, k);
+        v.marcas[k].vuelve = redondo(Math.max(min, Math.min(max, t)));
     } else {
         const a = v.marcas[que];
         a.momento = redondo(Math.max(M().minimoRespuesta(r, que), Math.min(M().maximoRespuesta(r, que), t)));
@@ -1173,7 +1184,9 @@ function marcar(cat) {
     const k = v.marcas.length;
     if (k >= r.items.length) return;
     const momento = Math.round(Math.max(M().minimoRespuesta(r, k), ahora()) * 60) / 60;
+    const pasaban = pasanAhora(r);
     v.marcas.push({ i: k, cat, toque: momento, momento, movido: false });
+    if (k === 0 && v.desde != null && r.desde != null) hacerLugarEnLaPresentacion(pasaban); // la primera respuesta no saca a nadie de la presentación
     const b = document.querySelector(`.cat-categoria[data-cat="${cat}"]`);
     if (b) {
         b.classList.remove('toco');
@@ -1187,6 +1200,7 @@ function marcar(cat) {
 function deshacer() {
     const k = v.marcas.length;
     if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
+    else if (k && Number.isFinite(v.marcas[k - 1].vuelve)) delete v.marcas[k - 1].vuelve;
     else if (k) v.marcas.pop();
     else return;
     pintarMarcas();
@@ -1209,9 +1223,26 @@ function apareceAhora() {
         v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length)))) * 60) / 60;
     } else {
         const [min] = limitesApareceVideo(r, k);
+        const pasaban = pasanAhora(r);
         v.aparece[k] = Math.round(Math.max(min, t) * 60) / 60;
+        if (k === 0) hacerLugarEnLaPresentacion(pasaban); // los que pasaban, siguen pasando
     }
     const b = document.getElementById('cat-aparece');
+    if (b) {
+        b.classList.remove('toco');
+        void b.offsetWidth;
+        b.classList.add('toco');
+    }
+    pintarMarcas();
+}
+
+// VUELVE (V): el último que contestó vuelve a su lugar en este momento (solo en los formatos que lo tienen).
+function vuelveAhora() {
+    const k = v.marcas.length - 1;
+    if (k < 0 || !M().limitesVuelve) return;
+    const [min, max] = M().limitesVuelve(ronda(), k);
+    v.marcas[k].vuelve = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
+    const b = document.getElementById('cat-vuelve');
     if (b) {
         b.classList.remove('toco');
         void b.offsetWidth;
@@ -1278,6 +1309,7 @@ function tocarVideoAdentro(e) {
     else if (accion === 'play') alternar();
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
+    else if (accion === 'vuelve') vuelveAhora();
     else if (accion === 'presentacion') presentacionAca();
     else if (accion === 'sola') {
         v.desde = null;
@@ -1316,11 +1348,29 @@ function volverA(paso) {
     pintarMarcas();
 }
 
+// ↑ y ↓: a la marca anterior o a la siguiente (como «último» y «siguiente punto de corte» en CapCut).
+function aLaMarca(sentido) {
+    const t = ahora();
+    const ts = [...new Set(marcasDeLinea().map((mk) => Math.round(mk.t * 60) / 60))].sort((a, b) => a - b);
+    const destino = sentido < 0 ? ts.filter((x) => x < t - 0.5 / 60).pop() : ts.find((x) => x > t + 0.5 / 60);
+    if (destino !== undefined) {
+        v.video?.pause();
+        irA(destino);
+    }
+}
+
 function teclas(e) {
-    if (v && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')) {
-        e.preventDefault();
-        anotar();
-        return volverA(v.paso + (e.shiftKey ? 1 : -1));
+    if (v && (e.metaKey || e.ctrlKey) && !e.altKey && !e.target.closest?.('input, textarea, select')) {
+        if (e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            anotar();
+            return volverA(v.paso + (e.shiftKey ? 1 : -1));
+        }
+        // ⌘+ y ⌘−: acercar y alejar la línea de tiempo (no la página).
+        if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            return acercar(e.key === '-' || e.key === '_' ? 1 : -1);
+        }
     }
     if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
     teclasDelVideo(e);
@@ -1341,12 +1391,22 @@ function teclasDelVideo(e) {
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         saltar((e.shiftKey ? 1 : CUADRO) * (e.key === 'ArrowLeft' ? -1 : 1));
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        aLaMarca(e.key === 'ArrowUp' ? -1 : 1);
+    } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        v.video?.pause();
+        irA(e.key === 'Home' ? 0 : duracion());
     } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         presentacionAca();
     } else if (e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         apareceAhora();
+    } else if ((e.key === 'v' || e.key === 'V') && M().limitesVuelve) {
+        e.preventDefault();
+        vuelveAhora();
     } else if (e.key === 'g' || e.key === 'G') {
         e.preventDefault();
         v.grafica = !v.grafica;
@@ -1356,8 +1416,14 @@ function teclasDelVideo(e) {
 
 // Sin límite de cuántos pasan (PF, 15/12/2026: «que no me limite cuántos pongo; después veo si queda bien»): al
 // prender uno que no entra en el tiempo, la presentación arranca antes, lo justo para que pasen `cuantos` (no antes del
-// principio del video).
+// principio del video). Y lo mismo al marcar cuándo aparece (o contesta) el primero: los que pasaban siguen pasando,
+// aunque quede más pegado; nunca se cae uno de la presentación por eso.
+// Cuántos pasan ahora, si ya se sabe (si el primero todavía no tiene cuándo crecer o contestar, no hay tope: null).
+function pasanAhora(r) {
+    return Number.isFinite(M().tiempos(r).entra[0]) ? M().cuantosPasan(r) : null;
+}
 function hacerLugarEnLaPresentacion(cuantos) {
+    if (cuantos == null) return;
     if (v?.desde == null) return; // van solos: ya arrancan lo antes que haga falta
     while (v.desde > 0 && M().cuantosPasan(ronda()) < cuantos) v.desde = Math.max(0, Math.round((v.desde - 1 / 60) * 60) / 60);
     v.dibujado = '';
