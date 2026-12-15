@@ -6,6 +6,7 @@ export const BANDERAS = [
  "Bélgica",
  "Bolivia",
  "Brasil",
+ "Camerún",
  "Canadá",
  "Chile",
  "Colombia",
