@@ -1,8 +1,10 @@
 // El inicio, por club, como MapaFut: se elige el club y ahí aparecen sus juegos. Abajo, lo que no es de un club
 // (Fútbol argentino: Los últimos 7 campeones), los formatos de Punto Fútbol (Grande, Mediano, Chico) y lo de la
 // edición (Rondas guardadas y Pistas de efectos).
-// Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club). Las de cada juego no cambian: #/svsq/<club>,
-// #/carrera/<club>, #/top/<club>.
+// Arriba de todo, la puerta de «Editar un video» (#/editar): los formatos, para un video que ya está grabado.
+// Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club) · #/editar (los formatos, para editar) ·
+// #/editar/<formato> (su paso 1, en modo edición). Las de cada juego no cambian: #/svsq/<club>, #/carrera/<club>,
+// #/top/<club>.
 
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
@@ -11,6 +13,7 @@ import { estiloDe } from './estilos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const pelicula = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>';
 const seguir = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 // Los clubes, en este orden, con su escudo y sus colores. Los escudos van en img/inicio/ (300 × 300), aparte de
@@ -83,6 +86,7 @@ export function htmlInicio() {
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
   <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
+  <a class="inicio-editar" href="#/editar"><span class="inicio-editar-icono">${pelicula}</span><span class="inicio-editar-texto"><b>Editar un video</b><small>¿Ya lo grabaste? Elegís el formato, cargás el video y marcás todo mirándolo.</small></span>${seguir}</a>
   <div class="inicio-cuerpo"><div class="inicio-bloque bloque-clubes">
   <h2 class="rotulo">Clubes</h2>
   <div class="inicio-clubes">${clubes}</div>
@@ -125,6 +129,66 @@ export function htmlInicio() {
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
   </div></div>
   <p class="nota" id="sin-senal"></p>
+</section>`;
+}
+
+// ---------- Editar un video ----------
+// Los formatos, para un video que ya está grabado (cuando no se puede marcar en la cancha: por ejemplo, si no se sabe a
+// quién va a nombrar el hincha). Cada uno lleva a su paso 1 en modo edición (#/editar/<formato>): se arma la lista y
+// se carga el video, sin la cancha. «grilla-pais» es la grilla con RESPONDIÓ / NO SABE ya elegido.
+export const FORMATOS_EDITAR = [
+    {
+        id: 'clubes',
+        titulo: 'Grande, Mediano, Chico',
+        desc: 'Elegís los escudos en el orden en que los preguntó y marcás con 1, 2 y 3 mirando el video.',
+        etiquetas: [['GRANDE', '#DA291C'], ['MEDIANO', '#C9B800'], ['CHICO', '#007A33']],
+        dato: 'Clubes y selecciones'
+    },
+    {
+        id: 'jugadores',
+        titulo: 'Leyenda, Ídolo, Crack',
+        desc: 'Con tus PNG de jugadores (o solo los nombres, y las fotos después): marcás con 1, 2 y 3 mirando el video.',
+        etiquetas: [['LEYENDA', '#1C3FAA'], ['ÍDOLO', '#5A6B7D'], ['CRACK', '#1C3FAA']],
+        dato: 'Jugadores'
+    },
+    {
+        id: 'grilla',
+        titulo: 'Grilla de SÍ o NO',
+        desc: '«¿Te hubiese gustado que juegue en…?» y parecidos: cada gráfica crece cuando la nombran y cambia con el SÍ o se lleva la X con el NO.',
+        etiquetas: [['SÍ', '#19e065', '#0a0f0c'], ['NO', '#ff4757']],
+        dato: 'Gráficas en grilla'
+    },
+    {
+        id: 'grilla-pais',
+        titulo: 'Grilla por país',
+        desc: '«El mejor con el que compartiste cancha, por país», como el de Saviola: banderas en grilla y, cuando nombra al jugador, la bandera pasa a su cara. Si nombra a dos, quedan los dos.',
+        etiquetas: [['RESPONDIÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#8a96a0']],
+        dato: 'Banderas y jugadores'
+    },
+    {
+        id: 'escala',
+        titulo: 'Más grande o más chico',
+        desc: 'El escudo del hincha en una barra y cada rival que se mete de un lado o del otro, según lo que dice.',
+        etiquetas: [['MÁS CHICO', '#007A33'], ['IGUAL', '#F4E400', '#0a0f0c'], ['MÁS GRANDE', '#007A33']],
+        dato: 'Clubes y selecciones'
+    }
+];
+
+export function pantallaEditar(app) {
+    app.onclick = null;
+    const tarjetas = FORMATOS_EDITAR.map((f) => `<a class="juego-tarjeta" href="#/editar/${f.id}">
+  <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
+  <p>${esc(f.desc)}</p>
+  <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span><small>${esc(f.dato)}</small></span>
+</a>`).join('');
+    app.innerHTML = `
+<section class="pagina inicio editar">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Inicio</a><p class="marca">PF CANCHA</p></div>
+  <p class="paso">PUNTO FÚTBOL · EDICIÓN</p>
+  <h1 class="titulo">Editar un video</h1>
+  <p class="bajada">Para un video que ya grabaste. Elegí el formato, armá la lista en el orden en que pregunta y cargá el video: las respuestas se marcan mirándolo, con el teclado. Las gráficas que todavía no tengas se ponen después, en Rondas.</p>
+  <div class="juegos juegos-formatos juegos-editar">${tarjetas}</div>
+  <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Las que ya marcaste: ajustá cada respuesta y armá el video limpio</small></span>${seguir}</a>
 </section>`;
 }
 

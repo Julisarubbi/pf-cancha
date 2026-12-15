@@ -405,6 +405,21 @@ a { color: inherit; }
 @keyframes hoja-sube { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .hoja-fondo, .hoja { animation: none; } }
 
+/* La puerta de «Editar un video», en el inicio: para un video que ya está grabado. */
+.inicio-editar {
+  display: flex; align-items: center; gap: 14px; margin: 18px 0 6px; padding: 16px 18px; border-radius: 16px;
+  background: #102419; border: 1px solid var(--queda); color: var(--texto); text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, background-color 0.15s;
+}
+.inicio-editar:active { transform: scale(0.98); }
+.inicio-editar-icono { flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--queda); color: var(--fondo); display: flex; align-items: center; justify-content: center; }
+.inicio-editar-texto { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.inicio-editar-texto b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 24px; letter-spacing: 0.3px; }
+.inicio-editar-texto small { font-size: 13.5px; line-height: 1.35; color: var(--suave); }
+.inicio-editar > svg { flex: none; color: var(--queda); }
+.juegos-editar { margin-top: 18px; }
+.editar .juegos-editar + .enlace-pistas { margin-top: 18px; }
+
 /* Pistas de efectos. */
 .enlace-pistas {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 14px 18px;
@@ -1003,6 +1018,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .inicio-club-datos { align-items: center; }
     .inicio-club:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: center; }
     .juegos-formatos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .juegos-editar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .inicio-editar { max-width: 760px; margin-top: 24px; padding: 18px 22px; }
+    .inicio-editar:hover { background-color: #143020; transform: translateY(-2px); }
+    .editar .enlace-pistas { max-width: 760px; }
     .juegos-formatos .juego-tarjeta { min-height: 230px; }
     .juegos-formatos .juego-pie { margin-top: auto; flex-wrap: wrap; }
     .juegos-formatos .juego-pie small { margin-left: auto; }

@@ -118,7 +118,10 @@ async function agregarPorNombre(nombre) {
 const opciones = () => (conFotos() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
 const src = (n) => (conFotos() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
 const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
-const palabrasDelTipo = () => (conFotos()
+// En la grilla con RESPONDIÓ / NO SABE (por país, como Saviola) lo que se pregunta son países.
+const palabrasDelTipo = () => (esGrilla() && s.botones === 'respondio'
+    ? { uno: 'país', varios: 'países', cosas: 'banderas', el: 'el primer país' }
+    : conFotos()
     ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' }
     : s.tipo === 'selecciones'
       ? { uno: 'selección elegida', varios: 'selecciones', cosas: 'escudos', el: 'la primera selección', elegidos: 'selecciones elegidas' }
@@ -306,6 +309,7 @@ const largoPresentacion = (n) => seg(Math.max(0, entraPrimero(n)) + T.mover);
 let s = null; // lo elegido (paso 1)
 let v = null; // el paso 2: el video, su audio y las marcas
 let app = null;
+let editar = false; // entrando por «Editar un video» (#/editar/…): sin la cancha, directo al video
 
 export function salirDeCategorias() {
     salirDeCancha();
@@ -324,10 +328,16 @@ export function salirDeCategorias() {
 
 // `tipo`: 'jugadores' (Leyenda, Ídolo, Crack), 'clubes' o 'grilla', según de qué tarjeta del inicio se entró; si no,
 // el último.
-export function pantallaCategorias(a, tipo) {
+// `como.editar`: se entró por «Editar un video»; `como.botones`: en la grilla, SÍ / NO o RESPONDIÓ / NO SABE.
+export function pantallaCategorias(a, tipo, como = {}) {
     salirDeCategorias();
     app = a;
+    editar = como.editar === true;
     s = tipo === 'grilla' ? { ...leerGrilla(), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(), modo: 'juego' } : { ...leer(), modo: 'juego' };
+    if (tipo === 'grilla' && (como.botones === 'sino' || como.botones === 'respondio') && s.botones !== como.botones) {
+        s.botones = como.botones;
+        guardar();
+    }
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
         Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
@@ -371,14 +381,14 @@ function pintarElegir() {
     app.onclick = tocarElegir;
     app.innerHTML = `
 <section class="pagina cat-pagina">
-  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <p class="paso">${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
+  <div class="arriba"><a class="volver" href="${editar ? '#/editar' : '#/'}">${flecha} ${editar ? 'Editar un video' : 'Juegos'}</a><p class="marca">PF CANCHA</p></div>
+  <p class="paso">${editar ? 'EDITAR · ' : ''}${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esGrilla() ? 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda. Después tocalos' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. Después, en la cancha o con el video ya grabado.</p>
+  <p class="bajada">${esGrilla() && s.botones === 'respondio' ? 'Subí las banderas en PNG (Brasil.png) y, si ya los tenés, los jugadores que nombró, con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png). Si todavía no tenés las banderas, escribí solo el país; los jugadores se ponen después, en la ronda. Después tocalos' : esGrilla() ? 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda. Después tocalos' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="¿Te hubiese gustado que juegue en Bolivia?" autocomplete="off"></label>
-    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa a la gráfica de lo que nombró; NO SABE la deja como está. Para «el mejor que enfrentaste, por país» y parecidos: la de antes es la bandera (Brasil.png), la del que nombró, Brasil-si.png, y si nombra a dos, el segundo, Brasil-si2.png (con OTRO JUGADOR, en el video). También se ponen después, en Rondas.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
+    ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${s.botones === 'respondio' ? 'El mejor con el que compartiste cancha, por país' : '¿Te hubiese gustado que juegue en Bolivia?'}" autocomplete="off"></label>
+    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa de la bandera al jugador que nombró; NO SABE la deja como está. Si nombra a dos del mismo país, en el video tocás OTRO JUGADOR. Para «el mejor con el que compartiste cancha, por país» y parecidos.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
@@ -388,8 +398,8 @@ function pintarElegir() {
         const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
         return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de la placa</button>' : ''}</span><small class="cat-botones-nota">Salen de la placa; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     })() : ''}
-  ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
-  <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del jugador" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
+  ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
+  <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del ${P.uno}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-cuerpo">
     <div class="cat-escudos">${tarjetas}</div>
     <aside class="cat-orden" aria-label="Los elegidos, en orden">
@@ -403,10 +413,10 @@ function pintarElegir() {
   </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}. ¿Cómo lo vas a marcar?` : `Tocá ${P.el} que le preguntaste.`}</p>
+  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}. ${editar ? 'Cargá el video para marcar.' : '¿Cómo lo vas a marcar?'}` : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
-    <button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>
-    <button class="boton${fino ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
+    ${editar ? '' : `<button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>`}
+    <button class="boton${fino || editar ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
   </div>
   <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>`;

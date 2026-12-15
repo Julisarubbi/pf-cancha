@@ -15,7 +15,7 @@ import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } fr
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
-import { htmlInicio, pantallaClub } from './inicio.js';
+import { htmlInicio, pantallaClub, pantallaEditar, FORMATOS_EDITAR } from './inicio.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
@@ -436,6 +436,13 @@ function ir() {
     if (partes[0] === 'rondas') {
         salirDelJuego();
         return partes[1] ? pantallaRonda(app, decodeURIComponent(partes[1])) : pantallaRondas(app);
+    }
+    if (partes[0] === 'editar') {
+        salirDelJuego();
+        // #/editar: los formatos; #/editar/<formato>: su paso 1, para un video ya grabado (sin la cancha).
+        if (!FORMATOS_EDITAR.some((f) => f.id === partes[1])) return pantallaEditar(app);
+        const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1];
+        return pantallaCategorias(app, tipo, { editar: true, ...(tipo === 'grilla' ? { botones: partes[1] === 'grilla-pais' ? 'respondio' : 'sino' } : {}) });
     }
     if (partes[0] === 'categorias') {
         salirDelJuego();

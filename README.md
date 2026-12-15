@@ -13,7 +13,15 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 El inicio va por club, como MapaFut: Racing, Boca, River, San Lorenzo, Independiente, la Selección y Central, cada
 uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar uno aparecen sus juegos
 (`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
-edición. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+edición.
+
+**Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
+ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
+Chico; Leyenda, Ídolo, Crack; Grilla de SÍ o NO; Grilla por país (la grilla con RESPONDIÓ / NO SABE ya elegido, como
+la de Saviola) y Más grande o más chico. Cada uno va a su paso 1 en modo edición (`#/editar/<formato>`, con
+`clubes`, `jugadores`, `grilla`, `grilla-pais` o `escala`): sin el botón «En la cancha», con «Cargar el video» y
+«← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual. En la
+Grilla por país, el paso 1 habla de países y banderas. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
