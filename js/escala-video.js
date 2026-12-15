@@ -8,14 +8,15 @@
 //   a la derecha. Arranca con 2 lugares vacíos de cada lado.
 // - Abajo de la barra, a la misma distancia siempre, entra grande el rival de turno, de derecha a izquierda y seco.
 //   Antes, la presentación: los rivales pasan por ahí mismo, como en Grande, Mediano, Chico.
-// - Con la respuesta, el rival se achica y se mete en la barra, pegado al escudo del equipo, del lado que va: los más
-//   chicos a la izquierda, los más grandes a la derecha. Los iguales, chiquitos adentro del círculo, uno a la derecha y
+// - La pregunta es siempre sobre el equipo del hincha: «¿Bolivia es más grande o más chica que Brasil?» (PF,
+//   15/12/2026). Con la respuesta, el rival se achica y se mete en la barra, pegado al escudo del equipo, debajo de la
+//   palabra que dijo el hincha: MÁS GRANDE a la derecha, MÁS CHICO a la izquierda. Los iguales, chiquitos adentro del círculo, uno a la derecha y
 //   otro a la izquierda, así el escudo del equipo queda en el medio. Cuando un lado pasa de 2, la barra se estira y el
 //   escudo del equipo se corre: dónde queda dice cómo le fue. Si no entran a buen tamaño, pasa a dos filas.
 // - Nada pasa los bordes de la plantilla de PF: 4,24 % del ancho de cada lado (143 de 3375).
 //
 // La ronda trae lo mismo que Grande, Mediano, Chico (items, presentacion, desde, escala, posY, woosh, aciertos con cat
-// 0 = MÁS GRANDE, 1 = IGUAL, 2 = MÁS CHICO) y además propio: { nombre, src } (el equipo del hincha) y tonos?: { barra,
+// 0 = MÁS GRANDE, 1 = IGUAL, 2 = MÁS CHICO: lo que dijo el hincha de su equipo) y además propio: { nombre, src } (el equipo del hincha) y tonos?: { barra,
 // circulo } (si no están, salen de la placa del país).
 
 import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion, bloque } from './motor-magenta.js';
@@ -29,8 +30,8 @@ export const VISTA = { ancho: ANCHO, alto: 900 };
 export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
 
 // ---------- Las palabras y los colores ----------
-// cat 0 = MÁS GRANDE (a la derecha), 1 = IGUAL (adentro del círculo), 2 = MÁS CHICO (a la izquierda). En selecciones,
-// MÁS CHICA.
+// cat 0 = MÁS GRANDE (a la derecha), 1 = IGUAL (adentro del círculo), 2 = MÁS CHICO (a la izquierda): siempre lo que
+// dijo el hincha de su equipo, y el rival va debajo de esa palabra. En selecciones, MÁS CHICA.
 export const palabrasDe = (r) => (r.palabras?.length === 3 ? r.palabras : ['MÁS GRANDE', 'IGUAL', r.tipo === 'selecciones' ? 'MÁS CHICA' : 'MÁS CHICO']);
 const HEX = /^#[0-9a-f]{6}$/i;
 // Los de la bandera que piden otra cosa que la regla de abajo.

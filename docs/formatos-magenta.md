@@ -97,8 +97,9 @@ Lo decidió PF el 15/12/2026 sobre los bocetos «regla» (en 804 de ancho; acá,
 - Arriba, la barra (desde y 1115), con el color del equipo, y adentro el escudo del equipo del hincha en un círculo
   del otro color, que mide de alto lo mismo que la barra y toca sus bordes. Encima, en Anton blanco de 38,
   «MÁS CHICO» a la izquierda y «MÁS GRANDE» a la derecha (en selecciones, MÁS CHICA).
-- Arranca con 2 lugares vacíos de cada lado. Cada rival que contesta se mete pegado al círculo: los más chicos a la
-  izquierda, los más grandes a la derecha. Los iguales, chiquitos (60 % del radio) adentro del círculo, alternando
+- La pregunta es siempre sobre el equipo del hincha («¿Bolivia es más grande o más chica que Brasil?»). Arranca con 2
+  lugares vacíos de cada lado. Cada rival se mete pegado al círculo, debajo de la palabra que dijo el hincha: MÁS
+  GRANDE a la derecha, MÁS CHICO a la izquierda. Los iguales, chiquitos (60 % del radio) adentro del círculo, alternando
   derecha e izquierda. Cuando un lado pasa de 2, la barra se estira hacia ese lado y el círculo se corre.
 - Cada lugar mide 124 como mucho; si en una fila quedan de menos de 97, pasa a dos filas. El aire arriba, entre filas
   y abajo es el mismo (17 % del lugar, 15 como mínimo). En las puntas se deja lo que hace falta para que los escudos

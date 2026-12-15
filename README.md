@@ -230,20 +230,19 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
 
 ## Más grande o más chico
 
-`#/escala` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»): ¿este club (o selección) es más grande o más
-chico que el del hincha? Lo decidió PF el 15/12/2026 sobre los bocetos «regla».
+`#/escala` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»). La pregunta es siempre sobre el equipo del hincha:
+«¿Bolivia es más grande o más chica que Brasil?». Lo decidió PF el 15/12/2026 sobre los bocetos «regla».
 
 - **Paso 1** (el de Grande, Mediano, Chico): el tipo, la carpeta, **el equipo del hincha** (el que va en el círculo de
   la barra; no aparece entre los rivales), la placa y **los colores de la barra**: salen de la placa y se pueden
   cambiar a mano (o «Volver a los de la placa»). Los rivales se tocan en el orden en que se preguntan. Lo elegido
   queda en `pfc:escala`, aparte de Grande, Mediano, Chico.
-- **En la cancha**: MÁS GRANDE, IGUAL y MÁS CHICO (en selecciones, MÁS CHICA), cada uno con lo que significa abajo,
-  con el nombre del rival: «Brasil es más grande que Bolivia». Si el hincha lo dice al revés («Bolivia es más grande
-  que Brasil»), se toca lo que significa («Brasil es más chica que Bolivia»). **Cargar el video**: con 1, 2 y 3.
+- **En la cancha**: MÁS GRANDE, IGUAL y MÁS CHICO (en selecciones, MÁS CHICA): lo que dice el hincha de su equipo.
+  **Cargar el video**: con 1, 2 y 3.
 - **La gráfica** (`js/escala-video.js`, medidas en `docs/formatos-magenta.md`): arriba, la barra con el escudo del
   hincha en el círculo, «MÁS CHICO» y «MÁS GRANDE» encima y 2 lugares vacíos de cada lado. Abajo entra grande cada
   rival, de derecha a izquierda y seco; con la respuesta, se achica y se mete en la barra pegado al escudo del hincha,
-  del lado que va. Los iguales, chiquitos adentro del círculo. La barra se estira hacia el lado que se llena y el
+  debajo de la palabra que dijo (MÁS GRANDE a la derecha, MÁS CHICO a la izquierda). Los iguales, chiquitos adentro del círculo. La barra se estira hacia el lado que se llena y el
   escudo del hincha se corre: dónde queda cuenta cómo le fue. Si no entran a buen tamaño, dos filas. Nada pasa los
   bordes laterales de la plantilla de PF.
 - **En Rondas**, como Grande, Mediano, Chico, y en Ajustes, «Colores de la barra». El video sale transparente o

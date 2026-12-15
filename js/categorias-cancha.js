@@ -241,11 +241,7 @@ function pintar() {
         medio = `<div class="cancha-final">${r?.estado === 'guardada' ? `<a class="cancha-marcar" href="#/rondas/${encodeURIComponent(r.id)}">MARCAR Y VIDEO</a>` : ''}<button class="cancha-principal verde" data-accion="principal">OTRO HINCHA</button></div>`;
         abajo = '';
     } else {
-        // En «Más grande o más chico», cada botón dice dónde queda el rival, con su nombre: si el hincha lo dice al revés
-        // («Bolivia es más grande que Brasil»), se toca lo que significa («Brasil es más chica que Bolivia»).
-        const rival = base.items[Math.min(k, n - 1)]?.nombre ?? '', propio = base.extra?.propio?.nombre ?? '';
-        const frase = (j) => (base.juego === 'escala' && rival && propio ? `<small>${esc(j === 1 ? `${rival} es igual a ${propio}` : `${rival} es ${palabras[j].toLowerCase()} que ${propio}`)}</small>` : '');
-        medio = `<div class="cancha-cats" style="--n:${palabras.length}">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}${frase(j)}</button>`).join('')}</div>`;
+        medio = `<div class="cancha-cats" style="--n:${palabras.length}">${palabras.map((p, j) => `<button class="cancha-cat" data-cat="${j}" style="--club:${color(j)};color:${textoSobre(color(j))}"${completo ? ' disabled' : ''}>${esc(p)}</button>`).join('')}</div>`;
         const puedeDeshacer = (c.estado === 'jugando' && c.toques.length) || completo;
         const principal = c.estado === 'jugando' ? ['TERMINAR', 'rojo'] : c.estado === 'listo' ? ['ARRANCAR', 'verde'] : null;
         abajo = `<div class="cancha-abajo">
