@@ -133,21 +133,19 @@ export function tiempos(r) {
     // La presentación: termina 0,1 s antes de que crezca el primero.
     const total = r.presentacion?.length ?? 0;
     const hasta = fin(entra[0]) ? entra[0] - 0.1 : Infinity;
-    // Pasan TODOS los elegidos (PF, 15/12/2026: «que no me saque ninguno, aunque quede más pegado»): si no entran a su
-    // ritmo entre el arranque y cuando crece el primero, pasan más rápido (ritmo < 1: 0,7 es un 30 % más rápido), hasta
-    // el doble de rápido; recién ahí, si igual no entran, pasan los que entren.
-    let m = total, desde, ritmo = 1;
+    // Con el arranque marcado, pasan TODOS los elegidos, a su ritmo de siempre, aunque los últimos sigan pasando mientras
+    // crece el primero (PF, 15/12/2026: «que no me saque ninguno»; «no tiene que acelerarse»). Sin arranque marcado
+    // (van solos), arrancan lo antes que haga falta para terminar antes de que crezca el primero.
+    let m = total, desde;
+    const ritmo = 1;
     if (r.desde != null) {
         desde = r.desde;
-        if (m > 0 && desde + largoPres(m) > hasta) ritmo = Math.max(RITMO_MIN, (hasta - desde) / largoPres(m));
-        while (m > 0 && desde + largoPres(m) * ritmo > hasta) m--;
     } else {
         while (m > 0 && largoPres(m) > hasta) m--;
         desde = fin(hasta) ? Math.max(0, hasta - largoPres(m)) : 0;
     }
     return { desde, n: m, ritmo, entra, llega, vuelve, fuera };
 }
-const RITMO_MIN = 0.5;
 export const cuantosPasan = (r) => tiempos(r).n;
 export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
 

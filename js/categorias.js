@@ -1147,7 +1147,7 @@ function pintarMarcas() {
     const pres = document.getElementById('cat-pres');
     if (pres) {
         const pasan = M().cuantosPasan(r), total = r.presentacion.length;
-        const cuantos = total ? (pasan === total ? `pasan los ${total}${(M().tiempos(r).ritmo ?? 1) < 0.995 ? `, ${Math.round((1 / M().tiempos(r).ritmo - 1) * 100)} % más rápido para que entren` : ''}` : `pasan ${pasan} de los ${total} (los prendidos; tocá uno apagado y pasa también)`) : 'no pasa ninguno';
+        const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los prendidos; tocá uno apagado y pasa también)`) : 'no pasa ninguno';
         const primero = esGrilla() ? 'después crece el primero' : `${r.items[0]?.nombre ?? 'el primer club'} queda en el centro`;
         pres.textContent = !r.aciertos.length
             ? (v.desde == null
