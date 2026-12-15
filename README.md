@@ -73,6 +73,10 @@ cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) est
 carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
 (`js/carrera-video.js`) copia el tablero del juego con sus animaciones, hasta 4 segundos después del resultado.
 
+**Guardar en Archivos.** Baja la ronda entera (con su audio y sus gráficas) en un `.json`. En la compu va directo a
+Descargas y lo dice abajo del botón; en el celular, con Compartir. Se abre en otro equipo con «Abrir una ronda
+guardada en Archivos».
+
 **Lo que falta.** Cada juego dice qué gráficas faltan (`faltan(r)` en `js/juegos-ronda.js`): en la grilla, la de antes
 de los que quedaron solo con el nombre, la del SÍ o el jugador que nombró de los que contestaron que sí, y el segundo
 jugador si se marcó OTRO; en Leyenda, Ídolo, Crack, las fotos que faltan. En la lista de rondas aparece «Faltan N
@@ -307,8 +311,9 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   como marca punteada «otro de …» y, en Rondas, como «Otro jugador» (`otro` en el acierto); con él, vuelve solo 1 s
   después del otro. ⌫ lo deshace. **Hasta 4 por país:** cada O suma uno más (`otro2` y `otro3` en el acierto,
   «-si3» y «-si4» como `src4` y `src5`); en el centro van todos lado a lado y en su lugar el círculo se parte en
-  tantas franjas como jugadores: atrás la bandera (la de antes), cada gráfica a tamaño real, sin aro agregado y con
-  rayas blancas finas que no se salen del círculo. En Rondas, «Tercer jugador» y «Cuarto jugador» aparecen cuando está el anterior.
+  tantas franjas como jugadores: armado como las gráficas de PF: la bandera (la de antes) como círculo entero atrás
+  y las fotos encima, en un círculo un 2,5 % más chico, así queda el aro fino con los colores de la bandera; cada
+  gráfica a tamaño real, sin aro blanco, y rayas blancas finas entre las fotos. En Rondas, «Tercer jugador» y «Cuarto jugador» aparecen cuando está el anterior.
 - **VUELVE A SU LUGAR (V)**, en la pantalla del video de la grilla: el último que contestó vuelve a su lugar recién
   ahí (si no, vuelve solo, 1 s después de la respuesta), para dejar más tiempo la gráfica cuando se quedan hablando
   del jugador. Queda como marca punteada «vuelve …», que se arrastra, y pasa a Rondas como la marca «vuelve».

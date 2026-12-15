@@ -298,11 +298,13 @@ function circuloDe(im) {
     if (x1 < 0) return { cx: im.naturalWidth / 2, cy: im.naturalHeight / 2, r: Math.min(im.naturalWidth, im.naturalHeight) / 2 };
     return { cx: ((x0 + x1 + 1) / 2 - ox) / k, cy: ((y0 + y1 + 1) / 2 - oy) / k, r: Math.max(x1 - x0 + 1, y1 - y0 + 1) / 2 / k };
 }
-// Un solo círculo partido en franjas, una por jugador, de izquierda a derecha en el orden en que los nombró. Atrás va
-// la gráfica de antes (la bandera), entera, por si las de los jugadores tienen partes transparentes; cada franja lleva
-// su gráfica a tamaño real (sin agrandar: así se ve su fondo) corrida para que la cara quede en el medio de la franja.
-// Sin aro agregado (las gráficas de PF no lo tienen) y con rayas blancas finas que no se salen del círculo
-// (PF, 15/12/2026: el aro blanco, las rayas que sobresalían y la bandera perdida quedaban feos).
+// Un solo círculo partido en franjas, una por jugador, de izquierda a derecha en el orden en que los nombró, armado
+// como las gráficas de PF: la bandera del país (la gráfica de antes) como círculo entero atrás, y encima las fotos, en
+// un círculo apenas más chico (ADENTRO), así alrededor queda el aro fino con los colores de la bandera, igual que en
+// cada gráfica suelta (en la de Pirlo mide un 2 % del radio). Cada franja lleva su gráfica a tamaño real, corrida para
+// que la cara quede en el medio, y entre franjas va una raya blanca fina que no pisa el aro.
+// (PF, 15/12/2026: el aro blanco agregado tapaba la bandera y las rayas sobresalían del círculo.)
+const ADENTRO = 0.975;
 async function hacerPartido(srcs, fondo) {
     const ims = await Promise.all(srcs.map(cargar));
     const atras = fondo ? await cargar(fondo).catch(() => null) : null;
@@ -322,6 +324,10 @@ async function hacerPartido(srcs, fondo) {
     x.arc(R, R, R, 0, Math.PI * 2);
     x.clip();
     if (atras) poner(atras, R);
+    // Las fotos, adentro del aro de la bandera (si no hay bandera, ocupan el círculo entero).
+    x.beginPath();
+    x.arc(R, R, atras ? R * ADENTRO : R, 0, Math.PI * 2);
+    x.clip();
     ims.forEach((im, j) => {
         x.save();
         x.beginPath();

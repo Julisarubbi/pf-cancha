@@ -316,6 +316,7 @@ function pintar(app) {
         <button class="ronda-texto" data-accion="exportar">Guardar en Archivos</button>
         <button class="ronda-texto rojo" data-accion="borrar">Borrar ronda</button>
       </div>
+      <p class="ronda-nota" id="ronda-exportado" role="status" hidden></p>
     </div>
   </div>
 </section>`;
@@ -1610,9 +1611,37 @@ async function armarVideo({ en1080 = false } = {}) {
 }
 
 // ---------- Guardar en Archivos ----------
+// «Guardar en Archivos»: la ronda entera (con su audio y sus gráficas) en un archivo .json, para abrirla en otro
+// equipo o guardarla. En la compu va directo a Descargas (compartir no sirve para guardar en la Mac, y si fallaba no se
+// veía nada: PF, 15/12/2026); en el celular, con Compartir → Guardar en Archivos. Siempre dice qué pasó.
 function exportar() {
-    const r = m.ronda;
-    const archivo = archivoDeRonda(r, m.crudo, `ronda-${r.juego}-${sello(r.fecha)}.json`);
-    if (puedeCompartir(archivo)) compartirArchivo(archivo);
-    else bajarArchivo(archivo);
+    const nota = document.getElementById('ronda-exportado');
+    const decir = (texto, mal) => {
+        if (!nota) return;
+        nota.hidden = false;
+        nota.classList.toggle('rojo', !!mal);
+        nota.textContent = texto;
+    };
+    let archivo;
+    try {
+        const r = m.ronda;
+        archivo = archivoDeRonda(r, m.crudo, `ronda-${r.juego}-${sello(r.fecha)}.json`);
+    } catch (e) {
+        return decir(`No se pudo armar el archivo (${e?.message || e}). Mandale una captura de esto a Claude.`, true);
+    }
+    const bajado = () => decir(`Listo: «${archivo.name}» (${megas(archivo.size)}) quedó en Descargas. Para abrirla en otro equipo: Rondas › «Abrir una ronda guardada».`);
+    const enCompu = matchMedia('(pointer: fine)').matches;
+    if (!enCompu && puedeCompartir(archivo)) {
+        navigator.share({ files: [archivo] }).then(
+            () => decir('Listo: guardada.'),
+            (e) => {
+                if (e?.name === 'AbortError') return; // lo cerró sin elegir
+                bajarArchivo(archivo);
+                bajado();
+            }
+        );
+    } else {
+        bajarArchivo(archivo);
+        bajado();
+    }
 }
