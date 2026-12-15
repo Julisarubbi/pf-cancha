@@ -83,9 +83,10 @@ export function htmlInicio() {
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
   <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
-  <div class="inicio-cuerpo"><div class="inicio-col">
+  <div class="inicio-cuerpo"><div class="inicio-bloque bloque-clubes">
   <h2 class="rotulo">Clubes</h2>
   <div class="inicio-clubes">${clubes}</div>
+  </div><div class="inicio-bloque bloque-argentino">
   <h2 class="rotulo">Fútbol argentino</h2>
   <div class="juegos">
     <a class="juego-tarjeta" href="#/campeones">
@@ -94,7 +95,7 @@ export function htmlInicio() {
       <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
     </a>
   </div>
-  </div><div class="inicio-col">
+  </div><div class="inicio-bloque bloque-formatos">
   <h2 class="rotulo">Formatos de Punto Fútbol</h2>
   <div class="juegos juegos-formatos">
     <a class="juego-tarjeta" href="#/categorias/clubes">
@@ -118,6 +119,7 @@ export function htmlInicio() {
       <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span><small>Clubes y selecciones</small></span>
     </a>
   </div>
+  </div><div class="inicio-bloque bloque-edicion">
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>

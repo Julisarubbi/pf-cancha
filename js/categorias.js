@@ -117,7 +117,11 @@ async function agregarPorNombre(nombre) {
 const opciones = () => (conFotos() ? [...fotos.keys()] : ESCUDOS_PF[s.carpeta] ?? []);
 const src = (n) => (conFotos() ? fotos.get(n)?.foto ?? '' : srcDe(s.carpeta, n));
 const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(n));
-const palabrasDelTipo = () => (conFotos() ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' } : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
+const palabrasDelTipo = () => (conFotos()
+    ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' }
+    : s.tipo === 'selecciones'
+      ? { uno: 'selección elegida', varios: 'selecciones', cosas: 'escudos', el: 'la primera selección', elegidos: 'selecciones elegidas' }
+      : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
 
 function achicarFoto(archivo) {
     return new Promise((ok, mal) => {
@@ -366,16 +370,27 @@ function pintarElegir() {
     })() : ''}
   ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? 'jugador' : 'jugadores'} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
   <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del jugador" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
-  <div class="cat-escudos">${tarjetas}</div>
+  <div class="cat-cuerpo">
+    <div class="cat-escudos">${tarjetas}</div>
+    <aside class="cat-orden" aria-label="Los elegidos, en orden">
+      ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">Equipo del hincha</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(lindo(s.propio))}</b></div>` : ''}
+      <p class="cat-orden-rotulo">En este orden${listo ? ` · ${s.juego.length}` : ''}</p>
+      ${listo ? `<ol class="cat-orden-lista">${s.juego.map((n, k) => `<li class="cat-orden-item" draggable="true" data-orden="${k}">
+        <span class="cat-orden-num">${k + 1}</span><img src="${src(n)}" alt=""><span class="cat-orden-nombre">${esc(nombreDe(n))}</span>
+        <span class="cat-orden-botones"><button data-mover="${k}:-1" aria-label="Subir"${k ? '' : ' disabled'}>↑</button><button data-mover="${k}:1" aria-label="Bajar"${k < s.juego.length - 1 ? '' : ' disabled'}>↓</button><button data-sacar="${k}" aria-label="Sacar">×</button></span>
+      </li>`).join('')}</ol><p class="cat-orden-nota">Arrastralos para cambiar el orden.</p>` : `<p class="cat-orden-nota">Tocá ${P.el} que le preguntaste: van apareciendo acá, en orden.</p>`}
+    </aside>
+  </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? `${P.uno} elegido` : `${P.varios} elegidos`}. ¿Cómo lo vas a marcar?` : `Tocá ${P.el} que le preguntaste.`}</p>
+  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}. ¿Cómo lo vas a marcar?` : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
     <button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>
     <button class="boton${fino ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
   </div>
   <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>`;
+    arrastrarOrden();
     const carpeta = document.getElementById('cat-carpeta');
     if (carpeta) carpeta.onchange = (e) => {
         s.carpeta = e.target.value;
@@ -441,6 +456,48 @@ function pintarElegir() {
     };
 }
 
+// El orden de los elegidos se cambia en el panel de la derecha (en la compu): arrastrando o con ↑ y ↓.
+function moverElegido(de, a) {
+    if (a < 0 || a >= s.juego.length || de === a) return;
+    const [n] = s.juego.splice(de, 1);
+    s.juego.splice(a, 0, n);
+    s.presentacion = s.presentacion.filter((x) => s.juego.indexOf(x) > 0);
+    repintar();
+}
+function arrastrarOrden() {
+    const lista = app.querySelector('.cat-orden-lista');
+    if (!lista) return;
+    let de = null;
+    lista.ondragstart = (e) => {
+        const li = e.target.closest('[data-orden]');
+        if (!li) return;
+        de = Number(li.dataset.orden);
+        li.classList.add('arrastrando');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(de));
+    };
+    lista.ondragover = (e) => {
+        if (de === null) return;
+        e.preventDefault();
+        const li = e.target.closest('[data-orden]');
+        lista.querySelectorAll('.encima').forEach((x) => x !== li && x.classList.remove('encima'));
+        li?.classList.add('encima');
+    };
+    lista.ondragend = () => {
+        de = null;
+        lista.querySelectorAll('.arrastrando, .encima').forEach((x) => x.classList.remove('arrastrando', 'encima'));
+    };
+    lista.ondrop = (e) => {
+        e.preventDefault();
+        const li = e.target.closest('[data-orden]');
+        if (de === null || !li) return;
+        const a = Number(li.dataset.orden);
+        const desde = de;
+        de = null;
+        moverElegido(desde, a);
+    };
+}
+
 function repintar(arriba = false) {
     const y = window.scrollY;
     guardar();
@@ -458,6 +515,17 @@ function tocarElegir(e) {
             repintar();
         });
         return;
+    }
+    const mover = e.target.closest('[data-mover]')?.dataset.mover;
+    const sacar = e.target.closest('[data-sacar]')?.dataset.sacar;
+    if (mover !== undefined) {
+        const [k, d] = mover.split(':').map(Number);
+        return moverElegido(k, k + d);
+    }
+    if (sacar !== undefined) {
+        s.juego.splice(Number(sacar), 1);
+        s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
+        return repintar();
     }
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;

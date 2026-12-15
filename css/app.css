@@ -968,32 +968,86 @@ button.pres-escudo { cursor: pointer; }
 .cat-tonos-fila label { display: flex; align-items: center; gap: 8px; }
 .cat-titulo .cat-tonos-fila input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
 
-/* En la compu: el inicio a lo ancho, en dos columnas (clubes y fútbol argentino a la izquierda; formatos y edición a
-   la derecha, que es lo que más se usa ahí); las listas de rondas y pistas, más anchas; la barra de abajo del paso 1,
-   del ancho de la página, con los botones a la derecha. En el celular queda todo como estaba. */
-.inicio-cuerpo, .inicio-col { display: contents; }
+/* En la compu: el inicio a lo ancho (arriba los clubes en una fila; abajo los formatos de Punto Fútbol, que es lo que
+   más se usa ahí; al final, fútbol argentino y la edición, uno al lado del otro); las listas de rondas y pistas, más
+   anchas; la barra de abajo del paso 1, del ancho de la página, con los botones a la derecha. En el celular queda todo
+   como estaba (los bloques no cambian nada ahí). */
+.inicio-cuerpo, .inicio-bloque { display: contents; }
 @media (hover: hover) and (pointer: fine) {
     .juego-tarjeta, .inicio-club, .enlace-pistas { transition: border-color 0.15s, transform 0.15s, background-color 0.15s; }
     .juego-tarjeta:hover, .inicio-club:hover, .enlace-pistas:hover { border-color: var(--queda); background-color: #142019; transform: translateY(-2px); }
     .juego-tarjeta:hover .juego-ir { transform: translateX(3px); }
     .juego-ir { transition: transform 0.15s; }
 }
+.cat-cuerpo { display: contents; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--queda); outline-offset: 2px; }
+.ronda-mini { display: none; }
+.cat-orden { display: none; }
 @media (min-width: 1024px) and (pointer: fine) {
-    .pagina.inicio { max-width: 1240px; padding: 36px 48px 56px; }
+    .pagina.inicio { max-width: 1280px; padding: 36px 48px 56px; }
     .inicio .paso { margin-top: 34px; }
     .inicio .titulo { font-size: 68px; }
     .inicio .bajada { max-width: 640px; font-size: 17px; }
-    .inicio-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 44px; align-items: start; margin-top: 10px; }
-    .inicio-col { display: flex; flex-direction: column; }
-    .inicio-clubes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .inicio-club:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: flex-start; }
-    .juegos-formatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .juegos-formatos .juego-tarjeta { min-height: 190px; }
+    .inicio-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'clubes clubes' 'formatos formatos' 'argentino edicion'; gap: 8px 24px; align-items: start; }
+    .inicio-bloque { display: flex; flex-direction: column; }
+    .bloque-clubes { grid-area: clubes; }
+    .bloque-formatos { grid-area: formatos; }
+    .bloque-argentino { grid-area: argentino; }
+    .bloque-edicion { grid-area: edicion; }
+    .inicio-clubes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .inicio-club { align-items: center; text-align: center; padding: 18px 10px 20px; }
+    .inicio-club .inicio-escudo { width: 72px; height: 72px; }
+    .inicio-club-datos { align-items: center; }
+    .inicio-club:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: center; }
+    .juegos-formatos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .juegos-formatos .juego-tarjeta { min-height: 230px; }
     .juegos-formatos .juego-pie { margin-top: auto; flex-wrap: wrap; }
     .juegos-formatos .juego-pie small { margin-left: auto; }
     .juego-tarjeta .etiquetas span { white-space: nowrap; }
-    .pagina:has(.lista-rondas), .pagina:has(.lista-pistas) { max-width: 820px; padding-top: 36px; }
-    .cat-pagina + .barra-abajo > div { max-width: 1100px; }
+    .bloque-edicion .enlace-pistas:first-of-type { margin-top: 0; }
+    .pagina:has(.lista-pistas) { max-width: 820px; padding-top: 36px; }
+    .pagina:has(.club-cabeza) { max-width: 1100px; padding: 36px 40px 48px; }
+    .pagina:has(.club-cabeza) .juegos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .pagina:has(.club-cabeza) .juego-tarjeta { min-height: 200px; }
+    .pagina:has(.club-cabeza) .juego-pie { margin-top: auto; }
+    .cat-pagina .acciones { justify-content: flex-start; }
+    .cat-pagina .acciones button { flex: none; width: auto; padding-left: 18px; padding-right: 18px; }
+    .pagina:has(.lista-rondas) { max-width: 1240px; padding: 36px 40px 48px; }
+    .pagina:has(.lista-rondas) .bajada { max-width: 640px; }
+    .lista-rondas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+    .lista-rondas > .dia-cabeza, .lista-rondas > .nota { grid-column: 1 / -1; }
+    .lista-rondas > .dia-cabeza { margin: 16px 0 0; }
+    .lista-rondas > .dia-cabeza:first-child { margin-top: 0; }
+    .ronda-tarjeta { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; overflow: hidden; border: 1px solid var(--borde); border-radius: 16px; background: var(--panel); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+    .ronda-tarjeta:hover { border-color: var(--queda); transform: translateY(-2px); }
+    .ronda-mini { display: flex; align-items: center; justify-content: center; height: 160px; padding: 12px; background: #0b130e; border-bottom: 1px solid var(--borde); }
+    .ronda-mini canvas { max-width: 100%; max-height: 100%; }
+    .ronda-tarjeta .pista-datos { flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; padding: 12px 14px 14px; }
+    .ronda-tarjeta .pista-hora { font-size: 18px; }
+    .ronda-tarjeta .datos { flex-basis: 100%; order: 3; }
+    .ronda-tarjeta .ronda-estado { margin-left: auto; }
+    .ronda-borrar, .ronda-abrir { max-width: 520px; }
+    .cat-pagina { max-width: 1280px; padding-left: 40px; padding-right: 40px; }
+    .cat-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+    .cat-cuerpo .cat-escudos { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+    .cat-orden { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 20px; max-height: calc(100dvh - 170px); overflow: auto; padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--borde); }
+    .cat-orden-rotulo { margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); }
+    .cat-orden-propio { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #17231b; }
+    .cat-orden-propio img { width: 40px; height: 40px; object-fit: contain; }
+    .cat-orden-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cat-orden-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo); cursor: grab; }
+    .cat-orden-item.arrastrando { opacity: 0.4; }
+    .cat-orden-item.encima { border-color: var(--queda); }
+    .cat-orden-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--queda); color: var(--fondo); font-size: 12px; font-weight: 800; }
+    .cat-orden-item img { flex: none; width: 34px; height: 34px; object-fit: contain; }
+    .cat-orden-nombre { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cat-orden-botones { display: flex; gap: 2px; opacity: 0.35; transition: opacity 0.15s; }
+    .cat-orden-item:hover .cat-orden-botones { opacity: 1; }
+    .cat-orden-botones button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--suave); cursor: pointer; font-size: 14px; }
+    .cat-orden-botones button:hover:not(:disabled) { background: var(--panel); color: var(--texto); }
+    .cat-orden-botones button:disabled { opacity: 0.3; cursor: default; }
+    .cat-orden-nota { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--apagado); }
+    .cat-pagina + .barra-abajo > div { max-width: 1200px; }
     .cat-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .cat-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 220px; }
 }

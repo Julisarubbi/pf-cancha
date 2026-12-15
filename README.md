@@ -248,6 +248,19 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
 - **En Rondas**, como Grande, Mediano, Chico, y en Ajustes, «Colores de la barra». El video sale transparente o
   magenta en 4K.
 
+## En la compu
+
+Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
+
+- **El inicio**, a lo ancho: arriba los clubes en una fila; abajo los formatos de Punto Fútbol, cuatro en fila; al
+  final, fútbol argentino y la edición, uno al lado del otro. Las tarjetas se levantan y se marcan en verde al pasar
+  el mouse. La página de cada club, con sus juegos en fila.
+- **El paso 1 de los formatos**, en dos paneles: a la izquierda los escudos (o los jugadores) para elegir; a la
+  derecha, «En este orden», los elegidos en el orden en que se preguntan, que se cambia arrastrándolos o con ↑ y ↓
+  (× saca uno). En «Más grande o más chico», arriba del panel, el equipo del hincha.
+- **Rondas guardadas**, en tarjetas, cada una con su gráfica como queda al final (solo lo dibujado, sin el aire de
+  alrededor).
+
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.

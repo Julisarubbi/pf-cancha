@@ -121,7 +121,9 @@ export async function pantallaRondas(app) {
         const titulo = d !== ultimoDia ? `<div class="dia-cabeza"><h2 class="pista-dia">${d}</h2><button class="dia-borrar" data-borrar="${new Date(r.fecha).toDateString()}">Borrar las de este día</button></div>` : '';
         ultimoDia = d;
         const estado = estadoDe(r);
-        return `${titulo}<a class="fila-pista ronda-fila" href="#/rondas/${encodeURIComponent(r.id)}">
+        const j = juegoDe(r);
+        return `${titulo}<a class="fila-pista ronda-fila ronda-tarjeta" href="#/rondas/${encodeURIComponent(r.id)}">
+  <span class="ronda-mini"><canvas data-mini="${esc(r.id)}" width="440" height="240"></canvas></span>
   <span class="pista-datos">
     <span class="pista-hora">${hora(r.fecha)}</span>
     <span class="datos"><b>${esc(r.nombre || 'Hincha')}</b><small>${esc(tituloDe(r))} · ${juegoDe(r).resumen(r)} · ${reloj(duracionDeRonda(r))} · ${megas(r.peso)}</small></span>
@@ -130,6 +132,7 @@ export async function pantallaRondas(app) {
 </a>`;
     }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones, ¿De quién es esta carrera? o ¿Se va o se queda?.</p>';
 
+    pintarMinis(rondas);
     const total = rondas.reduce((a, r) => a + r.peso, 0);
     const conVideo = rondas.filter((r) => r.video);
     const pesoConVideo = conVideo.reduce((a, r) => a + r.peso, 0);
@@ -163,6 +166,48 @@ export async function pantallaRondas(app) {
         for (const r of van) await borrarDelTodo(r).catch(() => {});
         pantallaRondas(app);
     };
+}
+
+// En la compu, cada ronda es una tarjeta con la gráfica como queda al final (en el celular no se muestran: es una
+// lista, y así no dibuja nada de más). De a una, sin trabar la pantalla.
+async function pintarMinis(rondas) {
+    for (const r of rondas.slice(0, 80)) {
+        const cv = document.querySelector(`[data-mini="${CSS.escape(r.id)}"]`);
+        if (!cv) return; // se fue de la pantalla
+        if (!cv.offsetParent) continue;
+        try {
+            const j = juegoDe(r);
+            await j.preparar(r);
+            const grande = document.createElement('canvas');
+            grande.width = j.ancho;
+            grande.height = j.alto;
+            const x = grande.getContext('2d', { willReadFrequently: true });
+            j.dibujar(x, Math.max(0, j.duracion(r) - 0.2), r, r.aciertos, { fondo: false });
+            // Lo dibujado sin el aire de alrededor (las gráficas sin fondo dejan mucho vacío), entero y centrado.
+            let caja = { x: 0, y: 0, w: grande.width, h: grande.height };
+            if (j.transparente) {
+                const a = x.getImageData(0, 0, grande.width, grande.height).data;
+                let x0 = grande.width, y0 = grande.height, x1 = -1, y1 = -1;
+                for (let yy = 0; yy < grande.height; yy += 2) {
+                    for (let xx = 0; xx < grande.width; xx += 2) {
+                        if (a[(yy * grande.width + xx) * 4 + 3] > 20) {
+                            if (xx < x0) x0 = xx;
+                            if (xx > x1) x1 = xx;
+                            if (yy < y0) y0 = yy;
+                            if (yy > y1) y1 = yy;
+                        }
+                    }
+                }
+                if (x1 >= 0) caja = { x: Math.max(0, x0 - 20), y: Math.max(0, y0 - 20), w: Math.min(grande.width, x1 + 20) - Math.max(0, x0 - 20), h: Math.min(grande.height, y1 + 20) - Math.max(0, y0 - 20) };
+            }
+            const k = Math.min(cv.width / caja.w, cv.height / caja.h);
+            const w = caja.w * k, h = caja.h * k;
+            cv.getContext('2d').drawImage(grande, caja.x, caja.y, caja.w, caja.h, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+        } catch {
+            /* queda sin miniatura */
+        }
+        await new Promise((ok) => requestAnimationFrame(ok));
+    }
 }
 
 // ---------- Marcar una ronda ----------
