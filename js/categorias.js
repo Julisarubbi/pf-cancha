@@ -116,6 +116,18 @@ async function agregarPorNombre(nombre) {
     repintar();
     document.getElementById('cat-nombre-texto')?.focus();
 }
+// El buscador del paso 1: esconde las tarjetas que no tienen lo escrito en el nombre (sin tildes ni mayúsculas).
+function filtrar() {
+    const q = sinTildes(s?.busca ?? '');
+    let hay = 0;
+    for (const b of document.querySelectorAll('.cat-escudos > button')) {
+        const ver = !q || sinTildes(b.querySelector('small')?.firstChild?.textContent ?? '').includes(q);
+        b.hidden = !ver;
+        if (ver) hay++;
+    }
+    const nada = document.querySelector('.cat-nada');
+    if (nada) nada.hidden = hay > 0;
+}
 // Lo que trae PF Cancha para tocar sin subir nada, en la grilla: las banderas de banderas/ (por país) y los escudos de
 // PF de la carpeta elegida (por equipo). Al tocar uno se guarda como una gráfica más de ese estilo (la de antes), así
 // después le llegan las del jugador por el nombre («Brasil-si.png»), igual que si se hubiera subido.
@@ -360,8 +372,9 @@ export const ESTILOS_GRILLA = {
         prefijo: 'grilla:',
         palabras: { uno: 'jugador', varios: 'jugadores', cosas: 'gráficas', el: 'el primer jugador' },
         titulo: '¿Te hubiese gustado que juegue en Bolivia?',
-        bajada: 'Subí tus gráficas en PNG: la de antes de cada jugador y, si la tenés, la del SÍ, con el mismo nombre y «-si» al final (Moreno.png y Moreno-si.png). Si todavía no las tenés, escribí solo el nombre: se ponen después, en la ronda.',
-        nota: 'SÍ cambia a la gráfica del SÍ; NO le pone la X.'
+        bajada: 'Subí las gráficas de los jugadores o escribí sus nombres, y tocalos en el orden en que se los preguntaste.',
+        nota: 'SÍ / NO: el SÍ cambia a la gráfica del SÍ y el NO le pone la X.',
+        subir: 'Moreno.png es la de antes y Moreno-si.png la del SÍ (podés subir varias juntas). Si todavía no las tenés, escribí el nombre: se ponen después, en la ronda.'
     },
     pais: {
         nombre: 'El mejor, por país',
@@ -369,8 +382,9 @@ export const ESTILOS_GRILLA = {
         prefijo: 'grilla-pais:',
         palabras: { uno: 'país', varios: 'países', cosas: 'banderas', el: 'el primer país' },
         titulo: 'El mejor con el que compartiste cancha, por país',
-        bajada: 'Las banderas ya están acá abajo: tocalas. Si falta alguna, subila en PNG con el nombre del país (Brasil.png) o escribí solo el país. Los jugadores que nombró van con el mismo nombre y «-si» al final (Brasil-si.png; si nombra a dos, el segundo es Brasil-si2.png); si todavía no los tenés, se ponen después, en la ronda.',
-        nota: 'RESPONDIÓ pasa de la bandera al jugador que nombró; NO SABE la deja como está. Si nombra a dos del mismo país, en el video tocás OTRO JUGADOR.'
+        bajada: 'Tocá las banderas en el orden en que se las preguntaste.',
+        nota: 'RESPONDIÓ / NO SABE: la bandera pasa al jugador que nombró. Si nombra a dos, en el video tocás OTRO JUGADOR.',
+        subir: 'Los jugadores van con el nombre del país y «-si»: Brasil-si.png (y Brasil-si2.png si nombra a dos). Si falta una bandera, subila (Brasil.png) o escribí el país. Lo que no tengas se pone después, en la ronda.'
     },
     equipo: {
         nombre: 'El mejor, por equipo',
@@ -378,8 +392,9 @@ export const ESTILOS_GRILLA = {
         prefijo: 'grilla-equipo:',
         palabras: { uno: 'equipo', varios: 'equipos', cosas: 'escudos', el: 'el primer equipo' },
         titulo: 'El mejor con el que compartiste cancha, por equipo',
-        bajada: 'Los escudos de PF ya están acá abajo: elegí la carpeta y tocalos. Si falta alguno, subilo en PNG con el nombre del equipo (Boca.png) o escribí solo el equipo. Los jugadores que nombró van con el mismo nombre y «-si» al final (Boca-si.png; si nombra a dos, el segundo es Boca-si2.png); si todavía no los tenés, se ponen después, en la ronda.',
-        nota: 'RESPONDIÓ pasa del escudo al jugador que nombró; NO SABE lo deja como está. Si nombra a dos del mismo equipo, en el video tocás OTRO JUGADOR.'
+        bajada: 'Elegí la carpeta y tocá los escudos en el orden en que se los preguntaste.',
+        nota: 'RESPONDIÓ / NO SABE: el escudo pasa al jugador que nombró. Si nombra a dos, en el video tocás OTRO JUGADOR.',
+        subir: 'Los jugadores van con el nombre del equipo y «-si»: Boca-si.png (y Boca-si2.png si nombra a dos). Si falta un escudo, subilo (Boca.png) o escribí el equipo. Lo que no tengas se pone después, en la ronda.'
     }
 };
 const estiloGrilla = () => ESTILOS_GRILLA[s?.estilo] ?? ESTILOS_GRILLA.gustado;
@@ -520,11 +535,11 @@ function pintarElegir() {
   <div class="arriba"><a class="volver" href="${editar ? '#/editar' : '#/'}">${flecha} ${editar ? 'Editar un video' : 'Juegos'}</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${editar ? 'EDITAR · ' : ''}${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Después tocalos` : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'} en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}</p>
+  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Tocando uno elegido, sale.` : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'}${esGrilla() ? '' : ` en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}`}</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esGrilla() ? `<div class="cat-campo cat-titulo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">Botones: ${GR.botonesDe({ botones: s.botones }).join(' / ')}. ${esc(estiloGrilla().nota)} Cada estilo guarda sus gráficas aparte.</small></div>
-    <label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>${s.estilo === 'equipo' ? `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta-grilla">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}` : ''}
+    ${esGrilla() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">${esc(estiloGrilla().nota)}</small></div>
+    <label class="cat-campo cat-titulo-video"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>${s.estilo === 'equipo' ? `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta-grilla">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
@@ -534,10 +549,14 @@ function pintarElegir() {
         const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
         return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de la placa</button>' : ''}</span><small class="cat-botones-nota">Salen de la placa; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     })() : ''}
-  ${conFotos() ? `<div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'gráficas' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label><span>${fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</span></div>
-  <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="Solo el nombre del ${P.uno}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
+  ${conFotos() ? `<div class="cat-agregar">
+    <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
+    <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="O escribí el nombre del ${P.uno}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
+  </div>
+  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-cuerpo">
-    <div class="cat-escudos">${tarjetas}</div>
+    <div class="cat-lista">${lista.length > 12 ? `<label class="cat-buscar"><input id="cat-buscar" type="search" placeholder="Buscar ${P.uno}" value="${esc(s.busca ?? '')}" autocomplete="off" enterkeyhint="search"></label>` : ''}
+    <div class="cat-escudos">${tarjetas}</div><p class="cat-nada" hidden>No hay ninguno con ese nombre.</p></div>
     <aside class="cat-orden" aria-label="Los elegidos, en orden">
       ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">Equipo del hincha</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(lindo(s.propio))}</b></div>` : ''}
       <p class="cat-orden-rotulo">En este orden${listo ? ` · ${s.juego.length}` : ''}</p>
@@ -603,6 +622,14 @@ function pintarElegir() {
         s.titulo = e.target.value.trim();
         guardar();
     };
+    const buscar = document.getElementById('cat-buscar');
+    if (buscar) {
+        buscar.oninput = () => {
+            s.busca = buscar.value;
+            filtrar();
+        };
+        filtrar();
+    }
     const subir = document.getElementById('cat-fotos');
     if (subir) subir.onchange = (e) => {
         const elegidas = [...(e.target.files ?? [])];
