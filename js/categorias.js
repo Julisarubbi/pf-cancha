@@ -1050,9 +1050,10 @@ function dibujarEncima() {
     if (!v.grafica) return x.clearRect(0, 0, c.width, c.height);
     let r = ronda();
     // Solo hasta el escudo que va ahora (los que siguen todavía no entraron). Antes de la primera respuesta, si la
-    // presentación va sola, todavía no se sabe dónde va: solo la placa.
-    r = { ...r, items: r.items.slice(0, r.aciertos.length + 1) };
-    if (r.desde == null && !r.aciertos.length) r = { ...r, items: [], presentacion: [] };
+    // presentación va sola, todavía no se sabe dónde va: solo la placa. En la grilla, en cambio, están todos desde el
+    // arranque, cada uno en su lugar (así se diseñó): no se corta ninguno.
+    if (!esGrilla()) r = { ...r, items: r.items.slice(0, r.aciertos.length + 1) };
+    if (r.desde == null && !r.aciertos.length) r = { ...r, ...(esGrilla() ? {} : { items: [] }), presentacion: [] };
     M().dibujar(x, t, r, r.aciertos, { fondo: false });
 }
 
