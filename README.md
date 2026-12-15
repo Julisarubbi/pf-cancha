@@ -302,7 +302,9 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   medio (el primero a la izquierda, el segundo a la derecha, raya blanca en el medio). El segundo es la gráfica
   «-si2» (`src3` en la ronda; si falta, un círculo verde con «+1», y se pone en Rondas con «Poner el otro»). Queda
   como marca punteada «otro de …» y, en Rondas, como «Otro jugador» (`otro` en el acierto); con él, vuelve solo 1 s
-  después del otro. ⌫ lo deshace.
+  después del otro. ⌫ lo deshace. **Hasta 4 por país:** cada O suma uno más (`otro2` y `otro3` en el acierto,
+  «-si3» y «-si4» como `src4` y `src5`); en el centro van todos lado a lado y en su lugar el círculo se parte en
+  tantas franjas como jugadores. En Rondas, «Tercer jugador» y «Cuarto jugador» aparecen cuando está el anterior.
 - **VUELVE A SU LUGAR (V)**, en la pantalla del video de la grilla: el último que contestó vuelve a su lugar recién
   ahí (si no, vuelve solo, 1 s después de la respuesta), para dejar más tiempo la gráfica cuando se quedan hablando
   del jugador. Queda como marca punteada «vuelve …», que se arrastra, y pasa a Rondas como la marca «vuelve».

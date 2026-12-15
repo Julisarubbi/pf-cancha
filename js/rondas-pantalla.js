@@ -12,7 +12,8 @@
 
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
-import { grillaDeRonda } from './grilla-video.js';
+import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
+const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
@@ -382,18 +383,22 @@ ${r.items.map((it, k) => {
             // Si contestó NO (o NO SABE), la segunda gráfica no aparece nunca: no se ofrece (PF, 15/12/2026).
             const a = r.aciertos.find((x) => x.i === k);
             const sinSegunda = a && a.cat !== 0;
-            const conOtro = r.botones === 'respondio' && a && a.cat === 0 && Number.isFinite(a.otro);
+            const otros = GR.otrosDe(r, a);
             return `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   ${sinSegunda ? '' : `<span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>`}
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}${sinSegunda ? ` · <small>${esc(juegoDe(r).opciones?.(r)?.[a.cat]?.texto ?? 'NO')}</small>` : ''}</span>
   <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
   ${sinSegunda ? '' : `<button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? `Cambiar ${segunda}` : `Poner ${segunda}`}</button>`}
-</div>${conOtro ? `<div class="ronda-foto">
-  <span class="ronda-foto-cara">${it.src3 ? `<img src="${it.src3}" alt="">` : '+'}</span>
-  <span class="ronda-foto-nombre">${esc(it.nombre)} · <small>el otro que nombró</small></span>
-  <button class="ronda-chico${it.src3 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="3">${it.src3 ? 'Cambiar el otro' : 'Poner el otro'}</button>
-</div>` : ''}`;
+</div>${otros.map((_, j) => {
+                const src = it[GR.SRC_OTROS[j]];
+                const cual = ['el otro', 'el tercero', 'el cuarto'][j];
+                return `<div class="ronda-foto">
+  <span class="ronda-foto-cara">${src ? `<img src="${src}" alt="">` : '+'}</span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)} · <small>${cual} que nombró</small></span>
+  <button class="ronda-chico${src ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="${j + 3}">${src ? `Cambiar ${cual}` : `Poner ${cual}`}</button>
+</div>`;
+            }).join('')}`;
         }).join('')}
 <p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
         return;
@@ -465,11 +470,12 @@ async function ponerFotoJugador(k, foto) {
     const it = r.items[k];
     if (!it || !foto) return;
     const segunda = r.juego === 'grilla' && m.fotoCual === 2;
-    const tercera = r.juego === 'grilla' && m.fotoCual === 3;
+    // 3, 4 y 5: el segundo, el tercero y el cuarto jugador que nombró (src3…src5, foto3…foto5).
+    const tercera = r.juego === 'grilla' && m.fotoCual >= 3 && m.fotoCual <= 5;
     if (segunda) {
         it.src2 = foto;
     } else if (tercera) {
-        it.src3 = foto;
+        it[`src${m.fotoCual}`] = foto;
     } else {
         const viejo = it.src;
         it.src = foto;
@@ -486,7 +492,7 @@ async function ponerFotoJugador(k, foto) {
         const nueva = segunda || tercera ? f1 ?? it.src : foto;
         const extra = { ...resto, nombre: it.nombre, fecha: antes.fecha ?? Date.now() };
         if (segunda) extra.foto2 = foto;
-        else if (tercera) extra.foto3 = foto;
+        else if (tercera) extra[`foto${m.fotoCual}`] = foto;
         else delete extra.sinFoto;
         await guardarFoto(it.clave, nueva, extra).catch(() => {});
     }
@@ -556,6 +562,8 @@ function tocar(e) {
         const [que, como] = extra.split(':');
         if (como === 'solo') {
             delete m.ronda.aciertos[m.sel][que];
+            // Sin el segundo jugador no hay tercero (ni cuarto).
+            if (GR.OTROS.includes(que)) GR.OTROS.slice(GR.OTROS.indexOf(que)).forEach((q) => delete m.ronda.aciertos[m.sel][q]);
             m.ronda.aciertos[m.sel].movido = true;
             pintarExtra();
         } else {
@@ -563,7 +571,7 @@ function tocar(e) {
         }
         guardarMarcas();
         m.ventana = null;
-        if (que === 'otro') {
+        if (GR.OTROS.includes(que)) {
             m.video = null;
             m.efectos = null;
             juegoDe(m.ronda).preparar(m.ronda).then(() => (pintarFotos(), pintarSalida(), dibujarTodo())).catch(() => {});

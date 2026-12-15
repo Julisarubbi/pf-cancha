@@ -213,14 +213,14 @@ const grilla = {
     filas: true,
     fotos: () => true,
     // Lo que falta antes de armar el video: la gráfica de antes de los que quedaron solo con el nombre; la del SÍ (o el
-    // jugador que nombró, con RESPONDIÓ) de los que contestaron que sí; y el segundo jugador, si se marcó OTRO.
+    // jugador que nombró, con RESPONDIÓ) de los que contestaron que sí; y los jugadores de más, si se marcó OTRO.
     faltan: (r) => r.items.flatMap((it, k) => {
         const a = r.aciertos.find((x) => x.i === k);
         const respondio = GR.esRespondio(r);
         return [
             ...(it.sinFoto ? [{ nombre: it.nombre, que: 'la gráfica de antes' }] : []),
             ...(a?.cat === 0 && !it.src2 ? [{ nombre: it.nombre, que: respondio ? 'el jugador que nombró' : 'la del SÍ' }] : []),
-            ...(respondio && a?.cat === 0 && Number.isFinite(a.otro) && !it.src3 ? [{ nombre: it.nombre, que: 'el segundo jugador' }] : [])
+            ...GR.otrosDe(r, a).flatMap((_, j) => (it[GR.SRC_OTROS[j]] ? [] : [{ nombre: it.nombre, que: `el ${['segundo', 'tercer', 'cuarto'][j]} jugador` }]))
         ];
     }),
     extras: [
@@ -242,23 +242,24 @@ const grilla = {
             tiempo: (r, k) => GR.tiempos(r).vuelve[k],
             limites: (r, k) => GR.limitesVuelve(r, k),
             elegido: (r, k) => Number.isFinite(r.aciertos[k]?.vuelve),
-            solo: (r, k) => (GR.esRespondio(r) && Number.isFinite(r.aciertos[k]?.otro) ? 'solo, 1 s después del otro jugador' : 'solo, 1 s después de la respuesta'),
+            solo: (r, k) => (GR.otrosDe(r, r.aciertos[k]).length ? 'solo, 1 s después del último jugador' : 'solo, 1 s después de la respuesta'),
             aca: 'Que vuelva en el cursor',
             volver: 'Que vuelva solo'
         },
-        {
-            // Con RESPONDIÓ: si nombró a un segundo del mismo país, desde acá están los dos juntos.
-            que: 'otro',
-            rotulo: 'Otro jugador',
-            tiene: (r, k) => GR.esRespondio(r) && r.aciertos[k]?.cat === 0,
-            tiempo: (r, k) => r.aciertos[k]?.otro ?? NaN,
-            limites: (r, k) => GR.limitesOtro(r, k),
-            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.otro),
-            nada: 'no nombró a otro',
+        // Con RESPONDIÓ: si nombró a más de uno del mismo país, desde cada marca se suma uno (hasta 4 en total). Cada
+        // uno se ofrece recién cuando está el anterior.
+        ...GR.OTROS.map((que, j) => ({
+            que,
+            rotulo: ['Otro jugador', 'Tercer jugador', 'Cuarto jugador'][j],
+            tiene: (r, k) => GR.esRespondio(r) && r.aciertos[k]?.cat === 0 && (j === 0 || GR.otrosDe(r, r.aciertos[k]).length >= j),
+            tiempo: (r, k) => r.aciertos[k]?.[que] ?? NaN,
+            limites: (r, k) => GR.limitesOtro(r, k, j),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.[que]),
+            nada: j ? `no nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'no nombró a otro',
             solo: () => '',
-            aca: 'Nombró a otro: aparece en el cursor',
-            volver: 'No nombró a otro'
-        }
+            aca: `Nombró a ${j ? `un ${['', 'tercero', 'cuarto'][j]}` : 'otro'}: aparece en el cursor`,
+            volver: j ? `No nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'No nombró a otro'
+        }))
     ]
 };
 

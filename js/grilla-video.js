@@ -16,11 +16,13 @@
 //   golpe, con saltito, la gráfica de los dos juntos: la del primero (src2) y la del segundo (src3), lado a lado y más
 //   chicas. Al volver a su lugar, a mitad de camino pasa a un solo círculo partido al medio: el primero a la
 //   izquierda y el segundo a la derecha, con una raya blanca en el medio (como en el video de Saviola).
+//   Puede nombrar hasta 4: el tercero aparece en `otro2` (src4) y el cuarto en `otro3` (src5); el círculo se parte
+//   en tantas franjas como jugadores.
 //
-// La ronda trae: titulo, items: [{ id, nombre, src, src2?, src3?, clave?, sinFoto?, sinFoto2? }] en el orden en que se
+// La ronda trae: titulo, items: [{ id, nombre, src, src2?, src3?, src4?, src5?, clave?, sinFoto?, sinFoto2? }] en el orden en que se
 // preguntaron (es también su lugar en la grilla), presentacion: [src] (los que pueden pasar, en orden), desde (cuándo
 // arranca la presentación; si no está, se calcula), filas, escala, posY, woosh y
-// aciertos: [{ i, cat, toque, momento, movido, aparece?, vuelve?, otro? }].
+// aciertos: [{ i, cat, toque, momento, movido, aparece?, vuelve?, otro?, otro2?, otro3? }].
 
 import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion } from './motor-magenta.js';
 import { fotoConNombre } from './foto-nombre.js';
@@ -106,6 +108,20 @@ export function encuadreDe(r) {
 // los 5 cuadros; cada uno, 30 cuadros después.
 const largoPres = (m) => (m ? seg((T.mover + T.quieto) * (m - 1) + 5 + T.mover) : 0);
 const fin = (x) => Number.isFinite(x);
+// Los jugadores de más de un mismo país (RESPONDIÓ): cuándo aparece cada uno (el 2.º, el 3.º y el 4.º) y su gráfica.
+export const OTROS = ['otro', 'otro2', 'otro3'];
+export const SRC_OTROS = ['src3', 'src4', 'src5'];
+// Los momentos de los que se sumaron, en orden (si falta uno, los de después no cuentan).
+export function otrosDe(r, a) {
+    if (!a || a.cat !== 0 || !esRespondio(r)) return [];
+    const t = [];
+    for (const q of OTROS) {
+        if (!fin(a[q])) break;
+        t.push(a[q]);
+    }
+    return t;
+}
+const ultimoDe = (r, a) => Math.max(a.momento, ...otrosDe(r, a));
 
 export function tiempos(r) {
     const A = r.aciertos, n = r.items.length;
@@ -126,7 +142,7 @@ export function tiempos(r) {
             if (fin(a.vuelve)) v = Math.max(a.vuelve, a.momento + 0.05);
             else {
                 // Con un segundo jugador (RESPONDIÓ), 1 s después de que aparece él.
-                v = (esRespondio(r) && fin(a.otro) ? Math.max(a.momento, a.otro) : a.momento) + MIRA;
+                v = ultimoDe(r, a) + MIRA;
                 const sig = A[k + 1], ap = elegidoAparece(k + 1);
                 if (ap !== null) v = Math.min(v, ap - seg(VUELVE) - 0.02);
                 else if (sig) v = Math.min(v, sig.momento - 0.05 - seg(CRECE) - HUECO - seg(VUELVE));
@@ -188,12 +204,15 @@ export function limitesVuelve(r, k) {
     else if (sig) max = sig.momento - 0.05 - seg(CRECE) - HUECO - seg(VUELVE);
     return [a.momento + MINIMO, Math.max(a.momento + MINIMO, max)];
 }
-// Entre qué segundos puede aparecer el segundo jugador del k (RESPONDIÓ): después de la respuesta y antes de que vuelva.
-export function limitesOtro(r, k) {
+// Entre qué segundos puede aparecer el jugador j de más del k (0: el segundo, 1: el tercero…): después del anterior y
+// antes del siguiente, y antes de que vuelva (si se eligió cuándo; si vuelve solo, se corre con él).
+export function limitesOtro(r, k, j = 0) {
     const a = r.aciertos[k];
     if (!a) return [0, 0];
-    const max = fin(a.vuelve) ? a.vuelve - 0.1 : Infinity; // si vuelve solo, se corre con él
-    return [a.momento + 0.1, Math.max(a.momento + 0.1, max)];
+    const antes = j ? a[OTROS[j - 1]] : a.momento;
+    const despues = a[OTROS[j + 1]];
+    const max = Math.min(fin(despues) ? despues - 0.1 : Infinity, fin(a.vuelve) ? a.vuelve - 0.1 : Infinity);
+    return [antes + 0.1, Math.max(antes + 0.1, max)];
 }
 // Entre qué segundos puede arrancar la presentación: que pase al menos uno antes de que crezca el primero.
 export function limitesPresentacion(r) {
@@ -233,25 +252,26 @@ async function hacerCruz() {
     return c.toDataURL('image/png');
 }
 export const segundaDe = (it) => it.src2 || verdes.get(it.nombre) || it.src;
-// Los dos jugadores del mismo país juntos, en el centro: casi del tamaño de uno solo cada uno, lado a lado y un poco
-// encimados (el segundo adelante), en un lienzo LADO veces más ancho que alto.
-const LADO = 1.8;
-const dos = new Map(); // src2|src3 → src de la gráfica de los dos, lado a lado
-const partidos = new Map(); // src2|src3 → src del círculo partido al medio
-const tercera = (it) => it.src3 || verdes.get(`${it.nombre}·2`);
-export const dosDe = (it) => dos.get(`${segundaDe(it)}|${tercera(it)}`) ?? segundaDe(it);
-export const partidoDe = (it) => partidos.get(`${segundaDe(it)}|${tercera(it)}`) ?? dosDe(it);
+// Los jugadores del mismo país juntos, en el centro: casi del tamaño de uno solo cada uno, lado a lado y un poco
+// encimados (cada uno adelante del anterior), en un lienzo LADO(n) veces más ancho que alto.
+const LADO = (n) => 1 + 0.8 * (n - 1);
+const dos = new Map(); // srcs unidas con | → la gráfica de todos, lado a lado
+const partidos = new Map(); // srcs unidas con | → el círculo partido en franjas
+// Las gráficas de los n primeros que nombró (si falta la de alguno, un círculo verde con «+1», «+2»…).
+const losDe = (it, n) => [segundaDe(it), ...SRC_OTROS.slice(0, n - 1).map((q, j) => it[q] || verdes.get(`${it.nombre}·${j + 2}`))];
+export const dosDe = (it, n = 2) => dos.get(losDe(it, n).join('|')) ?? segundaDe(it);
+export const partidoDe = (it, n = 2) => partidos.get(losDe(it, n).join('|')) ?? dosDe(it, n);
 const cargar = (src) => new Promise((ok, mal) => {
     const im = new Image();
     im.onload = () => ok(im);
     im.onerror = mal;
     im.src = src;
 });
-async function hacerDos(a, b) {
-    const [ia, ib] = await Promise.all([cargar(a), cargar(b)]);
-    const L = 800, f = L * 0.96;
+async function hacerDos(srcs) {
+    const ims = await Promise.all(srcs.map(cargar));
+    const L = 800, f = L * 0.96, n = ims.length;
     const c = document.createElement('canvas');
-    c.width = Math.round(L * LADO);
+    c.width = Math.round(L * LADO(n));
     c.height = L;
     const x = c.getContext('2d');
     const poner = (im, cx) => {
@@ -259,8 +279,7 @@ async function hacerDos(a, b) {
         const w = im.naturalWidth * k, h = im.naturalHeight * k;
         x.drawImage(im, cx - w / 2, L / 2 - h / 2, w, h);
     };
-    poner(ia, L / 2);
-    poner(ib, L * LADO - L / 2);
+    ims.forEach((im, j) => poner(im, L / 2 + j * L * 0.8));
     return c.toDataURL('image/png');
 }
 // Dónde está el círculo adentro del PNG: el cuadro de lo que no es transparente.
@@ -279,38 +298,39 @@ function circuloDe(im) {
     if (x1 < 0) return { cx: im.naturalWidth / 2, cy: im.naturalHeight / 2, r: Math.min(im.naturalWidth, im.naturalHeight) / 2 };
     return { cx: ((x0 + x1 + 1) / 2 - ox) / k, cy: ((y0 + y1 + 1) / 2 - oy) / k, r: Math.max(x1 - x0 + 1, y1 - y0 + 1) / 2 / k };
 }
-// Un solo círculo: la mitad izquierda es la franja del medio del primero, la derecha la del segundo (las caras quedan
-// enteras, sin estirar); un aro blanco alrededor y una raya blanca en el medio.
-async function hacerPartido(a, b) {
-    const [ia, ib] = await Promise.all([cargar(a), cargar(b)]);
-    const L = 800, R = L / 2, aro = L * 0.035;
+// Un solo círculo partido en franjas, una por jugador, de izquierda a derecha en el orden en que los nombró: cada una
+// con la franja del medio de su gráfica (las caras quedan enteras, sin estirar); un aro blanco alrededor y rayas
+// blancas entre las franjas.
+async function hacerPartido(srcs) {
+    const ims = await Promise.all(srcs.map(cargar));
+    const n = ims.length;
+    const L = 800, R = L / 2, aro = L * 0.035, ancho = L / n;
     const c = document.createElement('canvas');
     c.width = c.height = L;
     const x = c.getContext('2d');
-    const mitad = (im, izq) => {
+    const franja = (im, j) => {
         const o = circuloDe(im);
         const adentro = o.r * 0.93; // sin el aro que trae el PNG
         const k = (R - aro / 2) / adentro;
         x.save();
         x.beginPath();
-        x.rect(izq ? 0 : R, 0, R, L);
+        x.rect(j * ancho, 0, ancho, L);
         x.clip();
         x.beginPath();
         x.arc(R, R, R - aro / 2, 0, Math.PI * 2);
         x.clip();
-        // La cara, centrada en su mitad.
-        x.drawImage(im, R + (izq ? -R / 2 : R / 2) - o.cx * k, R - o.cy * k, im.naturalWidth * k, im.naturalHeight * k);
+        // La cara, centrada en su franja.
+        x.drawImage(im, (j + 0.5) * ancho - o.cx * k, R - o.cy * k, im.naturalWidth * k, im.naturalHeight * k);
         x.restore();
     };
-    mitad(ia, true);
-    mitad(ib, false);
+    ims.forEach(franja);
     x.strokeStyle = '#ffffff';
     x.lineWidth = aro;
     x.beginPath();
     x.arc(R, R, R - aro / 2, 0, Math.PI * 2);
     x.stroke();
     x.fillStyle = '#ffffff';
-    x.fillRect(R - aro / 2, 0, aro, L);
+    for (let j = 1; j < n; j++) x.fillRect(j * ancho - aro / 2, 0, aro, L);
     return c.toDataURL('image/png');
 }
 export async function prepararGrilla(r) {
@@ -318,15 +338,23 @@ export async function prepararGrilla(r) {
     for (const it of r.items) {
         if (!it.src2 && !verdes.has(it.nombre)) verdes.set(it.nombre, await fotoConNombre(it.nombre, { fondo: '#0b6b2e', borde: '#ffffff' }));
     }
-    // Los que nombraron a dos: su gráfica de los dos (si falta la del segundo, un círculo verde con «+1»).
+    // Los que nombraron a más de uno: la gráfica de todos para cada cantidad que se va viendo (2, después 3…). Si falta
+    // la gráfica de alguno, un círculo verde con «+1», «+2»…
+    const pedidas = [];
     for (const [k, it] of r.items.entries()) {
-        if (!esRespondio(r) || !Number.isFinite(r.aciertos.find((a) => a.i === k)?.otro)) continue;
-        if (!it.src3 && !verdes.has(`${it.nombre}·2`)) verdes.set(`${it.nombre}·2`, await fotoConNombre('+1', { fondo: '#0b6b2e', borde: '#ffffff' }));
-        const clave = `${segundaDe(it)}|${tercera(it)}`;
-        if (!dos.has(clave)) dos.set(clave, await hacerDos(segundaDe(it), tercera(it)).catch(() => segundaDe(it)));
-        if (!partidos.has(clave)) partidos.set(clave, await hacerPartido(segundaDe(it), tercera(it)).catch(() => dosDe(it)));
+        const n = 1 + otrosDe(r, r.aciertos.find((a) => a.i === k)).length;
+        for (let j = 0; j < n - 1; j++) {
+            const q = `${it.nombre}·${j + 2}`;
+            if (!it[SRC_OTROS[j]] && !verdes.has(q)) verdes.set(q, await fotoConNombre(`+${j + 1}`, { fondo: '#0b6b2e', borde: '#ffffff' }));
+        }
+        for (let m = 2; m <= n; m++) {
+            const srcs = losDe(it, m), clave = srcs.join('|');
+            if (!dos.has(clave)) dos.set(clave, await hacerDos(srcs).catch(() => segundaDe(it)));
+            if (!partidos.has(clave)) partidos.set(clave, await hacerPartido(srcs).catch(() => dosDe(it, m)));
+            pedidas.push(dosDe(it, m), partidoDe(it, m));
+        }
     }
-    await cargarEscudos([cruz, ...(r.presentacion ?? []), ...r.items.flatMap((it) => [it.src, segundaDe(it), dosDe(it), partidoDe(it)])]);
+    await cargarEscudos([cruz, ...(r.presentacion ?? []), ...r.items.flatMap((it) => [it.src, segundaDe(it)]), ...pedidas]);
 }
 
 // ---------- Dibujar ----------
@@ -367,9 +395,12 @@ export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {
         const x = mezcla(lugar.x, G.grande.x, p), y = mezcla(lugar.y, G.grande.y, p);
         // El saltito del SÍ (y el del segundo jugador, en RESPONDIÓ).
         let quieta = p === 0 || p === 1;
-        const conOtro = contesto && a.cat === 0 && esRespondio(r) && Number.isFinite(a.otro) && t >= a.otro;
+        // Cuántos hay a la vista (1 + los que ya se sumaron) y desde cuándo está el último.
+        const otros = contesto ? otrosDe(r, a).filter((x) => t >= x) : [];
+        const n = 1 + otros.length;
+        const conOtro = n > 1;
         if (contesto && a.cat === 0) {
-            const desde = conOtro ? a.otro : a.momento;
+            const desde = conOtro ? otros[otros.length - 1] : a.momento;
             const q = tramo(t, desde, desde + 0.35);
             if (q < 1) {
                 d *= 1 + 0.07 * Math.sin(q * Math.PI);
@@ -378,9 +409,9 @@ export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {
         }
         const dibujo = () => {
             // En el centro, lado a lado (más ancho, sin pasarse de la pantalla); en su lugar, partido al medio.
-            const ladoALado = conOtro && p >= 0.5 && dosDe(it) !== segundaDe(it);
-            const f = ladoALado ? Math.min(d * LADO, ANCHO - 60) : d;
-            dibujarSuelto(c, S, imagen(conOtro ? (ladoALado ? dosDe(it) : partidoDe(it)) : contesto && a.cat === 0 ? segundaDe(it) : it.src), x, y, f, quieta);
+            const ladoALado = conOtro && p >= 0.5 && dosDe(it, n) !== segundaDe(it);
+            const f = ladoALado ? Math.min(d * LADO(n), ANCHO - 60) : d;
+            dibujarSuelto(c, S, imagen(conOtro ? (ladoALado ? dosDe(it, n) : partidoDe(it, n)) : contesto && a.cat === 0 ? segundaDe(it) : it.src), x, y, f, quieta);
             if (contesto && conCruz(r, a)) {
                 const q = tramo(t, a.momento, a.momento + 0.3);
                 const f = d * 0.62 * Math.max(0, salto(q));
@@ -421,13 +452,13 @@ export function eventosGrilla(r) {
     // En RESPONDIÓ, el NO SABE no suena.
     r.aciertos.forEach((a) => {
         if (a.cat === 0) ev.push({ tipo: 'si', t: a.momento });
-        if (a.cat === 0 && esRespondio(r) && Number.isFinite(a.otro)) ev.push({ tipo: 'si', t: a.otro });
-        else if (conCruz(r, a)) ev.push({ tipo: 'no', t: a.momento });
+        otrosDe(r, a).forEach((t) => ev.push({ tipo: 'si', t }));
+        if (conCruz(r, a)) ev.push({ tipo: 'no', t: a.momento });
     });
     return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
 }
 export function duracionGrilla(r) {
     const ti = tiempos(r);
-    const ultimo = Math.max(0, ...ti.fuera.filter(fin), ...r.aciertos.map((a) => (esRespondio(r) && fin(a.otro) ? Math.max(a.momento, a.otro) : a.momento) + MIRA));
+    const ultimo = Math.max(0, ...ti.fuera.filter(fin), ...r.aciertos.map((a) => ultimoDe(r, a) + MIRA));
     return Math.round((ultimo + 1.5) * 10) / 10;
 }

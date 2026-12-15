@@ -89,7 +89,7 @@ const extraEscala = () => ({ propio: propioDe(), ...(s.tonos ? { tonos: { ...s.t
 const conFotos = () => esJugadores() || esGrilla();
 const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : 'lic:');
 async function cargarFotos() {
-    fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
+    fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', foto4: f.foto4 ?? '', foto5: f.foto5 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
 // Cada uno de la ronda. Con fotos lleva su clave (para guardar en el celular la foto que se ponga después, en la
 // pantalla de marcar) y si todavía es solo el nombre; en la grilla, también la gráfica del SÍ.
@@ -99,7 +99,9 @@ const itemDe = (n, k) => ({
     src: src(n),
     ...(conFotos() ? { clave: n, ...(fotos.get(n)?.sinFoto ? { sinFoto: true } : {}) } : {}),
     ...(esGrilla() && fotos.get(n)?.foto2 ? { src2: fotos.get(n).foto2 } : {}),
-    ...(esGrilla() && fotos.get(n)?.foto3 ? { src3: fotos.get(n).foto3 } : {})
+    ...(esGrilla() && fotos.get(n)?.foto3 ? { src3: fotos.get(n).foto3 } : {}),
+    ...(esGrilla() && fotos.get(n)?.foto4 ? { src4: fotos.get(n).foto4 } : {}),
+    ...(esGrilla() && fotos.get(n)?.foto5 ? { src5: fotos.get(n).foto5 } : {})
 });
 
 async function agregarPorNombre(nombre) {
@@ -243,10 +245,11 @@ function achicarFoto(archivo) {
 // En la grilla, un archivo que termina en «-si» (o « si», «_si») es la gráfica del SÍ del jugador del mismo nombre: si
 // ya está, se le suma; si no, se crea con el círculo del nombre como gráfica de antes, hasta que llegue la suya.
 const SEGUNDA = /[\s_-]+s[ií]$/i;
-// Y con RESPONDIÓ / NO SABE, «-si2» es el segundo que nombró para ese país: Brasil.png la bandera, Brasil-si.png el
-// primero que nombró y Brasil-si2.png el segundo.
-const TERCERA = /[\s_-]+s[ií][\s_-]*2$/i;
+// Y con RESPONDIÓ / NO SABE, «-si2», «-si3» y «-si4» son el segundo, el tercero y el cuarto que nombró para ese país:
+// Brasil.png la bandera, Brasil-si.png el primero que nombró, Brasil-si2.png el segundo… (van en foto3, foto4 y foto5).
+const TERCERA = /[\s_-]+s[ií][\s_-]*([2-4])$/i;
 const esTercera = (base) => esGrilla() && s.botones === 'respondio' && TERCERA.test(base);
+const campoDe = (base) => `foto${Number(TERCERA.exec(base)[1]) + 1}`;
 const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 async function subirFotos(archivos) {
     let fallaron = 0;
@@ -264,11 +267,11 @@ async function subirFotos(archivos) {
                 if (ya) {
                     const [clave, f] = ya;
                     const { foto: f1, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
-                    await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto3: foto });
+                    await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, [campoDe(base)]: foto });
                 } else {
                     const clave = `${prefijo()}${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
                     const antes = await antesDe(nombre);
-                    await guardarFoto(clave, antes.foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now() + k, ...(antes.sinFoto ? { sinFoto: true } : {}), foto3: foto });
+                    await guardarFoto(clave, antes.foto, { nombre: delCatalogo(nombre)?.nombre ?? nombre, fecha: Date.now() + k, ...(antes.sinFoto ? { sinFoto: true } : {}), [campoDe(base)]: foto });
                 }
                 continue;
             }
@@ -520,7 +523,10 @@ function pintarElegir() {
         const marca = k >= 0 ? `<span class="cat-numero">${k + 1}</span>` : '';
         const quitar = conFotos() ? `<span class="cat-borrar" data-borrar-foto="${esc(n)}" role="button" aria-label="Borrar a ${esc(nombreDe(n))}" title="Borrar">×</span>` : '';
         const sinFoto = esGrilla()
-            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica' : ''}${s.botones === 'respondio' ? `${fotos.get(n)?.foto2 ? `${fotos.get(n)?.sinFoto ? ' · ' : ''}con el jugador${fotos.get(n)?.foto3 ? ' y el otro' : ''}` : ''}` : `${fotos.get(n)?.sinFoto ? ' · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}`}</i>`
+            ? `<br><i>${fotos.get(n)?.sinFoto ? 'sin gráfica' : ''}${s.botones === 'respondio' ? `${fotos.get(n)?.foto2 ? `${fotos.get(n)?.sinFoto ? ' · ' : ''}con el jugador${(() => {
+                const mas = ['foto3', 'foto4', 'foto5'].filter((q) => fotos.get(n)?.[q]).length;
+                return mas ? ` y ${mas} más` : '';
+            })()}` : ''}` : `${fotos.get(n)?.sinFoto ? ' · ' : ''}${fotos.get(n)?.foto2 ? 'con la del SÍ' : 'sin la del SÍ'}`}</i>`
             : esJugadores() && fotos.get(n)?.sinFoto ? '<br><i>sin foto</i>' : '';
         return `<button class="cat-escudo${k >= 0 ? ' juego' : ''}" data-escudo="${esc(n)}">
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
@@ -824,8 +830,8 @@ function ronda() {
 // - limitesAparece(r, k): entre qué segundos puede aparecer el k, en la pantalla del video.
 // - limitesVuelve(r, k): entre qué segundos puede volver a su lugar el k después de la respuesta (la grilla: PF quiere
 //   dejar más tiempo la gráfica cuando se quedan hablando del jugador), o null si en ese formato no hay «vuelve».
-// - limitesOtro(r, k): en la grilla con RESPONDIÓ / NO SABE, entre qué segundos puede aparecer un segundo jugador del
-//   mismo país (OTRO JUGADOR); null en los demás.
+// - limitesOtro(r, k, j): en la grilla con RESPONDIÓ / NO SABE, entre qué segundos puede aparecer el jugador j de más
+//   del mismo país (OTRO JUGADOR: 0 el segundo, 1 el tercero, 2 el cuarto); null en los demás.
 const limitesApareceEnOrden = (r, k) => {
     const antes = v.marcas[k - 1];
     const min = antes ? antes.momento + seg(T.aFila) : 0;
@@ -833,7 +839,7 @@ const limitesApareceEnOrden = (r, k) => {
     return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
 };
 const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
-const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), get limitesOtro() { return s.botones === 'respondio' ? (r, k) => GR.limitesOtro(r, k) : null; }, dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
+const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), get limitesOtro() { return s.botones === 'respondio' ? (r, k, j) => GR.limitesOtro(r, k, j) : null; }, dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
 const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
@@ -938,7 +944,7 @@ function pintarVideo() {
         <h2><span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
-        ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a un segundo del mismo país: desde acá aparecen los dos juntos, uno al lado del otro (el segundo es la gráfica «-si2»; si no la subiste, la ponés en Rondas).</p>' : ''}
+        ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
@@ -1038,7 +1044,7 @@ function marcasDeLinea() {
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
     // Cuándo vuelve a su lugar, si se marcó (punteada blanca, como «aparece»).
-    if (M().limitesOtro) v.marcas.forEach((a, k) => Number.isFinite(a.otro) && lista.push({ que: `o${k}`, t: a.otro, color: '#FFFFFF', texto: `otro de ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
+    if (M().limitesOtro) v.marcas.forEach((a, k) => GR.otrosDe(r, a).forEach((t, j) => lista.push({ que: `o${k}.${j}`, t, color: '#FFFFFF', texto: `${['otro', 'tercero', 'cuarto'][j]} de ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true })));
     if (M().limitesVuelve) v.marcas.forEach((a, k) => Number.isFinite(a.vuelve) && lista.push({ que: `v${k}`, t: a.vuelve, color: '#FFFFFF', texto: `vuelve ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
@@ -1278,9 +1284,9 @@ function moverMarca(que, t) {
         v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
         if (k === 0) hacerLugarEnLaPresentacion(pasaban);
     } else if (String(que).startsWith('o')) {
-        const k = Number(String(que).slice(1));
-        const [min, max] = M().limitesOtro(r, k);
-        v.marcas[k].otro = redondo(Math.max(min, Math.min(max, t)));
+        const [k, j] = String(que).slice(1).split('.').map(Number);
+        const [min, max] = M().limitesOtro(r, k, j);
+        v.marcas[k][GR.OTROS[j]] = redondo(Math.max(min, Math.min(max, t)));
     } else if (String(que).startsWith('v')) {
         const k = Number(String(que).slice(1));
         const [min, max] = M().limitesVuelve(r, k);
@@ -1420,7 +1426,7 @@ function deshacer() {
     const k = v.marcas.length;
     if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
     else if (k && Number.isFinite(v.marcas[k - 1].vuelve)) delete v.marcas[k - 1].vuelve;
-    else if (k && Number.isFinite(v.marcas[k - 1].otro)) delete v.marcas[k - 1].otro;
+    else if (k && Number.isFinite(v.marcas[k - 1].otro)) delete v.marcas[k - 1][[...GR.OTROS].reverse().find((q) => Number.isFinite(v.marcas[k - 1][q]))];
     else if (k) v.marcas.pop();
     else return;
     pintarMarcas();
@@ -1471,12 +1477,15 @@ function vuelveAhora() {
     pintarMarcas();
 }
 
-// OTRO JUGADOR (O): el último que contestó nombró a un segundo del mismo país; desde acá aparecen los dos juntos.
+// OTRO JUGADOR (O): el último que contestó nombró a uno más del mismo país; desde acá aparecen todos juntos. Cada vez
+// se suma uno (hasta 4 en total).
 function otroAhora() {
     const k = v.marcas.length - 1;
     if (k < 0 || !M().limitesOtro || v.marcas[k].cat !== 0) return;
-    const [min, max] = M().limitesOtro(ronda(), k);
-    v.marcas[k].otro = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
+    const j = GR.otrosDe(ronda(), v.marcas[k]).length;
+    if (j >= GR.OTROS.length) return;
+    const [min, max] = M().limitesOtro(ronda(), k, j);
+    v.marcas[k][GR.OTROS[j]] = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
     M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
     const b = document.getElementById('cat-otro');
     if (b) {
