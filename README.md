@@ -266,6 +266,9 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   pasa también: si no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio del video).
   Lo mismo en Rondas, con «+ Sumar». Sin límite de cuántos. Y al marcar cuándo aparece (o contesta) el primero, los
   que pasaban siguen pasando: si hace falta, la presentación arranca antes.
+- **En la grilla, la presentación nunca saca a nadie:** si los elegidos no entran a su ritmo entre el arranque y cuando
+  crece el primero (por ejemplo, con el video recortado para que arranque ahí), pasan más rápido, hasta el doble. El
+  texto de arriba lo dice («pasan los 4, 47 % más rápido para que entren»).
 - **VUELVE A SU LUGAR (V)**, en la pantalla del video de la grilla: el último que contestó vuelve a su lugar recién
   ahí (si no, vuelve solo, 1 s después de la respuesta), para dejar más tiempo la gráfica cuando se quedan hablando
   del jugador. Queda como marca punteada «vuelve …», que se arrastra, y pasa a Rondas como la marca «vuelve».

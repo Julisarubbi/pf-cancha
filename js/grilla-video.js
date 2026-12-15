@@ -133,16 +133,21 @@ export function tiempos(r) {
     // La presentación: termina 0,1 s antes de que crezca el primero.
     const total = r.presentacion?.length ?? 0;
     const hasta = fin(entra[0]) ? entra[0] - 0.1 : Infinity;
-    let m = total, desde;
+    // Pasan TODOS los elegidos (PF, 15/12/2026: «que no me saque ninguno, aunque quede más pegado»): si no entran a su
+    // ritmo entre el arranque y cuando crece el primero, pasan más rápido (ritmo < 1: 0,7 es un 30 % más rápido), hasta
+    // el doble de rápido; recién ahí, si igual no entran, pasan los que entren.
+    let m = total, desde, ritmo = 1;
     if (r.desde != null) {
         desde = r.desde;
-        while (m > 0 && desde + largoPres(m) > hasta) m--;
+        if (m > 0 && desde + largoPres(m) > hasta) ritmo = Math.max(RITMO_MIN, (hasta - desde) / largoPres(m));
+        while (m > 0 && desde + largoPres(m) * ritmo > hasta) m--;
     } else {
         while (m > 0 && largoPres(m) > hasta) m--;
         desde = fin(hasta) ? Math.max(0, hasta - largoPres(m)) : 0;
     }
-    return { desde, n: m, entra, llega, vuelve, fuera };
+    return { desde, n: m, ritmo, entra, llega, vuelve, fuera };
 }
+const RITMO_MIN = 0.5;
 export const cuantosPasan = (r) => tiempos(r).n;
 export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
 
@@ -283,7 +288,7 @@ export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {
     quietos.forEach((q) => q.dibujo());
     moviendo.sort((a, b) => a.entra - b.entra).forEach((q) => q.dibujo());
     // La presentación, encima de todo: grandes, de derecha a izquierda, a la altura del centro de la grilla.
-    const f0 = (t - ti.desde) * 60;
+    const f0 = ((t - ti.desde) * 60) / ti.ritmo;
     presentacionQuePasa(r).forEach((src, k) => {
         const px = xPresentacion(k, f0, E);
         if (px !== null && t >= ti.desde) dibujarSuelto(c, S, imagen(src), px + (G.grande.x - CX), G.grande.y, G.grande.d, false);
@@ -305,9 +310,9 @@ export function eventosGrilla(r) {
     const mas = seg(Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0)));
     const ev = [];
     const pasan = presentacionQuePasa(r).length;
-    for (let k = 1; k < pasan; k++) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + WOOSH_ASOMA) + mas });
+    for (let k = 1; k < pasan; k++) ev.push({ tipo: 'otra', t: ti.desde + seg(((T.mover + T.quieto) * k - (T.mover + 5) + WOOSH_ASOMA) * ti.ritmo) + mas });
     // El último, cuando sale (los demás salen mientras entra el que sigue, que ya tiene su woosh).
-    if (pasan) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * (pasan - 1) + 5 + WOOSH_ASOMA) + mas });
+    if (pasan) ev.push({ tipo: 'otra', t: ti.desde + seg(((T.mover + T.quieto) * (pasan - 1) + 5 + WOOSH_ASOMA) * ti.ritmo) + mas });
     if (r.wooshCrece === true) ti.entra.forEach((t) => fin(t) && ev.push({ tipo: 'otra', t: t + seg(WOOSH_CRECE) + mas }));
     // En RESPONDIÓ, el NO SABE no suena.
     r.aciertos.forEach((a) => {
