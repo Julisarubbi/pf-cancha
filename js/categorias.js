@@ -11,7 +11,7 @@
 // antes de la presentación hasta un rato después de la última respuesta.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
-import { PALABRAS, paisesConPlaca, placaDe } from './placas.js';
+import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
@@ -625,7 +625,8 @@ const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_C
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
     salirDeCategorias();
-    v = { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, encuadre: leerEncuadre(), desde: null, audio: null, picos: null, leyendo: true, error: '', grafica: true, cuadro: 0, dibujado: '', lineaDibujada: '', ventana: 8 };
+    v = { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, encuadre: leerEncuadre(), desde: null, audio: null, picos: null, leyendo: true, error: '', grafica: true, cuadro: 0, dibujado: '', lineaDibujada: '', ventana: 8, historia: null, paso: 0 };
+    anotar(); // el punto de partida para deshacer
     pintarVideo();
     const r = ronda();
     M().preparar(r).then(() => v && (v.dibujado = '')).catch(() => {});
@@ -821,7 +822,7 @@ function marcasDeLinea() {
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
-        if (Number(k) > 0 && Number(k) <= v.marcas.length && Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${r.items[k]?.nombre ?? ''}`, sola: true, abajo: true });
+        if ((Number(k) > 0 || M().primeroPasa) && Number(k) <= v.marcas.length && Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${r.items[k]?.nombre ?? ''}`, sola: true, abajo: true });
     });
     return lista;
 }
@@ -939,7 +940,7 @@ function dibujarCerca(t) {
         const ancho = x.measureText(mk.texto).width + 10;
         const y = mk.que === 'p' || mk.abajo ? h - 22 : 16;
         x.fillRect(px, y, ancho, 18);
-        x.fillStyle = mk.color === '#BBBBBB' || mk.color.toUpperCase() === '#F4E400' ? '#0a0f0c' : '#fff';
+        x.fillStyle = luminancia(mk.color) > 0.5 ? '#0a0f0c' : '#fff'; // el cartel blanco de «aparece», con letras oscuras
         x.textBaseline = 'middle';
         x.fillText(mk.texto, px + 5, y + 9);
         x.textBaseline = 'top';
@@ -1014,13 +1015,23 @@ function manejarCerca(c) {
             delete c.dataset.arrastra;
             if (!movio && !mk) irA(enT(ev.clientX));
             if (mk && movio) pintarMarcas();
+            if (mk && movio) anotar();
             manejarCerca(c);
         };
         c.onpointerup = c.onpointercancel = soltar;
     };
+    let pellizco = 0;
     c.onwheel = (e) => {
         e.preventDefault();
-        if (e.ctrlKey) return acercar(e.deltaY > 0 ? 1 : -1);
+        // Pellizcar en el trackpad manda muchos eventos chiquitos: un paso de zoom cada 40 de recorrido, no uno por
+        // evento (si no, salta de golpe de muy lejos a muy cerca).
+        if (e.ctrlKey) {
+            pellizco += e.deltaY;
+            if (Math.abs(pellizco) < 40) return;
+            const paso = pellizco > 0 ? 1 : -1;
+            pellizco = 0;
+            return acercar(paso);
+        }
         const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         irA(ahora() + (d / c.getBoundingClientRect().width) * v.ventana);
     };
@@ -1125,7 +1136,7 @@ function pintarMarcas() {
     const pres = document.getElementById('cat-pres');
     if (pres) {
         const pasan = M().cuantosPasan(r), total = r.presentacion.length;
-        const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los que entran en el tiempo)`) : 'no pasa ninguno';
+        const cuantos = total ? (pasan === total ? `pasan los ${total}` : `pasan ${pasan} de los ${total} (los prendidos; tocá uno apagado y pasa también)`) : 'no pasa ninguno';
         const primero = esGrilla() ? 'después crece el primero' : `${r.items[0]?.nombre ?? 'el primer club'} queda en el centro`;
         pres.textContent = !r.aciertos.length
             ? (v.desde == null
@@ -1228,6 +1239,10 @@ function alternar() {
 }
 
 function tocarVideo(e) {
+    tocarVideoAdentro(e);
+    anotar();
+}
+function tocarVideoAdentro(e) {
     if (!v) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const cat = e.target.closest('[data-cat]')?.dataset.cat;
@@ -1246,11 +1261,15 @@ function tocarVideo(e) {
     else if (salto) saltar(Number(salto));
     else if (zoom) acercar(Number(zoom));
     else if (pool) {
+        // Prendido (pasa): se saca. Apagado (no pasa, porque no entra en el tiempo o porque no estaba): pasa, y si no
+        // entra, la presentación arranca antes, lo justo.
         const k = s.presentacion.indexOf(pool);
-        if (k >= 0) s.presentacion.splice(k, 1);
-        else if (s.juego.indexOf(pool) > (M().primeroPasa ? -1 : 0)) {
-            s.presentacion.push(pool);
-            hacerLugarEnLaPresentacion();
+        const pasan = M().cuantosPasan(ronda());
+        if (k >= 0 && k < pasan) s.presentacion.splice(k, 1);
+        else if (k >= 0 || s.juego.indexOf(pool) > (M().primeroPasa ? -1 : 0)) {
+            if (k >= 0) s.presentacion.splice(k, 1);
+            s.presentacion.splice(pasan, 0, pool);
+            hacerLugarEnLaPresentacion(pasan + 1);
         }
         guardar();
         M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
@@ -1269,8 +1288,45 @@ function tocarVideo(e) {
     } else if (accion === 'guardar') guardarYAjustar();
 }
 
+// Deshacer y rehacer (⌘Z y ⌘⇧Z; en Windows, Ctrl): las marcas, las apariciones, el arranque de la presentación y quiénes
+// pasan. Cada cambio queda anotado (hasta 200).
+const fotoDelVideo = () => JSON.stringify({ marcas: v.marcas, aparece: v.aparece, desde: v.desde, presentacion: s.presentacion });
+function anotar() {
+    if (!v) return;
+    const f = fotoDelVideo();
+    if (!v.historia) {
+        v.historia = [f];
+        v.paso = 0;
+        return;
+    }
+    if (v.historia[v.paso] === f) return;
+    v.historia = v.historia.slice(0, v.paso + 1);
+    v.historia.push(f);
+    if (v.historia.length > 200) v.historia.shift();
+    v.paso = v.historia.length - 1;
+}
+function volverA(paso) {
+    if (!v?.historia || paso < 0 || paso >= v.historia.length) return;
+    v.paso = paso;
+    const e = JSON.parse(v.historia[paso]);
+    Object.assign(v, { marcas: e.marcas, aparece: e.aparece, desde: e.desde });
+    s.presentacion = e.presentacion;
+    guardar();
+    v.dibujado = '';
+    pintarMarcas();
+}
+
 function teclas(e) {
+    if (v && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')) {
+        e.preventDefault();
+        anotar();
+        return volverA(v.paso + (e.shiftKey ? 1 : -1));
+    }
     if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
+    teclasDelVideo(e);
+    anotar();
+}
+function teclasDelVideo(e) {
     if (e.target.closest?.('input, textarea, select')) return;
     const n = palabrasJuego().length;
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) {
@@ -1298,13 +1354,12 @@ function teclas(e) {
     }
 }
 
-// Si se suma uno a la presentación y no entra en el tiempo, la presentación arranca antes (lo justo, y no antes del
-// principio del video): pasan todos los que se eligieron (PF, 15/12/2026: «quiero tener libertad para agregar el
-// cuarto»). Si ni desde el principio entran, pasan los que entren.
-function hacerLugarEnLaPresentacion() {
-    if (v?.desde == null) return; // van solos: ya se acomodan antes de la primera respuesta
-    const total = s.presentacion.length;
-    while (v.desde > 0 && M().cuantosPasan(ronda()) < total) v.desde = Math.max(0, Math.round((v.desde - 1 / 60) * 60) / 60);
+// Sin límite de cuántos pasan (PF, 15/12/2026: «que no me limite cuántos pongo; después veo si queda bien»): al
+// prender uno que no entra en el tiempo, la presentación arranca antes, lo justo para que pasen `cuantos` (no antes del
+// principio del video).
+function hacerLugarEnLaPresentacion(cuantos) {
+    if (v?.desde == null) return; // van solos: ya arrancan lo antes que haga falta
+    while (v.desde > 0 && M().cuantosPasan(ronda()) < cuantos) v.desde = Math.max(0, Math.round((v.desde - 1 / 60) * 60) / 60);
     v.dibujado = '';
 }
 

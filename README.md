@@ -262,8 +262,12 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   alrededor).
 - **Deslizar con dos dedos** hacia los costados (sobre la línea de tiempo) ya no es «volver a la página anterior» del
   navegador (`overscroll-behavior-x: none`).
-- **En la pantalla del video**, si se suma uno a la presentación y no entra en el tiempo, la presentación arranca antes
-  (lo justo, no antes del principio del video), así pasan todos los elegidos.
+- **En la pantalla del video**, en «Los que pueden pasar», los prendidos pasan y los apagados no. Tocando uno apagado,
+  pasa también: si no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio del video).
+  Lo mismo en Rondas, con «+ Sumar». Sin límite de cuántos.
+- **⌘Z deshace y ⌘⇧Z rehace** en la pantalla del video (en Windows, Ctrl): las marcas, las apariciones, el arranque de
+  la presentación y quiénes pasan.
+- **Pellizcar en el trackpad** acerca o aleja la línea de tiempo de a un paso, sin saltar de golpe.
 
 ## Pruebas
 

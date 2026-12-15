@@ -1248,8 +1248,9 @@ function tocarPresentacion(que, k, src) {
     if (que === 'cursor') return ponerCampo('desde', m.t);
     parar();
     const lista = [...(r.presentacion ?? [])];
+    const pasanAntes = juego.presentacion.pasan(r)[0];
     if (que === 'quitar') lista.splice(k, 1);
-    else if (que === 'agregar' && src && !lista.includes(src)) lista.push(src);
+    else if (que === 'agregar' && src && !lista.includes(src)) lista.splice(pasanAntes, 0, src); // a la fila de los que pasan
     else if (que === 'mezclar') {
         for (let i = lista.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -1258,10 +1259,18 @@ function tocarPresentacion(que, k, src) {
     } else return;
     r.presentacion = lista;
     if (que === 'agregar' && !(juego.presentacion.todos ? r.items : r.items.slice(1)).some((it) => !lista.includes(it.src))) m.sumandoPres = false;
+    // Si el que se sumó no entra en el tiempo, la presentación arranca antes, lo justo (no antes del principio): así
+    // siempre se puede probar cómo queda con uno más, y si no gusta, se saca (PF, 15/12/2026).
+    const cambios = { presentacion: lista };
+    if (que === 'agregar' && r.desde != null) {
+        const [min] = juego.presentacion.limites(r);
+        while (r.desde > min && juego.presentacion.pasan(r)[0] < pasanAntes + 1) r.desde = Math.max(min, Math.round((r.desde - 1 / 60) * 60) / 60);
+        cambios.desde = r.desde;
+    }
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, { presentacion: lista }).catch(() => {});
+    cambiarRonda(m.id, cambios).catch(() => {});
     pintarExtra();
     dibujarTodo();
 }
