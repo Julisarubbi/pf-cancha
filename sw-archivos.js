@@ -1,5 +1,5 @@
 // Lo escribe scripts/preparar-imagenes.py. No se edita a mano.
-self.VERSION = 'pfc-202612151935';
+self.VERSION = 'pfc-202612151954';
 self.ARCHIVOS = [
  "./",
  "index.html",
@@ -72,6 +72,7 @@ self.ARCHIVOS = [
  "banderas/Perú.webp",
  "banderas/Polonia.webp",
  "banderas/Portugal.webp",
+ "banderas/Rusia.webp",
  "banderas/Serbia.webp",
  "banderas/Suecia.webp",
  "banderas/Suiza.webp",

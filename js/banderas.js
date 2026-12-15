@@ -30,6 +30,7 @@ export const BANDERAS = [
  "Perú",
  "Polonia",
  "Portugal",
+ "Rusia",
  "Serbia",
  "Suecia",
  "Suiza",
