@@ -17,6 +17,7 @@ const FORMATOS = [
     { nombre: 'Grande, Mediano, Chico', hash: '#/categorias/clubes', todos: false },
     { nombre: 'Leyenda, Ídolo, Crack', hash: '#/categorias/jugadores', nombres: true, todos: false },
     { nombre: 'Grilla de gráficas', hash: '#/grilla', nombres: true, todos: true },
+    { nombre: 'Grilla, RESPONDIÓ / NO SABE', hash: '#/grilla', nombres: true, todos: true, respondio: true },
     { nombre: 'Más grande o más chico', hash: '#/escala', todos: false }
 ];
 
@@ -50,6 +51,8 @@ for (const F of FORMATOS) {
     const elegir = async () => {
         await p.goto(BASE + F.hash);
         await p.waitForSelector('.cat-pagina');
+        const boton = await p.$(`[data-botones="${F.respondio ? 'respondio' : 'sino'}"]`);
+        if (boton) await boton.click();
         if (F.nombres) {
             for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']) {
                 await p.fill('#cat-nombre-texto', n);
@@ -105,6 +108,18 @@ for (const F of FORMATOS) {
             await p.keyboard.press('1');
             await ir(9.6);
             if (!(await dibujado(p, '#cat-encima'))) throw new Error('después de la respuesta no se ve nada');
+            // Con RESPONDIÓ: OTRO JUGADOR (los dos del mismo país); en los demás, ni el botón.
+            if (!!F.respondio !== !!(await p.$('#cat-otro'))) throw new Error(F.respondio ? 'falta OTRO JUGADOR' : 'aparece OTRO JUGADOR');
+            if (F.respondio) {
+                const foto = () => p.$eval('#cat-encima', (c) => c.toDataURL());
+                await ir(9.9);
+                const antes = await foto();
+                await ir(9.6);
+                await p.keyboard.press('o');
+                await ir(9.9);
+                if ((await foto()) === antes) throw new Error('OTRO no cambió la gráfica');
+                if (!(await dibujado(p, '#cat-encima'))) throw new Error('con OTRO no se ve nada');
+            }
         });
     }
     filas.push(fila);

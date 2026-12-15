@@ -229,9 +229,22 @@ const grilla = {
             tiempo: (r, k) => GR.tiempos(r).vuelve[k],
             limites: (r, k) => GR.limitesVuelve(r, k),
             elegido: (r, k) => Number.isFinite(r.aciertos[k]?.vuelve),
-            solo: () => 'solo, 1 s después de la respuesta',
+            solo: (r, k) => (GR.esRespondio(r) && Number.isFinite(r.aciertos[k]?.otro) ? 'solo, 1 s después del otro jugador' : 'solo, 1 s después de la respuesta'),
             aca: 'Que vuelva en el cursor',
             volver: 'Que vuelva solo'
+        },
+        {
+            // Con RESPONDIÓ: si nombró a un segundo del mismo país, desde acá están los dos juntos.
+            que: 'otro',
+            rotulo: 'Otro jugador',
+            tiene: (r, k) => GR.esRespondio(r) && r.aciertos[k]?.cat === 0,
+            tiempo: (r, k) => r.aciertos[k]?.otro ?? NaN,
+            limites: (r, k) => GR.limitesOtro(r, k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.otro),
+            nada: 'no nombró a otro',
+            solo: () => '',
+            aca: 'Nombró a otro: aparece en el cursor',
+            volver: 'No nombró a otro'
         }
     ]
 };

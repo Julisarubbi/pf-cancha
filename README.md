@@ -205,7 +205,8 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   (la de antes de cada jugador y, si está, la del SÍ, con el mismo nombre y «-si» al final: `Moreno.png` y
   `Moreno-si.png`; se emparejan solas, sin importar tildes ni mayúsculas) o «Solo el nombre del jugador» (un círculo
   con el nombre, hasta que esté la gráfica). Se tocan en el orden en que se preguntan: es también su lugar en la
-  grilla. Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto` y `foto2`); lo elegido, en
+  grilla. Con RESPONDIÓ / NO SABE, «Brasil-si2.png» es el segundo que nombró para ese país (ver OTRO JUGADOR, abajo).
+  Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto`, `foto2` y, si hay, `foto3`); lo elegido, en
   `pfc:grilla`, aparte de Grande, Mediano, Chico.
 - **Botones** (en el paso 1; `botones` en la ronda): **SÍ / NO** (SÍ cambia a la gráfica del SÍ, NO le pone la X) o
   **RESPONDIÓ / NO SABE**, para «el mejor que enfrentaste, por país» y parecidos: la gráfica de antes es el país,
@@ -268,6 +269,13 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   que pasaban siguen pasando: si hace falta, la presentación arranca antes.
 - **En la grilla, la presentación nunca saca a nadie:** con el arranque marcado, pasan todos los elegidos a su ritmo
   de siempre, aunque los últimos sigan pasando mientras crece el primero (la presentación va por encima).
+- **OTRO JUGADOR (O)**, en la pantalla del video de la grilla con RESPONDIÓ / NO SABE (el formato de Saviola: «el
+  mejor con el que compartiste cancha, por país»): si nombra a un segundo del mismo país, desde ahí aparecen los dos
+  juntos, lado a lado y casi del tamaño de uno solo cada uno; al volver a su lugar quedan en un círculo partido al
+  medio (el primero a la izquierda, el segundo a la derecha, raya blanca en el medio). El segundo es la gráfica
+  «-si2» (`src3` en la ronda; si falta, un círculo verde con «+1», y se pone en Rondas con «Poner el otro»). Queda
+  como marca punteada «otro de …» y, en Rondas, como «Otro jugador» (`otro` en el acierto); con él, vuelve solo 1 s
+  después del otro. ⌫ lo deshace.
 - **VUELVE A SU LUGAR (V)**, en la pantalla del video de la grilla: el último que contestó vuelve a su lugar recién
   ahí (si no, vuelve solo, 1 s después de la respuesta), para dejar más tiempo la gráfica cuando se quedan hablando
   del jugador. Queda como marca punteada «vuelve …», que se arrastra, y pasa a Rondas como la marca «vuelve».

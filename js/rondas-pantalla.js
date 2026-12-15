@@ -379,13 +379,18 @@ ${r.items.map((it, k) => {
             // Si contestó NO (o NO SABE), la segunda gráfica no aparece nunca: no se ofrece (PF, 15/12/2026).
             const a = r.aciertos.find((x) => x.i === k);
             const sinSegunda = a && a.cat !== 0;
+            const conOtro = r.botones === 'respondio' && a && a.cat === 0 && Number.isFinite(a.otro);
             return `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   ${sinSegunda ? '' : `<span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>`}
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}${sinSegunda ? ` · <small>${esc(juegoDe(r).opciones?.(r)?.[a.cat]?.texto ?? 'NO')}</small>` : ''}</span>
   <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
   ${sinSegunda ? '' : `<button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? `Cambiar ${segunda}` : `Poner ${segunda}`}</button>`}
-</div>`;
+</div>${conOtro ? `<div class="ronda-foto">
+  <span class="ronda-foto-cara">${it.src3 ? `<img src="${it.src3}" alt="">` : '+'}</span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)} · <small>el otro que nombró</small></span>
+  <button class="ronda-chico${it.src3 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="3">${it.src3 ? 'Cambiar el otro' : 'Poner el otro'}</button>
+</div>` : ''}`;
         }).join('')}
 <p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
         return;
@@ -457,8 +462,11 @@ async function ponerFotoJugador(k, foto) {
     const it = r.items[k];
     if (!it || !foto) return;
     const segunda = r.juego === 'grilla' && m.fotoCual === 2;
+    const tercera = r.juego === 'grilla' && m.fotoCual === 3;
     if (segunda) {
         it.src2 = foto;
+    } else if (tercera) {
+        it.src3 = foto;
     } else {
         const viejo = it.src;
         it.src = foto;
@@ -472,9 +480,10 @@ async function ponerFotoJugador(k, foto) {
         // Lo que había en el celular para ese jugador, con la foto nueva (en la grilla, las dos gráficas).
         const antes = (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave) ?? {};
         const { clave: _c, foto: f1, ...resto } = antes;
-        const nueva = segunda ? f1 ?? it.src : foto;
+        const nueva = segunda || tercera ? f1 ?? it.src : foto;
         const extra = { ...resto, nombre: it.nombre, fecha: antes.fecha ?? Date.now() };
         if (segunda) extra.foto2 = foto;
+        else if (tercera) extra.foto3 = foto;
         else delete extra.sinFoto;
         await guardarFoto(it.clave, nueva, extra).catch(() => {});
     }
@@ -551,6 +560,11 @@ function tocar(e) {
         }
         guardarMarcas();
         m.ventana = null;
+        if (que === 'otro') {
+            m.video = null;
+            m.efectos = null;
+            juegoDe(m.ronda).preparar(m.ronda).then(() => (pintarFotos(), dibujarTodo())).catch(() => {});
+        }
         return dibujarTodo();
     }
     if (opcion !== undefined || presentacion !== undefined) {
@@ -1149,9 +1163,9 @@ function pintarExtra() {
         for (const ex of extrasDe(juego)) {
             if (ex.tiene(r, m.sel)) {
                 const elegido = ex.elegido(r, m.sel);
-                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">a los ${seg(ex.tiempo(r, m.sel))}${elegido ? '' : ` <small>(${esc(ex.solo(r, m.sel))})</small>`}</span></div>
+                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">${!elegido && ex.nada ? esc(ex.nada) : `a los ${seg(ex.tiempo(r, m.sel))}${elegido ? '' : ` <small>(${esc(ex.solo(r, m.sel))})</small>`}`}</span></div>
 <div class="ronda-botones"><button class="ronda-chico" data-extra="${ex.que}:aca">${esc(ex.aca)}</button>${elegido ? `<button class="ronda-chico" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}</div>
-<p class="ronda-explica">También podés arrastrar la raya punteada «${esc(ex.rotulo.toLowerCase())}» en la onda.</p>`;
+${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar la raya punteada «${esc(ex.rotulo.toLowerCase())}» en la onda.</p>`}`;
             } else if (ex.que === 'aparece') {
                 html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">al final de la presentación <small>(es el primero)</small></span></div>`;
             }

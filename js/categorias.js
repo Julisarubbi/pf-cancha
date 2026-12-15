@@ -69,7 +69,7 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 // con clave 'lic:<id>'), achicadas a 600 de lado. En la ronda va la imagen misma, así viaja con «Guardar en Archivos».
 // La grilla de gráficas (#/grilla, js/grilla-video.js) usa lo mismo, con clave 'grilla:<id>' y dos gráficas por jugador:
 // la de antes (`foto`) y la del SÍ (`foto2`, de un archivo con el mismo nombre y «-si» al final).
-let fotos = new Map(); // clave → { foto, foto2?, nombre, sinFoto? }
+let fotos = new Map(); // clave → { foto, foto2?, foto3?, nombre, sinFoto? } (foto3: en RESPONDIÓ, el segundo que nombró)
 const esJugadores = () => s?.tipo === 'jugadores';
 const esGrilla = () => s?.tipo === 'grilla';
 // «Más grande o más chico» (#/escala, js/escala-video.js): como Grande, Mediano, Chico (clubes o selecciones), con el
@@ -88,7 +88,7 @@ const extraEscala = () => ({ propio: propioDe(), ...(s.tonos ? { tonos: { ...s.t
 const conFotos = () => esJugadores() || esGrilla();
 const prefijo = () => (esGrilla() ? 'grilla:' : 'lic:');
 async function cargarFotos() {
-    fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
+    fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
 // Cada uno de la ronda. Con fotos lleva su clave (para guardar en el celular la foto que se ponga después, en la
 // pantalla de marcar) y si todavía es solo el nombre; en la grilla, también la gráfica del SÍ.
@@ -97,7 +97,8 @@ const itemDe = (n, k) => ({
     nombre: nombreDe(n),
     src: src(n),
     ...(conFotos() ? { clave: n, ...(fotos.get(n)?.sinFoto ? { sinFoto: true } : {}) } : {}),
-    ...(esGrilla() && fotos.get(n)?.foto2 ? { src2: fotos.get(n).foto2 } : {})
+    ...(esGrilla() && fotos.get(n)?.foto2 ? { src2: fotos.get(n).foto2 } : {}),
+    ...(esGrilla() && fotos.get(n)?.foto3 ? { src3: fotos.get(n).foto3 } : {})
 });
 
 async function agregarPorNombre(nombre) {
@@ -147,15 +148,34 @@ function achicarFoto(archivo) {
 // En la grilla, un archivo que termina en «-si» (o « si», «_si») es la gráfica del SÍ del jugador del mismo nombre: si
 // ya está, se le suma; si no, se crea con el círculo del nombre como gráfica de antes, hasta que llegue la suya.
 const SEGUNDA = /[\s_-]+s[ií]$/i;
+// Y con RESPONDIÓ / NO SABE, «-si2» es el segundo que nombró para ese país: Brasil.png la bandera, Brasil-si.png el
+// primero que nombró y Brasil-si2.png el segundo.
+const TERCERA = /[\s_-]+s[ií][\s_-]*2$/i;
+const esTercera = (base) => esGrilla() && s.botones === 'respondio' && TERCERA.test(base);
 const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 async function subirFotos(archivos) {
     let fallaron = 0;
     // Primero las de antes, después las del SÍ (así se emparejan aunque vengan mezcladas).
     const lista = [...archivos].map((archivo) => ({ archivo, base: archivo.name.replace(/\.[^.]+$/, '').trim() || 'Jugador' }));
-    lista.sort((a, b) => Number(esGrilla() && SEGUNDA.test(a.base)) - Number(esGrilla() && SEGUNDA.test(b.base)));
+    const orden = (base) => (esTercera(base) ? 2 : esGrilla() && SEGUNDA.test(base) ? 1 : 0);
+    lista.sort((a, b) => orden(a.base) - orden(b.base));
     for (const [k, { archivo, base }] of lista.entries()) {
         try {
             const foto = await achicarFoto(archivo);
+            if (esTercera(base)) {
+                const nombre = base.replace(TERCERA, '').trim() || 'Jugador';
+                await cargarFotos();
+                const ya = [...fotos.entries()].find(([, f]) => sinTildes(f.nombre) === sinTildes(nombre));
+                if (ya) {
+                    const [clave, f] = ya;
+                    const { foto: f1, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
+                    await guardarFoto(clave, f1 ?? f.foto, { ...resto, nombre: f.nombre, foto3: foto });
+                } else {
+                    const clave = `grilla:${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+                    await guardarFoto(clave, await fotoConNombre(nombre), { nombre, fecha: Date.now() + k, sinFoto: true, foto3: foto });
+                }
+                continue;
+            }
             if (esGrilla() && SEGUNDA.test(base)) {
                 const nombre = base.replace(SEGUNDA, '').trim() || 'Jugador';
                 await cargarFotos();
@@ -358,7 +378,7 @@ function pintarElegir() {
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
     ${esGrilla() ? `<label class="cat-campo cat-titulo"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="¿Te hubiese gustado que juegue en Bolivia?" autocomplete="off"></label>
-    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa a la gráfica de lo que nombró (la ponés después, en Rondas); NO SABE la deja como está. Para «el mejor que enfrentaste, por país» y parecidos.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
+    <div class="cat-campo cat-titulo"><span>Botones</span><span class="filtros">${[['sino', 'SÍ / NO'], ['respondio', 'RESPONDIÓ / NO SABE']].map(([b, txt]) => `<button class="chip${s.botones === b ? ' activo' : ''}" data-botones="${b}">${txt}</button>`).join('')}</span><small class="cat-botones-nota">${s.botones === 'respondio' ? 'RESPONDIÓ pasa a la gráfica de lo que nombró; NO SABE la deja como está. Para «el mejor que enfrentaste, por país» y parecidos: la de antes es la bandera (Brasil.png), la del que nombró, Brasil-si.png, y si nombra a dos, el segundo, Brasil-si2.png (con OTRO JUGADOR, en el video). También se ponen después, en Rondas.' : 'SÍ cambia a la gráfica del SÍ; NO le pone la X. Para «¿Te hubiese gustado que juegue en…?».'}</small></div>` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
     ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
@@ -613,15 +633,17 @@ function ronda() {
 // - limitesAparece(r, k): entre qué segundos puede aparecer el k, en la pantalla del video.
 // - limitesVuelve(r, k): entre qué segundos puede volver a su lugar el k después de la respuesta (la grilla: PF quiere
 //   dejar más tiempo la gráfica cuando se quedan hablando del jugador), o null si en ese formato no hay «vuelve».
+// - limitesOtro(r, k): en la grilla con RESPONDIÓ / NO SABE, entre qué segundos puede aparecer un segundo jugador del
+//   mismo país (OTRO JUGADOR); null en los demás.
 const limitesApareceEnOrden = (r, k) => {
     const antes = v.marcas[k - 1];
     const min = antes ? antes.momento + seg(T.aFila) : 0;
     const este = v.marcas[k];
     return [min, este ? este.momento - seg(T.entraJuego) - 0.05 : Infinity];
 };
-const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
-const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
-const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
+const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
+const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), get limitesOtro() { return s.botones === 'respondio' ? (r, k) => GR.limitesOtro(r, k) : null; }, dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
+const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
@@ -707,7 +729,7 @@ function pintarVideo() {
       </div>
       <canvas class="cat-lejos" id="cat-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="cat-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece el escudo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> la categoría · <kbd>⌫</kbd> deshacer · <kbd>P</kbd> la presentación arranca acá${M().limitesVuelve ? ' · <kbd>V</kbd> vuelve a su lugar el último que contestó' : ''} · <kbd>G</kbd> ver u ocultar la gráfica · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece el escudo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> la categoría · <kbd>⌫</kbd> deshacer · <kbd>P</kbd> la presentación arranca acá${M().limitesOtro ? ' · <kbd>O</kbd> otro jugador del mismo país' : ''}${M().limitesVuelve ? ' · <kbd>V</kbd> vuelve a su lugar el último que contestó' : ''} · <kbd>G</kbd> ver u ocultar la gráfica · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="cat-estado"></p>
@@ -725,6 +747,7 @@ function pintarVideo() {
         <h2><span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
+        ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a un segundo del mismo país: desde acá aparecen los dos juntos, uno al lado del otro (el segundo es la gráfica «-si2»; si no la subiste, la ponés en Rondas).</p>' : ''}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
@@ -824,6 +847,7 @@ function marcasDeLinea() {
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
     // Cuándo vuelve a su lugar, si se marcó (punteada blanca, como «aparece»).
+    if (M().limitesOtro) v.marcas.forEach((a, k) => Number.isFinite(a.otro) && lista.push({ que: `o${k}`, t: a.otro, color: '#FFFFFF', texto: `otro de ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
     if (M().limitesVuelve) v.marcas.forEach((a, k) => Number.isFinite(a.vuelve) && lista.push({ que: `v${k}`, t: a.vuelve, color: '#FFFFFF', texto: `vuelve ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
@@ -1062,6 +1086,10 @@ function moverMarca(que, t) {
         const pasaban = pasanAhora(r);
         v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
         if (k === 0) hacerLugarEnLaPresentacion(pasaban);
+    } else if (String(que).startsWith('o')) {
+        const k = Number(String(que).slice(1));
+        const [min, max] = M().limitesOtro(r, k);
+        v.marcas[k].otro = redondo(Math.max(min, Math.min(max, t)));
     } else if (String(que).startsWith('v')) {
         const k = Number(String(que).slice(1));
         const [min, max] = M().limitesVuelve(r, k);
@@ -1201,6 +1229,7 @@ function deshacer() {
     const k = v.marcas.length;
     if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
     else if (k && Number.isFinite(v.marcas[k - 1].vuelve)) delete v.marcas[k - 1].vuelve;
+    else if (k && Number.isFinite(v.marcas[k - 1].otro)) delete v.marcas[k - 1].otro;
     else if (k) v.marcas.pop();
     else return;
     pintarMarcas();
@@ -1243,6 +1272,22 @@ function vuelveAhora() {
     const [min, max] = M().limitesVuelve(ronda(), k);
     v.marcas[k].vuelve = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
     const b = document.getElementById('cat-vuelve');
+    if (b) {
+        b.classList.remove('toco');
+        void b.offsetWidth;
+        b.classList.add('toco');
+    }
+    pintarMarcas();
+}
+
+// OTRO JUGADOR (O): el último que contestó nombró a un segundo del mismo país; desde acá aparecen los dos juntos.
+function otroAhora() {
+    const k = v.marcas.length - 1;
+    if (k < 0 || !M().limitesOtro || v.marcas[k].cat !== 0) return;
+    const [min, max] = M().limitesOtro(ronda(), k);
+    v.marcas[k].otro = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
+    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+    const b = document.getElementById('cat-otro');
     if (b) {
         b.classList.remove('toco');
         void b.offsetWidth;
@@ -1310,6 +1355,7 @@ function tocarVideoAdentro(e) {
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
     else if (accion === 'vuelve') vuelveAhora();
+    else if (accion === 'otro') otroAhora();
     else if (accion === 'presentacion') presentacionAca();
     else if (accion === 'sola') {
         v.desde = null;
@@ -1404,6 +1450,9 @@ function teclasDelVideo(e) {
     } else if (e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         apareceAhora();
+    } else if ((e.key === 'o' || e.key === 'O') && M().limitesOtro) {
+        e.preventDefault();
+        otroAhora();
     } else if ((e.key === 'v' || e.key === 'V') && M().limitesVuelve) {
         e.preventDefault();
         vuelveAhora();
