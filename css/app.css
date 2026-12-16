@@ -1171,3 +1171,77 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .pagina:has(> .lista-svsq) + .barra-abajo .barra-fila .boton, .pagina:has(> .lista-carreras) + .barra-abajo .barra-fila .boton,
     .pagina:has(> .lista-campeones) + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
 }
+
+/* ---------- ¿Qué equipo falta? (js/falta.js) ---------- */
+.falta-pagina { padding-bottom: 190px; }
+.falta-jugador-pagina { padding-bottom: 48px; }
+.falta-titulo { margin: 14px 0 18px; }
+.falta-nueva { margin-top: 18px; }
+.falta-fondo-fila, .falta-foto-fila { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.falta-fondo { flex: none; width: 192px; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--borde); background: #d9d9d9 center / cover no-repeat; color: #555; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.falta-subir { flex: none; width: auto; height: 44px; padding: 0 18px; font-size: 15px; cursor: pointer; }
+.falta-foto { flex: none; width: 88px; height: 88px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.falta-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.falta-tonos input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
+.falta-jugadores, .falta-equipos { display: flex; flex-direction: column; gap: 6px; }
+.falta-jugador, .falta-equipo { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px 6px 10px; border-radius: 12px; background: #0d1410; border: 1px solid transparent; }
+.falta-jugador.incompleto { border-color: #ffb02066; }
+.falta-jugador .turno, .falta-equipo .turno { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--queda); color: var(--fondo); font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.falta-cara { flex: none; width: 42px; height: 42px; border-radius: 50%; background: #17231b; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.falta-cara img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.falta-jugador .datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+.falta-jugador .datos b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.falta-jugador .datos small { font-size: 12px; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.falta-jugador .datos em { font-style: normal; font-weight: 700; color: #ffb020; }
+.falta-botones { flex: none; display: flex; gap: 4px; }
+.falta-botones button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font-size: 15px; font-weight: 800; cursor: pointer; }
+.falta-botones button:disabled { opacity: 0.3; cursor: default; }
+/* Cada equipo en dos renglones: arriba el nombre y ↑ ↓ ×; abajo los años y «Tapar este». */
+.falta-equipo { display: grid; grid-template-columns: 26px 48px minmax(0, 1fr) auto; grid-template-areas: 'n esc club botones' 'n esc anios tapar'; gap: 6px 10px; padding: 8px 8px 8px 10px; }
+.falta-equipo .turno { grid-area: n; }
+.falta-equipo img { grid-area: esc; width: 48px; height: 48px; object-fit: contain; }
+.falta-club { grid-area: club; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.falta-anios { grid-area: anios; width: 100%; max-width: 160px; height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.falta-equipo .falta-botones { grid-area: botones; justify-self: end; }
+.falta-equipo .falta-tapar { grid-area: tapar; justify-self: end; }
+.falta-equipo.falta { border-color: var(--queda); background: #13241a; }
+.falta-tapar { flex: none; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.falta-tapar.activo { background: var(--queda); border-color: var(--queda); color: var(--fondo); }
+.falta-sumar { align-self: flex-start; flex: none; width: auto; height: 46px; padding: 0 20px; font-size: 15px; text-decoration: none; }
+.falta-listo { flex: none; margin-top: 24px; text-decoration: none; }
+.falta-borrar { align-self: flex-start; margin-top: 26px; color: var(--va); }
+.falta-buscador { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); }
+.falta-buscador-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.falta-buscador-fila select, .falta-buscador-fila input { height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.falta-buscador-fila input { flex: 1 1 160px; min-width: 0; }
+.falta-resultados { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 360px; overflow: auto; }
+.falta-escudo-elegir { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); cursor: pointer; }
+.falta-escudo-elegir img { width: 52px; height: 52px; object-fit: contain; }
+.falta-escudo-elegir small { font-size: 11px; line-height: 1.2; text-align: center; color: var(--suave); overflow-wrap: anywhere; }
+/* En el juego: el escudo que falta, escondido abajo del «?» (en la letra de los años, PF 16/12/2026); con ACERTÓ el
+   «?» se va y el escudo entra con un rebotito y un brillo. */
+.falta-hueco { position: relative; }
+.falta-hueco > img { visibility: hidden; }
+.falta-hueco.revelado > img { visibility: visible; animation: falta-entra 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both; }
+.falta-signo {
+  position: absolute; left: 0; top: 0; width: 104px; height: 98px; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font: 800 96px/1 'Plus Jakarta Sans', system-ui, sans-serif; color: #0b0b0b;
+  text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px 2px #fff, 2px -2px #fff, -2px -2px #fff;
+}
+.falta-hueco.revelado .falta-signo { animation: falta-sale 0.18s ease-in both; }
+.mini-signo { width: var(--mini, 22px); height: var(--mini, 22px); display: flex; align-items: center; justify-content: center; font: 800 var(--mini, 22px)/1 'Plus Jakarta Sans', system-ui, sans-serif; color: #0b0b0b; }
+@keyframes falta-sale { to { opacity: 0; transform: scale(0.2); } }
+@keyframes falta-entra {
+  from { transform: scale(0); filter: drop-shadow(0 0 16px #fff); }
+  60% { filter: drop-shadow(0 0 16px #fff); }
+  to { transform: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
+}
+@media (prefers-reduced-motion: reduce) { .falta-hueco.revelado > img, .falta-hueco.revelado .falta-signo { animation: none; } .falta-hueco.revelado .falta-signo { opacity: 0; } }
+@media (min-width: 1024px) and (pointer: fine) {
+    .pagina.falta-pagina { max-width: 1000px; padding: 36px 40px 190px; }
+    .pagina.falta-jugador-pagina { padding-bottom: 48px; }
+    .pagina.falta-pagina + .barra-abajo > div { max-width: 920px; }
+    .pagina.falta-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
+    .pagina.falta-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
+    .falta-listo { align-self: flex-start; width: auto; min-width: 240px; padding: 0 24px; }
+}

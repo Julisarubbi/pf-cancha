@@ -1,0 +1,496 @@
+// El tablero de «¿Qué equipo falta en la carrera de…?» dibujado para el video limpio (1920 × 1080), a partir de una ronda
+// guardada. Es el de «¿De quién es esta carrera?» (js/carrera-video.js), con su motor propio (PF, 16/12/2026): el fondo
+// es el de la edición (la imagen que PF arma en Canva), los colores del marco y de la placa son los de la edición, la
+// foto y el nombre se ven desde el principio y uno de los escudos arranca como «?»: con ACERTÓ aparece; si no sabe,
+// queda el «?» (que lo dejen en los comentarios).
+//
+// La ronda trae: edicion, nombreEdicion, fondo (la imagen), tonos: { marco, placa, sombra }, seg,
+// carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta) }],
+// pasos: [segundo en que aparece cada carrera], final (segundo del resultado) y las marcas:
+// aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
+
+import { cargarImagen } from './limpio.js';
+
+const W = 694, H = 390;
+const EX = 1920 / W, EY = 1080 / H;
+const TX = 10, TY = 10, TW = 674, TH = 370; // el tablero, adentro del marco
+
+// ---------- Las curvas de las animaciones (como ease-out de CSS) ----------
+function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const fx = (t) => ((ax * t + bx) * t + cx) * t;
+    const fy = (t) => ((ay * t + by) * t + cy) * t;
+    return (x) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+            const d = (3 * ax * t + 2 * bx) * t + cx;
+            if (Math.abs(d) < 1e-6) break;
+            t -= (fx(t) - x) / d;
+        }
+        return fy(Math.min(1, Math.max(0, t)));
+    };
+}
+const easeOut = bezier(0, 0, 0.58, 1);
+// El escudo que faltaba entra con un rebotito (se pasa un poco y vuelve).
+const rebote = (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const k = 1.70158 * 1.4;
+    x -= 1;
+    return x * x * ((k + 1) * x + k) + 1;
+};
+
+// ---------- Los colores de la edición ----------
+// El marco, la placa del nombre y su sombra (que también es el acento: el reloj y la placa de «DEJALO EN LOS
+// COMENTARIOS»). La letra de la placa, oscura o blanca según el color.
+export const TONOS = { marco: '#75AADB', placa: '#75AADB', sombra: '#FFFFFF' };
+const HEX = /^#[0-9a-f]{6}$/i;
+export const tonosDe = (r) => Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, HEX.test(r?.tonos?.[k] ?? '') ? r.tonos[k].toUpperCase() : v]));
+export function letraSobre(hex) {
+    const n = parseInt(hex.slice(1), 16), [R, G, B] = [n >> 16, (n >> 8) & 255, n & 255];
+    return 0.299 * R + 0.587 * G + 0.114 * B > 150 ? '#0A0F0C' : '#FFFFFF';
+}
+const luz = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+};
+// El acento va sobre negro (el «X DE N» del final, el nombre de la edición al costado): el más claro de la placa y la
+// sombra, para que se lea (con Colombia, el amarillo y no el azul).
+export function estiloDe(r) {
+    const t = tonosDe(r);
+    return { acento: luz(t.sombra) >= luz(t.placa) ? t.sombra : t.placa, placa: t.placa, placaTxt: letraSobre(t.placa), placaSombra: t.sombra, marco: t.marco };
+}
+const avance = (t, desde, dura) => easeOut((t - desde) / dura);
+
+// ---------- Cargar todo una vez ----------
+const imagenes = new Map(); // src → { im }
+let actual = null; // { clave, base }
+
+async function imagen(src) {
+    if (!src) return null;
+    if (!imagenes.has(src)) {
+        const im = await cargarImagen(src).catch(() => null);
+        imagenes.set(src, im ? { im } : null);
+    }
+    return imagenes.get(src);
+}
+
+export async function prepararFalta(r) {
+    try {
+        await Promise.all([document.fonts?.load('40px Anton'), document.fonts?.load('800 17px "Plus Jakarta Sans"')]);
+    } catch {
+        /* sigue con las del sistema */
+    }
+    const srcs = new Set();
+    r.carreras.forEach((cc) => cc.esc.forEach((e) => srcs.add(e.src)));
+    await Promise.all([...srcs].map((s) => imagen(s)));
+    await Promise.all(r.carreras.map((cc) => imagen(cc.foto)));
+    const clave = `${r.edicion}|${r.fondo?.length ?? 0}|${r.fondo?.slice(-40) ?? ''}|${JSON.stringify(tonosDe(r))}`;
+    if (actual?.clave === clave) return;
+    // Lo que no cambia: el marco con el color de la edición y su fondo (sin el velo blanco del estadio de la carrera).
+    const base = document.createElement('canvas');
+    base.width = 1920;
+    base.height = 1080;
+    const c = base.getContext('2d');
+    c.setTransform(EX, 0, 0, EY, 0, 0);
+    c.fillStyle = '#0b0b0b';
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = estiloDe(r).marco;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = '#d9d9d9';
+    c.fillRect(TX, TY, TW, TH);
+    const est = (await imagen(r.fondo))?.im;
+    if (est) {
+        c.save();
+        c.beginPath();
+        c.rect(TX, TY, TW, TH);
+        c.clip();
+        const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
+        const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
+        c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
+        c.restore();
+    }
+    actual = { clave, base };
+}
+
+// ---------- Piezas ----------
+function conEspacio(c, espacio) {
+    if ('letterSpacing' in c) c.letterSpacing = `${espacio}px`;
+}
+function anchoTexto(c, t, espacio) {
+    conEspacio(c, espacio);
+    const w = c.measureText(t).width;
+    conEspacio(c, 0);
+    return w;
+}
+// Un rectángulo inclinado 10° (skewX(-10deg)) centrado en cx, cy.
+function inclinado(c, cx, cy, w, h, color) {
+    const d = Math.tan((10 * Math.PI) / 180) * (h / 2);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(cx - w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 - d, cy + h / 2);
+    c.lineTo(cx - w / 2 - d, cy + h / 2);
+    c.closePath();
+    c.fill();
+}
+// Texto centrado en cx con sus mayúsculas centradas en cy.
+function textoCentrado(c, t, cx, cy, fuente, color, espacio = 0) {
+    c.font = fuente;
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    conEspacio(c, espacio);
+    c.fillText(t, cx + espacio / 2, cy + c.measureText('H').actualBoundingBoxAscent / 2);
+    conEspacio(c, 0);
+}
+
+const comentario = new Path2D('M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z');
+function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
+    const p = anim ? avance(t, desde, 0.4) : 1;
+    if (p <= 0) return;
+    const fuente = `${tam}px Anton, Impact, sans-serif`;
+    c.font = fuente;
+    const wTexto = anchoTexto(c, texto, 1) + (icono ? 34 : 0);
+    const w = Math.max(340, wTexto + 40), h = 44;
+    const cx = TX + TW / 2, cy = TY + 168 + h / 2 - 10 * (1 - p);
+    c.save();
+    c.globalAlpha = p;
+    c.translate(cx, cy);
+    const s = 1.15 - 0.15 * p;
+    c.scale(s, s);
+    inclinado(c, 5, 5, w, h, sombra);
+    inclinado(c, 0, 0, w, h, bg);
+    const x0 = -wTexto / 2;
+    if (icono) {
+        c.save();
+        c.translate(x0, -12);
+        c.strokeStyle = txt;
+        c.lineWidth = 2.4;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.stroke(comentario);
+        c.lineWidth = 3.2;
+        for (const x of [8.5, 12, 15.5]) {
+            c.beginPath();
+            c.moveTo(x, 12);
+            c.lineTo(x + 0.01, 12);
+            c.stroke();
+        }
+        c.restore();
+    }
+    textoCentrado(c, texto, icono ? x0 + 34 + (wTexto - 34) / 2 : 0, 0, fuente, txt, 1);
+    c.restore();
+}
+
+// El que falta: «?» (en la letra de los años, PF 16/12/2026) hasta que acierta; ahí se va y entra el escudo.
+function signo(c, cx, cy, q) {
+    if (q >= 1) return;
+    c.save();
+    c.globalAlpha *= 1 - q;
+    c.translate(cx, cy);
+    c.scale(1 - q * 0.8, 1 - q * 0.8);
+    c.font = '800 96px "Plus Jakarta Sans", system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    const m = c.measureText('?');
+    const y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    c.lineJoin = 'round';
+    c.lineWidth = 6;
+    c.strokeStyle = '#fff';
+    c.strokeText('?', 0, y);
+    c.fillStyle = '#0b0b0b';
+    c.fillText('?', 0, y);
+    c.restore();
+}
+function escudos(c, t, cc, desde, resp) {
+    const n = cc.esc.length;
+    const anchoFila = n * 104 + (n - 1) * 30;
+    let x = TX + TW / 2 - anchoFila / 2;
+    const y = TY + 228;
+    cc.esc.forEach((e, j) => {
+        const pw = 104 + (j < n - 1 ? 30 : 0);
+        const p = avance(t, desde + 0.1 + j * 0.12, 0.35);
+        if (p > 0) {
+            c.save();
+            c.globalAlpha = p;
+            const cx = x + pw / 2, cy = y + 62;
+            c.translate(cx, cy + 14 * (1 - p));
+            const s = 0.7 + 0.3 * p;
+            c.scale(s, s);
+            c.translate(-cx, -cy);
+            const im = imagenes.get(e.src)?.im;
+            const falta = j === cc.falta;
+            const acerto = falta && resp?.tipo === 'si' && t >= resp.momento;
+            if (falta) signo(c, x + 52, y + 49, acerto ? Math.min(1, (t - resp.momento) / 0.18) : 0);
+            const sale = falta ? (acerto ? rebote((t - resp.momento - 0.12) / 0.45) : 0) : 1;
+            if (im && sale > 0) {
+                const r = Math.min(98 / im.naturalWidth, 98 / im.naturalHeight) * sale;
+                const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
+                c.save();
+                // Al entrar, un brillo blanco que se apaga en menos de un segundo.
+                const brillo = acerto ? Math.max(0, 1 - (t - resp.momento - 0.12) / 0.9) : 0;
+                c.shadowColor = brillo > 0 ? `rgba(255,255,255,${0.95 * brillo})` : 'rgba(0,0,0,0.35)';
+                c.shadowOffsetY = brillo > 0 ? 0 : 3 * EY;
+                c.shadowBlur = brillo > 0 ? 22 * brillo * EY : 4 * EY;
+                c.drawImage(im, x + 3 + (98 - dw) / 2, y + (98 - dh) / 2, dw, dh);
+                c.restore();
+            }
+            // Los años, con contorno negro redondeado.
+            c.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'alphabetic';
+            conEspacio(c, -0.2);
+            c.lineJoin = 'round';
+            c.lineCap = 'round';
+            c.lineWidth = 4;
+            c.strokeStyle = '#000';
+            c.strokeText(e.anios, x + 52, y + 98 + 4 + 17);
+            c.fillStyle = '#fff';
+            c.fillText(e.anios, x + 52, y + 98 + 4 + 17);
+            conEspacio(c, 0);
+            if (j < n - 1) {
+                c.save();
+                c.translate(x + 104, y + 104);
+                c.strokeStyle = '#0b0b0b';
+                c.lineWidth = 3.2;
+                c.lineCap = 'round';
+                c.lineJoin = 'round';
+                c.beginPath();
+                c.moveTo(1, 7);
+                c.lineTo(26, 7);
+                c.moveTo(20, 1.5);
+                c.lineTo(27, 7);
+                c.lineTo(20, 12.5);
+                c.stroke();
+                c.restore();
+            }
+            c.restore();
+        }
+        x += pw;
+    });
+}
+
+// La foto del jugador, a color desde el principio (acá no es la pregunta).
+function figura(c, cc) {
+    const e = imagenes.get(cc.foto);
+    if (!e) return;
+    const { im } = e;
+    const bx = TX + 185, by = TY, bw = 300, bh = 190;
+    const r = Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
+    const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
+    c.drawImage(im, bx + (bw - dw) / 2, by + bh - dh, dw, dh);
+}
+
+function sello(c, t, texto, color, desde) {
+    const p = avance(t, desde, 0.35);
+    if (p <= 0) return;
+    c.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    const w = c.measureText(texto).width + 28 + 6, h = 22 * 1.26 + 6 + 6;
+    const x = TX + 18, y = TY + 18;
+    c.save();
+    c.globalAlpha = p;
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate((-6 * Math.PI) / 180);
+    const s = 1.8 - 0.8 * p;
+    c.scale(s, s);
+    c.fillStyle = '#0b0b0b';
+    c.fillRect(-w / 2 + 4, -h / 2 + 4, w, h);
+    c.fillStyle = color;
+    c.fillRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = '#0b0b0b';
+    c.lineWidth = 3;
+    c.strokeRect(-w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3);
+    c.fillStyle = '#0b0b0b';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(texto, 0, 1);
+    c.restore();
+}
+
+function reloj(c, queda, seg, acento) {
+    const x = TX + TW - 16 - 56, y = TY + 14, cx = x + 28, cy = y + 28;
+    const urgente = queda <= 5;
+    const color = urgente ? '#ff4757' : acento;
+    c.fillStyle = '#3a3a3a';
+    c.beginPath();
+    c.arc(cx, cy, 28, 0, Math.PI * 2);
+    c.fill();
+    const a = (queda / seg) * Math.PI * 2;
+    if (a > 0) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(cx, cy);
+        c.arc(cx, cy, 28, -Math.PI / 2, -Math.PI / 2 + a);
+        c.closePath();
+        c.fill();
+    }
+    c.fillStyle = '#0b0b0b';
+    c.beginPath();
+    c.arc(cx, cy, 23, 0, Math.PI * 2);
+    c.fill();
+    c.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    c.fillStyle = urgente ? '#ff8a94' : '#fff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(queda), cx, cy + 1);
+}
+
+// «Diego Milito» cabe; si el apellido es largo, «D. MILITO» (como en el juego).
+const corto = (placa) => {
+    if (placa.length <= 14) return placa;
+    const partes = placa.split(' ');
+    return partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1]}` : placa;
+};
+
+function final(c, t, r, k, marcas) {
+    const bien = marcas.filter((a) => a.tipo === 'si').length;
+    const n = r.carreras.length;
+    const cols = n <= 4 ? n : n <= 8 ? 4 : 5;
+    const ancho = Math.floor((640 - (cols - 1) * 12) / cols);
+    const mini = ancho >= 140 ? 26 : 22;
+    const filas = Math.ceil(n / cols);
+    const altoTarjeta = 12 + mini + 9 + (15 * 1.15 + 5) + 10;
+    const altoPlaca = 44 * 1.15 + 6;
+    const total = altoPlaca + 26 + filas * altoTarjeta + (filas - 1) * 16;
+    const arriba = TY + (TH - total) / 2;
+
+    // «ACERTÓ X DE N»
+    const p = avance(t, r.final, 0.4);
+    if (p > 0) {
+        const f = '44px Anton, Impact, sans-serif';
+        c.font = f;
+        const a1 = anchoTexto(c, 'ACERTÓ ', 1), a2 = anchoTexto(c, `${bien} DE ${n}`, 1);
+        const w = a1 + a2 + 52;
+        c.save();
+        c.globalAlpha = p;
+        c.translate(TX + TW / 2, arriba + altoPlaca / 2 - 10 * (1 - p));
+        const s = 1.15 - 0.15 * p;
+        c.scale(s, s);
+        inclinado(c, 6, 6, w, altoPlaca, k.acento);
+        inclinado(c, 0, 0, w, altoPlaca, '#0b0b0b');
+        c.textAlign = 'left';
+        c.textBaseline = 'alphabetic';
+        const base = c.measureText('H').actualBoundingBoxAscent / 2;
+        conEspacio(c, 1);
+        c.fillStyle = '#fff';
+        c.fillText('ACERTÓ ', -(a1 + a2) / 2, base);
+        c.fillStyle = k.acento;
+        c.fillText(`${bien} DE ${n}`, -(a1 + a2) / 2 + a1, base);
+        conEspacio(c, 0);
+        c.restore();
+    }
+
+    // Una tarjeta por carrera.
+    r.carreras.forEach((cc, i) => {
+        const fila = Math.floor(i / cols), enFila = Math.min(cols, n - fila * cols), col = i % cols;
+        const anchoFila = enFila * ancho + (enFila - 1) * 12;
+        const x = TX + TW / 2 - anchoFila / 2 + col * (ancho + 12);
+        const y = arriba + altoPlaca + 26 + fila * (altoTarjeta + 16);
+        const q = avance(t, r.final + 0.25 + i * 0.08, 0.35);
+        if (q <= 0) return;
+        const si = marcas.some((a) => a.k === i && a.tipo === 'si');
+        c.save();
+        c.globalAlpha = q;
+        const cx = x + ancho / 2, cy = y + altoTarjeta / 2;
+        c.translate(cx, cy + 14 * (1 - q));
+        const s = 0.7 + 0.3 * q;
+        c.scale(s, s);
+        c.translate(-cx, -cy);
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,0.18)';
+        c.shadowOffsetY = 4 * EY;
+        c.shadowBlur = 12 * EY;
+        c.fillStyle = 'rgba(255,255,255,0.78)';
+        c.beginPath();
+        c.roundRect(x, y, ancho, altoTarjeta, 12);
+        c.fill();
+        c.restore();
+        const nEsc = cc.esc.length;
+        let ex = cx - (nEsc * mini + (nEsc - 1) * 2) / 2;
+        for (const [j, e] of cc.esc.entries()) {
+            const im = imagenes.get(e.src)?.im;
+            if (j === cc.falta && !si) {
+                // El que faltaba, si no lo sacó: el «?» (para los comentarios).
+                c.font = `800 ${mini}px "Plus Jakarta Sans", system-ui, sans-serif`;
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillStyle = '#0b0b0b';
+                c.fillText('?', ex + mini / 2, y + 12 + mini / 2 + 1);
+            } else if (im) {
+                const rr = Math.min(mini / im.naturalWidth, mini / im.naturalHeight);
+                c.drawImage(im, ex + (mini - im.naturalWidth * rr) / 2, y + 12 + (mini - im.naturalHeight * rr) / 2, im.naturalWidth * rr, im.naturalHeight * rr);
+            }
+            ex += mini + 2;
+        }
+        const texto = corto(cc.placa); // el nombre siempre: acá la pregunta es el escudo
+        const f = '15px Anton, Impact, sans-serif';
+        c.font = f;
+        let tw = anchoTexto(c, texto, 0.5);
+        let mostrado = texto;
+        while (tw + 18 > ancho - 16 && mostrado.length > 2) {
+            mostrado = mostrado.slice(0, -2) + '…';
+            tw = anchoTexto(c, mostrado, 0.5);
+        }
+        const pw = Math.min(ancho - 16, tw + 18), ph = 15 * 1.15 + 5;
+        const py = y + 12 + mini + 9 + ph / 2;
+        inclinado(c, cx + 3, py + 3, pw, ph, si ? k.placaSombra : 'rgba(11,11,11,0.33)');
+        inclinado(c, cx, py, pw, ph, si ? k.placa : '#0b0b0b');
+        textoCentrado(c, mostrado, cx, py, f, si ? k.placaTxt : '#fff', 0.5);
+        // La tilde, arriba a la derecha.
+        const tx = x + ancho + 10 - 13, ty = y - 10 + 13;
+        c.fillStyle = si ? '#19e065' : '#ff4757';
+        c.beginPath();
+        c.arc(tx, ty, 13, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#0b0b0b';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(tx, ty, 12, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = '#0b0b0b';
+        c.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(si ? '✓' : '✗', tx, ty + 1);
+        c.restore();
+    });
+}
+
+// t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
+export function dibujarFalta(c, t, r, marcas = r.aciertos) {
+    if (!actual) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(actual.base, 0, 0);
+    c.setTransform(EX, 0, 0, EY, 0, 0);
+    const k = estiloDe(r);
+    c.save();
+    c.beginPath();
+    c.rect(TX, TY, TW, TH);
+    c.clip();
+    if (t >= r.final) {
+        final(c, t, r, k, marcas);
+        c.restore();
+        return;
+    }
+    let i = 0;
+    while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
+    const cc = r.carreras[i];
+    const desde = r.pasos[i];
+    const resp = marcas.find((a) => a.k === i && t >= a.momento);
+    figura(c, cc);
+    // La placa: el nombre desde el principio; si no sabe (o se acaba el tiempo), «DEJALO EN LOS COMENTARIOS».
+    const z = resp && resp.tipo !== 'si'
+        ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
+        : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
+    placa(c, t, z);
+    escudos(c, t, cc, desde, resp);
+    if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
+    else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
+    if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - desde)), r.seg, k.acento);
+    c.restore();
+}

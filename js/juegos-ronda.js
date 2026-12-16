@@ -19,6 +19,7 @@
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
+import { prepararFalta, dibujarFalta } from './falta-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -89,6 +90,43 @@ const carrera = {
     // Una respuesta va entre que aparece su carrera y que aparece la siguiente (o el resultado).
     limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2],
     fotos: true
+};
+
+// ¿Qué equipo falta?: se marca como la carrera (cada respuesta entre que aparece su carrera y la siguiente), con su
+// propio dibujo (js/falta-video.js). Las fotos se ponen en la edición, no en la ronda.
+const falta = {
+    titulo: '¿Qué equipo falta?',
+    tituloDe: (r) => `¿Qué equipo falta?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: 1920,
+    alto: 1080,
+    preparar: (r) => prepararFalta(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarFalta(c, t, r, marcas),
+    duracion: (r) => decima(Math.max(r.final + 4, ...r.aciertos.map((a) => a.momento + 2))),
+    // Cada respuesta suena en su marca; los tics del reloj de una carrera, solo hasta su respuesta.
+    eventos: (r) => {
+        const deCarrera = (t) => {
+            let k = 0;
+            while (k + 1 < r.pasos.length && t >= r.pasos[k + 1]) k++;
+            return k;
+        };
+        const respuesta = new Map(r.aciertos.map((a) => [a.k, a.momento]));
+        const quedan = r.eventos.filter((e) => {
+            if (['si', 'no', 'tiempo'].includes(e.tipo)) return false;
+            if (e.tipo === 'tic') {
+                const k = deCarrera(e.t);
+                return !respuesta.has(k) || e.t < respuesta.get(k);
+            }
+            return true;
+        });
+        return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
+    },
+    etiqueta: (r, a) => {
+        const cc = r.carreras[a.k];
+        const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo que falta' : 'sale «dejalo en los comentarios»' };
+    },
+    resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
+    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2]
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
@@ -368,7 +406,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;

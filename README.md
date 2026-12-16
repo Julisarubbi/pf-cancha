@@ -95,6 +95,16 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   del otro; después de tocar uno, en su lugar aparecen OTRA y VOLVER. Si acierta se ve la foto y el nombre en la placa del club;
   si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó. Clubes: Racing, Boca, River,
   San Lorenzo, Independiente y Central.
+- **¿Qué equipo falta?** (`#/falta`, PF 16/12/2026) «¿Qué equipo falta en la carrera de…?»: se juega igual que la
+  carrera (acostado, ACERTÓ y NO SUPO, reloj, micrófono, MARCAR y el video), pero las carreras las arma PF a mano,
+  porque no están en MapaFut. Cada **edición** (por ejemplo, «Colombianos») tiene su fondo (la imagen de Canva, en
+  1920 × 1080, que sirve para todos sus jugadores), los colores del marco, de la placa y de su sombra (con la pipeta de
+  la bandera) y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y hasta 5 equipos con sus años, de las
+  carpetas de escudos (o un PNG subido), con cuál se tapa. En el juego, la foto y el nombre se ven desde el principio y
+  el equipo tapado es un «?» negro con borde blanco, en la letra de los años; con ACERTÓ aparece el escudo con un
+  rebotito; si no sabe, queda el «?» y la placa dice «DEJALO EN LOS COMENTARIOS». Al final, cuántas acertó, con el
+  nombre de todos y el «?» en las que no sacó. Las ediciones quedan en el celular (`pfc:falta:ediciones`) y sus
+  imágenes en el almacén de fotos (claves `falta:<edición>:…`).
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
@@ -439,6 +449,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
+- `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
+  video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado).
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.

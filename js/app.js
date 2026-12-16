@@ -2,6 +2,7 @@
 // Direcciones: #/ (los clubes y lo general) · #/club/<club> (los juegos de un club, ver js/inicio.js)
 //   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
+//   ¿Qué equipo falta?: #/falta (ediciones) · #/falta/<edición> · #/falta/<edición>/jugador/<jugador> · #/falta/<edición>/jugar
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
@@ -10,6 +11,7 @@
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
+import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, salirDeFalta } from './falta.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
@@ -187,7 +189,7 @@ let guardandoSvsq = 0; // hinchas que todavía esperan su audio
 const anotacionSvsq = () => ({ elecciones: [], final: 0, ronda: null, espera: 0, id: null, nombre: null });
 
 // Si se entró a otro juego que usa el micrófono, ese lo maneja.
-const enOtroJuego = () => /^#\/(carrera\/[^/]+\/jugar|campeones\/jugar)/.test(location.hash);
+const enOtroJuego = () => /^#\/(carrera\/[^/]+\/jugar|falta\/[^/]+\/jugar|campeones\/jugar)/.test(location.hash);
 function apagarSvsqSiSeFue() {
     if (!partida && !guardandoSvsq && !enOtroJuego()) apagarMicrofono();
 }
@@ -263,6 +265,7 @@ function jugar(slug) {
 
 function salirDelJuego() {
     salirDeCarrera();
+    salirDeFalta();
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
@@ -408,7 +411,7 @@ function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).
-    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (partes[0] === 'falta' && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
@@ -463,6 +466,14 @@ function ir() {
     if (partes[0] === 'piramide') {
         salirDelJuego();
         return pantallaCategorias(app, 'escala', { estilo: 'piramide' }); // «Pirámide» (js/piramide-video.js)
+    }
+    if (partes[0] === 'falta') {
+        salirDelJuego();
+        const ed = partes[1] ? decodeURIComponent(partes[1]) : '';
+        if (!ed) return faltaEdiciones(app);
+        if (partes[2] === 'jugar') return faltaJugar(app, ed);
+        if (partes[2] === 'jugador' && partes[3]) return faltaJugador(app, ed, decodeURIComponent(partes[3]));
+        return faltaEdicion(app, ed);
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();

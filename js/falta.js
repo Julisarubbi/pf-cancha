@@ -1,0 +1,929 @@
+// «¿Qué equipo falta en la carrera de…?» (PF, 16/12/2026): la carrera de un jugador con sus escudos en orden, y uno
+// arranca como «?»; el hincha dice cuál falta. Se juega como «¿De quién es esta carrera?» (el celular acostado, ACERTÓ
+// y NO SUPO, el reloj, el micrófono y la ronda para marcar y armar el video), pero con su motor propio: la foto y el
+// nombre se ven desde el principio, el escudo que falta aparece solo con ACERTÓ (si no sabe, queda el «?», para los
+// comentarios) y todo sale de una edición que arma PF a mano, porque estas carreras no están en MapaFut.
+//
+// Una edición (por ejemplo, «Colombianos») tiene su fondo (la imagen que PF arma en Canva, en 1920 × 1080), los colores
+// del marco y de la placa, y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y los equipos con sus años,
+// de las carpetas de escudos de PF (escudos-pf/) o subidos aparte, con cuál es el que falta.
+//
+// Direcciones: #/falta (las ediciones) · #/falta/<edición> (el fondo, los colores y los jugadores) ·
+// #/falta/<edición>/jugador/<jugador> (uno, con sus equipos) · #/falta/<edición>/jugar (el juego, acostado).
+//
+// Se guarda en este celular: las ediciones en localStorage (pfc:falta:ediciones) y las imágenes (el fondo, las fotos y
+// los escudos subidos) en el almacén de fotos, con claves que empiezan con «falta:<edición>:».
+
+import { ESCUDOS_PF } from './escudos-pf.js';
+import { BANDERAS } from './banderas.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
+import { tonosDe, estiloDe } from './falta-video.js';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function leer(clave, porDefecto) {
+    try {
+        const v = localStorage.getItem(clave);
+        return v ? JSON.parse(v) : porDefecto;
+    } catch {
+        return porDefecto;
+    }
+}
+function guardar(clave, valor) {
+    try {
+        localStorage.setItem(clave, JSON.stringify(valor));
+    } catch {
+        /* sin lugar para guardar: no pasa nada */
+    }
+}
+const CLAVE = 'pfc:falta:ediciones';
+const CLAVE_RELOJ = 'pfc:falta:reloj';
+const RELOJES = [0, 15, 30, 45, 60];
+const MAX_EQUIPOS = 5; // los que entran en la fila del tablero (como en la carrera)
+
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const iconoNo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
+const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
+const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+const iconoCompartir = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
+const iconoOnda = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>';
+const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
+const flechaCarrera = '<svg class="flecha-carrera" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7h25M20 1.5L27 7l-7 5.5" fill="none" stroke="#0b0b0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// ---------- Las ediciones ----------
+const ediciones = () => leer(CLAVE, []).filter((e) => e && typeof e.id === 'string');
+const edicionDe = (id) => ediciones().find((e) => e.id === id) ?? null;
+function guardarEdicion(ed) {
+    const todas = ediciones();
+    const i = todas.findIndex((e) => e.id === ed.id);
+    i >= 0 ? (todas[i] = ed) : todas.push(ed);
+    guardar(CLAVE, todas);
+}
+const nuevoId = (letra) => letra + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+// Un jugador está listo para jugar si tiene nombre, al menos dos equipos y cuál falta.
+const listo = (j) => Boolean(j.nombre?.trim()) && j.esc?.length >= 2 && Number.isInteger(j.falta) && j.falta >= 0 && j.falta < j.esc.length;
+
+// Las imágenes de una edición: el fondo, las fotos y los escudos subidos (claves «falta:<edición>:…»).
+const claveFondo = (ed) => `falta:${ed}:fondo`;
+const claveFoto = (ed, j) => `falta:${ed}:foto:${j}`;
+const claveEscudo = (ed, n) => `falta:${ed}:escudo:${n}`;
+async function imagenesDe(ed) {
+    const lista = await fotosQueEmpiezan(`falta:${ed}:`);
+    return new Map(lista.map((f) => [f.clave, f.foto]));
+}
+// El src de un escudo: los de las carpetas, su archivo; los subidos, «idb:<clave>», que se busca en las imágenes.
+const srcDe = (src, imgs) => (src?.startsWith('idb:') ? imgs.get(src.slice(4)) ?? '' : src ?? '');
+const srcCarpeta = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
+
+// Achica una imagen subida: el fondo hasta 1920 de ancho en JPEG; las fotos y los escudos, sin el aire transparente
+// de alrededor y hasta `lado`, en WebP (o PNG si el navegador no hace WebP).
+function achicar(archivo, { lado, recortar = false, jpeg = false }) {
+    return new Promise((ok, mal) => {
+        const url = URL.createObjectURL(archivo);
+        const im = new Image();
+        im.onload = () => {
+            let [sx, sy, sw, sh] = [0, 0, im.naturalWidth, im.naturalHeight];
+            if (recortar) {
+                const k = Math.min(1, 400 / Math.max(sw, sh));
+                const m = document.createElement('canvas');
+                m.width = Math.max(1, Math.round(sw * k));
+                m.height = Math.max(1, Math.round(sh * k));
+                const mc = m.getContext('2d', { willReadFrequently: true });
+                mc.drawImage(im, 0, 0, m.width, m.height);
+                const d = mc.getImageData(0, 0, m.width, m.height).data;
+                let x0 = m.width, y0 = m.height, x1 = -1, y1 = -1;
+                for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (d[(y * m.width + x) * 4 + 3] > 12) {
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+                if (x1 >= 0) {
+                    sx = Math.max(0, Math.floor((x0 - 1) / k));
+                    sy = Math.max(0, Math.floor((y0 - 1) / k));
+                    sw = Math.min(im.naturalWidth, Math.ceil((x1 + 2) / k)) - sx;
+                    sh = Math.min(im.naturalHeight, Math.ceil((y1 + 2) / k)) - sy;
+                }
+            }
+            const e = Math.min(1, jpeg ? lado / sw : lado / Math.max(sw, sh));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(sw * e));
+            c.height = Math.max(1, Math.round(sh * e));
+            const cc = c.getContext('2d');
+            cc.imageSmoothingQuality = 'high';
+            cc.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            if (jpeg) return ok(c.toDataURL('image/jpeg', 0.9));
+            const webp = c.toDataURL('image/webp', 0.92);
+            ok(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png'));
+        };
+        im.onerror = () => {
+            URL.revokeObjectURL(url);
+            mal(new Error('No se pudo abrir esa imagen.'));
+        };
+        im.src = url;
+    });
+}
+
+// Estas pantallas escuchan cambios en #app (onchange, oninput…): al ir a otra pantalla se sacan, para que no
+// agarren los campos de otro formato (salirDeFalta, que app.js llama en cada cambio de pantalla).
+let escuchando = null;
+function escuchar(app) {
+    escuchando = app;
+}
+function dejarDeEscuchar() {
+    if (!escuchando) return;
+    escuchando.onchange = escuchando.oninput = escuchando.onfocusin = escuchando.onpointerdown = null;
+    escuchando = null;
+}
+
+// ---------- Lista de ediciones ----------
+export function faltaEdiciones(app) {
+    app.onclick = null;
+    const todas = ediciones();
+    const tarjetas = todas.map((ed) => {
+        const t = tonosDe(ed);
+        const n = (ed.jugadores ?? []).length;
+        return `<a class="club" href="#/falta/${encodeURIComponent(ed.id)}">
+  <span class="franjas"><span style="background:${t.marco}"></span><span style="background:${t.placa}"></span><span style="background:${t.sombra}"></span></span>
+  <strong>${esc(ed.nombre || 'Sin nombre')}</strong>
+  <small>${n} ${n === 1 ? 'jugador' : 'jugadores'}</small>
+</a>`;
+    }).join('');
+    app.innerHTML = `
+<section class="pagina falta-inicio">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <p class="paso">CON EL CELULAR ACOSTADO</p>
+  <h1 class="titulo">¿Qué equipo falta?</h1>
+  <p class="bajada">La carrera de un jugador con un escudo tapado: el hincha dice cuál falta. Cada edición (por ejemplo, «Colombianos») tiene su fondo, sus colores y sus jugadores.</p>
+  ${todas.length ? `<div class="clubes">${tarjetas}</div>` : '<p class="nota">Todavía no hay ediciones. Creá la primera acá abajo.</p>'}
+  <form class="cat-nombre falta-nueva" id="falta-nueva">
+    <input id="falta-nueva-nombre" type="text" placeholder="Nombre de la edición nueva" aria-label="Nombre de la edición nueva" maxlength="40">
+    <button class="boton" type="submit">+ Crear</button>
+  </form>
+</section>`;
+    document.getElementById('falta-nueva').onsubmit = (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById('falta-nueva-nombre').value.trim();
+        if (!nombre) return document.getElementById('falta-nueva-nombre').focus();
+        const ed = { id: nuevoId('e'), nombre, tonos: null, jugadores: [] };
+        guardarEdicion(ed);
+        location.hash = `#/falta/${encodeURIComponent(ed.id)}`;
+    };
+}
+
+// ---------- Una edición: el fondo, los colores y los jugadores ----------
+let pipeta = { pais: '', a: 'marco' };
+const LUGARES = [['marco', 'Marco'], ['placa', 'Placa'], ['sombra', 'Sombra']];
+
+export async function faltaEdicion(app, id) {
+    let ed = edicionDe(id);
+    if (!ed) return (location.hash = '#/falta');
+    // Los jugadores que quedaron vacíos (se entró a «Sumar jugador» y no se puso nada) se van.
+    const vacios = (ed.jugadores ?? []).filter((j) => !j.nombre?.trim() && !j.esc?.length);
+    if (vacios.length) {
+        ed.jugadores = ed.jugadores.filter((j) => !vacios.includes(j));
+        guardarEdicion(ed);
+        for (const j of vacios) borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+    }
+    const hash = location.hash;
+    const imgs = await imagenesDe(ed.id);
+    if (location.hash !== hash) return; // se fue mientras cargaba
+    const pintar = () => {
+        ed = edicionDe(id);
+        if (!ed) return;
+        const y = window.scrollY;
+        pintarEdicion(app, ed, imgs);
+        window.scrollTo(0, y);
+    };
+    pintarEdicion(app, ed, imgs);
+    escuchar(app);
+
+    app.onclick = async (e) => {
+        ed = edicionDe(id);
+        if (!ed) return;
+        if (e.target.closest('[data-jugar]')) {
+            if (!(ed.jugadores ?? []).some(listo)) return e.preventDefault();
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (ajuste === 'reloj') {
+            return abrirRelojFijo(app, { relojes: RELOJES, actual: leer(CLAVE_RELOJ, 0), elegir: (v) => guardar(CLAVE_RELOJ, v), alCerrar: pintar });
+        }
+        if (ajuste) return abrirAjusteComun(app, ajuste, pintar);
+        const mover = e.target.closest('[data-mover]');
+        if (mover) {
+            const [k, d] = mover.dataset.mover.split(':').map(Number);
+            const js = ed.jugadores;
+            if (k + d < 0 || k + d >= js.length) return;
+            [js[k], js[k + d]] = [js[k + d], js[k]];
+            guardarEdicion(ed);
+            return pintar();
+        }
+        const sacar = e.target.closest('[data-sacar-jugador]');
+        if (sacar) {
+            const j = ed.jugadores[Number(sacar.dataset.sacarJugador)];
+            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Se borra con su foto y sus equipos.`)) return;
+            ed.jugadores = ed.jugadores.filter((x) => x !== j);
+            guardarEdicion(ed);
+            borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+            imgs.delete(claveFoto(ed.id, j.id));
+            return pintar();
+        }
+        if (e.target.closest('[data-sacar-fondo]')) {
+            await borrarFoto(claveFondo(ed.id)).catch(() => {});
+            imgs.delete(claveFondo(ed.id));
+            return pintar();
+        }
+        if (e.target.closest('[data-tonos-cero]')) {
+            ed.tonos = null;
+            guardarEdicion(ed);
+            return pintar();
+        }
+        if (e.target.closest('[data-borrar-edicion]')) {
+            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Se borra con su fondo, sus jugadores y sus fotos. Las rondas que ya jugaste quedan.`)) return;
+            guardar(CLAVE, ediciones().filter((x) => x.id !== ed.id));
+            for (const clave of imgs.keys()) borrarFoto(clave).catch(() => {});
+            location.hash = '#/falta';
+        }
+    };
+    app.onchange = async (e) => {
+        ed = edicionDe(id);
+        if (!ed) return;
+        if (e.target.id === 'falta-nombre') {
+            ed.nombre = e.target.value.trim() || ed.nombre;
+            guardarEdicion(ed);
+            return pintar();
+        }
+        if (e.target.id === 'falta-fondo-archivo') {
+            const archivo = e.target.files?.[0];
+            e.target.value = '';
+            if (!archivo) return;
+            try {
+                const foto = await achicar(archivo, { lado: 1920, jpeg: true });
+                await guardarFoto(claveFondo(ed.id), foto, { fecha: Date.now() });
+                imgs.set(claveFondo(ed.id), foto);
+            } catch (err) {
+                alert(err.message || 'No se pudo subir esa imagen.');
+            }
+            return pintar();
+        }
+        const lugar = e.target.dataset?.lugar;
+        if (lugar && e.target.type === 'color') {
+            ed.tonos = { ...tonosDe(ed), [lugar]: e.target.value.toUpperCase() };
+            guardarEdicion(ed);
+            return pintar();
+        }
+        if (e.target.id === 'falta-pipeta-pais') {
+            pipeta.pais = e.target.value;
+            return pintar();
+        }
+    };
+    app.onfocusin = (e) => {
+        const lugar = e.target.dataset?.lugar;
+        if (!lugar || !pipeta.pais) return;
+        pipeta.a = lugar;
+        for (const l of document.querySelectorAll('.falta-tonos label')) l.classList.toggle('apuntado', l.contains(e.target));
+    };
+    app.onpointerdown = (e) => {
+        const lugar = e.target.closest('label[data-label-lugar]')?.dataset.labelLugar;
+        if (lugar && pipeta.pais) {
+            pipeta.a = lugar;
+            for (const l of document.querySelectorAll('.falta-tonos label')) l.classList.toggle('apuntado', l.dataset.labelLugar === lugar);
+        }
+    };
+}
+
+function pintarEdicion(app, ed, imgs) {
+    const t = tonosDe(ed);
+    const fondo = imgs.get(claveFondo(ed.id));
+    const js = ed.jugadores ?? [];
+    const listos = js.filter(listo).length;
+    const filas = js.map((j, k) => {
+        const foto = imgs.get(claveFoto(ed.id, j.id));
+        const carrera = (j.esc ?? []).map((e, i) => (i === j.falta ? '?' : e.club)).join(' → ');
+        const falta = j.esc?.[j.falta]?.club;
+        const aviso = !j.nombre?.trim() ? 'Falta el nombre' : (j.esc?.length ?? 0) < 2 ? 'Faltan los equipos (al menos 2)' : !listo(j) ? 'Falta elegir cuál se tapa' : '';
+        return `<div class="falta-jugador${aviso ? ' incompleto' : ''}">
+  <span class="turno">${k + 1}</span>
+  <span class="falta-cara">${foto ? `<img src="${foto}" alt="">` : ''}</span>
+  <a class="datos" href="#/falta/${encodeURIComponent(ed.id)}/jugador/${encodeURIComponent(j.id)}"><b>${esc(j.nombre || 'Sin nombre')}</b><small>${aviso ? `<em>${esc(aviso)}</em>` : `${esc(carrera)} · falta ${esc(falta)}`}</small></a>
+  <span class="falta-botones">
+    <button data-mover="${k}:-1" aria-label="Más arriba"${k === 0 ? ' disabled' : ''}>↑</button>
+    <button data-mover="${k}:1" aria-label="Más abajo"${k === js.length - 1 ? ' disabled' : ''}>↓</button>
+    <button data-sacar-jugador="${k}" aria-label="Sacar">×</button>
+  </span>
+</div>`;
+    }).join('');
+    const quien = LUGARES.find(([k]) => k === pipeta.a)?.[1] ?? '';
+    const fichas = htmlFichas([fichaReloj(leer(CLAVE_RELOJ, 0)), fichaSonidos(), fichaMicrofono()]);
+    app.innerHTML = `
+<section class="pagina falta-pagina">
+  <div class="arriba"><a class="volver" href="#/falta">${flecha} Ediciones</a><p class="paso" style="margin:0">¿QUÉ EQUIPO FALTA?</p></div>
+  <label class="cat-campo cat-titulo falta-titulo"><span>Nombre de la edición</span><input id="falta-nombre" type="text" value="${esc(ed.nombre)}" maxlength="40"></label>
+  <div class="cat-bloques">
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>1</span>El fondo</h2>${fondo ? '<button class="ronda-texto" data-sacar-fondo>Sacar</button>' : ''}</div>
+      <div class="falta-fondo-fila">
+        <span class="falta-fondo"${fondo ? ` style="background-image:url('${fondo}')"` : ''}>${fondo ? '' : 'Sin fondo'}</span>
+        <label class="boton falta-subir">${fondo ? 'Cambiar el fondo' : '+ Subir el fondo'}<input id="falta-fondo-archivo" type="file" accept="image/*" hidden></label>
+      </div>
+      <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Sirve para todos los jugadores de la edición. El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>2</span>Los colores</h2>${ed.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
+      <span class="cat-tonos-fila falta-tonos">${LUGARES.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
+      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}El marco, la placa del nombre y su sombra. La letra de la placa se pone oscura o blanca sola.</p>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>3</span>Los jugadores</h2></div>
+      <p class="cat-bloque-nota">Salen en este orden. Tocá uno para cambiar su foto, sus equipos o cuál se tapa.</p>
+      <div class="falta-jugadores">${filas}</div>
+      <a class="boton falta-sumar" href="#/falta/${encodeURIComponent(ed.id)}/jugador/nuevo">+ Sumar jugador</a>
+    </section>
+  </div>
+  <button class="ronda-texto falta-borrar" data-borrar-edicion>Borrar la edición</button>
+</section>
+<div class="barra-abajo"><div class="barra-tanda">
+  ${fichas}
+  <div class="barra-fila">
+    <p class="contador"><b>${listos}</b><br>${listos === 1 ? 'jugador' : 'jugadores'}</p>
+    <a class="boton${listos ? '' : ' apagado'}" href="#/falta/${encodeURIComponent(ed.id)}/jugar" data-jugar>A jugar</a>
+  </div>
+</div></div>`;
+    dibujarPipeta(ed, () => {
+        const y = window.scrollY;
+        pintarEdicion(app, edicionDe(ed.id), imgs);
+        window.scrollTo(0, y);
+    });
+}
+
+// La pipeta de la bandera (como en la pirámide): tocando la bandera, el color de ese punto va al color marcado y la
+// marca pasa al siguiente.
+function dibujarPipeta(ed, repintar) {
+    const lienzo = document.getElementById('falta-pipeta-lienzo');
+    if (!lienzo || !pipeta.pais) return;
+    const im = new Image();
+    im.onload = () => {
+        const c = lienzo.getContext('2d', { willReadFrequently: true });
+        c.clearRect(0, 0, lienzo.width, lienzo.height);
+        c.drawImage(im, 0, 0, lienzo.width, lienzo.height);
+    };
+    im.src = encodeURI(`banderas/${pipeta.pais}.webp`);
+    lienzo.onclick = (e) => {
+        const r = lienzo.getBoundingClientRect();
+        const x = Math.floor(((e.clientX - r.left) / r.width) * lienzo.width), y = Math.floor(((e.clientY - r.top) / r.height) * lienzo.height);
+        const [R, G, B, A] = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
+        if (A < 200) return; // afuera del círculo de la bandera
+        const hex = `#${[R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+        const actual = edicionDe(ed.id);
+        actual.tonos = { ...tonosDe(actual), [pipeta.a]: hex };
+        guardarEdicion(actual);
+        const lugares = LUGARES.map(([k]) => k);
+        pipeta.a = lugares[(lugares.indexOf(pipeta.a) + 1) % lugares.length];
+        repintar();
+    };
+}
+
+// ---------- Un jugador: el nombre, la foto y los equipos ----------
+let buscador = { abierto: false, carpeta: 'Argentina', texto: '' };
+
+export async function faltaJugador(app, id, jid) {
+    const ed = edicionDe(id);
+    if (!ed) return (location.hash = '#/falta');
+    if (jid === 'nuevo') {
+        const j = { id: nuevoId('j'), nombre: '', esc: [], falta: null };
+        ed.jugadores = [...(ed.jugadores ?? []), j];
+        guardarEdicion(ed);
+        buscador = { ...buscador, abierto: false, texto: '' };
+        history.replaceState(null, '', `#/falta/${encodeURIComponent(id)}/jugador/${encodeURIComponent(j.id)}`);
+        jid = j.id;
+    }
+    if (!ed.jugadores?.some((j) => j.id === jid)) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
+    const hash = location.hash;
+    const imgs = await imagenesDe(ed.id);
+    if (location.hash !== hash) return;
+    const jugador = () => edicionDe(id)?.jugadores?.find((j) => j.id === jid);
+    const cambiar = (f) => {
+        const e2 = edicionDe(id);
+        const j = e2?.jugadores?.find((x) => x.id === jid);
+        if (!j) return;
+        f(j);
+        guardarEdicion(e2);
+    };
+    const pintar = (foco) => {
+        const y = window.scrollY;
+        pintarJugador(app, edicionDe(id), jugador(), imgs);
+        window.scrollTo(0, y);
+        if (foco) document.getElementById(foco)?.focus();
+    };
+    pintar();
+    escuchar(app);
+
+    app.onclick = (e) => {
+        const b = e.target.closest('button, [data-escudo]');
+        if (!b) return;
+        const d = b.dataset;
+        if (d.falta !== undefined) {
+            cambiar((j) => (j.falta = Number(d.falta)));
+            return pintar();
+        }
+        if (d.subir !== undefined || d.bajar !== undefined) {
+            const k = Number(d.subir ?? d.bajar), dir = d.subir !== undefined ? -1 : 1;
+            cambiar((j) => {
+                if (k + dir < 0 || k + dir >= j.esc.length) return;
+                [j.esc[k], j.esc[k + dir]] = [j.esc[k + dir], j.esc[k]];
+                if (j.falta === k) j.falta = k + dir;
+                else if (j.falta === k + dir) j.falta = k;
+            });
+            return pintar();
+        }
+        if (d.sacarEquipo !== undefined) {
+            const k = Number(d.sacarEquipo);
+            cambiar((j) => {
+                const [fuera] = j.esc.splice(k, 1);
+                if (fuera?.src?.startsWith('idb:') && !j.esc.some((x) => x.src === fuera.src)) borrarFoto(fuera.src.slice(4)).catch(() => {});
+                if (j.falta === k) j.falta = null;
+                else if (Number.isInteger(j.falta) && j.falta > k) j.falta -= 1;
+            });
+            return pintar();
+        }
+        if (d.abrirBuscador !== undefined) {
+            buscador.abierto = !buscador.abierto;
+            return pintar(buscador.abierto ? 'falta-buscar' : null);
+        }
+        if (d.escudo !== undefined) {
+            const [carpeta, nombre] = JSON.parse(d.escudo);
+            cambiar((j) => {
+                if (j.esc.length >= MAX_EQUIPOS) return;
+                j.esc.push({ club: nombre, anios: '', src: srcCarpeta(carpeta, nombre) });
+                if (j.esc.length >= MAX_EQUIPOS) buscador.abierto = false;
+            });
+            return pintar();
+        }
+        if (d.sacarFoto !== undefined) {
+            borrarFoto(claveFoto(id, jid)).catch(() => {});
+            imgs.delete(claveFoto(id, jid));
+            return pintar();
+        }
+    };
+    app.oninput = (e) => {
+        if (e.target.id === 'falta-buscar') {
+            buscador.texto = e.target.value;
+            const caja = document.getElementById('falta-resultados');
+            if (caja) caja.innerHTML = htmlResultados();
+        }
+    };
+    app.onchange = async (e) => {
+        const t = e.target;
+        if (t.id === 'falta-j-nombre') {
+            cambiar((j) => (j.nombre = t.value.trim()));
+            return;
+        }
+        if (t.dataset?.anios !== undefined) {
+            cambiar((j) => {
+                const x = j.esc[Number(t.dataset.anios)];
+                if (x) x.anios = t.value.trim();
+            });
+            return;
+        }
+        if (t.id === 'falta-carpeta') {
+            buscador.carpeta = t.value;
+            buscador.texto = '';
+            return pintar('falta-buscar');
+        }
+        if (t.id === 'falta-j-foto') {
+            const archivo = t.files?.[0];
+            t.value = '';
+            if (!archivo) return;
+            try {
+                const foto = await achicar(archivo, { lado: 700, recortar: true });
+                await guardarFoto(claveFoto(id, jid), foto, { fecha: Date.now() });
+                imgs.set(claveFoto(id, jid), foto);
+            } catch (err) {
+                alert(err.message || 'No se pudo subir esa imagen.');
+            }
+            return pintar();
+        }
+        if (t.id === 'falta-escudo-archivo') {
+            const archivos = [...(t.files ?? [])];
+            t.value = '';
+            for (const archivo of archivos) {
+                if ((jugador()?.esc.length ?? MAX_EQUIPOS) >= MAX_EQUIPOS) break;
+                try {
+                    const foto = await achicar(archivo, { lado: 600, recortar: true });
+                    const clave = claveEscudo(id, nuevoId('s'));
+                    await guardarFoto(clave, foto, { fecha: Date.now() });
+                    imgs.set(clave, foto);
+                    const club = archivo.name.replace(/\.[^.]+$/, '').trim() || 'Escudo';
+                    cambiar((j) => j.esc.push({ club, anios: '', src: `idb:${clave}` }));
+                } catch (err) {
+                    alert(err.message || 'No se pudo subir esa imagen.');
+                }
+            }
+            buscador.abierto = false;
+            return pintar();
+        }
+    };
+}
+
+// Los escudos para elegir: los de la carpeta, o los de todas las carpetas que tengan lo que se escribió.
+const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+function htmlResultados() {
+    const q = sinTildes(buscador.texto);
+    const lista = q
+        ? Object.entries(ESCUDOS_PF).flatMap(([c, ns]) => ns.filter((n) => sinTildes(n).includes(q)).map((n) => [c, n])).slice(0, 60)
+        : (ESCUDOS_PF[buscador.carpeta] ?? []).map((n) => [buscador.carpeta, n]);
+    if (!lista.length) return '<p class="nota">No hay escudos con ese nombre. Si no lo tenés en las carpetas, subí su PNG.</p>';
+    return lista.map(([c, n]) => `<button class="falta-escudo-elegir" data-escudo="${esc(JSON.stringify([c, n]))}"><img src="${srcCarpeta(c, n)}" alt="" loading="lazy"><small>${esc(n)}${q ? ` · ${esc(c)}` : ''}</small></button>`).join('');
+}
+
+function pintarJugador(app, ed, j, imgs) {
+    if (!ed || !j) return (location.hash = '#/falta');
+    const foto = imgs.get(claveFoto(ed.id, j.id));
+    const lleno = j.esc.length >= MAX_EQUIPOS;
+    const equipos = j.esc.map((e, k) => {
+        const falta = k === j.falta;
+        return `<div class="falta-equipo${falta ? ' falta' : ''}">
+  <span class="turno">${k + 1}</span>
+  <img src="${srcDe(e.src, imgs)}" alt="">
+  <b class="falta-club">${esc(e.club)}</b>
+  <input class="falta-anios" type="text" data-anios="${k}" value="${esc(e.anios)}" placeholder="Años (2011-2015)" aria-label="Años en ${esc(e.club)}" maxlength="14">
+  <button class="falta-tapar${falta ? ' activo' : ''}" data-falta="${k}">${falta ? '? Este se tapa' : 'Tapar este'}</button>
+  <span class="falta-botones">
+    <button data-subir="${k}" aria-label="Antes"${k === 0 ? ' disabled' : ''}>↑</button>
+    <button data-bajar="${k}" aria-label="Después"${k === j.esc.length - 1 ? ' disabled' : ''}>↓</button>
+    <button data-sacar-equipo="${k}" aria-label="Sacar">×</button>
+  </span>
+</div>`;
+    }).join('');
+    const buscadorHtml = buscador.abierto && !lleno ? `<div class="falta-buscador">
+  <div class="falta-buscador-fila">
+    <select id="falta-carpeta" aria-label="Carpeta de escudos">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === buscador.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <input id="falta-buscar" type="search" placeholder="Buscar en todas las carpetas" value="${esc(buscador.texto)}" aria-label="Buscar un escudo">
+    <label class="boton falta-subir">+ Subir PNG<input id="falta-escudo-archivo" type="file" accept="image/png,image/webp,image/*" multiple hidden></label>
+  </div>
+  <div class="falta-resultados" id="falta-resultados">${htmlResultados()}</div>
+</div>` : '';
+    app.innerHTML = `
+<section class="pagina falta-pagina falta-jugador-pagina">
+  <div class="arriba"><a class="volver" href="#/falta/${encodeURIComponent(ed.id)}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">¿QUÉ EQUIPO FALTA?</p></div>
+  <h1 class="titulo" style="margin-top: 14px">${esc(j.nombre || 'Jugador nuevo')}</h1>
+  <div class="cat-bloques">
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>1</span>Nombre y foto</h2>${foto ? '<button class="ronda-texto" data-sacar-foto>Sacar la foto</button>' : ''}</div>
+      <label class="cat-campo cat-titulo"><span>Nombre y apellido</span><input id="falta-j-nombre" type="text" value="${esc(j.nombre)}" placeholder="Julián Álvarez" maxlength="30"></label>
+      <div class="falta-foto-fila">
+        <span class="falta-foto">${foto ? `<img src="${foto}" alt="">` : ''}</span>
+        <label class="boton falta-subir">${foto ? 'Cambiar el PNG' : '+ Subir su PNG'}<input id="falta-j-foto" type="file" accept="image/png,image/webp,image/*" hidden></label>
+      </div>
+      <p class="cat-bloque-nota">Un PNG sin fondo, como en la carrera: va arriba, encima del nombre.</p>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>2</span>Su carrera</h2></div>
+      <p class="cat-bloque-nota">Los equipos en orden, del primero al último (hasta ${MAX_EQUIPOS}), con sus años. Tocá «Tapar este» en el que arranca con «?».</p>
+      <div class="falta-equipos">${equipos}</div>
+      ${lleno ? '' : `<button class="boton falta-sumar" data-abrir-buscador>${buscador.abierto ? 'Cerrar' : '+ Sumar equipo'}</button>`}
+      ${buscadorHtml}
+    </section>
+  </div>
+  <a class="boton falta-listo" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
+</section>`;
+}
+
+// ---------- El juego ----------
+let juego = null;
+let guardando = 0; // tandas que todavía esperan su audio
+
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
+
+export function salirDeFalta() {
+    dejarDeEscuchar();
+    if (!juego) return;
+    clearInterval(juego.intervalo);
+    removeEventListener('resize', acomodar);
+    visualViewport?.removeEventListener('resize', acomodar);
+    document.body.style.overflow = '';
+    juego = null;
+    apagarSiSeFue();
+}
+
+const anotacionNueva = () => ({ aparecen: [null], resp: [], final: 0, ronda: null });
+
+function guardarLaRonda(g) {
+    const a = g.anota;
+    if (a.ronda) return;
+    const inicio = inicioDePista();
+    const seg = (h) => Math.round(h - inicio) / 1000;
+    const p = pistaActual();
+    const fecha = p?.fecha ?? Date.now();
+    const pasos = a.aparecen.map((h) => (h === null ? 0 : seg(h)));
+    const final = seg(a.final);
+    const aciertos = a.resp.map((x) => {
+        const toque = seg(x.hora);
+        const minimo = (pasos[x.k] ?? 0) + 0.3;
+        const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
+        return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
+    });
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta }));
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
+    const esta = { estado: 'guardando' };
+    a.ronda = esta;
+    guardando += 1;
+    const finHora = a.final;
+    setTimeout(async () => {
+        const audio = conMicrofono() ? audioEntre(inicio - 4000, finHora + 4500) : null;
+        if (!juego || juego.anota === a) terminarRondaMicrofono();
+        guardando -= 1;
+        apagarSiSeFue();
+        const ronda = { id: `falta-${fecha}`, juego: 'falta', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, tonos: tonosDe(g.ed), seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
+        try {
+            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.anota === a) pintarCostados();
+    }, 4600);
+}
+
+export async function faltaJugar(app, id) {
+    const ed = edicionDe(id);
+    if (!ed) return (location.hash = '#/falta');
+    const hash = location.hash;
+    const imgs = await imagenesDe(ed.id);
+    if (location.hash !== hash) return;
+    const lista = (ed.jugadores ?? []).filter(listo).map((j) => ({
+        id: j.id,
+        nombre: j.nombre,
+        placa: j.nombre.toUpperCase(),
+        esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: srcDe(e.src, imgs) })),
+        foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
+        falta: j.falta
+    }));
+    if (!lista.length) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
+    for (const j of lista) {
+        for (const e of j.esc) new Image().src = e.src;
+        if (j.foto) new Image().src = j.foto;
+    }
+    const estilo = { ...estiloDe(ed), corto: (ed.nombre || '').toUpperCase() };
+    const fondo = imgs.get(claveFondo(ed.id)) ?? null;
+    juego = { ed, lista, estilo, fondo, seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
+    juego.t = juego.seg;
+    document.body.style.overflow = 'hidden';
+    app.onchange = app.oninput = app.onfocusin = app.onpointerdown = null;
+    app.innerHTML = `
+<div class="escena-h">
+  <div class="lienzo-h" id="lienzo-h">
+    <div class="placa-video" style="background-color: ${estilo.marco}">
+      <div class="tablero" id="tablero" style="background-position: center;${fondo ? ` background-image: url('${fondo}')` : ''}"></div>
+    </div>
+    <div class="costado izq" id="izq"></div>
+    <div class="costado der" id="der"></div>
+  </div>
+  <div class="girar" id="girar">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 004 9M21 15a9 9 0 00-4-9"/></svg>
+    <p>Girá el celular</p>
+    <small>Este juego se graba con el celular acostado.</small>
+    <a href="#/falta/${encodeURIComponent(id)}">Volver a la edición</a>
+  </div>
+</div>`;
+    app.onclick = tocar;
+    addEventListener('resize', acomodar);
+    visualViewport?.addEventListener('resize', acomodar);
+    acomodar();
+    empezarPista('falta');
+    mostrarMarca();
+    pintarCarrera();
+    juego.intervalo = setInterval(tic, 1000);
+}
+
+// El lienzo de 844 × 390 se escala para ocupar la pantalla acostada, centrado.
+function acomodar() {
+    const lienzo = document.getElementById('lienzo-h');
+    const girar = document.getElementById('girar');
+    if (!juego || !lienzo) return;
+    const W = visualViewport?.width ?? innerWidth;
+    const H = visualViewport?.height ?? innerHeight;
+    const parado = H > W;
+    girar.hidden = !parado;
+    lienzo.style.visibility = parado ? 'hidden' : 'visible';
+    const s = Math.min(W / 844, H / 390);
+    lienzo.style.transform = `translate(${(W - 844 * s) / 2}px, ${(H - 390 * s) / 2}px) scale(${s})`;
+}
+
+function tic() {
+    const g = juego;
+    if (!g || !g.seg || g.rev || g.i >= g.lista.length || g.t <= 0 || !document.getElementById('girar')?.hidden) return;
+    g.t -= 1;
+    if (g.t <= 0) {
+        g.res[g.lista[g.i].id] = 'tiempo';
+        g.rev = true;
+        g.anota.resp.push({ k: g.i, tipo: 'tiempo', hora: performance.now() });
+        sonar('tiempo');
+        pintarRespuesta();
+    } else {
+        if (g.t <= 5) sonar('tic');
+        pintarReloj();
+    }
+}
+
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    const cur = g.lista[g.i];
+    if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+    } else if ((accion === 'si' || accion === 'no') && cur && !g.rev) {
+        g.res[cur.id] = accion;
+        g.rev = true;
+        g.anota.resp.push({ k: g.i, tipo: accion, hora: performance.now() });
+        sonar(accion);
+        pintarRespuesta();
+    } else if (accion === 'sigue' && g.rev) {
+        if (g.i + 1 < g.lista.length) sonar('otra');
+        if (g.i + 1 < g.lista.length) g.anota.aparecen.push(performance.now());
+        else g.anota.final = performance.now();
+        g.i += 1;
+        g.rev = false;
+        g.t = g.seg;
+        pintarCarrera();
+    } else if (accion === 'volver' && g.rev) {
+        deshacerSonido();
+        if (g.anota.resp.at(-1)?.k === g.i) g.anota.resp.pop();
+        delete g.res[cur.id];
+        g.rev = false;
+        g.t = g.seg;
+        pintarRespuesta();
+    } else if (accion === 'otro') {
+        if (conMicrofono()) {
+            prenderMicrofono();
+            empezarRondaMicrofono();
+        }
+        empezarPista('falta');
+        mostrarMarca();
+        g.anota = anotacionNueva();
+        g.efectos = null;
+        g.i = 0;
+        g.res = {};
+        g.rev = false;
+        g.t = g.seg;
+        pintarCarrera();
+    }
+}
+
+// Una carrera nueva: el tablero entero (los escudos entran de a uno). El que falta, con su «?» encima del escudo
+// escondido: con ACERTÓ, el «?» se va y el escudo entra con un rebotito.
+function pintarCarrera() {
+    const g = juego;
+    const tablero = document.getElementById('tablero');
+    if (!g || !tablero) return;
+    if (g.i >= g.lista.length) return pintarFinal();
+    const cur = g.lista[g.i];
+    const escudos = cur.esc.map((e, j) => `
+<div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
+  <div class="escudo${j === cur.falta ? ' falta-hueco' : ''}"${j === cur.falta ? ' id="falta-hueco"' : ''}>${j === cur.falta ? '<b class="falta-signo" aria-hidden="true">?</b>' : ''}<img src="${e.src}" alt="${j === cur.falta ? '' : esc(e.club)}"><svg class="anios" width="104" height="22" viewBox="0 0 104 22" role="img" aria-label="${esc(e.anios)}"><text x="52" y="17" text-anchor="middle">${esc(e.anios)}</text></svg></div>
+  ${j < cur.esc.length - 1 ? flechaCarrera : ''}
+</div>`).join('');
+    tablero.innerHTML = `
+<div class="figura" id="figura"></div>
+<div class="zocalo" id="zocalo"></div>
+<div class="fila-escudos">${escudos}</div>
+<div id="sello"></div>
+<div id="reloj"></div>`;
+    pintarRespuesta();
+}
+
+// Lo que cambia dentro de una carrera: el escudo que falta, la placa, el sello, el reloj y los botones.
+function pintarRespuesta() {
+    const g = juego;
+    if (!g || g.i >= g.lista.length) return;
+    const k = g.estilo;
+    const cur = g.lista[g.i];
+    const r = g.res[cur.id];
+    const acerto = g.rev && r === 'si';
+
+    document.getElementById('figura').innerHTML = cur.foto ? `<img src="${cur.foto}" alt="">` : '';
+    document.getElementById('falta-hueco')?.classList.toggle('revelado', acerto);
+
+    const z = g.rev && !acerto
+        ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true }
+        : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cur.placa, tam: cur.placa.length > 16 ? 28 : cur.placa.length > 12 ? 31 : 34, icono: false, anim: false };
+    document.getElementById('zocalo').innerHTML = `<p class="${z.anim ? 'entra' : ''}" style="background:${z.bg};color:${z.txt};box-shadow:5px 5px 0 ${z.sombra}"><span style="font-size:${z.tam}px">${z.icono ? iconoComentario : ''}${esc(z.texto)}</span></p>`;
+
+    const sello = acerto ? ['¡ACERTÓ!', '#19e065'] : g.rev && r === 'tiempo' ? ['¡TIEMPO!', '#ffb020'] : null;
+    document.getElementById('sello').innerHTML = sello ? `<p class="sello" style="background:${sello[1]}">${sello[0]}</p>` : '';
+    pintarReloj();
+    pintarCostados();
+}
+
+function pintarReloj() {
+    const g = juego;
+    const caja = document.getElementById('reloj');
+    if (!g || !caja) return;
+    if (!g.seg || g.rev) {
+        caja.innerHTML = '';
+        return;
+    }
+    const urgente = g.t <= 5;
+    const color = urgente ? '#ff4757' : g.estilo.acento;
+    caja.innerHTML = `<div class="reloj" style="background: conic-gradient(${color} ${Math.round((g.t / g.seg) * 360)}deg, #3a3a3a 0)"><span style="color:${urgente ? '#ff8a94' : '#fff'}">${g.t}</span></div>`;
+}
+
+// ACERTÓ y NO SUPO a la derecha, uno arriba del otro; al tocar uno, OTRA y VOLVER. A la izquierda, volver a la
+// edición, el tanteo y, al final, MARCAR y la pista de efectos (como en la carrera).
+function pintarCostados() {
+    const g = juego;
+    const valores = Object.values(g.res);
+    const bien = valores.filter((v) => v === 'si').length;
+    const mal = valores.length - bien;
+    const fin = g.i >= g.lista.length;
+    const ef = g.efectos;
+    const r = fin ? g.anota.ronda : null;
+    const marcar = r?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(r.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
+        : r?.estado === 'guardando' ? `<button class="grande marcar" disabled>${iconoOnda}<small>GUARDANDO</small></button>` : '';
+    const izq = fin
+        ? marcar + (ef?.archivo
+            ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : ef?.estado === 'armando'
+                ? `<p class="club-corto">EFECTOS</p><button class="grande efectos" disabled>${iconoBajar}…</button>`
+                : '<span class="relleno"></span>')
+        : '<span class="relleno"></span>';
+    const der = fin
+        ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
+        : g.rev
+            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button><button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
+            : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button><button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
+    document.getElementById('izq').innerHTML = `
+<a class="cuadrado" href="#/falta/${encodeURIComponent(g.ed.id)}" aria-label="Volver a la edición">${flecha}</a>
+<p class="tanteo bien">✓ ${bien}</p><p class="tanteo mal">✗ ${mal}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
+    document.getElementById('der').innerHTML = `
+<p class="cuadrado">${Math.min(g.i + 1, g.lista.length)}/${g.lista.length}</p>
+<p class="club-corto" style="color:${g.estilo.acento}">${esc(g.estilo.corto)}</p>${der}`;
+}
+
+// El resultado: «ACERTÓ 2 DE 3» y una tarjeta por carrera, con sus escudos y el nombre (acá el nombre va siempre:
+// la pregunta es el escudo). El que faltaba, si no lo sacó, queda como «?» (para los comentarios).
+const corto = (placa) => {
+    if (placa.length <= 14) return placa;
+    const partes = placa.split(' ');
+    return partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1]}` : placa;
+};
+function pintarFinal() {
+    const g = juego;
+    const k = g.estilo;
+    const bien = Object.values(g.res).filter((v) => v === 'si').length;
+    const n = g.lista.length;
+    const cols = n <= 4 ? n : n <= 8 ? 4 : 5;
+    const ancho = Math.floor((640 - (cols - 1) * 12) / cols);
+    const mini = ancho >= 140 ? 26 : 22;
+    const tarjetas = g.lista.map((j, i) => {
+        const si = g.res[j.id] === 'si';
+        const escudos = j.esc.map((e, x) => (x === j.falta && !si ? '<b class="mini-signo">?</b>' : `<img src="${e.src}" alt="">`)).join('');
+        const placa = si
+            ? `<p class="mini-placa" style="background:${k.placa};color:${k.placaTxt};box-shadow:3px 3px 0 ${k.placaSombra}"><span>${esc(corto(j.placa))}</span></p>`
+            : `<p class="mini-placa" style="background:#0b0b0b;color:#fff;box-shadow:3px 3px 0 #0b0b0b55"><span>${esc(corto(j.placa))}</span></p>`;
+        return `<div class="tarjeta-final" style="width:${ancho}px;animation-delay:${(0.25 + i * 0.08).toFixed(2)}s">
+  <span class="tilde-final" style="background:${si ? '#19e065' : '#ff4757'}">${si ? '✓' : '✗'}</span>
+  <div class="mini-escudos" style="--mini:${mini}px">${escudos}</div>
+  ${placa}
+</div>`;
+    }).join('');
+    document.getElementById('tablero').innerHTML = `
+<div class="final-carrera">
+  <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>
+  <div class="final-tarjetas" style="max-width:${cols * ancho + (cols - 1) * 12}px">${tarjetas}</div>
+</div>`;
+    anotarResultado(`Acertó ${bien} de ${n}`);
+    if (g.anota.final) guardarLaRonda(g);
+    prepararPista(g);
+    pintarCostados();
+}
+
+function prepararPista(g) {
+    const p = pistaActual();
+    if (g.efectos || !p) return;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(p)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintarCostados();
+        });
+}
