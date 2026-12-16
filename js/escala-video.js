@@ -117,13 +117,21 @@ export function armar(izq, der, igu) {
     const x = ANCHO / 2 - tot / 2, P = punta(s, bh), by = ARRIBA + bh / 2, g = aire(s), d = s * 0.8;
     const fy = (f) => by - bh / 2 + g + d / 2 + f * (d + g);
     const pos = new Map();
-    [...izq].reverse().forEach((k, j) => pos.set(k, { x: x + (cl - 1 - Math.floor(j / filas)) * s + s / 2, y: fy(j % filas), d }));
+    // En una fila, el último que llegó va pegado al círculo y los demás se corren hacia afuera. En dos filas, cada uno
+    // tiene su fila fija (por orden de llegada: 1.º arriba, 2.º abajo, 3.º arriba…) y el que llega se pone pegado al
+    // círculo en la suya: solo esa fila se corre, de costado. Antes, en dos filas, con cada uno nuevo todos cambiaban de
+    // fila y se cruzaban en diagonal (PF, 16/12/2026, el video de Ecuador: al entrar Brasil).
+    const ubicar = (lista, columna) => {
+        if (filas === 1) return [...lista].reverse().forEach((k, j) => pos.set(k, { x: columna(j), y: fy(0), d }));
+        [0, 1].forEach((f) => lista.filter((_, i) => i % 2 === f).reverse().forEach((k, j) => pos.set(k, { x: columna(j), y: fy(f), d })));
+    };
+    ubicar(izq, (j) => x + (cl - 1 - j) * s + s / 2);
     const c0 = x + cl * s + HUECO;
     const igDer = igu.filter((_, i) => i % 2 === 0), igIzq = igu.filter((_, i) => i % 2 === 1);
     const cb = c0 + igIzq.length * eqw + rb;
     igDer.forEach((k, i) => pos.set(k, { x: cb + rb + (i + 0.5) * eqw - rb * 0.32, y: by, d: rb * 0.6 }));
     igIzq.forEach((k, i) => pos.set(k, { x: cb - rb - (i + 0.5) * eqw + rb * 0.32, y: by, d: rb * 0.6 }));
-    [...der].reverse().forEach((k, j) => pos.set(k, { x: c0 + cap + HUECO + Math.floor(j / filas) * s + s / 2, y: fy(j % filas), d }));
+    ubicar(der, (j) => c0 + cap + HUECO + j * s + s / 2);
     return { x0: x - P, x1: x + tot + P, by, bh, rb, cb, c0, cap, pos };
 }
 const mezcla = (a, b, p) => a + (b - a) * p;
