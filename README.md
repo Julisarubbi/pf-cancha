@@ -33,10 +33,10 @@ peor» (clave `piramide:<id>`, lo suyo en `piramide` adentro de `pfc:escala`). L
 si hace falta («100, 75, 50, 25»): su nombre es el número y van en el orden del audio. La gráfica del jugador se sube y
 se elige en «El jugador». Si al final nombra a los de arriba (el top 3), se suben sus gráficas y se tocan después de
 los escalones (los escalones siempre quedan antes). Botones SÍ / NO. La gráfica: una pirámide con un escalón por
-número (abajo el primero); cada SÍ pinta el suyo de verde de izquierda a derecha y el NO, de rojo; el que se está
-preguntando titila con el borde blanco. El jugador va pegado a la izquierda, a la altura del último escalón en el que
+número (abajo el primero); cada SÍ pinta el suyo de verde de abajo hacia arriba y el NO, de rojo; el que se está
+preguntando se ilumina y se apaga, latiendo (con luz blanca; sobre escalones blancos, con el color del SÍ). El jugador va pegado a la izquierda, a la altura del último escalón en el que
 entró, y sube con cada SÍ. Los de arriba aparecen en fila sobre la punta, con un saltito, cuando se tocan. No tiene
-presentación ni APARECE (PF, 16/12/2026): la pirámide está desde el principio y el escalón que va titila solo. Los de
+presentación ni APARECE (PF, 16/12/2026): la pirámide está desde el principio y el escalón que va se ilumina solo. Los de
 arriba se marcan con su propio botón, APARECE ARRIBA (1); si no se subieron en el paso 1, se suman en la pantalla del
 video («+ Sumar uno de arriba») o en la ronda («+ Sumar uno de arriba, en el cursor», con todos los escalones marcados).
 La pantalla del video de la pirámide tiene sus propias secciones: 1, Presentación (SE ACHICA, opcional); 2, Las

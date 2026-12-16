@@ -6,7 +6,7 @@
 // - Una pirámide con un escalón por cada número que pregunta, en el orden del audio: abajo el primero (100) y arriba el
 //   último (3). Cada escalón con su número.
 // - Cada SÍ llena su escalón de verde (de abajo hacia arriba, PF 16/12/2026) y el NO, de rojo. El escalón que se está preguntando
-//   (desde APARECE, o desde la respuesta anterior) titila con un borde blanco.
+//   (desde APARECE, o desde la respuesta anterior) se ilumina y se apaga, latiendo (ver «se ilumina» más abajo).
 // - La gráfica del jugador (`propio`) va al costado izquierdo, pegada a la pirámide, a la altura del último escalón en
 //   el que entró: sube con cada SÍ.
 // - Si al final nombra a los de arriba (el top 3), sus gráficas aparecen en fila arriba de la punta, a medida que los
@@ -36,6 +36,16 @@ export function letraSobre(hex) {
     const n = parseInt(hex.slice(1), 16), [R, G, B] = [n >> 16, (n >> 8) & 255, n & 255];
     return 0.299 * R + 0.587 * G + 0.114 * B > 150 ? OSCURO : '#FFFFFF';
 }
+const luminosidad = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+};
+// Mezcla dos colores: f = 0, el primero; f = 1, el segundo.
+const mezclar = (h1, h2, f) => {
+    const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16);
+    const m = (s) => Math.round(((a >> s) & 255) * (1 - f) + ((b >> s) & 255) * f);
+    return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1);
+};
 const rgba = (hex, a) => {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
@@ -273,8 +283,15 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.save();
         c.translate(sacude * S, 0);
         // Fondo oscuro (sobre el magenta, sin transparencia).
+        // El que se está preguntando se ilumina y se apaga, latiendo (PF, 16/12/2026: el borde que titilaba casi no se
+        // notaba). La luz es blanca; sobre escalones casi blancos, donde aclarar no se ve, es el color del SÍ. Al
+        // iluminarse también se vuelve menos transparente.
+        const actual = k === siguiente && t >= ti.pregunta[k];
+        const brillo = actual ? 0.5 - 0.5 * Math.cos((t - ti.pregunta[k]) * Math.PI * 2.4) : 0;
+        const luz = luminosidad(T.base) > 225 ? T.si : '#FFFFFF';
+        const opaco = liso ? 0.62 : 1;
         trazar(c, S, e, arriba);
-        c.fillStyle = liso ? rgba(T.base, 0.62) : T.base;
+        c.fillStyle = rgba(mezclar(T.base, luz, 0.65 * brillo), opaco + (1 - opaco) * 0.6 * brillo);
         c.fill();
         // El color de la respuesta, de abajo hacia arriba (como un vaso que se llena).
         let p = 0;
@@ -289,9 +306,8 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             c.fillRect(x0, (e.y1 + 2 - lleno) * S, w, lleno * S);
             c.restore();
         }
-        // El borde: blanco; el que se está preguntando, titila.
-        let grueso = 3;
-        if (k === siguiente && t >= ti.pregunta[k]) grueso = 3 + 3 * (0.5 + 0.5 * Math.sin((t - ti.pregunta[k]) * Math.PI * 2.4));
+        // El borde: blanco; el del que se está preguntando, un poco más grueso.
+        const grueso = actual ? 4 : 3;
         trazar(c, S, e, arriba);
         c.lineJoin = 'round';
         c.lineWidth = grueso * S;
