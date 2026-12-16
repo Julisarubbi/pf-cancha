@@ -220,12 +220,16 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.stroke();
         // El número (PF, 16/12/2026: solo el número, sin «TOP»). En la punta (un triángulo), más chico.
         const tam = arriba ? Math.min(e.h * 0.5, 42) : Math.min(e.h * 0.72, 58);
-        c.textBaseline = 'middle';
+        c.textBaseline = 'alphabetic';
         c.textAlign = 'center';
         c.fillStyle = contesto && p > 0.5 ? letraSobre(a.cat === 0 ? T.si : T.no) : letraSobre(T.base);
-        const yTexto = (arriba ? e.y1 - tam * 0.62 : e.yc) + tam * 0.04;
+        // Centrado por el dibujo de los números (no por la caja de la letra, que con Anton lo deja alto), así el número
+        // queda en el medio del escalón, a la altura de la línea del jugador.
+        const yCentro = arriba ? e.y1 - tam * 0.62 : e.yc;
         c.font = `${tam * S}px ${LETRA_FAMILIA}`;
-        c.fillText(numeroDe(it), CXP * S, yTexto * S);
+        const m = c.measureText(numeroDe(it));
+        const alto = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent;
+        c.fillText(numeroDe(it), CXP * S, yCentro * S + alto / 2);
         c.restore();
     });
     // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
