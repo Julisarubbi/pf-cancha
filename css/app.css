@@ -870,6 +870,7 @@ a { color: inherit; }
 .cat-aparece { width: 100%; min-height: 48px; background: #f4f7f5; color: var(--fondo); border-color: #f4f7f5; font-size: 16px; letter-spacing: 1px; }
 .cat-aparece kbd { border-color: rgba(0,0,0,0.25); }
 .cat-aparece:disabled { opacity: 0.35; cursor: default; }
+.cat-sumar-arriba { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; white-space: nowrap; }
 .cat-aparece.toco { animation: cat-toco 0.35s ease-out; }
 .cat-ahora .cat-cuando { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--suave); }
 .cat-cinco { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

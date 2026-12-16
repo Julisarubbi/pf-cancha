@@ -62,7 +62,9 @@ const CXP = 600; // el centro de la pirámide
 const BASE = 720; // el ancho de abajo
 const ABAJO = 1740, PUNTA = 1080; // la base y la punta
 const HUECO = 7; // entre escalones
-const JUGADOR = 190; // la gráfica del jugador
+// La gráfica del jugador crece a medida que sube (PF, 16/12/2026: «en el top 5 queda muy chiquita»): mide JUGADOR
+// abajo de todo y JUGADOR_ARRIBA en el último escalón, en proporción a la altura a la que llegó.
+const JUGADOR = 190, JUGADOR_ARRIBA = 330;
 const ARRIBA_D = 160; // las de los de arriba
 const RIEL = 118; // el riel del jugador, a la izquierda
 const DORADO = '#F5C542';
@@ -249,6 +251,9 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             y += (tope(j) - y) * q;
             llego = j;
         });
+        const alto = Math.max(0, Math.min(1, (piso - y) / Math.max(1, piso - tope(E2.length - 1))));
+        const dJ = JUGADOR + (JUGADOR_ARRIBA - JUGADOR) * alto;
+        const xJ = Math.max(RIEL, dJ / 2 + 14); // que no se salga por la izquierda al crecer
         c.save();
         c.lineCap = 'round';
         c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -277,7 +282,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         });
         // La línea hasta el escalón (cuando ya llegó a uno).
         if (llego >= 0) {
-            const xIni = RIEL + JUGADOR * 0.42;
+            const xIni = xJ + dJ * 0.42;
             const borde = CXP - ancho(y) / 2 - 10;
             const xFin = llego === 0 ? xIni + (borde - xIni) * q : borde; // la primera vez, la línea sale de él hacia la pirámide
             if (xFin > xIni) {
@@ -297,7 +302,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         }
         c.restore();
         // Centrado en la línea, siempre a la par de ella.
-        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, y, JUGADOR, q >= 1);
+        dibujarSuelto(c, S, imagen(r.propio.src), xJ, y, dJ, q >= 1);
     }
     // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
     // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número

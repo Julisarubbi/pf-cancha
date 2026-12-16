@@ -346,7 +346,7 @@ const TERCERA = /[\s_-]+s[ií][\s_-]*([2-4])$/i;
 const esTercera = (base) => esGrilla() && s.botones === 'respondio' && TERCERA.test(base);
 const campoDe = (base) => `foto${Number(TERCERA.exec(base)[1]) + 1}`;
 const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-async function subirFotos(archivos) {
+async function subirFotos(archivos, { pintar = true } = {}) {
     let fallaron = 0;
     // Primero las de antes, después las del SÍ (así se emparejan aunque vengan mezcladas).
     const lista = [...archivos].map((archivo) => ({ archivo, base: archivo.name.replace(/\.[^.]+$/, '').trim() || 'Jugador' }));
@@ -404,7 +404,7 @@ async function subirFotos(archivos) {
     }
     await cargarFotos();
     s.aviso = fallaron ? `No se pudo${fallaron === 1 ? ' abrir una imagen' : `ieron abrir ${fallaron} imágenes`}.` : '';
-    repintar();
+    if (pintar) repintar(); // desde la pantalla del video, no: se queda ahí
 }
 
 function leer(clave = CLAVE) {
@@ -1130,7 +1130,12 @@ const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: lim
 const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), get limitesOtro() { return s.botones === 'respondio' ? (r, k, j) => GR.limitesOtro(r, k, j) : null; }, dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
 const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
 // Sin presentación (no pasan escudos al principio): APARECE en el primero es cuándo aparece la pirámide.
-const MOTOR_PIRAMIDE = { todos: true, primeroPasa: false, sinPresentacion: true, limitesAparece: (r, k) => PI.limitesAparece(r, k), limitesVuelve: null, limitesOtro: null, dibujar: PI.dibujarPiramide, preparar: PI.prepararPiramide, tiempos: PI.tiempos, minimoRespuesta: PI.minimoRespuesta, maximoRespuesta: PI.maximoRespuesta, limitesPresentacion: PI.limitesPresentacion, cuantosPasan: PI.cuantosPasan };
+// Sin APARECE (PF, 16/12/2026): la pirámide está desde el principio y el escalón que va titila solo. Los de arriba se
+// marcan con su propio botón, APARECE ARRIBA, y se pueden sumar en la pantalla del video si no se subieron en el paso 1.
+const esArribaAhora = (r, k) => k < r.items.length && !PI.esEscalon(r.items[k]);
+// Lo que dice cada marca: la palabra de su botón (en la pirámide, a los de arriba, ARRIBA).
+const palabraDeMarca = (r, a) => (esPiramide() && !PI.esEscalon(r.items[a.i]) ? 'ARRIBA' : palabrasJuego()[a.cat]);
+const MOTOR_PIRAMIDE = { sinAparece: true, sumarArriba: true, botonesAhora: (r, k) => (esArribaAhora(r, k) ? ['APARECE ARRIBA', null] : null), todos: true, primeroPasa: false, sinPresentacion: true, limitesAparece: (r, k) => PI.limitesAparece(r, k), limitesVuelve: null, limitesOtro: null, dibujar: PI.dibujarPiramide, preparar: PI.prepararPiramide, tiempos: PI.tiempos, minimoRespuesta: PI.minimoRespuesta, maximoRespuesta: PI.maximoRespuesta, limitesPresentacion: PI.limitesPresentacion, cuantosPasan: PI.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esPiramide() ? MOTOR_PIRAMIDE : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
@@ -1233,12 +1238,13 @@ function pintarVideo() {
         <div class="cat-pool" id="cat-pool"></div>
       </div>
       <div class="cat-seccion">
-        <h2>${M().sinPresentacion ? `<span>1</span>Con APARECE, la pirámide aparece; en los demás, cuando pregunta por el escalón, APARECE lo hace titilar (si no, titila solo). Cuando contesta, tocá ${palabrasJuego().join(' o ')}; a los de arriba, tocalos cuando los nombra` : `<span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría`}</h2>
+        <h2>${M().sinAparece ? `<span>1</span>Mirá el video: cuando contesta, tocá ${palabrasJuego().join(' (1) o ')} (2). Si al final nombra a los de arriba, tocá APARECE ARRIBA (1) cuando nombra a cada uno` : `<span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría`}</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
-        <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
+        ${M().sinAparece ? '' : '<button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>'}
         ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
+        ${M().sumarArriba ? '<label class="ronda-chico cat-sumar-arriba">+ Sumar uno de arriba<input type="file" id="cat-sumar-arriba" accept="image/*" multiple hidden></label><p class="ronda-explica">Si nombra a los de arriba (el top 3) y no los subiste en el paso 1: subí sus PNG acá, en el orden en que los nombra.</p>' : ''}
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer">Deshacer la última <kbd>⌫</kbd></button>
           <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>
@@ -1282,6 +1288,19 @@ function pintarVideo() {
         guardarEncuadre(v.encuadre);
         pintarMarcas();
     });
+    const sumar = document.getElementById('cat-sumar-arriba');
+    if (sumar) sumar.onchange = async (e) => {
+        const archivos = [...(e.target.files ?? [])];
+        e.target.value = '';
+        if (!archivos.length || !v) return;
+        const antes = new Set(fotos.keys());
+        for (const archivo of archivos) await subirFotos([archivo], { pintar: false }); // de a uno, en el orden en que se eligieron
+        const nuevas = [...fotos.keys()].filter((n) => !antes.has(n));
+        s.juego.push(...nuevas);
+        guardar();
+        M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+        pintarMarcas();
+    };
     manejarLejos(document.getElementById('cat-lejos'));
     manejarCerca(document.getElementById('cat-cerca'));
     addEventListener('keydown', teclas);
@@ -1334,7 +1353,7 @@ function marcasDeLinea() {
     const r = ronda();
     const lista = [];
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
-    v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabrasJuego()[a.cat]}` }));
+    v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabraDeMarca(r, a)}` }));
     // Cuándo vuelve a su lugar, si se marcó (punteada blanca, como «aparece»).
     if (M().limitesOtro) v.marcas.forEach((a, k) => GR.otrosDe(r, a).forEach((t, j) => lista.push({ que: `o${k}.${j}`, t, color: '#FFFFFF', texto: `${['otro', 'tercero', 'cuarto'][j]} de ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true })));
     if (M().limitesVuelve) v.marcas.forEach((a, k) => Number.isFinite(a.vuelve) && lista.push({ que: `v${k}`, t: a.vuelve, color: '#FFFFFF', texto: `vuelve ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
@@ -1648,7 +1667,11 @@ function pintarMarcas() {
     const k = v.marcas.length;
     const caja0 = document.getElementById('cat-ahora');
     if (caja0) {
-        caja0.innerHTML = k < n
+        caja0.innerHTML = esPiramide()
+            ? (k < n
+                ? `${PI.esEscalon(r.items[k]) ? '' : `<img src="${r.items[k].src}" alt="">`}<span><small>${k + 1} DE ${n} · AHORA VA</small><b>${PI.esEscalon(r.items[k]) ? `Top ${esc(PI.numeroDe(r.items[k]))}` : esc(r.items[k].nombre)}</b><small class="cat-cuando">${PI.esEscalon(r.items[k]) ? 'Su escalón titila solo. Cuando contesta: SÍ (1) o NO (2).' : 'Uno de arriba: cuando lo nombra, APARECE ARRIBA (1).'}</small></span>`
+                : `<span><small>LISTO</small><b>Los ${n} ubicados</b><small class="cat-cuando">Si nombra a los de arriba, sumalos con «+ Sumar uno de arriba».</small></span>`)
+            : k < n
             ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b><small class="cat-cuando">${esGrilla()
                 ? (Number.isFinite(v.aparece[k]) ? `Crece en ${tc(v.aparece[k]).slice(3)}` : k === 0 ? 'Crece solo, 1 s antes de la respuesta (con APARECE lo corrés)' : 'Crece solo, apenas vuelve el anterior (con APARECE lo corrés)')
                 : k === 0
@@ -1659,7 +1682,7 @@ function pintarMarcas() {
     const palabras = palabrasJuego();
     const caja = document.getElementById('cat-marcas');
     if (caja) {
-        caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabras[a.cat])} · ${tc(a.momento).slice(3)}</small></button>`).join('');
+        caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabraDeMarca(r, a))} · ${tc(a.momento).slice(3)}</small></button>`).join('');
     }
     const pres = document.getElementById('cat-pres');
     if (pres) {
@@ -1685,6 +1708,13 @@ function pintarMarcas() {
     const sola = document.getElementById('cat-sola');
     if (sola) sola.disabled = v.desde == null;
     document.querySelectorAll('.cat-categoria').forEach((b) => (b.disabled = k >= n));
+    // Los botones de lo que va ahora, si el formato los cambia (la pirámide: a los de arriba, APARECE ARRIBA).
+    const propios = M().botonesAhora?.(r, k);
+    document.querySelectorAll('.cat-categoria').forEach((b) => {
+        const c = Number(b.dataset.cat);
+        b.hidden = !!propios && propios[c] == null;
+        b.innerHTML = `<kbd>${c + 1}</kbd>${esc(propios?.[c] ?? palabras[c])}`;
+    });
     const ap = document.getElementById('cat-aparece');
     if (ap) ap.disabled = k >= n;
     const g = document.getElementById('cat-guardar');
@@ -1707,6 +1737,7 @@ function marcar(cat) {
     const r = ronda();
     const k = v.marcas.length;
     if (k >= r.items.length) return;
+    if (M().botonesAhora?.(r, k) && M().botonesAhora(r, k)[cat] == null) return; // ese botón no va con este
     const momento = Math.round(Math.max(M().minimoRespuesta(r, k), ahora()) * 60) / 60;
     const pasaban = pasanAhora(r);
     v.marcas.push({ i: k, cat, toque: momento, momento, movido: false });
@@ -1740,6 +1771,7 @@ function limitesApareceVideo(r, k) {
 // APARECE (A): el escudo que va ahora empieza a entrar en este momento. El primero entra al final de la presentación,
 // así que para él se corre la presentación (arranca lo que haga falta antes, para que pasen todos los elegidos).
 function apareceAhora() {
+    if (M().sinAparece) return;
     const r = ronda();
     const k = v.marcas.length;
     if (k >= r.items.length) return;

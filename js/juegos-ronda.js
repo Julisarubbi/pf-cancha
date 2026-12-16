@@ -350,12 +350,6 @@ const piramide = {
         cero: 'Volver a los de siempre',
         aMano: 'elegidos a mano',
         solos: 'los de siempre'
-    },
-    aparece: {
-        tiene: (r, k) => k > 0 && PI.esEscalon(r.items[r.aciertos[k]?.i]),
-        tiempo: (r, k) => PI.apareceDe(r, k),
-        limites: (r, k) => PI.limitesAparece(r, k),
-        elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece)
     }
 };
 

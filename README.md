@@ -36,8 +36,10 @@ los escalones (los escalones siempre quedan antes). Botones SÍ / NO. La gráfic
 número (abajo el primero); cada SÍ pinta el suyo de verde de izquierda a derecha y el NO, de rojo; el que se está
 preguntando titila con el borde blanco. El jugador va pegado a la izquierda, a la altura del último escalón en el que
 entró, y sube con cada SÍ. Los de arriba aparecen en fila sobre la punta, con un saltito, cuando se tocan. No tiene
-presentación: APARECE en el primero es cuándo aparece la pirámide (si no, desde el principio); en los demás, cuándo
-empieza a titilar su escalón. Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
+presentación ni APARECE (PF, 16/12/2026): la pirámide está desde el principio y el escalón que va titila solo. Los de
+arriba se marcan con su propio botón, APARECE ARRIBA (1); si no se subieron en el paso 1, se suman en la pantalla del
+video («+ Sumar uno de arriba») o en la ronda («+ Sumar uno de arriba, en el cursor», con todos los escalones marcados).
+El jugador crece a medida que sube: 190 abajo de todo y 330 en el último escalón. Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
 Los escalones dicen solo el número (PF, 16/12/2026). Los colores del SÍ, del NO y de los escalones sin contestar se
 eligen en el paso 1 y en la ronda, en Ajustes («Colores de la pirámide»), y quedan en `tonos` (`si`, `no`, `base`); la
 letra se pone oscura o blanca sola. Los de arriba son opcionales: si no se nombran, no se suben ni se tocan. Medidas de

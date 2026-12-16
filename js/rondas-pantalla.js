@@ -427,6 +427,7 @@ ${r.items.map((it, k) => (r.juego === 'piramide' && esEscalonPiramide(it) ? '' :
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
   <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (graficas ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
 </div>`)).join('')}
+${r.juego === 'piramide' ? `<button class="ronda-chico" data-sumar-arriba>+ Sumar uno de arriba, en el cursor</button>` : ''}
 <p class="ronda-nota">${graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
         return;
     }
@@ -521,10 +522,36 @@ async function ponerFotoJugador(k, foto) {
     dibujarTodo();
 }
 
+async function sumarArriba(foto, nombre) {
+    const r = m.ronda;
+    r.items.push({ id: `arriba-${Date.now().toString(36)}`, nombre, src: foto });
+    const antes = r.aciertos[r.aciertos.length - 1]?.momento ?? 0;
+    const t = Math.round(Math.max(m.t ?? 0, antes + 0.15) * 60) / 60;
+    r.aciertos.push({ i: r.items.length - 1, cat: 0, toque: t, momento: t, movido: true });
+    m.sel = r.aciertos.length - 1;
+    m.ventana = null;
+    m.video = null;
+    m.efectos = null;
+    await cambiarRonda(m.id, { items: r.items, aciertos: r.aciertos, peso: undefined }).catch(() => {});
+    await juegoDe(r).preparar(r);
+    pintarFotos();
+    pintarAciertos();
+    pintarSalida();
+    dibujarTodo();
+}
+
 async function elegirFoto(e) {
     const archivo = e.target.files?.[0];
     e.target.value = '';
     if (!archivo || !m || m.fotoK === undefined) return;
+    if (m.fotoK === 'arriba') {
+        try {
+            await sumarArriba(await achicarFoto(archivo), archivo.name.replace(/\.[^.]+$/, '').trim() || 'Arriba');
+        } catch (error) {
+            alert(error?.message || 'No se pudo poner esa gráfica.');
+        }
+        return;
+    }
     try {
         await ponerFoto(m.fotoK, await achicarFoto(archivo));
     } catch (error) {
@@ -599,6 +626,13 @@ function tocar(e) {
     if (opcion !== undefined || presentacion !== undefined) {
         if (m.modo === 'marcar') return;
         return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
+    }
+    if (e.target.closest('[data-sumar-arriba]')) {
+        // La pirámide: uno de arriba que no se subió antes; su marca va donde está el cursor y después se corre.
+        if (m.ronda.aciertos.length < m.ronda.items.length) return alert('Primero marcá todos los escalones.');
+        m.fotoK = 'arriba';
+        document.getElementById('ronda-foto-archivo')?.click();
+        return;
     }
     const foto = e.target.closest('[data-foto]')?.dataset.foto;
     const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
