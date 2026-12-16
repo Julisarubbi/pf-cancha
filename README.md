@@ -57,7 +57,10 @@ El paso 1 de cada formato va en bloques numerados, de arriba hacia abajo (`bloqu
 Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal (el equipo del hincha, la gráfica del
 círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
 escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
-van siempre en una línea. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+van siempre en una línea.
+Al lado de los colores (pirámide y barra) está la pipeta de la bandera: se elige una de `banderas/` y, tocándola, el
+color de ese punto va al color marcado (SÍ, NO, sin contestar; o barra, círculo), y la marca pasa al siguiente. En
+Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 

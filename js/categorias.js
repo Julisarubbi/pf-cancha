@@ -286,16 +286,41 @@ const palabrasDelTipo = () => (esGrilla()
       ? { uno: 'selección elegida', varios: 'selecciones', cosas: 'escudos', el: 'la primera selección', elegidos: 'selecciones elegidas' }
       : { uno: 'club', varios: 'clubes', cosas: 'escudos', el: 'el primer club' });
 
-function achicarFoto(archivo) {
+// recortar: con gráficas (Mejor o peor, la pirámide), se le saca el aire transparente de alrededor, así todas quedan del
+// mismo tamaño aunque el PNG venga con márgenes.
+function achicarFoto(archivo, recortar = false) {
     return new Promise((ok, mal) => {
         const url = URL.createObjectURL(archivo);
         const im = new Image();
         im.onload = () => {
-            const e = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight));
+            let [sx, sy, sw, sh] = [0, 0, im.naturalWidth, im.naturalHeight];
+            if (recortar) {
+                const k = Math.min(1, 400 / Math.max(sw, sh)); // se mira en chico
+                const m = document.createElement('canvas');
+                m.width = Math.max(1, Math.round(sw * k));
+                m.height = Math.max(1, Math.round(sh * k));
+                const mc = m.getContext('2d', { willReadFrequently: true });
+                mc.drawImage(im, 0, 0, m.width, m.height);
+                const d = mc.getImageData(0, 0, m.width, m.height).data;
+                let x0 = m.width, y0 = m.height, x1 = -1, y1 = -1;
+                for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (d[(y * m.width + x) * 4 + 3] > 12) {
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+                if (x1 >= 0) {
+                    sx = Math.max(0, Math.floor((x0 - 1) / k));
+                    sy = Math.max(0, Math.floor((y0 - 1) / k));
+                    sw = Math.min(im.naturalWidth, Math.ceil((x1 + 2) / k)) - sx;
+                    sh = Math.min(im.naturalHeight, Math.ceil((y1 + 2) / k)) - sy;
+                }
+            }
+            const e = Math.min(1, 600 / Math.max(sw, sh));
             const c = document.createElement('canvas');
-            c.width = Math.round(im.naturalWidth * e);
-            c.height = Math.round(im.naturalHeight * e);
-            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            c.width = Math.round(sw * e);
+            c.height = Math.round(sh * e);
+            c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
             const webp = c.toDataURL('image/webp', 0.92);
             ok(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png'));
@@ -324,7 +349,7 @@ async function subirFotos(archivos) {
     lista.sort((a, b) => orden(a.base) - orden(b.base));
     for (const [k, { archivo, base }] of lista.entries()) {
         try {
-            const foto = await achicarFoto(archivo);
+            const foto = await achicarFoto(archivo, conGraficas());
             if (esTercera(base)) {
                 const nombre = base.replace(TERCERA, '').trim() || 'Jugador';
                 await cargarFotos();
@@ -608,6 +633,47 @@ export function pantallaCategorias(a, tipo, como = {}) {
 // barra y en la pirámide: 1, la gráfica principal (la del círculo, el jugador o el equipo del hincha), con su propio
 // botón para subirla; 2, los colores; 3, los rivales o los escalones. En los demás: 1, lo de los escudos o el video; 2,
 // los que le preguntaste.
+// La pipeta de la bandera (PF, 16/12/2026): al lado de los colores, una bandera de banderas/; tocándola, el color de
+// ese punto va al color marcado (en la pirámide, SÍ, NO o sin contestar; en la barra, barra o círculo) y la marca pasa
+// al siguiente. Anda igual en el celular (no usa la pipeta del navegador, que el iPhone no tiene).
+let pipeta = { pais: '', a: '' };
+const lugaresPipeta = () => (esPiramide() ? [['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']] : [['barra', 'Barra'], ['circulo', 'Círculo']]);
+const tonosPipeta = () => (esPiramide() ? PI.tonosDe({ tonos: s.tonos }) : ES.tonosDe({ pais: s.pais, tonos: tonosAhora() }));
+function pipetaHtml() {
+    const lugares = lugaresPipeta();
+    if (!lugares.some(([k]) => k === pipeta.a)) pipeta.a = lugares[0][0];
+    const t = tonosPipeta();
+    return `<div class="cat-pipeta">
+      <span class="cat-pipeta-bandera${pipeta.pais ? '' : ' vacia'}">${pipeta.pais ? '<canvas id="cat-pipeta-lienzo" width="300" height="300" aria-label="Bandera: tocala para tomar un color"></canvas>' : 'Bandera'}</span>
+      <span class="cat-pipeta-datos">
+        <label class="cat-campo"><span>Tomar los colores de una bandera</span><select id="cat-pipeta-pais"><option value="">Elegí una bandera</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        ${pipeta.pais ? `<span class="cat-pipeta-a"><small>Tocá la bandera y pinta:</small>${lugares.map(([k, rotulo]) => `<button class="chip${pipeta.a === k ? ' activo' : ''}" data-pipeta-a="${k}"><i style="background:${t[k]}"></i>${rotulo}</button>`).join('')}</span>` : ''}
+      </span>
+    </div>`;
+}
+function dibujarPipeta() {
+    const lienzo = document.getElementById('cat-pipeta-lienzo');
+    if (!lienzo || !pipeta.pais) return;
+    const im = new Image();
+    im.onload = () => {
+        const c = lienzo.getContext('2d', { willReadFrequently: true });
+        c.clearRect(0, 0, lienzo.width, lienzo.height);
+        c.drawImage(im, 0, 0, lienzo.width, lienzo.height);
+    };
+    im.src = encodeURI(`banderas/${pipeta.pais}.webp`);
+    lienzo.onclick = (e) => {
+        const r = lienzo.getBoundingClientRect();
+        const x = Math.floor(((e.clientX - r.left) / r.width) * lienzo.width), y = Math.floor(((e.clientY - r.top) / r.height) * lienzo.height);
+        const [R, G, B, A] = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
+        if (A < 200) return; // afuera del círculo de la bandera
+        const hex = `#${[R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+        s.tonos = { ...tonosPipeta(), [pipeta.a]: hex };
+        const lugares = lugaresPipeta().map(([k]) => k);
+        pipeta.a = lugares[(lugares.indexOf(pipeta.a) + 1) % lugares.length];
+        repintar();
+    };
+}
+
 function bloquesPaso1({ P, placa, tipos, listo, fino }) {
     const bloques = [];
     const tipo = `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`;
@@ -647,6 +713,7 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
         const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
         colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     }
+    if (colores) colores += pipetaHtml();
     if (ajustes.length || colores) {
         bloques.push({
             titulo: esEscala() ? 'Los colores' : esGrilla() ? 'El video' : esJugadores() ? 'La placa' : 'Los escudos y la placa',
@@ -788,6 +855,12 @@ function pintarElegir() {
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         calcularTonosAuto().catch(() => {}).then(repintar);
     };
+    const pipetaPais = document.getElementById('cat-pipeta-pais');
+    if (pipetaPais) pipetaPais.onchange = (e) => {
+        pipeta.pais = e.target.value;
+        repintar();
+    };
+    dibujarPipeta();
     for (const cual of ['si', 'no', 'base']) {
         const campo = document.getElementById(`cat-pira-${cual}`);
         if (campo) campo.onchange = (e) => {
@@ -971,6 +1044,8 @@ function tocarElegir(e) {
         if (tipo !== s.tipo) s.juego = [];
         s.tipo = tipo;
         if (esEscala() && !(ESCUDOS_PF[s.carpeta] ?? []).includes(s.propio)) s.propio = propioPorDefecto(s.carpeta, s.pais);
+    } else if (e.target.closest('[data-pipeta-a]')) {
+        pipeta.a = e.target.closest('[data-pipeta-a]').dataset.pipetaA;
     } else if (e.target.closest('[data-tonos-cero]')) {
         s.tonos = null;
     } else if (e.target.closest('[data-cero]')) {
