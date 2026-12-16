@@ -481,7 +481,8 @@ export async function faltaJugador(app, id, jid) {
             return vista();
         }
         if (d.falta !== undefined) {
-            cambiar((j) => (j.falta = Number(d.falta)));
+            // Tocando el que ya está tapado, se destapa (PF, 16/12/2026: para ver la carrera entera, limpia).
+            cambiar((j) => (j.falta = j.falta === Number(d.falta) ? null : Number(d.falta)));
             return pintar();
         }
         if (d.subir !== undefined || d.bajar !== undefined) {
@@ -636,7 +637,7 @@ function pintarJugador(app, ed, j, imgs) {
   <img src="${srcDe(e.src, imgs)}" alt="">
   <b class="falta-club">${esc(e.club)}</b>
   <input class="falta-anios" type="text" data-anios="${k}" value="${esc(e.anios)}" placeholder="Años (2011-2015)" aria-label="Años en ${esc(e.club)}" maxlength="14">
-  <button class="falta-tapar${falta ? ' activo' : ''}" data-falta="${k}">${falta ? '? Este se tapa' : 'Tapar este'}</button>
+  <button class="falta-tapar${falta ? ' activo' : ''}" data-falta="${k}" aria-pressed="${falta}" title="${falta ? 'Tocalo de nuevo para destaparlo' : 'Que arranque con «?»'}">${falta ? '? Este se tapa' : 'Tapar este'}</button>
   <span class="falta-botones">
     <button data-subir="${k}" aria-label="Antes"${k === 0 ? ' disabled' : ''}>↑</button>
     <button data-bajar="${k}" aria-label="Después"${k === j.esc.length - 1 ? ' disabled' : ''}>↓</button>
@@ -673,7 +674,7 @@ function pintarJugador(app, ed, j, imgs) {
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>Su carrera</h2></div>
-      <p class="cat-bloque-nota">Los equipos en orden, del primero al último (hasta ${MAX_EQUIPOS}), con sus años. Tocá «Tapar este» en el que arranca con «?».</p>
+      <p class="cat-bloque-nota">Los equipos en orden, del primero al último (hasta ${MAX_EQUIPOS}), con sus años. Tocá «Tapar este» en el que arranca con «?»; tocándolo de nuevo, se destapa.</p>
       <div class="falta-equipos">${equipos}</div>
       ${lleno ? '' : `<button class="boton falta-sumar" data-abrir-buscador>${buscador.abierto ? 'Cerrar' : '+ Sumar equipo'}</button>`}
       ${buscadorHtml}
