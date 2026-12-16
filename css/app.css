@@ -817,9 +817,26 @@ a { color: inherit; }
 .cat-tiempo span { font-size: 13px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cat-ahora { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); }
 .cat-ahora img { width: 48px; height: 48px; object-fit: contain; }
-.cat-ahora span { display: flex; flex-direction: column; gap: 2px; }
+.cat-ahora span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cat-der, .cat-der .cat-seccion { min-width: 0; }
+.cat-arriba { display: flex; flex-direction: column; gap: 6px; }
+.cat-arriba-titulo { margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); }
+.cat-arriba-fila { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); }
+.cat-arriba-num { flex: none; width: 22px; height: 22px; border-radius: 11px; background: #f5c542; color: var(--fondo); font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; }
+.cat-arriba-fila img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.cat-arriba-datos { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cat-arriba-datos b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-arriba-datos small { font-size: 12px; color: var(--suave); }
+.cat-arriba-botones { grid-column: 1 / -1; display: grid; grid-template-columns: 40px 40px 1fr 1fr; gap: 6px; }
+.cat-arriba-fila .ronda-chico { flex: none; min-height: 34px; padding: 0 9px; font-size: 13px; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.cat-arriba-fila .ronda-chico:disabled { opacity: 0.3; cursor: default; }
+.cat-categoria[hidden] { display: none; }
+.cat-botones.cat-botones-dos { grid-template-columns: 1fr 1fr; }
+.cat-botones.cat-botones-dos:has(.cat-categoria[hidden]) { grid-template-columns: 1fr; }
+.cat-opcional { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--apagado); }
+.cat-sumar-arriba { width: 100%; }
 .cat-ahora small { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--apagado); }
-.cat-ahora b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.5px; }
+.cat-ahora b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cat-categoria { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; border: 0; border-radius: 14px; background: var(--club); color: #fff; font-family: Anton, Impact, sans-serif; font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); cursor: pointer; touch-action: manipulation; }
 .cat-categoria kbd { font: 800 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 6px; border-radius: 5px; background: rgba(0,0,0,0.3); text-shadow: none; }

@@ -1238,21 +1238,42 @@ function pintarVideo() {
         <p class="cat-pool-titulo">Los que pueden pasar (tocá para sumar o sacar):</p>
         <div class="cat-pool" id="cat-pool"></div>
       </div>
+${M().achica ? `
+      <div class="cat-seccion">
+        <h2><span>1</span>Presentación <small class="cat-opcional">opcional</small></h2>
+        <p class="ronda-explica" id="cat-achica-nota"></p>
+        <button class="ronda-chico cat-aparece" data-accion="achica" id="cat-achica">SE ACHICA <kbd>P</kbd></button>
+      </div>
+      <div class="cat-seccion">
+        <h2><span>2</span>Las respuestas</h2>
+        <div class="cat-ahora" id="cat-ahora"></div>
+        <div class="cat-botones cat-botones-dos">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
+        <div class="cat-dos">
+          <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
+          <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>
+        </div>
+        <div class="ronda-aciertos" id="cat-marcas"></div>
+      </div>
+      <div class="cat-seccion">
+        <h2><span>3</span>Los de arriba <small class="cat-opcional">si los nombra</small></h2>
+        <div class="cat-arriba" id="cat-arriba"></div>
+        <label class="ronda-chico cat-sumar-arriba">+ Sumar uno de arriba<input type="file" id="cat-sumar-arriba" accept="image/*" multiple hidden></label>
+      </div>
+` : `
       <div class="cat-seccion">
         <h2>${M().sinAparece ? `<span>1</span>Mirá el video: cuando contesta, tocá ${palabrasJuego().join(' (1) o ')} (2). Si al final nombra a los de arriba, tocá APARECE ARRIBA (1) cuando nombra a cada uno` : `<span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría`}</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         ${M().sinAparece ? '' : '<button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>'}
         ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
-        ${M().achica ? '<button class="ronda-chico cat-aparece" data-accion="achica" id="cat-achica">SE ACHICA <kbd>P</kbd></button><p class="ronda-explica" id="cat-achica-nota"></p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
-        ${M().sumarArriba ? '<label class="ronda-chico cat-sumar-arriba">+ Sumar uno de arriba<input type="file" id="cat-sumar-arriba" accept="image/*" multiple hidden></label><p class="ronda-explica">Si nombra a los de arriba (el top 3) y no los subiste en el paso 1: subí sus PNG acá, en el orden en que los nombra.</p>' : ''}
         <div class="cat-dos">
-          <button class="ronda-chico" data-accion="deshacer">Deshacer la última <kbd>⌫</kbd></button>
+          <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
           <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>
         </div>
         <div class="ronda-aciertos" id="cat-marcas"></div>
       </div>
+`}
       <details class="ronda-caja cat-encuadre-caja">
         <summary><b>Tamaño y lugar de la gráfica</b><small id="cat-encuadre-resumen"></small></summary>
         <p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así los escudos entran desde el borde de la pantalla y no aparecen cortados.</p>
@@ -1260,7 +1281,7 @@ function pintarVideo() {
         <div class="ronda-fila"><label class="ronda-etq" for="cat-posy">Posición Y</label><input class="ronda-campo" id="cat-posy" type="number" step="1" min="${ENCUADRE.posY.min}" max="${ENCUADRE.posY.max}" data-encuadre="posY"><span class="ronda-unidad">más es más arriba</span></div>
       </details>
       <div class="cat-seccion">
-        <h2><span>3</span>Guardá y armá el video</h2>
+        <h2><span>${M().achica ? 4 : 3}</span>Guardá y armá el video</h2>
         <button class="boton" data-accion="guardar" id="cat-guardar">GUARDAR Y AJUSTAR</button>
         <p class="ronda-nota">Se abre la ronda: si algo quedó corrido lo corregís ahí, y tocás ARMAR VIDEO.</p>
       </div>
@@ -1289,6 +1310,13 @@ function pintarVideo() {
         e.target.blur();
         guardarEncuadre(v.encuadre);
         pintarMarcas();
+    });
+    document.getElementById('cat-arriba')?.addEventListener('change', (e) => {
+        const n = e.target.dataset?.cambiarArriba;
+        const archivo = e.target.files?.[0];
+        if (!n || !archivo || !v) return;
+        e.target.value = '';
+        cambiarArriba(n, archivo);
     });
     const sumar = document.getElementById('cat-sumar-arriba');
     if (sumar) sumar.onchange = async (e) => {
@@ -1717,10 +1745,11 @@ function pintarMarcas() {
         b.hidden = !!propios && propios[c] == null;
         b.innerHTML = `<kbd>${c + 1}</kbd>${esc(propios?.[c] ?? palabras[c])}`;
     });
+    pintarArriba();
     const notaAchica = document.getElementById('cat-achica-nota');
     if (notaAchica) notaAchica.textContent = Number.isFinite(v.achica)
-        ? `Presentación: el jugador arranca grande y se achica en ${tc(v.achica).slice(3)}.`
-        : 'Opcional: tocalo cuando dice «top 100» y el jugador arranca grande al lado de la pirámide y en ese momento se achica a su lugar. Sin tocarlo, arranca chico.';
+        ? `El jugador arranca grande y se achica en ${tc(v.achica).slice(3)}. Tocalo de nuevo para correrlo; «Deshacer» lo saca.`
+        : 'Tocalo cuando dice «top 100»: el jugador arranca grande al lado de la pirámide y ahí se achica a su lugar. Si no lo tocás, arranca chico.';
     const ap = document.getElementById('cat-aparece');
     if (ap) ap.disabled = k >= n;
     const g = document.getElementById('cat-guardar');
@@ -1737,6 +1766,59 @@ function pintarMarcas() {
     if (ce && document.activeElement !== ce) ce.value = String(escala);
     if (cy && document.activeElement !== cy) cy.value = String(posY);
     v.dibujado = '';
+}
+
+// La pirámide: los de arriba, en el orden en que van (el 1 en la punta, el 2 a la izquierda, el 3 a la derecha), con
+// cuándo aparece cada uno y para cambiarle la gráfica o sacarlo (PF, 16/12/2026: «si me equivoqué de gráfica…»).
+function pintarArriba() {
+    const caja = document.getElementById('cat-arriba');
+    if (!caja) return;
+    const arriba = s.juego.map((n, j) => ({ n, j })).filter(({ n }) => !PI.esEscalon({ nombre: nombreDe(n) }));
+    caja.innerHTML = `${arriba.length
+        ? arriba.map(({ n, j }, k) => {
+            const a = v.marcas[j];
+            return `<div class="cat-arriba-fila">
+  <span class="cat-arriba-num">${k + 1}</span><img src="${src(n)}" alt="">
+  <span class="cat-arriba-datos"><b title="${esc(nombreDe(n))}">${esc(nombreDe(n))}</b><small>${a ? `aparece en ${tc(a.momento).slice(3)}` : j === v.marcas.length ? 'va ahora: APARECE ARRIBA (1)' : 'todavía no'}</small></span>
+  <span class="cat-arriba-botones"><button class="ronda-chico" data-mover-arriba="${esc(n)}|-1" aria-label="Subir" title="Que vaya antes"${k ? '' : ' disabled'}>↑</button><button class="ronda-chico" data-mover-arriba="${esc(n)}|1" aria-label="Bajar" title="Que vaya después"${k < arriba.length - 1 ? '' : ' disabled'}>↓</button><label class="ronda-chico" title="Cambiarle la gráfica">Cambiar<input type="file" accept="image/*" data-cambiar-arriba="${esc(n)}" hidden></label><button class="ronda-chico" data-sacar-arriba="${esc(n)}" title="Sacarlo">Sacar</button></span>
+</div>`;
+        }).join('')
+        : ''}<p class="ronda-explica">${arriba.length ? 'En el orden en que los nombra: el 1 va en la punta, el 2 a la izquierda y el 3 a la derecha. Con ↑ ↓ cambiás el orden (las marcas quedan donde están).' : 'Si al final nombra a los de arriba (el top 3), sumalos acá, en el orden en que los nombra.'}</p>`;
+}
+// Cambia de lugar a uno de arriba con el de al lado: las marcas quedan en su momento, cambia quién aparece en cada una.
+function moverArriba(n, paso) {
+    const j = s.juego.indexOf(n), k = j + paso;
+    if (j < 0 || k < 0 || k >= s.juego.length || PI.esEscalon({ nombre: nombreDe(s.juego[k]) })) return;
+    [s.juego[j], s.juego[k]] = [s.juego[k], s.juego[j]];
+    guardar();
+    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+    pintarMarcas();
+}
+// Saca a uno de arriba: con su marca, si ya la tenía (las de los que siguen quedan, corridas un lugar).
+function sacarArriba(n) {
+    const j = s.juego.indexOf(n);
+    if (j < 0 || !confirm(`¿Sacar a ${nombreDe(n)} de los de arriba?`)) return;
+    if (j < v.marcas.length) {
+        v.marcas.splice(j, 1);
+        v.marcas.forEach((a, k) => (a.i = k));
+    }
+    s.juego.splice(j, 1);
+    guardar();
+    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+    pintarMarcas();
+}
+// Le cambia la gráfica (y el nombre, el del archivo nuevo) a uno de arriba: la marca queda como estaba.
+async function cambiarArriba(n, archivo) {
+    try {
+        const foto = await achicarFoto(archivo, true);
+        await guardarFoto(n, foto, { nombre: archivo.name.replace(/\.[^.]+$/, '').trim() || nombreDe(n), fecha: Date.now() });
+        await cargarFotos();
+    } catch {
+        alert('No se pudo abrir esa imagen.');
+        return;
+    }
+    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
+    pintarMarcas();
 }
 
 function marcar(cat) {
@@ -1905,6 +1987,11 @@ function tocarVideoAdentro(e) {
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
     else if (accion === 'achica') achicaAhora();
+    else if (e.target.closest('[data-sacar-arriba]')) sacarArriba(e.target.closest('[data-sacar-arriba]').dataset.sacarArriba);
+    else if (e.target.closest('[data-mover-arriba]')) {
+        const [n, paso] = e.target.closest('[data-mover-arriba]').dataset.moverArriba.split('|');
+        moverArriba(n, Number(paso));
+    }
     else if (accion === 'vuelve') vuelveAhora();
     else if (accion === 'otro') otroAhora();
     else if (accion === 'presentacion') presentacionAca();

@@ -39,7 +39,10 @@ entró, y sube con cada SÍ. Los de arriba aparecen en fila sobre la punta, con 
 presentación ni APARECE (PF, 16/12/2026): la pirámide está desde el principio y el escalón que va titila solo. Los de
 arriba se marcan con su propio botón, APARECE ARRIBA (1); si no se subieron en el paso 1, se suman en la pantalla del
 video («+ Sumar uno de arriba») o en la ronda («+ Sumar uno de arriba, en el cursor», con todos los escalones marcados).
-El jugador crece a medida que sube, de 190 abajo de todo a 300 en el último escalón, siempre centrado en el riel (eje
+La pantalla del video de la pirámide tiene sus propias secciones: 1, Presentación (SE ACHICA, opcional); 2, Las
+respuestas (SÍ / NO, y APARECE ARRIBA para los de arriba); 3, Los de arriba: la lista en orden (el 1 en la punta), con
+↑ ↓ para cambiar el orden (las marcas quedan en su momento), «Cambiar» la gráfica y «Sacar» (con su marca), y
+«+ Sumar uno de arriba». El jugador crece a medida que sube, de 190 abajo de todo a 300 en el último escalón, siempre centrado en el riel (eje
 fijo). Arranca con los pies en la base de la pirámide (la línea le sale de abajo) y se va centrando en la línea al
 subir. Presentación opcional, SE ACHICA (P) en la pantalla del video: hasta esa marca el jugador está grande al costado
 de la pirámide y detrás de ella; ahí se achica a su lugar con un woosh, y aparecen el riel y la línea. Se guarda en la
