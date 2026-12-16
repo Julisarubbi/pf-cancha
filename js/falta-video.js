@@ -6,9 +6,10 @@
 //
 // La ronda trae: edicion, nombreEdicion, fondo (la imagen de la edición), tonos: { marco, placa, sombra }, seg,
 // carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
-// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), aclarar? }],
-// aclarar (de la edición y de cada jugador; si no está, sí): el fondo va aclarado como en los de Canva de PF, un blanco
-// atrás y la foto encima al 20 % (PF, 16/12/2026). Apagado, la imagen va tal cual (un fondo que ya viene aclarado).
+// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), opacidad? }],
+// opacidad (de la edición y de cada jugador, de 10 a 100; si no está, 20): el fondo va aclarado como en los de Canva de
+// PF, un blanco atrás (solo adentro del marco) y la foto encima a ese porcentaje; en 100, la imagen tal cual (un fondo
+// que ya viene aclarado). PF lo ajusta en cada fondo (16/12/2026). Las rondas con aclarar: false son 100.
 // pasos: [segundo en que aparece cada carrera], final (segundo del resultado) y las marcas:
 // aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
 
@@ -70,11 +71,20 @@ const avance = (t, desde, dura) => easeOut((t - desde) / dura);
 
 // ---------- Cargar todo una vez ----------
 const imagenes = new Map(); // src → { im }
-let actual = null; // { clave, bases: fondo → el marco con ese fondo }
+// Cada tablero de fondo ya armado (el marco con su color y el fondo con su opacidad), guardado por su clave: así dos
+// preparaciones a la vez (la vista previa mientras se mueve la opacidad) no se pisan. Se guardan los últimos 16.
+const bases = new Map();
+const claveBase = (r, f) => `${estiloDe(r).marco}|${f.length}|${f.slice(0, f.indexOf('|'))}|${f.slice(-60)}`;
 // El fondo de cada carrera: el propio del jugador o, si no tiene, el de la edición. En el resultado, el de la edición
 // (o, si la edición no tiene, el del último jugador). Cada uno con si va aclarado: «1:imagen» o «0:imagen».
-export const ACLARADO = 0.2; // la foto, al 20 % sobre el blanco
-const fondoDe = (r, cc) => (cc?.fondo ? `${cc.aclarar === false ? 0 : 1}:${cc.fondo}` : `${r.aclarar === false ? 0 : 1}:${r.fondo || ''}`);
+export const OPACIDAD = 20; // la foto, al 20 % sobre el blanco, como en las gráficas de Canva de PF
+export const OPACIDAD_MIN = 10, OPACIDAD_MAX = 100;
+export function opacidadDe(x) {
+    const n = Number(x?.opacidad);
+    if (Number.isFinite(n)) return Math.max(OPACIDAD_MIN, Math.min(OPACIDAD_MAX, Math.round(n)));
+    return x?.aclarar === false ? OPACIDAD_MAX : OPACIDAD;
+}
+const fondoDe = (r, cc) => (cc?.fondo ? `${opacidadDe(cc)}|${cc.fondo}` : `${opacidadDe(r)}|${r.fondo || ''}`);
 const fondoFinal = (r) => (r.fondo ? fondoDe(r, null) : fondoDe(r, r.carreras.at(-1)));
 
 async function imagen(src) {
@@ -97,11 +107,10 @@ export async function prepararFalta(r) {
     await Promise.all([...srcs].map((s) => imagen(s)));
     await Promise.all(r.carreras.map((cc) => imagen(cc.foto)));
     const fondos = [...new Set([...r.carreras.map((cc) => fondoDe(r, cc)), fondoFinal(r)])];
-    const clave = `${r.edicion}|${fondos.map((f) => `${f.length}:${f.slice(-40)}`).join(',')}|${JSON.stringify(tonosDe(r))}`;
-    if (actual?.clave === clave) return;
     // Lo que no cambia: el marco con el color de la edición y cada fondo (sin el velo blanco del estadio de la carrera).
-    const bases = new Map();
     for (const f of fondos) {
+        const clave = claveBase(r, f);
+        if (bases.has(clave)) continue;
         const base = document.createElement('canvas');
         base.width = 1920;
         base.height = 1080;
@@ -109,24 +118,25 @@ export async function prepararFalta(r) {
         c.setTransform(EX, 0, 0, EY, 0, 0);
         c.fillStyle = estiloDe(r).marco;
         c.fillRect(0, 0, W, H);
-        const aclarar = f.startsWith('1:');
-        const est = (await imagen(f.slice(2)))?.im;
-        c.fillStyle = est && aclarar ? '#ffffff' : '#d9d9d9';
+        const corte = f.indexOf('|');
+        const opacidad = Number(f.slice(0, corte));
+        const est = (await imagen(f.slice(corte + 1)))?.im;
+        c.fillStyle = est && opacidad < OPACIDAD_MAX ? '#ffffff' : '#d9d9d9';
         c.fillRect(TX, TY, TW, TH);
         if (est) {
             c.save();
             c.beginPath();
             c.rect(TX, TY, TW, TH);
             c.clip();
-            if (aclarar) c.globalAlpha = ACLARADO;
+            c.globalAlpha = opacidad / 100;
             const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
             const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
             c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
             c.restore();
         }
-        bases.set(f, base);
+        bases.set(clave, base);
+        while (bases.size > 16) bases.delete(bases.keys().next().value);
     }
-    actual = { clave, bases };
 }
 
 // ---------- Piezas ----------
@@ -476,10 +486,10 @@ function final(c, t, r, k, marcas) {
 
 // t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
 export function dibujarFalta(c, t, r, marcas = r.aciertos) {
-    if (!actual) return;
+
     let i = 0;
     while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
-    const base = actual.bases.get(t >= r.final ? fondoFinal(r) : fondoDe(r, r.carreras[i]));
+    const base = bases.get(claveBase(r, t >= r.final ? fondoFinal(r) : fondoDe(r, r.carreras[i])));
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (base) c.drawImage(base, 0, 0);
     c.setTransform(EX, 0, 0, EY, 0, 0);

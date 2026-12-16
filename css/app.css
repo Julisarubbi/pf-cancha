@@ -1180,7 +1180,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-fondo-fila, .falta-foto-fila { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .falta-fondo { flex: none; width: 192px; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--borde); background: #d9d9d9 center / cover no-repeat; color: #555; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .falta-subir { flex: none; width: auto; height: 44px; padding: 0 18px; font-size: 15px; cursor: pointer; }
-.falta-aclarar { flex: none; height: 44px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
+.falta-opacidad { display: flex; align-items: center; gap: 14px; max-width: 520px; font-size: 14px; font-weight: 700; color: var(--suave); }
+.falta-opacidad span { flex: none; white-space: nowrap; }
+.falta-opacidad b { display: inline-block; min-width: 3.4em; color: var(--texto); }
+.falta-opacidad input { flex: 1; min-width: 0; accent-color: var(--queda); }
 .falta-foto { flex: none; width: 88px; height: 88px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
 .falta-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .falta-tonos input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
