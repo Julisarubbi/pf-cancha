@@ -15,6 +15,10 @@ uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar 
 (`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
 edición.
 
+**Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
+de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
+del círculo se centra por su peso (`corrimientoDe`, como mucho un 6 % de su alto); los rivales, con su cuadrado tal cual.
+
 **Mejor o peor** (estilo de «Más grande o más chico», `estilo: 'mejor'` en la ronda; PF, 16/12/2026). Con las
 gráficas de PF en vez de los escudos: se suben o se escriben como en Leyenda, Ídolo, Crack (clave `escala:<id>`), se
 elige cuál va en el círculo («En el círculo») y los rivales se tocan en orden. Los botones son MEJOR / IGUAL / PEOR

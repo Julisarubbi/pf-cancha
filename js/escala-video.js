@@ -270,11 +270,43 @@ function dibujarPalabra(c, S, liso, texto, x, base, alinear) {
     });
 }
 // Un escudo encima de la barra (no toca el magenta): bordes suaves.
-function dibujarAdentro(c, S, im, x, y, f) {
+function dibujarAdentro(c, S, im, x, y, f, optico = false) {
     if (!im) return;
     const s0 = Math.min(f / im.naturalWidth, f / im.naturalHeight);
     const w = im.naturalWidth * s0 * S, h = im.naturalHeight * s0 * S;
-    c.drawImage(im, x * S - w / 2, y * S - h / 2, w, h);
+    // El del círculo, centrado por su peso: un escudo ancho arriba y en punta abajo (Ecuador) se ve subido aunque su
+    // cuadrado esté centrado (PF, 16/12/2026). Los rivales van con su cuadrado tal cual.
+    const dy = optico ? corrimientoDe(im) * h : 0;
+    c.drawImage(im, x * S - w / 2, y * S - h / 2 + dy, w, h);
+}
+// Cuánto bajar (o subir) una imagen, en fracción de su alto, para que el centro de lo pintado quede en el medio. Como
+// mucho un 6 %, para no correr de más un escudo raro.
+const corrimientos = new WeakMap();
+function corrimientoDe(im) {
+    if (corrimientos.has(im)) return corrimientos.get(im);
+    let v = 0;
+    try {
+        const L = 96, cv = document.createElement('canvas');
+        cv.width = cv.height = L;
+        const x = cv.getContext('2d', { willReadFrequently: true });
+        const k = Math.min(L / im.naturalWidth, L / im.naturalHeight);
+        const w = im.naturalWidth * k, h = im.naturalHeight * k, oy = (L - h) / 2;
+        x.drawImage(im, (L - w) / 2, oy, w, h);
+        const d = x.getImageData(0, 0, L, L).data;
+        let sy = 0, n = 0;
+        for (let yy = 0; yy < L; yy++) for (let xx = 0; xx < L; xx++) {
+            const a = d[(yy * L + xx) * 4 + 3];
+            if (a > 40) {
+                sy += (yy + 0.5) * a;
+                n += a;
+            }
+        }
+        if (n) v = Math.max(-0.06, Math.min(0.06, 0.5 - (sy / n - oy) / h));
+    } catch {
+        v = 0;
+    }
+    corrimientos.set(im, v);
+    return v;
 }
 
 // ---------- Preparar ----------
@@ -338,7 +370,7 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true } = {
     dibujarPalabra(c, S, liso, palabras[0], L.x1 - 24, base, 'right');
     const volando = new Set(vuelan.map((v) => v.k));
     for (const [k, p] of L.pos) if (!volando.has(k)) dibujarAdentro(c, S, imagen(r.items[k]?.src), p.x, p.y, p.d);
-    dibujarAdentro(c, S, imagen(r.propio?.src), L.cb, L.by, L.rb * 1.5);
+    dibujarAdentro(c, S, imagen(r.propio?.src), L.cb, L.by, L.rb * 1.5, true);
     // El rival de turno, abajo de la barra: entra de derecha a izquierda y espera la respuesta.
     const ti = tiempos(r);
     const yc = debajo(L);
