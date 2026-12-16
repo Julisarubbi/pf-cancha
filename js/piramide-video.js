@@ -245,7 +245,8 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         const p = suave(tramo(t, achica, achica + ACHICA));
         intro.listo = p >= 1;
         intro.riel = tramo(t, achica + ACHICA * 0.6, achica + ACHICA + 0.25);
-        if (!intro.listo) {
+        // Se dibuja después del riel (más abajo): el jugador va siempre adelante del riel (PF, 16/12/2026).
+        if (!intro.listo) intro.dibujar = () => {
             const y1 = ABAJO - JUGADOR / 2, x0 = CXP - 330, y0 = ABAJO - GRANDE_D / 2;
             const d = GRANDE_D + (JUGADOR - GRANDE_D) * p;
             // Detrás de la pirámide: no se dibuja donde está ella, aunque sus escalones sean transparentes.
@@ -259,7 +260,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             c.clip('evenodd');
             dibujarSuelto(c, S, imagen(r.propio.src), x0 + (RIEL - x0) * p, y0 + (y1 - y0) * p, d, false);
             c.restore();
-        }
+        };
     }
     // El que se está preguntando: el primer escalón sin respuesta, desde que se pregunta.
     const siguiente = idx.find((k) => !(marcas[k] && t >= marcas[k].momento));
@@ -385,6 +386,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         const yJ = y - (dJ / 2 - (ABAJO - piso)) * (1 - alto);
         if (intro.listo) dibujarSuelto(c, S, imagen(r.propio.src), xJ, yJ, dJ, q >= 1);
     }
+    intro.dibujar?.(); // el jugador de la presentación, adelante del riel
     // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
     // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número
     // (el 1, dorado). Si nombra más de 3, los demás siguen en fila arriba.
