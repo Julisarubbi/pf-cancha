@@ -110,10 +110,14 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
             await elegir();
             await p.setInputFiles('#cat-archivo', video);
             await p.waitForSelector('video');
-            await p.waitForTimeout(3000);
+            // Que el video esté cargado de verdad (no un tiempo fijo: en una compu cargada no alcanzaba).
+            await p.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.duration > 0; }, null, { timeout: 15000 });
+            // Ir a un segundo: espera a que el video llegue y a que la pantalla dibuje dos cuadros con ese momento.
             const ir = async (t) => {
                 await p.evaluate((t) => { document.querySelector('video').currentTime = t; }, t);
-                await p.waitForTimeout(900);
+                await p.waitForFunction((t) => { const v = document.querySelector('video'); return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.05; }, t, { timeout: 15000 });
+                await p.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))));
+                await p.waitForTimeout(300);
             };
             await ir(1);
             const alArranque = await dibujado(p, '#cat-encima');
@@ -135,7 +139,9 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
                 await ir(9.6);
                 await p.keyboard.press('o');
                 await ir(9.9);
-                if ((await foto()) === antes) throw new Error('OTRO no cambió la gráfica');
+                // La foto del otro jugador se carga aparte: se le da hasta 10 s para aparecer, en vez de mirar una sola vez.
+                const cambio = await p.waitForFunction((antes) => document.querySelector('#cat-encima').toDataURL() !== antes, antes, { timeout: 10000, polling: 250 }).then(() => true, () => false);
+                if (!cambio) throw new Error('OTRO no cambió la gráfica');
                 if (!(await dibujado(p, '#cat-encima'))) throw new Error('con OTRO no se ve nada');
             }
         });
