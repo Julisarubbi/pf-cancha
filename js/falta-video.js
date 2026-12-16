@@ -4,8 +4,9 @@
 // foto y el nombre se ven desde el principio y uno de los escudos arranca como «?»: con ACERTÓ aparece; si no sabe,
 // queda el «?» (que lo dejen en los comentarios).
 //
-// La ronda trae: edicion, nombreEdicion, fondo (la imagen), tonos: { marco, placa, sombra }, seg,
-// carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta) }],
+// La ronda trae: edicion, nombreEdicion, fondo (la imagen de la edición), tonos: { marco, placa, sombra }, seg,
+// carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
+// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026) }],
 // pasos: [segundo en que aparece cada carrera], final (segundo del resultado) y las marcas:
 // aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
 
@@ -67,7 +68,11 @@ const avance = (t, desde, dura) => easeOut((t - desde) / dura);
 
 // ---------- Cargar todo una vez ----------
 const imagenes = new Map(); // src → { im }
-let actual = null; // { clave, base }
+let actual = null; // { clave, bases: fondo → el marco con ese fondo }
+// El fondo de cada carrera: el propio del jugador o, si no tiene, el de la edición. En el resultado, el de la edición
+// (o, si la edición no tiene, el del último jugador).
+const fondoDe = (r, cc) => cc?.fondo || r.fondo || '';
+const fondoFinal = (r) => r.fondo || r.carreras.at(-1)?.fondo || '';
 
 async function imagen(src) {
     if (!src) return null;
@@ -88,32 +93,35 @@ export async function prepararFalta(r) {
     r.carreras.forEach((cc) => cc.esc.forEach((e) => srcs.add(e.src)));
     await Promise.all([...srcs].map((s) => imagen(s)));
     await Promise.all(r.carreras.map((cc) => imagen(cc.foto)));
-    const clave = `${r.edicion}|${r.fondo?.length ?? 0}|${r.fondo?.slice(-40) ?? ''}|${JSON.stringify(tonosDe(r))}`;
+    const fondos = [...new Set([...r.carreras.map((cc) => fondoDe(r, cc)), fondoFinal(r)])];
+    const clave = `${r.edicion}|${fondos.map((f) => `${f.length}:${f.slice(-40)}`).join(',')}|${JSON.stringify(tonosDe(r))}`;
     if (actual?.clave === clave) return;
-    // Lo que no cambia: el marco con el color de la edición y su fondo (sin el velo blanco del estadio de la carrera).
-    const base = document.createElement('canvas');
-    base.width = 1920;
-    base.height = 1080;
-    const c = base.getContext('2d');
-    c.setTransform(EX, 0, 0, EY, 0, 0);
-    c.fillStyle = '#0b0b0b';
-    c.fillRect(0, 0, W, H);
-    c.fillStyle = estiloDe(r).marco;
-    c.fillRect(0, 0, W, H);
-    c.fillStyle = '#d9d9d9';
-    c.fillRect(TX, TY, TW, TH);
-    const est = (await imagen(r.fondo))?.im;
-    if (est) {
-        c.save();
-        c.beginPath();
-        c.rect(TX, TY, TW, TH);
-        c.clip();
-        const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
-        const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
-        c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
-        c.restore();
+    // Lo que no cambia: el marco con el color de la edición y cada fondo (sin el velo blanco del estadio de la carrera).
+    const bases = new Map();
+    for (const f of fondos) {
+        const base = document.createElement('canvas');
+        base.width = 1920;
+        base.height = 1080;
+        const c = base.getContext('2d');
+        c.setTransform(EX, 0, 0, EY, 0, 0);
+        c.fillStyle = estiloDe(r).marco;
+        c.fillRect(0, 0, W, H);
+        c.fillStyle = '#d9d9d9';
+        c.fillRect(TX, TY, TW, TH);
+        const est = (await imagen(f))?.im;
+        if (est) {
+            c.save();
+            c.beginPath();
+            c.rect(TX, TY, TW, TH);
+            c.clip();
+            const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
+            const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
+            c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
+            c.restore();
+        }
+        bases.set(f, base);
     }
-    actual = { clave, base };
+    actual = { clave, bases };
 }
 
 // ---------- Piezas ----------
@@ -464,8 +472,11 @@ function final(c, t, r, k, marcas) {
 // t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
 export function dibujarFalta(c, t, r, marcas = r.aciertos) {
     if (!actual) return;
+    let i = 0;
+    while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
+    const base = actual.bases.get(t >= r.final ? fondoFinal(r) : fondoDe(r, r.carreras[i]));
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(actual.base, 0, 0);
+    if (base) c.drawImage(base, 0, 0);
     c.setTransform(EX, 0, 0, EY, 0, 0);
     const k = estiloDe(r);
     c.save();
@@ -477,8 +488,6 @@ export function dibujarFalta(c, t, r, marcas = r.aciertos) {
         c.restore();
         return;
     }
-    let i = 0;
-    while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
     const cc = r.carreras[i];
     const desde = r.pasos[i];
     const resp = marcas.find((a) => a.k === i && t >= a.momento);

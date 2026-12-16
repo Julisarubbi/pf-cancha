@@ -97,8 +97,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   San Lorenzo, Independiente y Central.
 - **¿Qué equipo falta?** (`#/falta`, PF 16/12/2026) «¿Qué equipo falta en la carrera de…?»: se juega igual que la
   carrera (acostado, ACERTÓ y NO SUPO, reloj, micrófono, MARCAR y el video), pero las carreras las arma PF a mano,
-  porque no están en MapaFut. Cada **edición** (por ejemplo, «Colombianos») tiene su fondo (la imagen de Canva, en
-  1920 × 1080, que sirve para todos sus jugadores), los colores del marco, de la placa y de su sombra (con la pipeta de
+  porque no están en MapaFut. Cada **edición** (por ejemplo, «Colombianos») tiene su fondo base (la imagen de Canva,
+  en 1920 × 1080, para todos sus jugadores; cada jugador puede tener además su fondo propio, que va en lugar del base),
+  los colores del marco, de la placa y de su sombra (con la pipeta de
   la bandera) y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y hasta 5 equipos con sus años, de las
   carpetas de escudos (o un PNG subido), con cuál se tapa. En el juego, la foto y el nombre se ven desde el principio y
   el equipo tapado es un «?» negro con borde blanco, en la letra de los años; con ACERTÓ aparece el escudo con un

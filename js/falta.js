@@ -5,8 +5,9 @@
 // comentarios) y todo sale de una edición que arma PF a mano, porque estas carreras no están en MapaFut.
 //
 // Una edición (por ejemplo, «Colombianos») tiene su fondo (la imagen que PF arma en Canva, en 1920 × 1080), los colores
-// del marco y de la placa, y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y los equipos con sus años,
-// de las carpetas de escudos de PF (escudos-pf/) o subidos aparte, con cuál es el que falta.
+// del marco y de la placa, y sus jugadores en orden: el nombre, la foto (PNG sin fondo), los equipos con sus años, de
+// las carpetas de escudos de PF (escudos-pf/) o subidos aparte, con cuál es el que falta, y si quiere, un fondo propio
+// (una foto de él, por ejemplo), que va en lugar del de la edición (PF, 16/12/2026).
 //
 // Direcciones: #/falta (las ediciones) · #/falta/<edición> (el fondo, los colores y los jugadores) ·
 // #/falta/<edición>/jugador/<jugador> (uno, con sus equipos) · #/falta/<edición>/jugar (el juego, acostado).
@@ -72,6 +73,7 @@ const listo = (j) => Boolean(j.nombre?.trim()) && j.esc?.length >= 2 && Number.i
 // Las imágenes de una edición: el fondo, las fotos y los escudos subidos (claves «falta:<edición>:…»).
 const claveFondo = (ed) => `falta:${ed}:fondo`;
 const claveFoto = (ed, j) => `falta:${ed}:foto:${j}`;
+const claveFondoJugador = (ed, j) => `falta:${ed}:fondo-jugador:${j}`;
 const claveEscudo = (ed, n) => `falta:${ed}:escudo:${n}`;
 async function imagenesDe(ed) {
     const lista = await fotosQueEmpiezan(`falta:${ed}:`);
@@ -190,7 +192,10 @@ export async function faltaEdicion(app, id) {
     if (vacios.length) {
         ed.jugadores = ed.jugadores.filter((j) => !vacios.includes(j));
         guardarEdicion(ed);
-        for (const j of vacios) borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+        for (const j of vacios) {
+            borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+            borrarFoto(claveFondoJugador(ed.id, j.id)).catch(() => {});
+        }
     }
     const hash = location.hash;
     const imgs = await imagenesDe(ed.id);
@@ -230,11 +235,13 @@ export async function faltaEdicion(app, id) {
         const sacar = e.target.closest('[data-sacar-jugador]');
         if (sacar) {
             const j = ed.jugadores[Number(sacar.dataset.sacarJugador)];
-            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Se borra con su foto y sus equipos.`)) return;
+            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Se borra con su foto, su fondo y sus equipos.`)) return;
             ed.jugadores = ed.jugadores.filter((x) => x !== j);
             guardarEdicion(ed);
             borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+            borrarFoto(claveFondoJugador(ed.id, j.id)).catch(() => {});
             imgs.delete(claveFoto(ed.id, j.id));
+            imgs.delete(claveFondoJugador(ed.id, j.id));
             return pintar();
         }
         if (e.target.closest('[data-sacar-fondo]')) {
@@ -314,7 +321,7 @@ function pintarEdicion(app, ed, imgs) {
         return `<div class="falta-jugador${aviso ? ' incompleto' : ''}">
   <span class="turno">${k + 1}</span>
   <span class="falta-cara">${foto ? `<img src="${foto}" alt="">` : ''}</span>
-  <a class="datos" href="#/falta/${encodeURIComponent(ed.id)}/jugador/${encodeURIComponent(j.id)}"><b>${esc(j.nombre || 'Sin nombre')}</b><small>${aviso ? `<em>${esc(aviso)}</em>` : `${esc(carrera)} · falta ${esc(falta)}`}</small></a>
+  <a class="datos" href="#/falta/${encodeURIComponent(ed.id)}/jugador/${encodeURIComponent(j.id)}"><b>${esc(j.nombre || 'Sin nombre')}</b><small>${aviso ? `<em>${esc(aviso)}</em>` : `${imgs.has(claveFondoJugador(ed.id, j.id)) ? 'Fondo propio · ' : ''}${esc(carrera)} · falta ${esc(falta)}`}</small></a>
   <span class="falta-botones">
     <button data-mover="${k}:-1" aria-label="Más arriba"${k === 0 ? ' disabled' : ''}>↑</button>
     <button data-mover="${k}:1" aria-label="Más abajo"${k === js.length - 1 ? ' disabled' : ''}>↓</button>
@@ -335,7 +342,7 @@ function pintarEdicion(app, ed, imgs) {
         <span class="falta-fondo"${fondo ? ` style="background-image:url('${fondo}')"` : ''}>${fondo ? '' : 'Sin fondo'}</span>
         <label class="boton falta-subir">${fondo ? 'Cambiar el fondo' : '+ Subir el fondo'}<input id="falta-fondo-archivo" type="file" accept="image/*" hidden></label>
       </div>
-      <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Sirve para todos los jugadores de la edición. El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
+      <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Va en todos los jugadores que no tengan un fondo propio (se lo ponés en cada jugador). El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>Los colores</h2>${ed.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
@@ -473,6 +480,11 @@ export async function faltaJugador(app, id, jid) {
             imgs.delete(claveFoto(id, jid));
             return pintar();
         }
+        if (d.sacarFondoJugador !== undefined) {
+            borrarFoto(claveFondoJugador(id, jid)).catch(() => {});
+            imgs.delete(claveFondoJugador(id, jid));
+            return pintar();
+        }
     };
     app.oninput = (e) => {
         if (e.target.id === 'falta-buscar') {
@@ -507,6 +519,19 @@ export async function faltaJugador(app, id, jid) {
                 const foto = await achicar(archivo, { lado: 700, recortar: true });
                 await guardarFoto(claveFoto(id, jid), foto, { fecha: Date.now() });
                 imgs.set(claveFoto(id, jid), foto);
+            } catch (err) {
+                alert(err.message || 'No se pudo subir esa imagen.');
+            }
+            return pintar();
+        }
+        if (t.id === 'falta-j-fondo') {
+            const archivo = t.files?.[0];
+            t.value = '';
+            if (!archivo) return;
+            try {
+                const foto = await achicar(archivo, { lado: 1920, jpeg: true });
+                await guardarFoto(claveFondoJugador(id, jid), foto, { fecha: Date.now() });
+                imgs.set(claveFondoJugador(id, jid), foto);
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
@@ -548,6 +573,8 @@ function htmlResultados() {
 function pintarJugador(app, ed, j, imgs) {
     if (!ed || !j) return (location.hash = '#/falta');
     const foto = imgs.get(claveFoto(ed.id, j.id));
+    const fondoPropio = imgs.get(claveFondoJugador(ed.id, j.id));
+    const fondoEdicion = imgs.get(claveFondo(ed.id));
     const lleno = j.esc.length >= MAX_EQUIPOS;
     const equipos = j.esc.map((e, k) => {
         const falta = k === j.falta;
@@ -593,6 +620,14 @@ function pintarJugador(app, ed, j, imgs) {
       ${lleno ? '' : `<button class="boton falta-sumar" data-abrir-buscador>${buscador.abierto ? 'Cerrar' : '+ Sumar equipo'}</button>`}
       ${buscadorHtml}
     </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>3</span>Su fondo</h2>${fondoPropio ? '<button class="ronda-texto" data-sacar-fondo-jugador>Sacar</button>' : ''}</div>
+      <div class="falta-fondo-fila">
+        <span class="falta-fondo${fondoPropio ? '' : ' de-edicion'}"${fondoPropio || fondoEdicion ? ` style="background-image:url('${fondoPropio || fondoEdicion}')"` : ''}>${fondoPropio || fondoEdicion ? '' : 'Sin fondo'}</span>
+        <label class="boton falta-subir">${fondoPropio ? 'Cambiar su fondo' : '+ Subir un fondo para él'}<input id="falta-j-fondo" type="file" accept="image/*" hidden></label>
+      </div>
+      <p class="cat-bloque-nota">${fondoPropio ? 'Tiene su fondo propio: va en lugar del de la edición. Con «Sacar» vuelve al de la edición.' : 'Si no subís uno, va el de la edición. Si subís uno (una foto de él, por ejemplo), va solo en este jugador.'} En 1920 × 1080, como el de la edición.</p>
+    </section>
   </div>
   <a class="boton falta-listo" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
 </section>`;
@@ -634,7 +669,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, fondo: j.fondo }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;
@@ -668,7 +703,8 @@ export async function faltaJugar(app, id) {
         placa: j.nombre.toUpperCase(),
         esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: srcDe(e.src, imgs) })),
         foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
-        falta: j.falta
+        falta: j.falta,
+        fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null
     }));
     if (!lista.length) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
     for (const j of lista) {
@@ -689,7 +725,7 @@ export async function faltaJugar(app, id) {
 <div class="escena-h">
   <div class="lienzo-h" id="lienzo-h">
     <div class="placa-video" style="background-color: ${estilo.marco}">
-      <div class="tablero" id="tablero" style="background-position: center;${fondo ? ` background-image: url('${fondo}')` : ''}"></div>
+      <div class="tablero" id="tablero" style="background-position: center"></div>
     </div>
     <div class="costado izq" id="izq"></div>
     <div class="costado der" id="der"></div>
@@ -795,6 +831,7 @@ function pintarCarrera() {
     if (!g || !tablero) return;
     if (g.i >= g.lista.length) return pintarFinal();
     const cur = g.lista[g.i];
+    ponerFondo(tablero, cur.fondo || g.fondo);
     const escudos = cur.esc.map((e, j) => `
 <div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
   <div class="escudo${j === cur.falta ? ' falta-hueco' : ''}"${j === cur.falta ? ' id="falta-hueco"' : ''}>${j === cur.falta ? '<b class="falta-signo" aria-hidden="true">?</b>' : ''}<img src="${e.src}" alt="${j === cur.falta ? '' : esc(e.club)}"><svg class="anios" width="104" height="22" viewBox="0 0 104 22" role="img" aria-label="${esc(e.anios)}"><text x="52" y="17" text-anchor="middle">${esc(e.anios)}</text></svg></div>
@@ -807,6 +844,11 @@ function pintarCarrera() {
 <div id="sello"></div>
 <div id="reloj"></div>`;
     pintarRespuesta();
+}
+
+// El fondo del tablero: el propio del jugador o el de la edición; en el resultado, el de la edición (o el del último).
+function ponerFondo(tablero, fondo) {
+    tablero.style.backgroundImage = fondo ? `url('${fondo}')` : 'none';
 }
 
 // Lo que cambia dentro de una carrera: el escudo que falta, la placa, el sello, el reloj y los botones.
@@ -904,6 +946,7 @@ function pintarFinal() {
   ${placa}
 </div>`;
     }).join('');
+    ponerFondo(document.getElementById('tablero'), g.fondo || g.lista.at(-1)?.fondo);
     document.getElementById('tablero').innerHTML = `
 <div class="final-carrera">
   <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>
