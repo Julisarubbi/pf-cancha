@@ -160,6 +160,37 @@ export function limitesAchica(r) {
     return [0, Number.isFinite(m0) ? Math.max(0, m0 - ACHICA) : Infinity];
 }
 
+// Cuánto se corre todo a la derecha en el momento t para que quede centrado (ver dibujarPiramide). Usa las proporciones
+// del PNG del jugador: uno más alto que ancho ocupa menos de costado.
+function corrimientoDe(r, t, marcas) {
+    const im = r.propio?.src ? imagen(r.propio.src) : null;
+    if (!im?.naturalWidth) return 0;
+    const asp = im.naturalWidth / Math.max(im.naturalWidth, im.naturalHeight);
+    const idx = r.items.map((it, k) => k).filter((k) => esEscalon(r.items[k]));
+    if (!idx.length) return 0;
+    const E2 = escalones(idx.length);
+    let izq;
+    const achica = achicaDe(r);
+    const p = achica !== null ? suave(tramo(t, achica, achica + ACHICA)) : 1;
+    if (p < 1) {
+        // En la presentación (y mientras se achica): el jugador grande, al costado.
+        const x0 = CXP - 330, d = GRANDE_D + (JUGADOR - GRANDE_D) * p;
+        izq = x0 + (RIEL - x0) * p - (d * asp) / 2;
+    } else {
+        // Jugando: el tamaño que tiene según la altura a la que llegó (igual que al dibujarlo).
+        const piso = E2[0].yc, tope = (j) => E2[j].yc + (j === E2.length - 1 ? E2[j].h * 0.18 : 0);
+        let y = piso;
+        idx.forEach((k, j) => {
+            const a = marcas[k];
+            if (!a || t < a.momento || a.cat !== 0) return;
+            y += (tope(j) - y) * frena(tramo(t, a.momento, a.momento + SUBE));
+        });
+        const alto = Math.max(0, Math.min(1, (piso - y) / Math.max(1, piso - tope(E2.length - 1))));
+        izq = RIEL - ((JUGADOR + (JUGADOR_ARRIBA - JUGADOR) * alto) * asp) / 2;
+    }
+    return (ANCHO - (CXP + BASE / 2) - izq) / 2;
+}
+
 // ---------- Dibujar ----------
 // El escalón se llena de abajo hacia arriba y el jugador sube a la par, a la altura del borde del llenado (PF,
 // 16/12/2026: que la parte izquierda acompañe la subida y no salte al otro escalón).
@@ -186,6 +217,10 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     const S = S0 * E.k;
     const ti = tiempos(r);
     const T = tonosDe(r);
+    // Siempre centrado (PF, 16/12/2026): en cada momento, el conjunto (del borde izquierdo del jugador, como esté en ese
+    // momento, al borde derecho de la base) queda con el mismo aire de cada lado. Como el jugador cambia de a poco, el
+    // conjunto se corre de a poco, a la par: cuando se achica (le hace lugar) y unos 2 px por escalón mientras sube.
+    c.translate(corrimientoDe(r, t, marcas) * S, 0);
     // Entra con un saltito en r.desde.
     const entrada = suave(tramo(t, ti.desde, ti.desde + 0.35));
     if (t < ti.desde) {

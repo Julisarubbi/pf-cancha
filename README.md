@@ -43,7 +43,9 @@ El jugador crece a medida que sube, de 190 abajo de todo a 300 en el último esc
 fijo). Arranca con los pies en la base de la pirámide (la línea le sale de abajo) y se va centrando en la línea al
 subir. Presentación opcional, SE ACHICA (P) en la pantalla del video: hasta esa marca el jugador está grande al costado
 de la pirámide y detrás de ella; ahí se achica a su lugar con un woosh, y aparecen el riel y la línea. Se guarda en la
-primera respuesta (`achica`) y en la ronda se corre o se saca («Sin presentación»). Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
+primera respuesta (`achica`) y en la ronda se corre o se saca («Sin presentación»). Siempre centrado: en cada momento todo el
+conjunto se corre para que quede el mismo aire a la izquierda del jugador (según el ancho de su PNG en ese momento) y a
+la derecha de la base (`corrimientoDe`); se mueve cuando el jugador se achica y unos 2 px por escalón al subir. Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
 Los escalones dicen solo el número (PF, 16/12/2026). Los colores del SÍ, del NO y de los escalones sin contestar se
 eligen en el paso 1 y en la ronda, en Ajustes («Colores de la pirámide»), y quedan en `tonos` (`si`, `no`, `base`); la
 letra se pone oscura o blanca sola. Los de arriba son opcionales: si no se nombran, no se suben ni se tocan. Medidas de
