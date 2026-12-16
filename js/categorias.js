@@ -19,6 +19,7 @@ import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan
 import { pantallaCancha, salirDeCancha } from './categorias-cancha.js';
 import * as GR from './grilla-video.js';
 import * as ES from './escala-video.js';
+import * as PI from './piramide-video.js';
 import { fotoConNombre } from './foto-nombre.js';
 
 const CLAVE = 'pfc:categorias';
@@ -81,11 +82,17 @@ const esEscala = () => s?.formato === 'escala';
 // y los botones MEJOR / IGUAL / PEOR. Los colores de la barra salen de la gráfica del círculo (o a mano).
 const esMejor = () => esEscala() && s?.estilo === 'mejor';
 const PALABRAS_MEJOR = ['MEJOR', 'IGUAL', 'PEOR'];
+// «Pirámide» (PF, 16/12/2026: «¿Neymar entra en el top 100, 75, 50…?», js/piramide-video.js) es un formato aparte, con
+// su motor (MOTOR_PIRAMIDE) y su dibujo; en el paso 1 comparte lo de subir gráficas con «Mejor o peor» (clave
+// 'piramide:<id>'): los escalones se escriben (su nombre es el número), el jugador se elige en «El jugador» y los de
+// arriba se suben y se tocan después de los escalones. Botones: SÍ / NO.
+const esPiramide = () => esEscala() && s?.estilo === 'piramide';
+const conGraficas = () => esMejor() || esPiramide();
 // Las palabras de los botones: las del tipo (GRANDE, MEDIANO, CHICO…), en la grilla SÍ / NO o RESPONDIÓ / NO SABE, y en
 // «Más grande o más chico», MÁS GRANDE / IGUAL / MÁS CHICO.
-const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : esMejor() ? PALABRAS_MEJOR : esEscala() ? ES.palabrasDe({ tipo: s.tipo }) : PALABRAS[s.tipo]);
+const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : esPiramide() ? PI.palabrasDe({}) : esMejor() ? PALABRAS_MEJOR : esEscala() ? ES.palabrasDe({ tipo: s.tipo }) : PALABRAS[s.tipo]);
 // Lo de «Más grande o más chico» que va en la ronda.
-const propioDe = () => (esMejor()
+const propioDe = () => (conGraficas()
     ? (fotos.get(s.propio) ? { nombre: fotos.get(s.propio).nombre, src: fotos.get(s.propio).foto } : null)
     : s.propio ? { nombre: lindo(s.propio), src: srcDe(s.carpeta, s.propio) } : null);
 // Los colores de la barra: los elegidos a mano; si no, en «Mejor o peor», los de la gráfica del círculo; si no, la placa.
@@ -137,9 +144,11 @@ function propioPorDefecto(carpeta, pais) {
     const lista = ESCUDOS_PF[carpeta] ?? [];
     return lista.find((n) => sinTildes(n) === sinTildes(pais ?? '')) ?? lista[0] ?? '';
 }
-const extraEscala = () => ({ propio: propioDe(), ...(tonosAhora() ? { tonos: { ...tonosAhora() } } : {}), ...(esMejor() ? { estilo: 'mejor' } : {}) });
-const conFotos = () => esJugadores() || esGrilla() || esMejor();
-const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : esMejor() ? 'escala:' : 'lic:');
+const extraEscala = () => (esPiramide()
+    ? { propio: propioDe(), estilo: 'piramide' }
+    : { propio: propioDe(), ...(tonosAhora() ? { tonos: { ...tonosAhora() } } : {}), ...(esMejor() ? { estilo: 'mejor' } : {}) });
+const conFotos = () => esJugadores() || esGrilla() || conGraficas();
+const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : esPiramide() ? 'piramide:' : esMejor() ? 'escala:' : 'lic:');
 async function cargarFotos() {
     fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', foto4: f.foto4 ?? '', foto5: f.foto5 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
@@ -267,6 +276,8 @@ const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(
 // En la grilla, lo que se pregunta depende del estilo: jugadores, países o equipos.
 const palabrasDelTipo = () => (esGrilla()
     ? estiloGrilla().palabras
+    : esPiramide()
+    ? { uno: 'escalón', varios: 'escalones', cosas: 'gráficas', el: 'el primer escalón' }
     : esMejor()
     ? { uno: 'rival', varios: 'rivales', cosas: 'gráficas', el: 'el primer rival' }
     : conFotos()
@@ -406,16 +417,18 @@ function leerEscala(pedido) {
     } catch {
         /* de cero */
     }
-    const estilo = pedido === 'mejor' || pedido === 'escudos' ? pedido : guardadoTodo?.estilo === 'mejor' ? 'mejor' : 'escudos';
-    if (estilo === 'mejor') {
-        // «Mejor o peor» guarda lo suyo en `mejor`, aparte de lo de los escudos.
-        const g = guardadoTodo?.mejor && typeof guardadoTodo.mejor === 'object' ? guardadoTodo.mejor : {};
-        const lista = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string' && n.startsWith('escala:')) : []);
+    const ESTILOS = ['escudos', 'mejor', 'piramide'];
+    const estilo = ESTILOS.includes(pedido) ? pedido : ESTILOS.includes(guardadoTodo?.estilo) ? guardadoTodo.estilo : 'escudos';
+    if (estilo !== 'escudos') {
+        // «Mejor o peor» y «Pirámide» guardan lo suyo aparte (en `mejor` y en `piramide`), lejos de lo de los escudos.
+        const g = guardadoTodo?.[estilo] && typeof guardadoTodo[estilo] === 'object' ? guardadoTodo[estilo] : {};
+        const pre = estilo === 'piramide' ? 'piramide:' : 'escala:';
+        const lista = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string' && n.startsWith(pre)) : []);
         const t = g.tonos;
         const juego = lista(g.juego);
         return {
             tipo: 'clubes', carpeta: '', pais: '', formato: 'escala', estilo, titulo: typeof g.titulo === 'string' ? g.titulo : '',
-            propio: typeof g.propio === 'string' && g.propio.startsWith('escala:') ? g.propio : '',
+            propio: typeof g.propio === 'string' && g.propio.startsWith(pre) ? g.propio : '',
             tonos: t && HEX.test(t.barra ?? '') && HEX.test(t.circulo ?? '') ? { barra: t.barra, circulo: t.circulo } : null,
             juego, presentacion: lista(g.presentacion).filter((n) => juego.indexOf(n) > 0), presElegida: g.presElegida === true
         };
@@ -498,6 +511,11 @@ function leerGrilla(pedido) {
     return { tipo: 'grilla', carpeta, pais: '', estilo, porEstilo, titulo: typeof suyo.titulo === 'string' ? suyo.titulo : '', botones, juego, presentacion: [], presElegida: false };
 }
 function guardar() {
+    // En la pirámide, los escalones van antes que los de arriba (cada marca es del que le toca, en orden).
+    if (esPiramide()) {
+        const esc = (k) => PI.esEscalon({ nombre: nombreDe(k) });
+        s.juego = [...s.juego.filter(esc), ...s.juego.filter((k) => !esc(k))];
+    }
     if (esEscala()) {
         try {
             let antes = null;
@@ -508,8 +526,8 @@ function guardar() {
             }
             antes = antes && typeof antes === 'object' ? antes : {};
             const suyo = { propio: s.propio, tonos: s.tonos, juego: s.juego, presentacion: s.presentacion, presElegida: s.presElegida };
-            localStorage.setItem(CLAVE_ESCALA, JSON.stringify(esMejor()
-                ? { ...antes, estilo: 'mejor', mejor: { ...suyo, titulo: s.titulo ?? '' } }
+            localStorage.setItem(CLAVE_ESCALA, JSON.stringify(conGraficas()
+                ? { ...antes, estilo: s.estilo, [s.estilo]: { ...suyo, titulo: s.titulo ?? '' } }
                 : { ...antes, estilo: 'escudos', tipo: s.tipo, carpeta: s.carpeta, pais: s.pais, ...suyo }));
         } catch {
             /* sin lugar: se pierde al salir */
@@ -570,7 +588,7 @@ export function pantallaCategorias(a, tipo, como = {}) {
     app.innerHTML = '<section class="pagina cat-pagina"></section>';
     cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
         if (!s) return;
-        if (esMejor() && !fotos.has(s.propio)) s.propio = '';
+        if (conGraficas() && !fotos.has(s.propio)) s.propio = '';
         if (conFotos()) {
             s.juego = s.juego.filter((n) => fotos.has(n) && n !== s.propio);
             s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
@@ -618,7 +636,7 @@ function pintarElegir() {
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const titulo = esGrilla() ? `Grilla · ${estiloGrilla().nombre}` : esMejor() ? 'Mejor o peor' : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const titulo = esGrilla() ? `Grilla · ${estiloGrilla().nombre}` : esPiramide() ? 'Pirámide' : esMejor() ? 'Mejor o peor' : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
     const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
@@ -627,31 +645,31 @@ function pintarElegir() {
   <div class="arriba"><a class="volver" href="${editar ? '#/editar' : '#/'}">${flecha} ${editar ? 'Editar un video' : 'Juegos'}</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${editar ? 'EDITAR · ' : ''}${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Tocando uno elegido, sale.` : esMejor() ? 'Subí tus gráficas en PNG (la del círculo, por ejemplo Independiente 2002, y las de los rivales) o escribí los nombres, y elegí cuál va en el círculo. Después tocá los rivales' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'}${esGrilla() ? '' : ` en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}`}</p>
+  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Tocando uno elegido, sale.` : esPiramide() ? 'Escribí los escalones en el orden en que los pregunta (podés poner varios juntos: 100, 75, 50, 25), subí la gráfica del jugador y elegila en «El jugador». Si al final nombra a los de arriba (el top 3), subí sus gráficas y tocalas después de los escalones. Tocalos' : esMejor() ? 'Subí tus gráficas en PNG (la del círculo, por ejemplo Independiente 2002, y las de los rivales) o escribí los nombres, y elegí cuál va en el círculo. Después tocá los rivales' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'}${esGrilla() ? '' : ` en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}`}</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
-    ${esEscala() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${[['escudos', 'Escudos · más grande o más chico'], ['mejor', 'Gráficas · mejor o peor']].map(([k, t]) => `<button class="chip${(s.estilo ?? 'escudos') === k ? ' activo' : ''}" data-estilo-escala="${k}">${t}</button>`).join('')}</span><small class="cat-botones-nota">${esMejor() ? 'MEJOR / IGUAL / PEOR, con tus gráficas: «¿Independiente 2002 es mejor o peor que…?».' : 'MÁS GRANDE / IGUAL / MÁS CHICO, con los escudos de PF.'}</small></div>` : ''}
+    ${esEscala() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${[['escudos', 'Escudos · más grande o más chico'], ['mejor', 'Gráficas · mejor o peor'], ['piramide', 'Pirámide · ¿entra en el top…?']].map(([k, t]) => `<button class="chip${(s.estilo ?? 'escudos') === k ? ' activo' : ''}" data-estilo-escala="${k}">${t}</button>`).join('')}</span><small class="cat-botones-nota">${esPiramide() ? 'SÍ / NO: cada SÍ pinta su escalón de verde y el jugador sube; el NO lo pinta de rojo. Los de arriba aparecen sobre la punta.' : esMejor() ? 'MEJOR / IGUAL / PEOR, con tus gráficas: «¿Independiente 2002 es mejor o peor que…?».' : 'MÁS GRANDE / IGUAL / MÁS CHICO, con los escudos de PF.'}</small></div>` : ''}
     ${esGrilla() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">${esc(estiloGrilla().nota)}</small></div>
     <label class="cat-campo cat-titulo-video"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>${s.estilo === 'equipo' ? `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta-grilla">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
-    ${esEscala() ? `<label class="cat-campo"><span>${esMejor() ? 'En el círculo' : 'Equipo del hincha'}</span><select id="cat-propio">${esMejor() && !s.propio ? `<option value="" selected>${fotos.size ? 'Elegí cuál va en el círculo' : 'Primero subí las gráficas'}</option>` : ''}${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(nombreDe(n))}</option>`).join('')}</select></label>` : ''}
-    ${esGrilla() || esMejor() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
+    ${esEscala() ? `<label class="cat-campo"><span>${esPiramide() ? 'El jugador' : esMejor() ? 'En el círculo' : 'Equipo del hincha'}</span><select id="cat-propio">${conGraficas() && !s.propio ? `<option value="" selected>${fotos.size ? (esPiramide() ? 'Elegí al jugador' : 'Elegí cuál va en el círculo') : 'Primero subí las gráficas'}</option>` : ''}${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(nombreDe(n))}</option>`).join('')}</select></label>` : ''}
+    ${esGrilla() || conGraficas() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
   </div>
-  ${esEscala() ? (() => {
+  ${esEscala() && !esPiramide() ? (() => {
         const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
         return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     })() : ''}
   ${conFotos() ? `<div class="cat-agregar">
-    <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() || esMejor() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
-    <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="O escribí el nombre del ${P.uno}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
+    <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() || conGraficas() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
+    <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="${esPiramide() ? 80 : 40}" placeholder="${esPiramide() ? 'Los escalones, en orden: 100, 75, 50, 25…' : `O escribí el nombre del ${P.uno}`}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
   </div>
-  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esMejor() ? 'El nombre sale del nombre del archivo (Independiente 2002.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
+  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esPiramide() ? 'Los escalones se escriben (100, 75, 50…); los de arriba y el jugador se suben en PNG (Neymar.png, Pelé.png): el nombre sale del nombre del archivo. Lo que no tengas se pone después, en la ronda.' : esMejor() ? 'El nombre sale del nombre del archivo (Independiente 2002.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-cuerpo">
     <div class="cat-lista">${lista.length > 12 ? `<label class="cat-buscar"><input id="cat-buscar" type="search" placeholder="Buscar ${P.uno}" value="${esc(s.busca ?? '')}" autocomplete="off" enterkeyhint="search"></label>` : ''}
     <div class="cat-escudos">${tarjetas}</div><p class="cat-nada" hidden>No hay ninguno con ese nombre.</p></div>
     <aside class="cat-orden" aria-label="Los elegidos, en orden">
-      ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">Equipo del hincha</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(esMejor() ? nombreDe(s.propio) : lindo(s.propio))}</b></div>` : ''}
+      ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">${esPiramide() ? 'El jugador' : esMejor() ? 'En el círculo' : 'Equipo del hincha'}</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(conGraficas() ? nombreDe(s.propio) : lindo(s.propio))}</b></div>` : ''}
       <p class="cat-orden-rotulo">En este orden${listo ? ` · ${s.juego.length}` : ''}</p>
       ${listo ? `<ol class="cat-orden-lista">${s.juego.map((n, k) => `<li class="cat-orden-item" draggable="true" data-orden="${k}">
         <span class="cat-orden-num">${k + 1}</span><img src="${src(n)}" alt=""><span class="cat-orden-nombre">${esc(nombreDe(n))}</span>
@@ -661,7 +679,10 @@ function pintarElegir() {
   </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
-  <p class="cat-resumen">${listo ? `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}. ${editar ? 'Cargá el video para marcar.' : '¿Cómo lo vas a marcar?'}` : `Tocá ${P.el} que le preguntaste.`}</p>
+  <p class="cat-resumen">${listo ? `${esPiramide() ? (() => {
+        const n = s.juego.filter((k) => PI.esEscalon({ nombre: nombreDe(k) })).length, arriba = s.juego.length - n;
+        return `<b>${n}</b> ${n === 1 ? 'escalón' : 'escalones'}${arriba ? ` y <b>${arriba}</b> arriba` : ''}`;
+    })() : `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}`}. ${editar ? 'Cargá el video para marcar.' : '¿Cómo lo vas a marcar?'}` : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
     ${editar ? '' : `<button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>`}
     <button class="boton${fino || editar ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
@@ -730,11 +751,13 @@ function pintarElegir() {
         if (elegidas.length) subirFotos(elegidas);
     };
     const form = document.getElementById('cat-nombre');
-    if (form) form.onsubmit = (e) => {
+    if (form) form.onsubmit = async (e) => {
         e.preventDefault();
         const campo = document.getElementById('cat-nombre-texto');
         const nombre = campo.value.trim();
-        if (nombre) agregarPorNombre(nombre);
+        // En la pirámide se pueden escribir varios escalones juntos («100, 75, 50»): se suman en ese orden.
+        const nombres = esPiramide() ? nombre.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) : nombre ? [nombre] : [];
+        for (const n of nombres) await agregarPorNombre(n);
     };
     const archivo = document.getElementById('cat-archivo');
     if (archivo) archivo.onchange = (e) => {
@@ -742,7 +765,7 @@ function pintarElegir() {
         e.target.value = '';
         if (!elegido || !s.juego.length) return;
         // Al principio pasan todos los del juego (salvo el primero); en la pantalla del video se sacan los que no.
-        s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
+        s.presentacion = M().sinPresentacion ? [] : M().primeroPasa ? [...s.juego] : s.juego.slice(1);
         guardar();
         empezarVideo(elegido);
     };
@@ -827,7 +850,7 @@ function tocarElegir(e) {
         guardar();
         cargarFotos().then(() => {
             if (!s) return;
-            if (esMejor() && !fotos.has(s.propio)) s.propio = '';
+            if (conGraficas() && !fotos.has(s.propio)) s.propio = '';
             if (conFotos()) s.juego = s.juego.filter((n) => fotos.has(n) && n !== s.propio);
             return calcularTonosAuto();
         }).catch(() => {}).then(() => s && repintar());
@@ -871,7 +894,7 @@ function tocarElegir(e) {
         return;
     } else if (e.target.closest('[data-cancha]')) {
         if (!s.juego.length) return;
-        s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
+        s.presentacion = M().sinPresentacion ? [] : M().primeroPasa ? [...s.juego] : s.juego.slice(1);
         guardar();
         return irALaCancha();
     } else {
@@ -884,11 +907,11 @@ function tocarElegir(e) {
 function irALaCancha() {
     const e = leerEncuadre();
     const base = {
-        juego: esGrilla() ? 'grilla' : esEscala() ? 'escala' : 'categorias',
+        juego: esGrilla() ? 'grilla' : esPiramide() ? 'piramide' : esEscala() ? 'escala' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
         titulo: esGrilla() ? s.titulo || '' : undefined,
-        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: tonosAhora() }) : undefined,
+        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esPiramide() ? PI.coloresDe() : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: tonosAhora() }) : undefined,
         palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? palabrasJuego() : undefined,
         botones: esGrilla() ? s.botones : undefined,
         extra: esEscala() ? extraEscala() : undefined,
@@ -905,7 +928,7 @@ function irALaCancha() {
 // La ronda tal como va (con las marcas hechas hasta ahora).
 function ronda() {
     return {
-        juego: esGrilla() ? 'grilla' : esEscala() ? 'escala' : 'categorias',
+        juego: esGrilla() ? 'grilla' : esPiramide() ? 'piramide' : esEscala() ? 'escala' : 'categorias',
         tipo: s.tipo,
         pais: s.pais,
         ...(esGrilla() ? { titulo: s.titulo || '', botones: s.botones } : {}),
@@ -942,7 +965,9 @@ const limitesApareceEnOrden = (r, k) => {
 const MOTOR_CATEGORIAS = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: dibujarCategorias, preparar: prepararCategorias, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan };
 const MOTOR_GRILLA = { todos: true, primeroPasa: true, limitesAparece: (r, k) => GR.limitesAparece(r, k), limitesVuelve: (r, k) => GR.limitesVuelve(r, k), get limitesOtro() { return s.botones === 'respondio' ? (r, k, j) => GR.limitesOtro(r, k, j) : null; }, dibujar: GR.dibujarGrilla, preparar: GR.prepararGrilla, tiempos: GR.tiempos, minimoRespuesta: GR.minimoRespuesta, maximoRespuesta: GR.maximoRespuesta, limitesPresentacion: GR.limitesPresentacion, cuantosPasan: GR.cuantosPasan };
 const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limitesApareceEnOrden, limitesVuelve: null, limitesOtro: null, dibujar: ES.dibujarEscala, preparar: ES.prepararEscala, tiempos: ES.tiempos, minimoRespuesta: ES.minimoRespuesta, maximoRespuesta: ES.maximoRespuesta, limitesPresentacion: ES.limitesPresentacion, cuantosPasan: ES.cuantosPasan };
-const M = () => (esGrilla() ? MOTOR_GRILLA : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
+// Sin presentación (no pasan escudos al principio): APARECE en el primero es cuándo aparece la pirámide.
+const MOTOR_PIRAMIDE = { todos: true, primeroPasa: false, sinPresentacion: true, limitesAparece: (r, k) => PI.limitesAparece(r, k), limitesVuelve: null, limitesOtro: null, dibujar: PI.dibujarPiramide, preparar: PI.prepararPiramide, tiempos: PI.tiempos, minimoRespuesta: PI.minimoRespuesta, maximoRespuesta: PI.maximoRespuesta, limitesPresentacion: PI.limitesPresentacion, cuantosPasan: PI.cuantosPasan };
+const M = () => (esGrilla() ? MOTOR_GRILLA : esPiramide() ? MOTOR_PIRAMIDE : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -1031,7 +1056,7 @@ function pintarVideo() {
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="cat-estado"></p>
-      <div class="cat-seccion">
+      <div class="cat-seccion"${M().sinPresentacion ? ' hidden style="display: none"' : ''}>
         <h2><span>1</span>¿Cuándo empiezan a pasar los escudos?</h2>
         <p class="ronda-nota" id="cat-pres"></p>
         <div class="cat-dos" id="cat-pres-botones">
@@ -1043,7 +1068,7 @@ function pintarVideo() {
         <div class="cat-pool" id="cat-pool"></div>
       </div>
       <div class="cat-seccion">
-        <h2><span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría</h2>
+        <h2>${M().sinPresentacion ? `<span>1</span>Con APARECE, la pirámide aparece; en los demás, cuando pregunta por el escalón, APARECE lo hace titilar (si no, titila solo). Cuando contesta, tocá ${palabrasJuego().join(' o ')}; a los de arriba, tocalos cuando los nombra` : `<span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría`}</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         <button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>
         ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
@@ -1671,7 +1696,7 @@ function tocarVideoAdentro(e) {
             s.presentacion = [];
             v.desde = null;
         } else {
-            s.presentacion = M().primeroPasa ? [...s.juego] : s.juego.slice(1);
+            s.presentacion = M().sinPresentacion ? [] : M().primeroPasa ? [...s.juego] : s.juego.slice(1);
             hacerLugarEnLaPresentacion(s.presentacion.length);
         }
         guardar();

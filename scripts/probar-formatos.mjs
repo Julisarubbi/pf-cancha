@@ -1,5 +1,5 @@
 // Prueba cada formato de la pantalla compartida (Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o
-// más chico) por todos lados: el paso 1, la cancha con el micrófono falso, la ronda guardada y la pantalla del video.
+// más chico; Mejor o peor; la pirámide) por todos lados: el paso 1, la cancha con el micrófono falso, la ronda guardada y la pantalla del video.
 // Un formato es un formato: lo que se arregla en uno no puede romper otro. Se corre antes de publicar cualquier cambio
 // en js/categorias.js, js/categorias-cancha.js, los *-video.js o js/rondas-pantalla.js.
 //
@@ -19,7 +19,8 @@ const FORMATOS = [
     { nombre: 'Grilla de gráficas', hash: '#/grilla', nombres: true, todos: true },
     { nombre: 'Grilla, RESPONDIÓ / NO SABE', hash: '#/grilla', nombres: true, todos: true, respondio: true },
     { nombre: 'Más grande o más chico', hash: '#/escala', todos: false, estiloEscala: 'escudos' },
-    { nombre: 'Mejor o peor', hash: '#/escala', nombres: true, todos: false, estiloEscala: 'mejor', circulo: 'Cuatro Prueba' }
+    { nombre: 'Mejor o peor', hash: '#/escala', nombres: true, todos: false, estiloEscala: 'mejor', circulo: 'Cuatro Prueba' },
+    { nombre: 'Pirámide', hash: '#/piramide', nombres: true, todos: true, estiloEscala: 'piramide', circulo: 'Cuatro Prueba', escalones: '100, 50, 10' }
 ];
 
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -33,7 +34,8 @@ const dibujado = (p, sel) => p.$eval(sel, (c) => {
     return n;
 });
 
-for (const F of FORMATOS) {
+// FORMATO=«nombre» prueba uno solo.
+for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === process.env.FORMATO)) {
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
     const p = await ctx.newPage();
     const errores = [];
@@ -62,8 +64,16 @@ for (const F of FORMATOS) {
                 await p.waitForSelector(`[data-estilo-escala="${F.estiloEscala}"].activo`);
             }
         }
+        // La pirámide: los escalones se escriben juntos y quedan elegidos, en orden, antes que los demás.
+        if (F.escalones) {
+            await p.fill('#cat-nombre-texto', F.escalones);
+            await p.click('#cat-nombre button');
+            const cuantos = F.escalones.split(',').length;
+            await p.waitForFunction((n) => document.querySelectorAll('.cat-orden-item').length >= n, cuantos);
+        }
         if (F.nombres) {
-            for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba', ...(F.circulo ? [F.circulo] : [])]) {
+            // En la pirámide, solo el jugador (lo escrito se suma elegido, y los escalones ya son los 3).
+            for (const n of [...(F.escalones ? [] : ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']), ...(F.circulo ? [F.circulo] : [])]) {
                 await p.fill('#cat-nombre-texto', n);
                 await p.click('#cat-nombre button');
                 // Aparece entre las tarjetas (o, si ya es el del círculo de «Mejor o peor», en su lista).
@@ -76,9 +86,9 @@ for (const F of FORMATOS) {
             await p.selectOption('#cat-propio', v);
             await p.waitForTimeout(400);
         }
-        // Los primeros 3 (sin tocar los que ya están elegidos: tocarlos los saca).
+        // Los primeros 3 (sin tocar los que ya están elegidos: tocarlos los saca). En la pirámide, ya están los 3 escalones.
         const todos = await p.$$eval('[data-escudo]', (xs) => xs.map((x) => x.dataset.escudo));
-        for (const n of todos.slice(0, 3)) {
+        for (const n of F.escalones ? [] : todos.slice(0, 3)) {
             const ya = await p.$eval(`[data-escudo="${n}"]`, (x) => x.classList.contains('juego'));
             if (!ya) await p.click(`[data-escudo="${n}"]`);
         }

@@ -11,6 +11,7 @@
 import { PALABRAS, placaDe } from './placas.js';
 import { minimoRespuesta } from './categorias-video.js';
 import { minimoRespuesta as minimoGrilla } from './grilla-video.js';
+import * as PI from './piramide-video.js';
 import { htmlIndicador, conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
@@ -116,7 +117,8 @@ export function armarRonda({ base, toques, inicio }) {
         pais: base.pais,
         ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '', botones: base.botones ?? 'sino' } : {}),
         ...(base.extra ?? {}), // lo propio de cada formato (en «Más grande o más chico», el equipo y los colores)
-        items: base.juego === 'grilla' ? [...base.items] : base.items.slice(0, cats.length), // la grilla, entera
+        // La grilla, entera; la pirámide, con todos sus escalones (y los de arriba que se tocaron).
+        items: base.juego === 'grilla' ? [...base.items] : base.juego === 'piramide' ? base.items.filter((it, k) => k < cats.length || PI.esEscalon(it)) : base.items.slice(0, cats.length),
         presentacion: [...base.presentacion],
         desde: null,
         escala: base.escala,
@@ -126,7 +128,7 @@ export function armarRonda({ base, toques, inicio }) {
     cats.forEach((x, k) => {
         const a = { i: k, cat: x.cat, toque: t(x.hora), momento: Math.max(0, t(x.hora) - ADELANTO), movido: false };
         r.aciertos.push(a);
-        a.momento = cuadro(Math.max(a.momento, (r.juego === 'grilla' ? minimoGrilla : minimoRespuesta)(r, k)));
+        a.momento = cuadro(Math.max(a.momento, (r.juego === 'grilla' ? minimoGrilla : r.juego === 'piramide' ? PI.minimoRespuesta : minimoRespuesta)(r, k)));
     });
     return r;
 }
@@ -254,7 +256,7 @@ function pintar() {
 <section class="cancha">
   <div class="cancha-arriba">
     <button class="cancha-volver" data-volver aria-label="Volver a la presentación">${flecha}</button>
-    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : base.juego === 'escala' ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
+    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : base.juego === 'escala' ? 'Más grande o más chico' : base.juego === 'piramide' ? 'Pirámide' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
     ${htmlIndicador('en-pie')}
   </div>
   <div class="cancha-ahora${fin || completo ? ' solo-texto' : ''}">${ahora}</div>

@@ -122,6 +122,11 @@ export function htmlInicio() {
       <p>El escudo del hincha en una barra y cada rival que se mete de un lado o del otro: al final se ve dónde quedó su equipo entre todos.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span><small>Clubes y selecciones</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/piramide">
+      <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
+      <p>«¿Entra en el top 100, 75, 50…?»: una pirámide con un escalón por número, que se pinta de verde con cada SÍ y de rojo con el NO. El jugador sube al costado.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#19E065;color:#0a0f0c">SÍ</span><span style="background:#FF4757">NO</span></span><small>Tus gráficas</small></span>
+    </a>
   </div>
   </div><div class="inicio-bloque bloque-edicion">
   <h2 class="rotulo">Para la edición</h2>
@@ -185,6 +190,13 @@ export const FORMATOS_EDITAR = [
         titulo: 'Mejor o peor',
         desc: '«¿Independiente 2002 es mejor o peor que…?»: como Más grande o más chico, con tus gráficas. La del círculo en la barra y cada rival que se mete del lado de MEJOR o de PEOR.',
         etiquetas: [['PEOR', '#C8102E'], ['IGUAL', '#FFFFFF', '#0a0f0c'], ['MEJOR', '#C8102E']],
+        dato: 'Tus gráficas'
+    },
+    {
+        id: 'piramide',
+        titulo: 'Pirámide',
+        desc: '«¿Neymar entra en el top 100, 75, 50… de la historia de Brasil?»: un escalón por número, verde con cada SÍ y rojo con el NO. El jugador sube al costado y, al final, arriba aparecen los de la punta.',
+        etiquetas: [['SÍ', '#19E065', '#0a0f0c'], ['NO', '#FF4757']],
         dato: 'Tus gráficas'
     }
 ];

@@ -13,6 +13,7 @@
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
+import { esEscalon as esEscalonPiramide } from './piramide-video.js';
 const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
@@ -418,14 +419,15 @@ ${r.items.map((it, k) => {
     }
     // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos). Y
     // «Mejor o peor»: cada rival con su gráfica.
-    if (r.juego === 'categorias' || r.juego === 'escala') {
-        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">${r.juego === 'escala' ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
-${r.items.map((it, k) => `<div class="ronda-foto">
+    if (r.juego === 'categorias' || r.juego === 'escala' || r.juego === 'piramide') {
+        const graficas = r.juego === 'escala' || r.juego === 'piramide';
+        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">${graficas ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
+${r.items.map((it, k) => (r.juego === 'piramide' && esEscalonPiramide(it) ? '' : `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
-  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (r.juego === 'escala' ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
-</div>`).join('')}
-<p class="ronda-nota">${r.juego === 'escala' ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (graficas ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
+</div>`)).join('')}
+<p class="ronda-nota">${graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
         return;
     }
     caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos</p>
@@ -463,7 +465,7 @@ function achicarFoto(archivo) {
 
 async function ponerFoto(k, foto) {
     const r = m.ronda;
-    if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala') return ponerFotoJugador(k, foto);
+    if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala' || r.juego === 'piramide') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
     cc.foto = foto;
     m.video = null;

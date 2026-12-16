@@ -22,6 +22,7 @@ import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
+import * as PI from './piramide-video.js';
 import * as ES from './escala-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
@@ -305,7 +306,50 @@ const escala = {
     }
 };
 
-const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla, escala };
+// «Pirámide» (js/piramide-video.js): un escalón por número, que se pinta de verde con el SÍ y de rojo con el NO; el
+// jugador al costado y, al final, los de arriba sobre la punta.
+const piramide = {
+    titulo: 'Pirámide',
+    tituloDe: (r) => `Pirámide · ${r.propio?.nombre ?? ''}`,
+    ancho: PI.VISTA.ancho,
+    alto: PI.VISTA.alto,
+    salida: PI.SALIDA,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    preparar: (r) => PI.prepararPiramide(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => PI.dibujarPiramide(c, t, r, marcas, opciones),
+    duracion: (r) => PI.duracionPiramide(r),
+    eventos: (r) => PI.eventosPiramide(r),
+    fotos: () => true,
+    faltan: (r) => r.items.filter((it) => !PI.esEscalon(it) && it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })),
+    etiqueta: (r, a) => {
+        const it = r.items[a.i];
+        if (!PI.esEscalon(it)) return { corto: it?.nombre ?? '?', detalle: 'ARRIBA', color: '#BBBBBB', frase: 'aparece arriba de la punta' };
+        const color = PI.coloresDe(r)[a.cat] ?? '#888';
+        return { corto: `Top ${PI.numeroDe(it)}`, detalle: PI.palabrasDe(r)[a.cat] ?? '', color, frase: 'se pinta el escalón' };
+    },
+    resumen: (r) => {
+        const esc = r.aciertos.filter((a) => PI.esEscalon(r.items[a.i]));
+        const ultimo = [...esc].reverse().find((a) => a.cat === 0);
+        return `${esc.filter((a) => a.cat === 0).length} sí · ${esc.filter((a) => a.cat === 1).length} no${ultimo ? ` · llega al top ${PI.numeroDe(r.items[ultimo.i])}` : ''}`;
+    },
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        return [PI.minimoRespuesta(r, k), PI.maximoRespuesta(r, k)];
+    },
+    inicio: (r) => PI.inicioVideo(r),
+    opciones: (r) => PI.palabrasDe(r).map((texto, k) => ({ texto, color: PI.coloresDe(r)[k] })),
+    woosh: PI.WOOSH,
+    encuadre: PI.ENCUADRE,
+    aparece: {
+        tiene: (r, k) => k > 0 && PI.esEscalon(r.items[r.aciertos[k]?.i]),
+        tiempo: (r, k) => PI.apareceDe(r, k),
+        limites: (r, k) => PI.limitesAparece(r, k),
+        elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece)
+    }
+};
+
+const JUEGOS = { campeones, carrera, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;

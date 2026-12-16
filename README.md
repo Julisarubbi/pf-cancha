@@ -26,6 +26,19 @@ elige cuál va en el círculo («En el círculo») y los rivales se tocan en ord
 de la gráfica del círculo (el color con más presencia que no sea blanco ni gris) o se eligen a mano. Guarda lo suyo
 aparte, en `mejor` adentro de `pfc:escala`. En «Editar un video», `#/editar/escala-mejor`.
 
+**Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
+50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias.js`, su
+adaptador en `js/juegos-ronda.js` y `js/piramide-video.js`); en el paso 1 comparte lo de subir gráficas con «Mejor o
+peor» (clave `piramide:<id>`, lo suyo en `piramide` adentro de `pfc:escala`). Los escalones se escriben, varios juntos
+si hace falta («100, 75, 50, 25»): su nombre es el número y van en el orden del audio. La gráfica del jugador se sube y
+se elige en «El jugador». Si al final nombra a los de arriba (el top 3), se suben sus gráficas y se tocan después de
+los escalones (los escalones siempre quedan antes). Botones SÍ / NO. La gráfica: una pirámide con un escalón por
+número (abajo el primero); cada SÍ pinta el suyo de verde de izquierda a derecha y el NO, de rojo; el que se está
+preguntando titila con el borde blanco. El jugador va pegado a la izquierda, a la altura del último escalón en el que
+entró, y sube con cada SÍ. Los de arriba aparecen en fila sobre la punta, con un saltito, cuando se tocan. No tiene
+presentación: APARECE en el primero es cuándo aparece la pirámide (si no, desde el principio); en los demás, cuándo
+empieza a titilar su escalón. Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
+
 **Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
 Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
@@ -343,7 +356,7 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
 `scripts/probar-formatos.mjs` recorre Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla y Más grande o más
 chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la pantalla del video (si se le pasa un
 video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
-entera desde el arranque). Cómo se corre, en `CLAUDE.md`.
+entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre, en `CLAUDE.md`.
 
 ## Sin señal
 
@@ -415,7 +428,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
-  gráficas. `js/escala-video.js`: Más grande o más chico. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).

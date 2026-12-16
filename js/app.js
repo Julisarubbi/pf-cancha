@@ -441,8 +441,8 @@ function ir() {
         salirDelJuego();
         // #/editar: los formatos; #/editar/<formato>: su paso 1, para un video ya grabado (sin la cancha).
         if (!FORMATOS_EDITAR.some((f) => f.id === partes[1])) return pantallaEditar(app);
-        const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1].startsWith('escala') ? 'escala' : partes[1];
-        const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo', escala: 'escudos', 'escala-mejor': 'mejor' }[partes[1]];
+        const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1].startsWith('escala') || partes[1] === 'piramide' ? 'escala' : partes[1];
+        const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo', escala: 'escudos', 'escala-mejor': 'mejor', piramide: 'piramide' }[partes[1]];
         return pantallaCategorias(app, tipo, { editar: true, ...(estilo ? { estilo } : {}) });
     }
     if (partes[0] === 'categorias') {
@@ -456,6 +456,10 @@ function ir() {
     if (partes[0] === 'escala') {
         salirDelJuego();
         return pantallaCategorias(app, 'escala'); // «Más grande o más chico» (js/escala-video.js)
+    }
+    if (partes[0] === 'piramide') {
+        salirDelJuego();
+        return pantallaCategorias(app, 'escala', { estilo: 'piramide' }); // «Pirámide» (js/piramide-video.js)
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();

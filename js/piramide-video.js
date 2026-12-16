@@ -1,0 +1,320 @@
+// «Pirámide» («¿Neymar entra en el top 100, 75, 50… de la historia de Brasil?»), dibujada desde una ronda, sobre el
+// fondo magenta o sin fondo (ver docs/formatos-magenta.md). La usan la vista previa de la pantalla de marcar, el video
+// en 4K y la pantalla del video de la cámara.
+//
+// Cómo va (lo decidió PF el 16/12/2026, sobre los videos de referencia de PF y de Bolavip):
+// - Una pirámide con un escalón por cada número que pregunta, en el orden del audio: abajo el primero (100) y arriba el
+//   último (3). Cada escalón con su número.
+// - Cada SÍ pinta su escalón de verde (de izquierda a derecha) y el NO, de rojo. El escalón que se está preguntando
+//   (desde APARECE, o desde la respuesta anterior) titila con un borde blanco.
+// - La gráfica del jugador (`propio`) va al costado izquierdo, pegada a la pirámide, a la altura del último escalón en
+//   el que entró: sube con cada SÍ.
+// - Si al final nombra a los de arriba (el top 3), sus gráficas aparecen en fila arriba de la punta, a medida que los
+//   nombra (con un saltito).
+//
+// La ronda trae items: [{ id, nombre, src }] en el orden en que se preguntan: los escalones (su nombre es el número:
+// «100», «Top 75»…) y, después, los de arriba (cualquier otro nombre). aciertos: [{ i, cat, momento, aparece? }] con
+// cat 0 = SÍ, 1 = NO (en los de arriba, la marca es cuándo aparece). propio: { nombre, src }, el jugador.
+
+import { MAGENTA, ANCHO, ALTO, seg, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves } from './motor-magenta.js';
+
+export const VISTA = { ancho: ANCHO, alto: 900 };
+export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
+export const palabrasDe = (r) => (r.palabras?.length === 2 ? r.palabras : ['SÍ', 'NO']);
+const VERDE = '#19E065', ROJO = '#FF4757', OSCURO = '#0E1511';
+export const coloresDe = () => [VERDE, ROJO];
+
+// Los escalones son los que tienen un número en el nombre («100», «Top 75»); los demás, los de arriba.
+export const numeroDe = (it) => {
+    const m = /^\s*(?:top\s*)?(\d{1,4})\s*$/i.exec(it?.nombre ?? '');
+    return m ? m[1] : null;
+};
+export const esEscalon = (it) => numeroDe(it) !== null;
+
+// ---------- Tamaño y lugar ----------
+export const ENCUADRE = { escala: { min: 0.6, max: 1.1 }, posY: { min: -1600, max: 1600 } };
+export function encuadreDe(r) {
+    const k = Math.max(ENCUADRE.escala.min, Math.min(ENCUADRE.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(ENCUADRE.posY.min, Math.min(ENCUADRE.posY.max, Number(r.posY) || 0)) / 2;
+    return { k, ox: (ANCHO / 2) * (1 - k), oy: (ALTO / 2) * (1 - k) + dy };
+}
+
+// ---------- La pirámide ----------
+// En medidas de 1080 × 1920: corrida a la derecha, para dejar lugar al jugador a la izquierda.
+const CXP = 600; // el centro de la pirámide
+const BASE = 720; // el ancho de abajo
+const ABAJO = 1740, PUNTA = 1080; // la base y la punta
+const HUECO = 7; // entre escalones
+const JUGADOR = 190; // la gráfica del jugador
+const ARRIBA_D = 160; // las de los de arriba
+const RIEL = 118; // el riel del jugador, a la izquierda
+const DORADO = '#F5C542';
+// Dónde va el i-ésimo de arriba (centro): el 1 en la punta, el 2 a la izquierda y el 3 a la derecha, más abajo.
+function lugarArriba(i) {
+    const alto = PUNTA - ARRIBA_D / 2 - 34;
+    if (i === 0) return [CXP, alto];
+    if (i === 1) return [CXP - ARRIBA_D * 1.02, alto + 70];
+    if (i === 2) return [CXP + ARRIBA_D * 1.02, alto + 70];
+    const fila = i - 3; // los que siguen, en fila más arriba
+    return [CXP + (fila % 3 - 1) * ARRIBA_D * 1.05, alto - ARRIBA_D * (1 + Math.floor(fila / 3))];
+}
+const ancho = (y) => (BASE * (y - PUNTA)) / (ABAJO - PUNTA); // el ancho de la pirámide a la altura y
+function escalones(n) {
+    const h = (ABAJO - PUNTA - HUECO * (n - 1)) / Math.max(1, n);
+    return Array.from({ length: n }, (_, k) => {
+        const y1 = ABAJO - k * (h + HUECO), y0 = y1 - h;
+        return { y0, y1, yc: (y0 + y1) / 2, h };
+    });
+}
+// La forma de un escalón (un trapecio; el de arriba, un triángulo), en píxeles del lienzo.
+function trazar(c, S, e, arriba) {
+    c.beginPath();
+    if (arriba) c.moveTo(CXP * S, PUNTA * S);
+    else {
+        c.moveTo((CXP - ancho(e.y0) / 2) * S, e.y0 * S);
+        c.lineTo((CXP + ancho(e.y0) / 2) * S, e.y0 * S);
+    }
+    c.lineTo((CXP + ancho(e.y1) / 2) * S, e.y1 * S);
+    c.lineTo((CXP - ancho(e.y1) / 2) * S, e.y1 * S);
+    c.closePath();
+}
+
+// ---------- Preparar ----------
+const LETRA_FAMILIA = "Anton, Impact, 'Arial Narrow', sans-serif";
+let anton = null;
+const cargarAnton = () => (anton ??= document.fonts?.load(`100px ${LETRA_FAMILIA}`).catch(() => {}) ?? Promise.resolve());
+export async function prepararPiramide(r) {
+    await cargarAnton();
+    await cargarEscudos([...r.items.filter((it) => !esEscalon(it)).map((x) => x.src), r.propio?.src].filter(Boolean));
+}
+
+// ---------- Los tiempos ----------
+// La pirámide aparece en r.desde (APARECE en el primero, en la pantalla del video), o desde el principio. Las
+// respuestas van en orden, con un poquito entre una y otra (pueden ir muy seguidas: «sí… sí… sí»).
+const MIN_ENTRE = 0.15;
+export function tiempos(r) {
+    const desde = Number.isFinite(r.desde) ? r.desde : 0;
+    const pregunta = r.items.map((_, k) => {
+        const elegido = r.aciertos[k]?.aparece ?? r.aparece?.[k];
+        if (Number.isFinite(elegido)) return elegido;
+        return k ? (r.aciertos[k - 1]?.momento ?? Infinity) + 0.5 : desde + 0.3;
+    });
+    return { desde, n: 0, entra: pregunta, llega: pregunta, pregunta };
+}
+export const cuantosPasan = () => 0;
+export const presentacionQuePasa = () => [];
+export function minimoRespuesta(r, k) {
+    if (!k) return 0;
+    const antes = r.aciertos[k - 1]?.momento ?? 0;
+    return Math.max(antes + MIN_ENTRE, r.aciertos[k]?.aparece ?? 0);
+}
+export function maximoRespuesta(r, k) {
+    const otra = r.aciertos[k + 1];
+    return otra ? otra.momento - MIN_ENTRE : Infinity;
+}
+// APARECE (el entrevistador pregunta el escalón): después de la respuesta anterior y antes de la suya.
+export function limitesAparece(r, k) {
+    const antes = r.aciertos[k - 1], este = r.aciertos[k];
+    if (!k || !antes || !este) return [0, 0];
+    return [antes.momento + 0.05, este.momento - 0.05];
+}
+export const apareceDe = (r, k) => tiempos(r).pregunta[k];
+export function limitesPresentacion(r) {
+    const m0 = r.aciertos[0]?.momento;
+    return [0, m0 === undefined ? Infinity : Math.max(0, m0 - 0.3)];
+}
+export const inicioVideo = (r) => Math.max(0, Math.floor((tiempos(r).desde - 1) * 60) / 60);
+
+// ---------- Dibujar ----------
+const PINTA = 0.3; // segundos que tarda en pintarse un escalón
+const SUBE = 0.4; // segundos que tarda el jugador en subir
+const APARECE = 0.35; // el saltito de los de arriba
+// t: segundo del video. marcas: las respuestas que cuentan. Con fondo: false, sin el magenta.
+export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+    const S0 = c.canvas.width / ANCHO;
+    const vista = c.canvas.height < ALTO * S0 - 1;
+    const liso = !fondo || vista;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (fondo) {
+        c.fillStyle = MAGENTA;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    } else {
+        c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    }
+    bordesSuaves(liso);
+    const E = encuadreDe(r);
+    if (vista) c.translate(0, -Math.round((((PUNTA - 260) * E.k + E.oy) * S0) / 4) * 4);
+    c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);
+    const S = S0 * E.k;
+    const ti = tiempos(r);
+    // Entra con un saltito en r.desde.
+    const entrada = suave(tramo(t, ti.desde, ti.desde + 0.35));
+    if (t < ti.desde) {
+        c.restore();
+        bordesSuaves(false);
+        return;
+    }
+    if (entrada < 1) {
+        const k = 0.85 + 0.15 * entrada;
+        c.globalAlpha = entrada;
+        c.translate(CXP * S * (1 - k), ((PUNTA + ABAJO) / 2) * S * (1 - k));
+        c.scale(k, k);
+    }
+    const idx = r.items.map((it, k) => k).filter((k) => esEscalon(r.items[k]));
+    const E2 = escalones(idx.length);
+    // El que se está preguntando: el primer escalón sin respuesta, desde que se pregunta.
+    const siguiente = idx.find((k) => !(marcas[k] && t >= marcas[k].momento));
+    idx.forEach((k, j) => {
+        const e = E2[j], it = r.items[k], a = marcas[k];
+        const arriba = j === idx.length - 1;
+        const contesto = a && t >= a.momento;
+        // El NO sacude su escalón un instante.
+        const sacude = contesto && a.cat === 1 ? Math.sin(tramo(t, a.momento, a.momento + 0.45) * Math.PI * 6) * 9 * (1 - tramo(t, a.momento, a.momento + 0.45)) : 0;
+        c.save();
+        c.translate(sacude * S, 0);
+        // Fondo oscuro (sobre el magenta, sin transparencia).
+        trazar(c, S, e, arriba);
+        c.fillStyle = liso ? 'rgba(14, 21, 17, 0.62)' : OSCURO;
+        c.fill();
+        // El color de la respuesta, de izquierda a derecha.
+        let p = 0;
+        if (contesto) {
+            p = frena(tramo(t, a.momento, a.momento + PINTA));
+            c.save();
+            trazar(c, S, e, arriba);
+            c.clip();
+            const x0 = (CXP - ancho(e.y1) / 2) * S, w = ancho(e.y1) * S;
+            c.fillStyle = a.cat === 0 ? VERDE : ROJO;
+            c.fillRect(x0, e.y0 * S - 2, w * p, e.h * S + 4);
+            c.restore();
+        }
+        // El borde: blanco; el que se está preguntando, titila.
+        let grueso = 3;
+        if (k === siguiente && t >= ti.pregunta[k]) grueso = 3 + 3 * (0.5 + 0.5 * Math.sin((t - ti.pregunta[k]) * Math.PI * 2.4));
+        trazar(c, S, e, arriba);
+        c.lineJoin = 'round';
+        c.lineWidth = grueso * S;
+        c.strokeStyle = '#FFFFFF';
+        c.stroke();
+        // El número, con «TOP» chiquito adelante si entra (en la punta, solo el número).
+        const tam = arriba ? Math.min(e.h * 0.5, 42) : Math.min(e.h * 0.72, 58);
+        c.textBaseline = 'middle';
+        c.fillStyle = contesto && a.cat === 0 && p > 0.5 ? OSCURO : '#FFFFFF';
+        const yTexto = (arriba ? e.y1 - tam * 0.62 : e.yc) + tam * 0.04;
+        const numero = numeroDe(it);
+        c.font = `${tam * S}px ${LETRA_FAMILIA}`;
+        const wNum = c.measureText(numero).width / S;
+        c.font = `${tam * 0.5 * S}px ${LETRA_FAMILIA}`;
+        const wTop = c.measureText('TOP').width / S, espacio = tam * 0.14;
+        if (!arriba && wTop + espacio + wNum < ancho(e.y0) * 0.78) {
+            const x0 = CXP - (wTop + espacio + wNum) / 2;
+            c.textAlign = 'left';
+            c.fillText('TOP', x0 * S, (yTexto + tam * 0.1) * S);
+            c.font = `${tam * S}px ${LETRA_FAMILIA}`;
+            c.fillText(numero, (x0 + wTop + espacio) * S, yTexto * S);
+        } else {
+            c.font = `${tam * S}px ${LETRA_FAMILIA}`;
+            c.textAlign = 'center';
+            c.fillText(numero, CXP * S, yTexto * S);
+        }
+        c.restore();
+    });
+    // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
+    // a ese escalón. El riel marca cada escalón (en verde, los que ya pasó).
+    if (r.propio?.src) {
+        const piso = ABAJO + 12;
+        const altura = (j) => (j < 0 ? piso : E2[j].yc);
+        let y = piso, jAntes = -1, llego = -1, q = 1;
+        idx.forEach((k, j) => {
+            const a = marcas[k];
+            if (!a || t < a.momento || a.cat !== 0) return;
+            q = suave(tramo(t, a.momento, a.momento + SUBE));
+            y = altura(jAntes) + (altura(j) - altura(jAntes)) * q;
+            jAntes = j;
+            llego = j;
+        });
+        c.save();
+        c.lineCap = 'round';
+        c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        c.lineWidth = 4 * S;
+        c.beginPath();
+        c.moveTo(RIEL * S, piso * S);
+        c.lineTo(RIEL * S, E2[E2.length - 1].yc * S);
+        c.stroke();
+        E2.forEach((e, j) => {
+            c.strokeStyle = j <= llego && (j < llego || q >= 1) ? VERDE : '#FFFFFF';
+            c.lineWidth = (j <= llego ? 6 : 4) * S;
+            c.beginPath();
+            c.moveTo((RIEL - 13) * S, e.yc * S);
+            c.lineTo((RIEL + 13) * S, e.yc * S);
+            c.stroke();
+        });
+        // La línea hasta el escalón (cuando ya llegó a uno).
+        if (llego >= 0) {
+            const xFin = CXP - ancho(y) / 2 - 10, xIni = RIEL + JUGADOR * 0.42;
+            if (xFin > xIni) {
+                c.strokeStyle = VERDE;
+                c.lineWidth = 5 * S;
+                c.setLineDash([12 * S, 10 * S]);
+                c.beginPath();
+                c.moveTo(xIni * S, y * S);
+                c.lineTo(xFin * S, y * S);
+                c.stroke();
+                c.setLineDash([]);
+                c.fillStyle = VERDE;
+                c.beginPath();
+                c.arc(xFin * S, y * S, 8 * S, 0, Math.PI * 2);
+                c.fill();
+            }
+        }
+        c.restore();
+        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, Math.min(y, ABAJO - JUGADOR / 2 + 40), JUGADOR, q >= 1);
+    }
+    // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
+    // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número
+    // (el 1, dorado). Si nombra más de 3, los demás siguen en fila arriba.
+    const corona = r.items.map((it, k) => k).filter((k) => !esEscalon(r.items[k]) && marcas[k] && t >= marcas[k].momento);
+    corona.forEach((k, i) => {
+        const a = marcas[k];
+        const q = tramo(t, a.momento, a.momento + APARECE);
+        const [x, yc] = lugarArriba(i);
+        const cae = (1 - frena(Math.min(1, q * 1.4))) * 90; // cae desde arriba
+        const salto = q < 1 ? 1 + 0.1 * Math.sin(q * Math.PI) : 1;
+        const d = ARRIBA_D * salto;
+        c.save();
+        c.globalAlpha *= Math.min(1, q * 3);
+        dibujarSuelto(c, S, imagen(r.items[k].src), x, yc - cae, d, q >= 1);
+        // Su número, abajo a la derecha.
+        const rB = 24, bx = x + ARRIBA_D * 0.36, by = yc - cae + ARRIBA_D * 0.38;
+        c.fillStyle = i === 0 ? DORADO : '#FFFFFF';
+        c.strokeStyle = OSCURO;
+        c.lineWidth = 3 * S;
+        c.beginPath();
+        c.arc(bx * S, by * S, rB * S, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.fillStyle = OSCURO;
+        c.font = `${rB * 1.25 * S}px ${LETRA_FAMILIA}`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(String(i + 1), bx * S, (by + 1.5) * S);
+        c.restore();
+    });
+    c.restore();
+    bordesSuaves(false);
+}
+
+// ---------- Sonidos y duración ----------
+// SÍ suena a correcto, NO a error, y cada uno de los de arriba, un pop.
+export const WOOSH = { min: 0, max: 0 };
+export function eventosPiramide(r) {
+    return r.aciertos
+        .map((a) => ({ tipo: !esEscalon(r.items[a.i]) ? 'pop' : a.cat === 0 ? 'si' : 'no', t: a.momento }))
+        .filter((e) => e.t >= 0)
+        .sort((a, b) => a.t - b.t);
+}
+export function duracionPiramide(r) {
+    const ultimo = Math.max(0, ...r.aciertos.map((a) => a.momento));
+    return Math.round((ultimo + SUBE + 2.5) * 10) / 10;
+}
