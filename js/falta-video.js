@@ -6,7 +6,9 @@
 //
 // La ronda trae: edicion, nombreEdicion, fondo (la imagen de la edición), tonos: { marco, placa, sombra }, seg,
 // carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
-// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026) }],
+// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), aclarar? }],
+// aclarar (de la edición y de cada jugador; si no está, sí): el fondo va aclarado como en los de Canva de PF, un blanco
+// atrás y la foto encima al 20 % (PF, 16/12/2026). Apagado, la imagen va tal cual (un fondo que ya viene aclarado).
 // pasos: [segundo en que aparece cada carrera], final (segundo del resultado) y las marcas:
 // aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
 
@@ -70,9 +72,10 @@ const avance = (t, desde, dura) => easeOut((t - desde) / dura);
 const imagenes = new Map(); // src → { im }
 let actual = null; // { clave, bases: fondo → el marco con ese fondo }
 // El fondo de cada carrera: el propio del jugador o, si no tiene, el de la edición. En el resultado, el de la edición
-// (o, si la edición no tiene, el del último jugador).
-const fondoDe = (r, cc) => cc?.fondo || r.fondo || '';
-const fondoFinal = (r) => r.fondo || r.carreras.at(-1)?.fondo || '';
+// (o, si la edición no tiene, el del último jugador). Cada uno con si va aclarado: «1:imagen» o «0:imagen».
+export const ACLARADO = 0.2; // la foto, al 20 % sobre el blanco
+const fondoDe = (r, cc) => (cc?.fondo ? `${cc.aclarar === false ? 0 : 1}:${cc.fondo}` : `${r.aclarar === false ? 0 : 1}:${r.fondo || ''}`);
+const fondoFinal = (r) => (r.fondo ? fondoDe(r, null) : fondoDe(r, r.carreras.at(-1)));
 
 async function imagen(src) {
     if (!src) return null;
@@ -106,14 +109,16 @@ export async function prepararFalta(r) {
         c.setTransform(EX, 0, 0, EY, 0, 0);
         c.fillStyle = estiloDe(r).marco;
         c.fillRect(0, 0, W, H);
-        c.fillStyle = '#d9d9d9';
+        const aclarar = f.startsWith('1:');
+        const est = (await imagen(f.slice(2)))?.im;
+        c.fillStyle = est && aclarar ? '#ffffff' : '#d9d9d9';
         c.fillRect(TX, TY, TW, TH);
-        const est = (await imagen(f))?.im;
         if (est) {
             c.save();
             c.beginPath();
             c.rect(TX, TY, TW, TH);
             c.clip();
+            if (aclarar) c.globalAlpha = ACLARADO;
             const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
             const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
             c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
