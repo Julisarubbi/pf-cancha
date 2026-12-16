@@ -52,7 +52,12 @@ Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su pas
 «← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual.
 Cada formato es uno aparte, con su tarjeta y su dirección, y desde su paso 1 no se puede pasar a otro (PF, 16/12/2026):
 `#/grilla` es ¿te hubiese gustado…?, `#/grilla/pais` y `#/grilla/equipo` los otros dos estilos de la grilla, `#/escala`
-Más grande o más chico, `#/escala/mejor` Mejor o peor y `#/piramide` la pirámide. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+Más grande o más chico, `#/escala/mejor` Mejor o peor y `#/piramide` la pirámide.
+El paso 1 de cada formato va en bloques numerados, de arriba hacia abajo (`bloquesPaso1` en `js/categorias.js`). En
+Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal (el equipo del hincha, la gráfica del
+círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
+escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
+van siempre en una línea. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 

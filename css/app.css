@@ -993,11 +993,37 @@ button.pres-escudo { cursor: pointer; }
 /* Paso 1: el estilo y el título en una franja; subir y escribir en una fila, con una nota corta; el buscador. */
 .cat-estilo { flex: 0 1 auto; max-width: 100%; }
 .cat-formato-nota { flex: 1 1 100%; margin: 0; }
+/* El paso 1 en bloques numerados, de arriba hacia abajo. */
+.cat-bloques { display: flex; flex-direction: column; gap: 20px; margin: 6px 0 18px; max-width: 780px; }
+.cat-bloque { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 1px solid var(--borde); }
+.cat-bloque:first-child { padding-top: 0; border-top: 0; }
+.cat-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cat-bloque-cabeza h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.cat-bloque-cabeza h2 span { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--queda); color: var(--fondo); font-size: 14px; line-height: 28px; text-align: center; }
+.cat-bloque-cabeza .ronda-texto { flex: none; }
+.cat-bloque-nota { margin: 0; max-width: 640px; font-size: 14px; line-height: 1.45; color: var(--suave); }
+.cat-bloque .cat-opciones, .cat-bloque .cat-tonos, .cat-bloque .cat-agregar-nota { margin: 0; }
+.cat-propio-caja { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 16px; }
+.cat-propio-vista { flex: none; width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borde); border-radius: 16px; background: var(--panel); }
+.cat-propio-vista img { width: 76px; height: 76px; object-fit: contain; }
+.cat-propio-vista.vacia { border-style: dashed; color: var(--apagado); font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+.cat-propio-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.cat-propio-datos b { max-width: 100%; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-propio-datos .boton { flex: none; width: auto; height: 44px; margin: 0; padding: 0 18px; display: inline-flex; align-items: center; font-size: 15px; white-space: nowrap; cursor: pointer; }
+.cat-propio-otra { grid-column: 1 / -1; }
+.cat-propio-otra select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cat-propio-caja .cat-opciones { grid-column: 1 / -1; }
+@media (min-width: 700px) {
+  .cat-propio-caja { grid-template-columns: auto auto minmax(0, 260px); justify-content: start; }
+  .cat-propio-otra { grid-column: auto; align-self: end; }
+  .cat-propio-caja.con-campos { grid-template-columns: auto minmax(0, 1fr); }
+  .cat-propio-caja .cat-opciones { grid-column: 2; }
+}
 .cat-titulo-video { flex: 1 1 320px; }
 .cat-titulo-video input { text-transform: none; letter-spacing: 0; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-agregar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cat-agregar .cat-subir, .cat-agregar .cat-nombre { margin: 0; }
-.cat-agregar .boton { height: 48px; margin: 0; display: inline-flex; align-items: center; }
+.cat-agregar .boton { height: 48px; margin: 0; display: inline-flex; align-items: center; white-space: nowrap; }
 .cat-agregar .cat-nombre { flex: 1 1 300px; max-width: 520px; }
 .cat-agregar-nota { margin: 8px 0 16px; max-width: 680px; font-size: 13px; line-height: 1.45; color: var(--apagado); }
 .cat-lista { min-width: 0; }
