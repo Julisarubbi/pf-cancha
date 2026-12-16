@@ -237,10 +237,27 @@ function dibujarPalabra(c, S, liso, texto, x, base, alinear) {
     const ancho = c.measureText(texto).width / S;
     c.restore();
     const x0 = alinear === 'right' ? x - ancho : x;
-    forma(c, S, liso, { x0, y0: base - LETRA, x1: x0 + ancho, y1: base + LETRA * 0.15 }, `palabra|${texto}|${Math.round(x0 * S)}|${Math.round(base * S)}`, (k) => {
+    // Blancas con un borde oscuro fino y, sin el magenta (el PNG transparente), una sombra suave: así no se pierden sobre
+    // fondos claros, como una remera blanca (PF, 16/12/2026). Sobre el magenta, solo el borde, sin difuminar, para que
+    // no quede un halo violeta.
+    const M = 10;
+    forma(c, S, liso, { x0: x0 - M, y0: base - LETRA - M, x1: x0 + ancho + M, y1: base + LETRA * 0.15 + M }, `palabra2|${texto}|${Math.round(x0 * S)}|${Math.round(base * S)}`, (k) => {
         k.font = `${LETRA * S}px ${LETRA_FAMILIA}`;
-        k.fillStyle = '#FFFFFF';
         k.textBaseline = 'alphabetic';
+        k.lineJoin = 'round';
+        if (liso) {
+            k.save();
+            k.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            k.shadowBlur = 6 * S;
+            k.shadowOffsetY = 1.5 * S;
+            k.fillStyle = '#FFFFFF';
+            k.fillText(texto, x0 * S, base * S);
+            k.restore();
+        }
+        k.strokeStyle = liso ? 'rgba(0, 0, 0, 0.6)' : '#151515';
+        k.lineWidth = 3 * S;
+        k.strokeText(texto, x0 * S, base * S);
+        k.fillStyle = '#FFFFFF';
         k.fillText(texto, x0 * S, base * S);
     });
 }
