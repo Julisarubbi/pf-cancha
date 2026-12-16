@@ -1237,6 +1237,12 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   to { transform: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
 }
 @media (prefers-reduced-motion: reduce) { .falta-hueco.revelado > img, .falta-hueco.revelado .falta-signo { animation: none; } .falta-hueco.revelado .falta-signo { opacity: 0; } }
+/* La vista previa del jugador: arriba en el celular; en la compu, fija a la derecha mientras se completa. */
+.falta-vista-caja { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 22px; }
+.falta-vista-modo { flex-wrap: nowrap; align-items: center; margin: 0; }
+.falta-vista-modo span { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.falta-vista-modo .chip { flex: none; white-space: nowrap; }
+#falta-vista { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #0b0b0b; }
 @media (min-width: 1024px) and (pointer: fine) {
     .pagina.falta-pagina { max-width: 1000px; padding: 36px 40px 190px; }
     .pagina.falta-jugador-pagina { padding-bottom: 48px; }
@@ -1244,4 +1250,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .pagina.falta-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .pagina.falta-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
     .falta-listo { align-self: flex-start; width: auto; min-width: 240px; padding: 0 24px; }
+    .pagina.falta-jugador-pagina { max-width: 1280px; }
+    .falta-jugador-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); grid-template-areas: 'bloques vista'; gap: 32px; align-items: start; }
+    .falta-jugador-cuerpo > .cat-bloques { grid-area: bloques; margin-top: 0; }
+    .falta-vista-caja { grid-area: vista; position: sticky; top: 20px; margin: 0; }
 }

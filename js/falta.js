@@ -22,7 +22,7 @@ import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, arch
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
-import { tonosDe, estiloDe } from './falta-video.js';
+import { tonosDe, estiloDe, prepararFalta, dibujarFalta } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -399,6 +399,41 @@ function dibujarPipeta(ed, repintar) {
     };
 }
 
+// ---------- La vista previa (PF, 16/12/2026): el tablero como va a salir en el video, mientras se arma ----------
+// «Antes»: con el «?»; «Con ACERTÓ»: con el escudo ya aparecido. Se dibuja con el mismo motor del video
+// (js/falta-video.js), con el fondo (el propio del jugador o el de la edición) y los colores de la edición.
+let vistaAcerto = false;
+let vistaTurno = 0;
+function rondaDeVista(ed, j, imgs) {
+    return {
+        edicion: ed.id,
+        fondo: imgs.get(claveFondo(ed.id)) ?? null,
+        tonos: tonosDe(ed),
+        seg: 0,
+        carreras: [{
+            id: j.id,
+            nombre: j.nombre,
+            placa: (j.nombre?.trim() || 'Nombre y apellido').toUpperCase(),
+            esc: (j.esc ?? []).map((e) => ({ club: e.club, anios: e.anios, src: srcDe(e.src, imgs) })),
+            foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
+            falta: Number.isInteger(j.falta) ? j.falta : -1,
+            fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null
+        }],
+        pasos: [0],
+        final: 1e9,
+        aciertos: vistaAcerto ? [{ k: 0, tipo: 'si', momento: 0 }] : []
+    };
+}
+async function pintarVista(ed, j, imgs) {
+    const lienzo = document.getElementById('falta-vista');
+    if (!lienzo || !ed || !j) return;
+    const turno = ++vistaTurno;
+    const r = rondaDeVista(ed, j, imgs);
+    await prepararFalta(r).catch(() => {});
+    if (turno !== vistaTurno || !lienzo.isConnected) return; // ya hay una más nueva, o se fue de la pantalla
+    dibujarFalta(lienzo.getContext('2d'), vistaAcerto ? 3 : 2, r);
+}
+
 // ---------- Un jugador: el nombre, la foto y los equipos ----------
 let buscador = { abierto: false, carpeta: 'Argentina', texto: '' };
 
@@ -425,11 +460,13 @@ export async function faltaJugador(app, id, jid) {
         f(j);
         guardarEdicion(e2);
     };
+    const vista = () => pintarVista(edicionDe(id), jugador(), imgs);
     const pintar = (foco) => {
         const y = window.scrollY;
         pintarJugador(app, edicionDe(id), jugador(), imgs);
         window.scrollTo(0, y);
         if (foco) document.getElementById(foco)?.focus();
+        vista();
     };
     pintar();
     escuchar(app);
@@ -438,6 +475,11 @@ export async function faltaJugador(app, id, jid) {
         const b = e.target.closest('button, [data-escudo]');
         if (!b) return;
         const d = b.dataset;
+        if (d.vista) {
+            vistaAcerto = d.vista === 'acerto';
+            for (const x of document.querySelectorAll('[data-vista]')) x.classList.toggle('activo', x === b);
+            return vista();
+        }
         if (d.falta !== undefined) {
             cambiar((j) => (j.falta = Number(d.falta)));
             return pintar();
@@ -487,6 +529,15 @@ export async function faltaJugador(app, id, jid) {
         }
     };
     app.oninput = (e) => {
+        if (e.target.id === 'falta-j-nombre' || e.target.dataset?.anios !== undefined) {
+            const t = e.target;
+            const j = jugador();
+            if (!j) return;
+            const copia = { ...j, esc: j.esc.map((x) => ({ ...x })) };
+            if (t.id === 'falta-j-nombre') copia.nombre = t.value;
+            else if (copia.esc[Number(t.dataset.anios)]) copia.esc[Number(t.dataset.anios)].anios = t.value;
+            return pintarVista(edicionDe(id), copia, imgs);
+        }
         if (e.target.id === 'falta-buscar') {
             buscador.texto = e.target.value;
             const caja = document.getElementById('falta-resultados');
@@ -497,14 +548,16 @@ export async function faltaJugador(app, id, jid) {
         const t = e.target;
         if (t.id === 'falta-j-nombre') {
             cambiar((j) => (j.nombre = t.value.trim()));
-            return;
+            const h1 = document.querySelector('.falta-jugador-pagina .titulo');
+            if (h1) h1.textContent = t.value.trim() || 'Jugador nuevo';
+            return vista();
         }
         if (t.dataset?.anios !== undefined) {
             cambiar((j) => {
                 const x = j.esc[Number(t.dataset.anios)];
                 if (x) x.anios = t.value.trim();
             });
-            return;
+            return vista();
         }
         if (t.id === 'falta-carpeta') {
             buscador.carpeta = t.value;
@@ -603,6 +656,11 @@ function pintarJugador(app, ed, j, imgs) {
 <section class="pagina falta-pagina falta-jugador-pagina">
   <div class="arriba"><a class="volver" href="#/falta/${encodeURIComponent(ed.id)}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">¿QUÉ EQUIPO FALTA?</p></div>
   <h1 class="titulo" style="margin-top: 14px">${esc(j.nombre || 'Jugador nuevo')}</h1>
+  <div class="falta-jugador-cuerpo">
+  <aside class="falta-vista-caja">
+    <div class="filtros falta-vista-modo"><span>Así va quedando</span><button class="chip${vistaAcerto ? '' : ' activo'}" data-vista="antes">Antes</button><button class="chip${vistaAcerto ? ' activo' : ''}" data-vista="acerto">Con ACERTÓ</button></div>
+    <canvas id="falta-vista" width="1920" height="1080" aria-label="Vista previa del tablero"></canvas>
+  </aside>
   <div class="cat-bloques">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>Nombre y foto</h2>${foto ? '<button class="ronda-texto" data-sacar-foto>Sacar la foto</button>' : ''}</div>
@@ -628,6 +686,7 @@ function pintarJugador(app, ed, j, imgs) {
       </div>
       <p class="cat-bloque-nota">${fondoPropio ? 'Tiene su fondo propio: va en lugar del de la edición. Con «Sacar» vuelve al de la edición.' : 'Si no subís uno, va el de la edición. Si subís uno (una foto de él, por ejemplo), va solo en este jugador.'} En 1920 × 1080, como el de la edición.</p>
     </section>
+  </div>
   </div>
   <a class="boton falta-listo" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
 </section>`;

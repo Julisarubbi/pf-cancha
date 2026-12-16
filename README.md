@@ -101,7 +101,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   en 1920 × 1080, para todos sus jugadores; cada jugador puede tener además su fondo propio, que va en lugar del base),
   los colores del marco, de la placa y de su sombra (con la pipeta de
   la bandera) y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y hasta 5 equipos con sus años, de las
-  carpetas de escudos (o un PNG subido), con cuál se tapa. En el juego, la foto y el nombre se ven desde el principio y
+  carpetas de escudos (o un PNG subido), con cuál se tapa. Mientras se arma un jugador, arriba (en la compu, fija a la
+  derecha) está la vista previa del tablero como va a salir en el video, «Antes» y «Con ACERTÓ». En el juego, la foto y el nombre se ven desde el principio y
   el equipo tapado es un «?» negro con borde blanco, en la letra de los años; con ACERTÓ aparece el escudo con un
   rebotito; si no sabe, queda el «?» y la placa dice «DEJALO EN LOS COMENTARIOS». Al final, cuántas acertó, con el
   nombre de todos y el «?» en las que no sacó. Las ediciones quedan en el celular (`pfc:falta:ediciones`) y sus
