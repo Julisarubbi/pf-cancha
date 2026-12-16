@@ -17,9 +17,9 @@ const FORMATOS = [
     { nombre: 'Grande, Mediano, Chico', hash: '#/categorias/clubes', todos: false },
     { nombre: 'Leyenda, Ídolo, Crack', hash: '#/categorias/jugadores', nombres: true, todos: false },
     { nombre: 'Grilla de gráficas', hash: '#/grilla', nombres: true, todos: true },
-    { nombre: 'Grilla, RESPONDIÓ / NO SABE', hash: '#/grilla', nombres: true, todos: true, respondio: true },
+    { nombre: 'Grilla, RESPONDIÓ / NO SABE', hash: '#/grilla/pais', nombres: true, todos: true, respondio: true },
     { nombre: 'Más grande o más chico', hash: '#/escala', todos: false, estiloEscala: 'escudos' },
-    { nombre: 'Mejor o peor', hash: '#/escala', nombres: true, todos: false, estiloEscala: 'mejor', circulo: 'Cuatro Prueba' },
+    { nombre: 'Mejor o peor', hash: '#/escala/mejor', nombres: true, todos: false, estiloEscala: 'mejor', circulo: 'Cuatro Prueba' },
     { nombre: 'Pirámide', hash: '#/piramide', nombres: true, todos: true, estiloEscala: 'piramide', circulo: 'Cuatro Prueba', escalones: '100, 50, 10' }
 ];
 
@@ -54,16 +54,8 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
     const elegir = async () => {
         await p.goto(BASE + F.hash);
         await p.waitForSelector('.cat-pagina');
-        const boton = await p.$(`[data-estilo="${F.respondio ? 'pais' : 'gustado'}"]`);
-        if (boton) await boton.click();
-        // «Más grande o más chico» y su estilo «Mejor o peor» comparten dirección: se elige el estilo tocándolo.
-        if (F.estiloEscala) {
-            const e = await p.$(`[data-estilo-escala="${F.estiloEscala}"]:not(.activo)`);
-            if (e) {
-                await e.click();
-                await p.waitForSelector(`[data-estilo-escala="${F.estiloEscala}"].activo`);
-            }
-        }
+        // Cada formato tiene su dirección y no se puede pasar a otro desde el paso 1 (PF, 16/12/2026).
+        if (await p.$('[data-estilo], [data-estilo-escala]')) throw new Error('el paso 1 deja pasar a otro formato');
         // La pirámide: los escalones se escriben juntos y quedan elegidos, en orden, antes que los demás.
         if (F.escalones) {
             await p.fill('#cat-nombre-texto', F.escalones);

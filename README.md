@@ -24,7 +24,7 @@ gráficas de PF en vez de los escudos: se suben o se escriben como en Leyenda, �
 elige cuál va en el círculo («En el círculo») y los rivales se tocan en orden. Los botones son MEJOR / IGUAL / PEOR
 (`palabras`): MEJOR a la derecha y PEOR a la izquierda, igual que MÁS GRANDE y MÁS CHICO. Los colores de la barra salen
 de la gráfica del círculo (el color con más presencia que no sea blanco ni gris) o se eligen a mano. Guarda lo suyo
-aparte, en `mejor` adentro de `pfc:escala`. En «Editar un video», `#/editar/escala-mejor`.
+aparte, en `mejor` adentro de `pfc:escala`. En la cancha, `#/escala/mejor`; en «Editar un video», `#/editar/escala-mejor`.
 
 **Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
 50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias.js`, su
@@ -49,8 +49,10 @@ ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/edi
 Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
 Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su paso 1 en modo edición
 (`#/editar/<formato>`, con `clubes`, `jugadores`, `grilla`, `grilla-pais`, `grilla-equipo` o `escala`): sin el botón «En la cancha», con «Cargar el video» y
-«← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual; `#/grilla`
-abre en el último estilo. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+«← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual.
+Cada formato es uno aparte, con su tarjeta y su dirección, y desde su paso 1 no se puede pasar a otro (PF, 16/12/2026):
+`#/grilla` es ¿te hubiese gustado…?, `#/grilla/pais` y `#/grilla/equipo` los otros dos estilos de la grilla, `#/escala`
+Más grande o más chico, `#/escala/mejor` Mejor o peor y `#/piramide` la pirámide. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 

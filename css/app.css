@@ -992,6 +992,7 @@ button.pres-escudo { cursor: pointer; }
 .cat-titulo input { text-transform: none; letter-spacing: 0; width: 100%; max-width: 560px; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 /* Paso 1: el estilo y el título en una franja; subir y escribir en una fila, con una nota corta; el buscador. */
 .cat-estilo { flex: 0 1 auto; max-width: 100%; }
+.cat-formato-nota { flex: 1 1 100%; margin: 0; }
 .cat-titulo-video { flex: 1 1 320px; }
 .cat-titulo-video input { text-transform: none; letter-spacing: 0; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-agregar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

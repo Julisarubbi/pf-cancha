@@ -112,16 +112,15 @@ export function htmlInicio() {
       <p>Con tus fotos de jugadores: subís los PNG en círculo, marcás con 1, 2 y 3 mientras mirás el video y sale la gráfica sin fondo.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span><small>Jugadores</small></span>
     </a>
-    <a class="juego-tarjeta" href="#/grilla">
-      <span class="juego-cabeza"><h2>Grilla de gráficas</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Tus gráficas en una grilla: cada una crece cuando la nombran. Tres estilos: ¿te hubiese gustado…? (SÍ o NO), el mejor por país y el mejor por equipo.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#19e065;color:#0a0f0c">SÍ</span><span style="background:#ff4757">NO</span><span style="background:#8a96a0">NO SABE</span></span><small>Gráficas en grilla</small></span>
-    </a>
+    ${tarjetaFormato('grilla', '#/grilla')}
+    ${tarjetaFormato('grilla-pais', '#/grilla/pais')}
+    ${tarjetaFormato('grilla-equipo', '#/grilla/equipo')}
     <a class="juego-tarjeta" href="#/escala">
       <span class="juego-cabeza"><h2>Más grande o más chico</h2><span class="juego-ir">${seguir}</span></span>
       <p>El escudo del hincha en una barra y cada rival que se mete de un lado o del otro: al final se ve dónde quedó su equipo entre todos.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span><small>Clubes y selecciones</small></span>
     </a>
+    ${tarjetaFormato('escala-mejor', '#/escala/mejor')}
     <a class="juego-tarjeta" href="#/piramide">
       <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
       <p>«¿Entra en el top 100, 75, 50…?»: una pirámide con un escalón por número, que se pinta de verde con cada SÍ y de rojo con el NO. El jugador sube al costado.</p>
@@ -200,6 +199,16 @@ export const FORMATOS_EDITAR = [
         dato: 'Tus gráficas'
     }
 ];
+
+// La tarjeta de un formato (los de «Editar un video»), para el inicio: cada formato tiene la suya.
+function tarjetaFormato(id, href) {
+    const f = FORMATOS_EDITAR.find((x) => x.id === id);
+    return `<a class="juego-tarjeta" href="${href}">
+      <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
+      <p>${esc(f.desc)}</p>
+      <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span><small>${esc(f.dato)}</small></span>
+    </a>`;
+}
 
 export function pantallaEditar(app) {
     app.onclick = null;

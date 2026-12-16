@@ -451,11 +451,14 @@ function ir() {
     }
     if (partes[0] === 'grilla') {
         salirDelJuego();
-        return pantallaCategorias(app, 'grilla'); // la grilla de gráficas (js/grilla-video.js)
+        // Cada estilo de la grilla es un formato aparte, con su dirección (PF, 16/12/2026: sin pasar de uno a otro).
+        const estilo = { pais: 'pais', equipo: 'equipo' }[partes[1]] ?? 'gustado';
+        return pantallaCategorias(app, 'grilla', { estilo }); // la grilla de gráficas (js/grilla-video.js)
     }
     if (partes[0] === 'escala') {
         salirDelJuego();
-        return pantallaCategorias(app, 'escala'); // «Más grande o más chico» (js/escala-video.js)
+        // #/escala: Más grande o más chico; #/escala/mejor: Mejor o peor (cada uno, un formato aparte).
+        return pantallaCategorias(app, 'escala', { estilo: partes[1] === 'mejor' ? 'mejor' : 'escudos' }); // js/escala-video.js
     }
     if (partes[0] === 'piramide') {
         salirDelJuego();

@@ -5,7 +5,7 @@
 // Cómo va (lo decidió PF el 16/12/2026, sobre los videos de referencia de PF y de Bolavip):
 // - Una pirámide con un escalón por cada número que pregunta, en el orden del audio: abajo el primero (100) y arriba el
 //   último (3). Cada escalón con su número.
-// - Cada SÍ pinta su escalón de verde (de izquierda a derecha) y el NO, de rojo. El escalón que se está preguntando
+// - Cada SÍ llena su escalón de verde (de abajo hacia arriba, PF 16/12/2026) y el NO, de rojo. El escalón que se está preguntando
 //   (desde APARECE, o desde la respuesta anterior) titila con un borde blanco.
 // - La gráfica del jugador (`propio`) va al costado izquierdo, pegada a la pirámide, a la altura del último escalón en
 //   el que entró: sube con cada SÍ.
@@ -143,8 +143,10 @@ export function limitesPresentacion(r) {
 export const inicioVideo = (r) => Math.max(0, Math.floor((tiempos(r).desde - 1) * 60) / 60);
 
 // ---------- Dibujar ----------
-const PINTA = 0.3; // segundos que tarda en pintarse un escalón
-const SUBE = 0.4; // segundos que tarda el jugador en subir
+// El escalón se llena de abajo hacia arriba y el jugador sube a la par, a la altura del borde del llenado (PF,
+// 16/12/2026: que la parte izquierda acompañe la subida y no salte al otro escalón).
+const PINTA = 0.5; // segundos que tarda en llenarse un escalón
+const SUBE = PINTA; // y el jugador, en subir con él
 const APARECE = 0.35; // el saltito de los de arriba
 // t: segundo del video. marcas: las respuestas que cuentan. Con fondo: false, sin el magenta.
 export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
@@ -195,16 +197,17 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         trazar(c, S, e, arriba);
         c.fillStyle = liso ? rgba(T.base, 0.62) : T.base;
         c.fill();
-        // El color de la respuesta, de izquierda a derecha.
+        // El color de la respuesta, de abajo hacia arriba (como un vaso que se llena).
         let p = 0;
         if (contesto) {
             p = frena(tramo(t, a.momento, a.momento + PINTA));
             c.save();
             trazar(c, S, e, arriba);
             c.clip();
-            const x0 = (CXP - ancho(e.y1) / 2) * S, w = ancho(e.y1) * S;
+            const x0 = (CXP - ancho(e.y1) / 2) * S - 2, w = ancho(e.y1) * S + 4;
+            const lleno = (e.h + 4) * p; // desde 2 abajo del escalón hasta 2 arriba
             c.fillStyle = a.cat === 0 ? T.si : T.no;
-            c.fillRect(x0, e.y0 * S - 2, w * p, e.h * S + 4);
+            c.fillRect(x0, (e.y1 + 2 - lleno) * S, w, lleno * S);
             c.restore();
         }
         // El borde: blanco; el que se está preguntando, titila.
@@ -228,15 +231,16 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
     // a ese escalón. El riel marca cada escalón (en verde, los que ya pasó).
     if (r.propio?.src) {
-        const piso = ABAJO + 12;
-        const altura = (j) => (j < 0 ? piso : E2[j].yc);
-        let y = piso, jAntes = -1, llego = -1, q = 1;
+        // Descansa en el borde de arriba del último escalón lleno; mientras se llena el siguiente, sube con el verde
+        // (con la misma curva y el mismo tiempo que el llenado).
+        const piso = ABAJO + 2;
+        const tope = (j) => E2[j].y0 - 2;
+        let y = piso, llego = -1, q = 1;
         idx.forEach((k, j) => {
             const a = marcas[k];
             if (!a || t < a.momento || a.cat !== 0) return;
-            q = suave(tramo(t, a.momento, a.momento + SUBE));
-            y = altura(jAntes) + (altura(j) - altura(jAntes)) * q;
-            jAntes = j;
+            q = frena(tramo(t, a.momento, a.momento + SUBE));
+            y += (tope(j) - y) * q;
             llego = j;
         });
         c.save();
@@ -245,14 +249,24 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.lineWidth = 4 * S;
         c.beginPath();
         c.moveTo(RIEL * S, piso * S);
-        c.lineTo(RIEL * S, E2[E2.length - 1].yc * S);
+        c.lineTo(RIEL * S, tope(E2.length - 1) * S);
         c.stroke();
-        E2.forEach((e, j) => {
-            c.strokeStyle = j <= llego && (j < llego || q >= 1) ? T.si : '#FFFFFF';
-            c.lineWidth = (j <= llego ? 6 : 4) * S;
+        // El riel, verde hasta donde llegó (sube con él); una marca a la altura de cada escalón.
+        if (y < piso) {
+            c.strokeStyle = T.si;
+            c.lineWidth = 6 * S;
             c.beginPath();
-            c.moveTo((RIEL - 13) * S, e.yc * S);
-            c.lineTo((RIEL + 13) * S, e.yc * S);
+            c.moveTo(RIEL * S, piso * S);
+            c.lineTo(RIEL * S, y * S);
+            c.stroke();
+        }
+        E2.forEach((e, j) => {
+            const paso = y <= tope(j) + 0.5;
+            c.strokeStyle = paso ? T.si : '#FFFFFF';
+            c.lineWidth = (paso ? 6 : 4) * S;
+            c.beginPath();
+            c.moveTo((RIEL - 13) * S, tope(j) * S);
+            c.lineTo((RIEL + 13) * S, tope(j) * S);
             c.stroke();
         });
         // La línea hasta el escalón (cuando ya llegó a uno).
@@ -274,7 +288,8 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             }
         }
         c.restore();
-        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, Math.min(y, ABAJO - JUGADOR / 2 + 40), JUGADOR, q >= 1);
+        // Un poco más arriba que la línea (así abajo de todo no pasa el piso), y siempre a la par de ella.
+        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, y - JUGADOR * 0.3, JUGADOR, q >= 1);
     }
     // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
     // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número
