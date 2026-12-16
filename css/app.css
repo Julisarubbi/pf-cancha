@@ -1153,4 +1153,21 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .cat-pagina + .barra-abajo > div { max-width: 1200px; }
     .cat-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .cat-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 220px; }
+    /* Elegir el club, los jugadores, la tanda de carreras, el top y los campeones: en la compu no quedan en la columna
+       del celular (PF, 16/12/2026). Más ancho, las listas en columnas y la barra de abajo en una fila. */
+    .pagina:has(> .clubes) { max-width: 1100px; padding: 36px 40px 48px; }
+    .pagina > .clubes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .pagina:has(> .lista-svsq), .pagina:has(> .lista-carreras), .pagina:has(> .lista-campeones),
+    .pagina:has(> .listas-top), .pagina:has(> .lista-corregir), .pagina:has(> .lista-y-corregir) { max-width: 1240px; padding: 36px 40px 48px; }
+    .pagina:has(> .lista-svsq) .bajada, .pagina:has(> .lista-carreras) .bajada, .pagina:has(> .lista-campeones) .bajada { max-width: 680px; }
+    .pagina > .lista-svsq, .pagina > .lista-carreras, .pagina > .lista-campeones { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 10px; align-content: start; }
+    .pagina > .listas-top, .pagina > .lista-corregir { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 8px 10px; align-content: start; }
+    .pagina:has(> .lista-svsq) .acciones { justify-content: flex-start; max-width: 520px; }
+    .pagina:has(> .lista-svsq) + .barra-abajo > div, .pagina:has(> .lista-carreras) + .barra-abajo > div,
+    .pagina:has(> .lista-campeones) + .barra-abajo > div { max-width: 1160px; }
+    .pagina:has(> .lista-svsq) + .barra-abajo .barra-tanda, .pagina:has(> .lista-carreras) + .barra-abajo .barra-tanda,
+    .pagina:has(> .lista-campeones) + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
+    .pagina + .barra-abajo .barra-tanda > .ajustes { flex: 0 1 560px; }
+    .pagina:has(> .lista-svsq) + .barra-abajo .barra-fila .boton, .pagina:has(> .lista-carreras) + .barra-abajo .barra-fila .boton,
+    .pagina:has(> .lista-campeones) + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
 }

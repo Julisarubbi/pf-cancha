@@ -345,6 +345,10 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
 - **El inicio**, a lo ancho: arriba los clubes en una fila; abajo los formatos de Punto Fútbol, cuatro en fila; al
   final, fútbol argentino y la edición, uno al lado del otro. Las tarjetas se levantan y se marcan en verde al pasar
   el mouse. La página de cada club, con sus juegos en fila.
+- **Antes de jugar** (PF, 16/12/2026): elegir el club, los jugadores de «¿Se va o se queda?», la tanda de «¿De quién es
+  esta carrera?», las listas del top y los campeones, a lo ancho y no en la columna del celular. Los jugadores y las
+  carreras, en tres columnas; los clubes, cuatro en fila; la barra de abajo en una fila: los ajustes a la izquierda y
+  el botón de jugar a la derecha.
 - **El paso 1 de los formatos**, en dos paneles: a la izquierda los escudos (o los jugadores) para elegir; a la
   derecha, «En este orden», los elegidos en el orden en que se preguntan, que se cambia arrastrándolos o con ↑ y ↓
   (× saca uno). En «Más grande o más chico», arriba del panel, el equipo del hincha.
