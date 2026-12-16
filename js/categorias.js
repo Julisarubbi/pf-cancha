@@ -68,7 +68,7 @@ const TIPOS = [['clubes', 'Clubes'], ['selecciones', 'Selecciones'], ['jugadores
 
 // ---------- Las fotos de los jugadores (Leyenda, Ídolo, Crack) ----------
 // PF las sube desde acá: sus PNG de Canva, ya recortados en círculo y con el nombre. Quedan en el celular (en «fotos»,
-// con clave 'lic:<id>'), achicadas a 600 de lado. En la ronda va la imagen misma, así viaja con «Guardar en Archivos».
+// con clave 'lic:<id>'), achicadas a 1400 de lado como mucho. En la ronda va la imagen misma, así viaja con «Guardar en Archivos».
 // La grilla de gráficas (#/grilla, js/grilla-video.js) usa lo mismo, con clave 'grilla:<id>' y dos gráficas por jugador:
 // la de antes (`foto`) y la del SÍ (`foto2`, de un archivo con el mismo nombre y «-si» al final).
 let fotos = new Map(); // clave → { foto, foto2?, foto3?, nombre, sinFoto? } (foto3: en RESPONDIÓ, el segundo que nombró)
@@ -288,6 +288,7 @@ const palabrasDelTipo = () => (esGrilla()
 
 // recortar: con gráficas (Mejor o peor, la pirámide), se le saca el aire transparente de alrededor, así todas quedan del
 // mismo tamaño aunque el PNG venga con márgenes.
+const LADO_MAX = 1400;
 function achicarFoto(archivo, recortar = false) {
     return new Promise((ok, mal) => {
         const url = URL.createObjectURL(archivo);
@@ -316,11 +317,15 @@ function achicarFoto(archivo, recortar = false) {
                     sh = Math.min(im.naturalHeight, Math.ceil((y1 + 2) / k)) - sy;
                 }
             }
-            const e = Math.min(1, 600 / Math.max(sw, sh));
+            // Hasta 1400 de lado (PF diseña en 1080 × 1080 y exporta en 3375 × 3375, 16/12/2026): lo más grande que se
+            // dibuja una gráfica es la de la grilla agrandada, hasta 700 de 1080, que en el video en 4K son 1400 px.
+            const e = Math.min(1, LADO_MAX / Math.max(sw, sh));
             const c = document.createElement('canvas');
             c.width = Math.round(sw * e);
             c.height = Math.round(sh * e);
-            c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            const cc = c.getContext('2d');
+            cc.imageSmoothingQuality = 'high'; // de 3375 a 1400, en un paso: que no quede serruchada
+            cc.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
             const webp = c.toDataURL('image/webp', 0.92);
             ok(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png'));
@@ -646,7 +651,7 @@ function pipetaHtml() {
     return `<div class="cat-pipeta">
       <span class="cat-pipeta-bandera${pipeta.pais ? '' : ' vacia'}">${pipeta.pais ? '<canvas id="cat-pipeta-lienzo" width="300" height="300" aria-label="Bandera: tocala para tomar un color"></canvas>' : 'Bandera'}</span>
       <span class="cat-pipeta-datos">
-        <label class="cat-campo"><span>Tomar los colores de una bandera</span><select id="cat-pipeta-pais"><option value="">Elegí una bandera</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label class="cat-campo"><span>Colores de una bandera</span><select id="cat-pipeta-pais"><option value="">Elegí una bandera</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         ${pipeta.pais ? `<span class="cat-pipeta-a"><small>Tocá la bandera y pinta:</small>${lugares.map(([k, rotulo]) => `<button class="chip${pipeta.a === k ? ' activo' : ''}" data-pipeta-a="${k}"><i style="background:${t[k]}"></i>${rotulo}</button>`).join('')}</span>` : ''}
       </span>
     </div>`;
@@ -713,7 +718,8 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
         const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
         colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     }
-    if (colores) colores += pipetaHtml();
+    // La bandera va a la derecha de los colores: así el selector de color, que se abre abajo del cuadradito, no la tapa.
+    if (colores) colores = `<div class="cat-colores">${colores}${pipetaHtml()}</div>`;
     if (ajustes.length || colores) {
         bloques.push({
             titulo: esEscala() ? 'Los colores' : esGrilla() ? 'El video' : esJugadores() ? 'La placa' : 'Los escudos y la placa',

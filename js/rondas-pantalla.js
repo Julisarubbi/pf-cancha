@@ -446,11 +446,13 @@ function achicarFoto(archivo) {
         const url = URL.createObjectURL(archivo);
         const im = new Image();
         im.onload = () => {
-            const e = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight));
+            const e = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)); // las de PF vienen en 3375: hasta 1400, lo que pide el 4K
             const c = document.createElement('canvas');
             c.width = Math.round(im.naturalWidth * e);
             c.height = Math.round(im.naturalHeight * e);
-            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            const cc = c.getContext('2d');
+            cc.imageSmoothingQuality = 'high';
+            cc.drawImage(im, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
             const png = /png|webp|gif/i.test(archivo.type);
             ok(c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9));

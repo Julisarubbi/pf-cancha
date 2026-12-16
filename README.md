@@ -60,7 +60,10 @@ escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 
 van siempre en una línea.
 Al lado de los colores (pirámide y barra) está la pipeta de la bandera: se elige una de `banderas/` y, tocándola, el
 color de ese punto va al color marcado (SÍ, NO, sin contestar; o barra, círculo), y la marca pasa al siguiente. En
-Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
+Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). La
+bandera va a la derecha de los colores, así el selector de color no la tapa. Las gráficas se guardan hasta 1400 de lado
+(PF las exporta en 3375 × 3375): lo más grande que se dibuja una es la de la grilla agrandada, 700 de 1080, que en el
+video en 4K son 1400 px. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
