@@ -58,15 +58,15 @@ export function encuadreDe(r) {
 
 // ---------- La pirámide ----------
 // En medidas de 1080 × 1920: corrida a la derecha, para dejar lugar al jugador a la izquierda.
-const CXP = 600; // el centro de la pirámide
+const CXP = 640; // el centro de la pirámide
 const BASE = 720; // el ancho de abajo
 const ABAJO = 1740, PUNTA = 1080; // la base y la punta
 const HUECO = 7; // entre escalones
 // La gráfica del jugador crece a medida que sube (PF, 16/12/2026: «en el top 5 queda muy chiquita»): mide JUGADOR
 // abajo de todo y JUGADOR_ARRIBA en el último escalón, en proporción a la altura a la que llegó.
-const JUGADOR = 190, JUGADOR_ARRIBA = 330;
+const JUGADOR = 190, JUGADOR_ARRIBA = 300;
 const ARRIBA_D = 160; // las de los de arriba
-const RIEL = 118; // el riel del jugador, a la izquierda
+const RIEL = 165; // el riel del jugador, a la izquierda
 const DORADO = '#F5C542';
 // Dónde va el i-ésimo de arriba (centro): el 1 en la punta, el 2 a la izquierda y el 3 a la derecha, más abajo.
 function lugarArriba(i) {
@@ -144,6 +144,22 @@ export function limitesPresentacion(r) {
 }
 export const inicioVideo = (r) => Math.max(0, Math.floor((tiempos(r).desde - 1) * 60) / 60);
 
+// ---------- La presentación (SE ACHICA) ----------
+// Cuándo se achica el jugador: va en la primera respuesta (`achica`, para correrla en la ronda); en la pantalla del
+// video, mientras todavía no hay respuestas, en r.achica. Sin marca, no hay presentación.
+const ACHICA = 0.7; // segundos que tarda en achicarse e ir a su lugar
+const GRANDE_D = 700; // el jugador grande de la presentación
+export function achicaDe(r) {
+    const a = r.aciertos?.[0]?.achica;
+    if (Number.isFinite(a)) return a;
+    return Number.isFinite(r.achica) ? r.achica : null;
+}
+// Antes de la primera respuesta (que llegue a su lugar antes de que se pinte el 100).
+export function limitesAchica(r) {
+    const m0 = r.aciertos?.[0]?.momento;
+    return [0, Number.isFinite(m0) ? Math.max(0, m0 - ACHICA) : Infinity];
+}
+
 // ---------- Dibujar ----------
 // El escalón se llena de abajo hacia arriba y el jugador sube a la par, a la altura del borde del llenado (PF,
 // 16/12/2026: que la parte izquierda acompañe la subida y no salte al otro escalón).
@@ -185,6 +201,31 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     }
     const idx = r.items.map((it, k) => k).filter((k) => esEscalon(r.items[k]));
     const E2 = escalones(idx.length);
+    // La presentación (PF, 16/12/2026): si hay marca de SE ACHICA, hasta ahí el jugador está grande al costado de la
+    // pirámide, detrás de ella y con los pies en la base; en la marca se achica y va a su lugar en el riel, y el riel y
+    // la línea aparecen recién cuando llega. Sin la marca, arranca chico, en su lugar.
+    const intro = { listo: true, riel: 1 };
+    const achica = achicaDe(r);
+    if (r.propio?.src && achica !== null) {
+        const p = suave(tramo(t, achica, achica + ACHICA));
+        intro.listo = p >= 1;
+        intro.riel = tramo(t, achica + ACHICA * 0.6, achica + ACHICA + 0.25);
+        if (!intro.listo) {
+            const y1 = ABAJO - JUGADOR / 2, x0 = CXP - 330, y0 = ABAJO - GRANDE_D / 2;
+            const d = GRANDE_D + (JUGADOR - GRANDE_D) * p;
+            // Detrás de la pirámide: no se dibuja donde está ella, aunque sus escalones sean transparentes.
+            c.save();
+            c.beginPath();
+            c.rect(-ANCHO * S, -ALTO * S, ANCHO * 3 * S, ALTO * 3 * S);
+            c.moveTo(CXP * S, (PUNTA - 4) * S);
+            c.lineTo((CXP + BASE / 2 + 6) * S, (ABAJO + 4) * S);
+            c.lineTo((CXP - BASE / 2 - 6) * S, (ABAJO + 4) * S);
+            c.closePath();
+            c.clip('evenodd');
+            dibujarSuelto(c, S, imagen(r.propio.src), x0 + (RIEL - x0) * p, y0 + (y1 - y0) * p, d, false);
+            c.restore();
+        }
+    }
     // El que se está preguntando: el primer escalón sin respuesta, desde que se pregunta.
     const siguiente = idx.find((k) => !(marcas[k] && t >= marcas[k].momento));
     idx.forEach((k, j) => {
@@ -236,7 +277,9 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     });
     // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
     // a ese escalón. El riel marca cada escalón (en verde, los que ya pasó).
-    if (r.propio?.src) {
+    if (r.propio?.src && intro.riel > 0) {
+        c.save();
+        c.globalAlpha *= intro.riel; // con presentación, el riel y la línea aparecen cuando el jugador llega a su lugar
         // Descansa a la altura del centro del último escalón lleno (su línea va al medio del escalón, PF 16/12/2026);
         // mientras se llena el siguiente, sube hasta el centro de ese, con la misma curva y el mismo tiempo que el
         // llenado: arrancan y terminan juntos.
@@ -253,7 +296,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         });
         const alto = Math.max(0, Math.min(1, (piso - y) / Math.max(1, piso - tope(E2.length - 1))));
         const dJ = JUGADOR + (JUGADOR_ARRIBA - JUGADOR) * alto;
-        const xJ = Math.max(RIEL, dJ / 2 + 14); // que no se salga por la izquierda al crecer
+        const xJ = RIEL; // eje fijo: crece parejo para los dos lados, sin correrse (PF, 16/12/2026)
         c.save();
         c.lineCap = 'round';
         c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -301,8 +344,11 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             }
         }
         c.restore();
-        // Centrado en la línea, siempre a la par de ella.
-        dibujarSuelto(c, S, imagen(r.propio.src), xJ, y, dJ, q >= 1);
+        c.restore();
+        // Abajo de todo, con los pies en la base de la pirámide (la línea le sale de abajo); a medida que sube se va
+        // centrando en la línea, y en el último escalón la línea le sale del medio (PF, 16/12/2026).
+        const yJ = y - (dJ / 2 - (ABAJO - piso)) * (1 - alto);
+        if (intro.listo) dibujarSuelto(c, S, imagen(r.propio.src), xJ, yJ, dJ, q >= 1);
     }
     // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
     // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número
@@ -341,9 +387,10 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
 // ---------- Sonidos y duración ----------
 // SÍ suena a correcto, NO a error, y cada uno de los de arriba, un pop.
 export const WOOSH = { min: 0, max: 0 };
+// Y cuando se achica el jugador, un woosh.
 export function eventosPiramide(r) {
-    return r.aciertos
-        .map((a) => ({ tipo: !esEscalon(r.items[a.i]) ? 'pop' : a.cat === 0 ? 'si' : 'no', t: a.momento }))
+    const achica = achicaDe(r);
+    return [...r.aciertos.map((a) => ({ tipo: !esEscalon(r.items[a.i]) ? 'pop' : a.cat === 0 ? 'si' : 'no', t: a.momento })), ...(achica !== null ? [{ tipo: 'otra', t: achica }] : [])]
         .filter((e) => e.t >= 0)
         .sort((a, b) => a.t - b.t);
 }

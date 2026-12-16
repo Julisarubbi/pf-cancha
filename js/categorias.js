@@ -1102,8 +1102,9 @@ function ronda() {
         desde: v?.desde ?? null,
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
-        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)),
-        aparece: v?.aparece ?? {}
+        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)).map((a, k) => (k === 0 && M().achica && Number.isFinite(v?.achica) ? { ...a, achica: v.achica } : a)),
+        aparece: v?.aparece ?? {},
+        ...(M().achica && Number.isFinite(v?.achica) ? { achica: v.achica } : {})
     };
 }
 
@@ -1135,7 +1136,7 @@ const MOTOR_ESCALA = { todos: false, primeroPasa: false, limitesAparece: limites
 const esArribaAhora = (r, k) => k < r.items.length && !PI.esEscalon(r.items[k]);
 // Lo que dice cada marca: la palabra de su botón (en la pirámide, a los de arriba, ARRIBA).
 const palabraDeMarca = (r, a) => (esPiramide() && !PI.esEscalon(r.items[a.i]) ? 'ARRIBA' : palabrasJuego()[a.cat]);
-const MOTOR_PIRAMIDE = { sinAparece: true, sumarArriba: true, botonesAhora: (r, k) => (esArribaAhora(r, k) ? ['APARECE ARRIBA', null] : null), todos: true, primeroPasa: false, sinPresentacion: true, limitesAparece: (r, k) => PI.limitesAparece(r, k), limitesVuelve: null, limitesOtro: null, dibujar: PI.dibujarPiramide, preparar: PI.prepararPiramide, tiempos: PI.tiempos, minimoRespuesta: PI.minimoRespuesta, maximoRespuesta: PI.maximoRespuesta, limitesPresentacion: PI.limitesPresentacion, cuantosPasan: PI.cuantosPasan };
+const MOTOR_PIRAMIDE = { achica: true, sinAparece: true, sumarArriba: true, botonesAhora: (r, k) => (esArribaAhora(r, k) ? ['APARECE ARRIBA', null] : null), todos: true, primeroPasa: false, sinPresentacion: true, limitesAparece: (r, k) => PI.limitesAparece(r, k), limitesVuelve: null, limitesOtro: null, dibujar: PI.dibujarPiramide, preparar: PI.prepararPiramide, tiempos: PI.tiempos, minimoRespuesta: PI.minimoRespuesta, maximoRespuesta: PI.maximoRespuesta, limitesPresentacion: PI.limitesPresentacion, cuantosPasan: PI.cuantosPasan };
 const M = () => (esGrilla() ? MOTOR_GRILLA : esPiramide() ? MOTOR_PIRAMIDE : esEscala() ? MOTOR_ESCALA : MOTOR_CATEGORIAS);
 
 // ---------- Paso 2: el video ----------
@@ -1243,6 +1244,7 @@ function pintarVideo() {
         ${M().sinAparece ? '' : '<button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>'}
         ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
+        ${M().achica ? '<button class="ronda-chico cat-aparece" data-accion="achica" id="cat-achica">SE ACHICA <kbd>P</kbd></button><p class="ronda-explica" id="cat-achica-nota"></p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         ${M().sumarArriba ? '<label class="ronda-chico cat-sumar-arriba">+ Sumar uno de arriba<input type="file" id="cat-sumar-arriba" accept="image/*" multiple hidden></label><p class="ronda-explica">Si nombra a los de arriba (el top 3) y no los subiste en el paso 1: subí sus PNG acá, en el orden en que los nombra.</p>' : ''}
         <div class="cat-dos">
@@ -1715,6 +1717,10 @@ function pintarMarcas() {
         b.hidden = !!propios && propios[c] == null;
         b.innerHTML = `<kbd>${c + 1}</kbd>${esc(propios?.[c] ?? palabras[c])}`;
     });
+    const notaAchica = document.getElementById('cat-achica-nota');
+    if (notaAchica) notaAchica.textContent = Number.isFinite(v.achica)
+        ? `Presentación: el jugador arranca grande y se achica en ${tc(v.achica).slice(3)}.`
+        : 'Opcional: tocalo cuando dice «top 100» y el jugador arranca grande al lado de la pirámide y en ese momento se achica a su lugar. Sin tocarlo, arranca chico.';
     const ap = document.getElementById('cat-aparece');
     if (ap) ap.disabled = k >= n;
     const g = document.getElementById('cat-guardar');
@@ -1752,8 +1758,21 @@ function marcar(cat) {
 }
 
 // Deshace lo último: si el escudo que va ahora ya tenía marcado cuándo aparece, eso; si no, la última respuesta.
+// SE ACHICA (P), en la pirámide: el jugador grande de la presentación se achica y va a su lugar en este momento (antes
+// de la primera respuesta). Tocándolo de nuevo, se corre.
+function achicaAhora() {
+    if (!M().achica) return;
+    const [min, max] = PI.limitesAchica(ronda());
+    v.achica = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
+    pintarMarcas();
+}
+
 function deshacer() {
     const k = v.marcas.length;
+    if (!k && Number.isFinite(v.achica)) {
+        delete v.achica;
+        return pintarMarcas();
+    }
     if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
     else if (k && Number.isFinite(v.marcas[k - 1].vuelve)) delete v.marcas[k - 1].vuelve;
     else if (k && Number.isFinite(v.marcas[k - 1].otro)) delete v.marcas[k - 1][[...GR.OTROS].reverse().find((q) => Number.isFinite(v.marcas[k - 1][q]))];
@@ -1885,6 +1904,7 @@ function tocarVideoAdentro(e) {
     else if (accion === 'play') alternar();
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
+    else if (accion === 'achica') achicaAhora();
     else if (accion === 'vuelve') vuelveAhora();
     else if (accion === 'otro') otroAhora();
     else if (accion === 'presentacion') presentacionAca();
@@ -1986,6 +2006,9 @@ function teclasDelVideo(e) {
         e.preventDefault();
         v.video?.pause();
         irA(e.key === 'Home' ? 0 : duracion());
+    } else if ((e.key === 'p' || e.key === 'P') && M().achica) {
+        e.preventDefault();
+        achicaAhora();
     } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         presentacionAca();

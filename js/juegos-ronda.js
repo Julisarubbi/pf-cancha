@@ -341,6 +341,21 @@ const piramide = {
     opciones: (r) => PI.palabrasDe(r).map((texto, k) => ({ texto, color: PI.coloresDe(r)[k] })),
     woosh: PI.WOOSH,
     encuadre: PI.ENCUADRE,
+    // SE ACHICA: la presentación con el jugador grande; va en la primera respuesta y se corre como las demás marcas.
+    extras: [
+        {
+            que: 'achica',
+            rotulo: 'Se achica',
+            tiene: (r, k) => k === 0,
+            tiempo: (r) => PI.achicaDe(r) ?? NaN,
+            limites: (r) => PI.limitesAchica(r),
+            elegido: (r, k) => k === 0 && Number.isFinite(r.aciertos[0]?.achica),
+            nada: 'sin presentación: arranca chico',
+            solo: () => '',
+            aca: 'Que se achique en el cursor',
+            volver: 'Sin presentación'
+        }
+    ],
     // Los colores, en Ajustes: los del SÍ, el NO y los escalones sin contestar.
     tonos: (r) => PI.tonosDe(r),
     tonosCaja: {
