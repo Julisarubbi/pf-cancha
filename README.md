@@ -58,8 +58,9 @@ Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal 
 círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
 escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
 van siempre en una línea.
-Al lado de los colores (pirámide y barra) está la pipeta de la bandera: se elige una de `banderas/` y, tocándola, el
-color de ese punto va al color marcado (SÍ, NO, sin contestar; o barra, círculo), y la marca pasa al siguiente. En
+En la misma fila que los colores (pirámide y barra) está la pipeta de la bandera: una bandera chica de `banderas/` y su
+desplegable. Tocándola, el color de ese punto va al color marcado (el del anillo verde; tocar un cuadradito lo marca), y
+la marca pasa al siguiente. En
 Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). La
 bandera va a la derecha de los colores, así el selector de color no la tapa. Las gráficas se guardan hasta 1400 de lado
 (PF las exporta en 3375 × 3375): lo más grande que se dibuja una es la de la grilla agrandada, 700 de 1080, que en el

@@ -647,14 +647,8 @@ const tonosPipeta = () => (esPiramide() ? PI.tonosDe({ tonos: s.tonos }) : ES.to
 function pipetaHtml() {
     const lugares = lugaresPipeta();
     if (!lugares.some(([k]) => k === pipeta.a)) pipeta.a = lugares[0][0];
-    const t = tonosPipeta();
-    return `<div class="cat-pipeta">
-      <span class="cat-pipeta-bandera${pipeta.pais ? '' : ' vacia'}">${pipeta.pais ? '<canvas id="cat-pipeta-lienzo" width="300" height="300" aria-label="Bandera: tocala para tomar un color"></canvas>' : 'Bandera'}</span>
-      <span class="cat-pipeta-datos">
-        <label class="cat-campo"><span>Colores de una bandera</span><select id="cat-pipeta-pais"><option value="">Elegí una bandera</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-        ${pipeta.pais ? `<span class="cat-pipeta-a"><small>Tocá la bandera y pinta:</small>${lugares.map(([k, rotulo]) => `<button class="chip${pipeta.a === k ? ' activo' : ''}" data-pipeta-a="${k}"><i style="background:${t[k]}"></i>${rotulo}</button>`).join('')}</span>` : ''}
-      </span>
-    </div>`;
+    const quien = lugares.find(([k]) => k === pipeta.a)?.[1] ?? '';
+    return `<span class="cat-pipeta">${pipeta.pais ? `<canvas id="cat-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="cat-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span>`;
 }
 function dibujarPipeta() {
     const lienzo = document.getElementById('cat-pipeta-lienzo');
@@ -713,13 +707,12 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
     let colores = '';
     if (esPiramide()) {
         const t = PI.tonosDe({ tonos: s.tonos });
-        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la pirámide</span><span class="cat-tonos-fila">${[['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']].map(([k, rotulo]) => `<label><input type="color" id="cat-pira-${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</span><small class="cat-botones-nota">Los números se ponen oscuros o blancos solos, según el color. También se cambian después, en la ronda.</small></div>`;
+        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la pirámide</span><span class="cat-tonos-fila">${[['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']].map(([k, rotulo]) => `<label${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" id="cat-pira-${k}" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${pipetaHtml()}</span><small class="cat-botones-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}Los números se ponen oscuros o blancos solos.${s.tonos ? ' <button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</small></div>`;
     } else if (esEscala()) {
         const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
-        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
+        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila">${[['barra', 'Barra'], ['circulo', 'Círculo']].map(([k, rotulo]) => `<label${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" id="cat-tono-${k}" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${pipetaHtml()}</span><small class="cat-botones-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}.${s.tonos ? ` <button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</small></div>`;
     }
-    // La bandera va a la derecha de los colores: así el selector de color, que se abre abajo del cuadradito, no la tapa.
-    if (colores) colores = `<div class="cat-colores">${colores}${pipetaHtml()}</div>`;
+    // La bandera va en la misma fila que los colores, a la derecha: el selector de color se abre abajo y no la tapa.
     if (ajustes.length || colores) {
         bloques.push({
             titulo: esEscala() ? 'Los colores' : esGrilla() ? 'El video' : esJugadores() ? 'La placa' : 'Los escudos y la placa',
@@ -861,6 +854,10 @@ function pintarElegir() {
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         calcularTonosAuto().catch(() => {}).then(repintar);
     };
+    for (const campo of document.querySelectorAll('.cat-tonos input[data-lugar]')) campo.addEventListener('click', () => {
+        pipeta.a = campo.dataset.lugar;
+        for (const l of document.querySelectorAll('.cat-tonos-fila label')) l.classList.toggle('apuntado', !!pipeta.pais && l.contains(campo));
+    });
     const pipetaPais = document.getElementById('cat-pipeta-pais');
     if (pipetaPais) pipetaPais.onchange = (e) => {
         pipeta.pais = e.target.value;
@@ -1050,8 +1047,6 @@ function tocarElegir(e) {
         if (tipo !== s.tipo) s.juego = [];
         s.tipo = tipo;
         if (esEscala() && !(ESCUDOS_PF[s.carpeta] ?? []).includes(s.propio)) s.propio = propioPorDefecto(s.carpeta, s.pais);
-    } else if (e.target.closest('[data-pipeta-a]')) {
-        pipeta.a = e.target.closest('[data-pipeta-a]').dataset.pipetaA;
     } else if (e.target.closest('[data-tonos-cero]')) {
         s.tonos = null;
     } else if (e.target.closest('[data-cero]')) {
