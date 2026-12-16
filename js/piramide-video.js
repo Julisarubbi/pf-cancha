@@ -231,10 +231,12 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
     // a ese escalón. El riel marca cada escalón (en verde, los que ya pasó).
     if (r.propio?.src) {
-        // Descansa en el borde de arriba del último escalón lleno; mientras se llena el siguiente, sube con el verde
-        // (con la misma curva y el mismo tiempo que el llenado).
-        const piso = ABAJO + 2;
-        const tope = (j) => E2[j].y0 - 2;
+        // Descansa a la altura del centro del último escalón lleno (su línea va al medio del escalón, PF 16/12/2026);
+        // mientras se llena el siguiente, sube hasta el centro de ese, con la misma curva y el mismo tiempo que el
+        // llenado: arrancan y terminan juntos.
+        // Arranca a la altura del primer escalón (nunca por debajo de la pirámide): con su SÍ no se mueve, le sale la línea.
+        const piso = E2[0].yc;
+        const tope = (j) => E2[j].yc + (j === E2.length - 1 ? E2[j].h * 0.18 : 0); // en la punta, un poco más abajo (es un triángulo)
         let y = piso, llego = -1, q = 1;
         idx.forEach((k, j) => {
             const a = marcas[k];
@@ -261,7 +263,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             c.stroke();
         }
         E2.forEach((e, j) => {
-            const paso = y <= tope(j) + 0.5;
+            const paso = j <= llego && y <= tope(j) + 0.5;
             c.strokeStyle = paso ? T.si : '#FFFFFF';
             c.lineWidth = (paso ? 6 : 4) * S;
             c.beginPath();
@@ -271,7 +273,9 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         });
         // La línea hasta el escalón (cuando ya llegó a uno).
         if (llego >= 0) {
-            const xFin = CXP - ancho(y) / 2 - 10, xIni = RIEL + JUGADOR * 0.42;
+            const xIni = RIEL + JUGADOR * 0.42;
+            const borde = CXP - ancho(y) / 2 - 10;
+            const xFin = llego === 0 ? xIni + (borde - xIni) * q : borde; // la primera vez, la línea sale de él hacia la pirámide
             if (xFin > xIni) {
                 c.strokeStyle = T.si;
                 c.lineWidth = 5 * S;
@@ -288,8 +292,8 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             }
         }
         c.restore();
-        // Un poco más arriba que la línea (así abajo de todo no pasa el piso), y siempre a la par de ella.
-        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, y - JUGADOR * 0.3, JUGADOR, q >= 1);
+        // Centrado en la línea, siempre a la par de ella.
+        dibujarSuelto(c, S, imagen(r.propio.src), RIEL, y, JUGADOR, q >= 1);
     }
     // Los de arriba: coronan la pirámide. El primero que nombra, en la punta y más alto; el segundo a la izquierda y el
     // tercero a la derecha, un poco más abajo, siguiendo la forma de la pirámide. Cada uno cae en su lugar con su número
