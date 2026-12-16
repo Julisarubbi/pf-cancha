@@ -441,8 +441,8 @@ function ir() {
         salirDelJuego();
         // #/editar: los formatos; #/editar/<formato>: su paso 1, para un video ya grabado (sin la cancha).
         if (!FORMATOS_EDITAR.some((f) => f.id === partes[1])) return pantallaEditar(app);
-        const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1];
-        const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo' }[partes[1]];
+        const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1].startsWith('escala') ? 'escala' : partes[1];
+        const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo', escala: 'escudos', 'escala-mejor': 'mejor' }[partes[1]];
         return pantallaCategorias(app, tipo, { editar: true, ...(estilo ? { estilo } : {}) });
     }
     if (partes[0] === 'categorias') {

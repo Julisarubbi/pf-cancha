@@ -18,7 +18,8 @@ const FORMATOS = [
     { nombre: 'Leyenda, Ídolo, Crack', hash: '#/categorias/jugadores', nombres: true, todos: false },
     { nombre: 'Grilla de gráficas', hash: '#/grilla', nombres: true, todos: true },
     { nombre: 'Grilla, RESPONDIÓ / NO SABE', hash: '#/grilla', nombres: true, todos: true, respondio: true },
-    { nombre: 'Más grande o más chico', hash: '#/escala', todos: false }
+    { nombre: 'Más grande o más chico', hash: '#/escala', todos: false, estiloEscala: 'escudos' },
+    { nombre: 'Mejor o peor', hash: '#/escala', nombres: true, todos: false, estiloEscala: 'mejor', circulo: 'Cuatro Prueba' }
 ];
 
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -53,12 +54,27 @@ for (const F of FORMATOS) {
         await p.waitForSelector('.cat-pagina');
         const boton = await p.$(`[data-estilo="${F.respondio ? 'pais' : 'gustado'}"]`);
         if (boton) await boton.click();
+        // «Más grande o más chico» y su estilo «Mejor o peor» comparten dirección: se elige el estilo tocándolo.
+        if (F.estiloEscala) {
+            const e = await p.$(`[data-estilo-escala="${F.estiloEscala}"]:not(.activo)`);
+            if (e) {
+                await e.click();
+                await p.waitForSelector(`[data-estilo-escala="${F.estiloEscala}"].activo`);
+            }
+        }
         if (F.nombres) {
-            for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']) {
+            for (const n of ['Uno Prueba', 'Dos Prueba', 'Tres Prueba', ...(F.circulo ? [F.circulo] : [])]) {
                 await p.fill('#cat-nombre-texto', n);
                 await p.click('#cat-nombre button');
-                await p.waitForTimeout(200);
+                // Aparece entre las tarjetas (o, si ya es el del círculo de «Mejor o peor», en su lista).
+                await p.waitForFunction((n) => [...document.querySelectorAll('[data-escudo] small, #cat-propio option')].some((x) => (x.firstChild?.textContent ?? x.textContent) === n), n);
             }
+        }
+        // «Mejor o peor»: el del círculo se elige aparte (y sale de los rivales).
+        if (F.circulo) {
+            const v = await p.$$eval('#cat-propio option', (xs, n) => xs.find((x) => x.textContent === n)?.value, F.circulo);
+            await p.selectOption('#cat-propio', v);
+            await p.waitForTimeout(400);
         }
         // Los primeros 3 (sin tocar los que ya están elegidos: tocarlos los saca).
         const todos = await p.$$eval('[data-escudo]', (xs) => xs.map((x) => x.dataset.escudo));

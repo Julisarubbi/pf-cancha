@@ -643,6 +643,11 @@ a { color: inherit; }
 .lista-rondas { padding-bottom: 16px; }
 .ronda-espacio { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--apagado); }
 .ronda-espacio:empty { display: none; }
+.rondas-pie { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.ronda-fila:has(.ronda-quitar) { position: relative; padding-right: 54px; }
+.ronda-fila > .ronda-quitar { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; }
+.ronda-quitar { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid var(--borde); background: transparent; color: #ff6b7a; cursor: pointer; }
+.ronda-quitar:hover, .ronda-quitar:focus-visible { background: #3a1418; border-color: #ff6b7a; outline: none; }
 .ronda-borrar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ronda-borrar:empty { display: none; }
 .ronda-borrar .boton { flex: none; height: 48px; width: 100%; margin-top: 0; }
@@ -1067,7 +1072,14 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .ronda-tarjeta .pista-hora { font-size: 18px; }
     .ronda-tarjeta .datos { flex-basis: 100%; order: 3; }
     .ronda-tarjeta .ronda-estado { margin-left: auto; }
-    .ronda-borrar, .ronda-abrir { max-width: 520px; }
+    .ronda-tarjeta { position: relative; }
+    .ronda-tarjeta:has(.ronda-quitar) { padding-right: 0; }
+    .ronda-tarjeta > .ronda-quitar { position: absolute; top: 10px; right: 10px; bottom: auto; transform: none; width: 38px; height: 38px; margin: 0; background: rgba(10, 15, 12, 0.82); opacity: 0.45; transition: opacity 0.15s; }
+    .ronda-tarjeta:hover > .ronda-quitar, .ronda-tarjeta > .ronda-quitar:focus-visible { opacity: 1; }
+    .rondas-pie { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--borde); }
+    .rondas-pie .ronda-abrir { width: auto; max-width: none; margin: 0; padding: 0 24px; }
+    .rondas-pie .ronda-borrar { flex-direction: row; align-items: center; gap: 18px; max-width: none; }
+    .rondas-pie .ronda-borrar .boton { width: auto; padding: 0 22px; }
     .cat-pagina { max-width: 1280px; padding-left: 40px; padding-right: 40px; }
     .cat-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
     .cat-cuerpo .cat-escudos { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }

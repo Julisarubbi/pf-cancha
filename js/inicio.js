@@ -179,6 +179,13 @@ export const FORMATOS_EDITAR = [
         desc: 'El escudo del hincha en una barra y cada rival que se mete de un lado o del otro, según lo que dice.',
         etiquetas: [['MÁS CHICO', '#007A33'], ['IGUAL', '#F4E400', '#0a0f0c'], ['MÁS GRANDE', '#007A33']],
         dato: 'Clubes y selecciones'
+    },
+    {
+        id: 'escala-mejor',
+        titulo: 'Mejor o peor',
+        desc: '«¿Independiente 2002 es mejor o peor que…?»: como Más grande o más chico, con tus gráficas. La del círculo en la barra y cada rival que se mete del lado de MEJOR o de PEOR.',
+        etiquetas: [['PEOR', '#C8102E'], ['IGUAL', '#FFFFFF', '#0a0f0c'], ['MEJOR', '#C8102E']],
+        dato: 'Tus gráficas'
     }
 ];
 

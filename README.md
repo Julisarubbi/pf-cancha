@@ -15,6 +15,13 @@ uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar 
 (`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
 edición.
 
+**Mejor o peor** (estilo de «Más grande o más chico», `estilo: 'mejor'` en la ronda; PF, 16/12/2026). Con las
+gráficas de PF en vez de los escudos: se suben o se escriben como en Leyenda, Ídolo, Crack (clave `escala:<id>`), se
+elige cuál va en el círculo («En el círculo») y los rivales se tocan en orden. Los botones son MEJOR / IGUAL / PEOR
+(`palabras`): MEJOR a la derecha y PEOR a la izquierda, igual que MÁS GRANDE y MÁS CHICO. Los colores de la barra salen
+de la gráfica del círculo (el color con más presencia que no sea blanco ni gris) o se eligen a mano. Guarda lo suyo
+aparte, en `mejor` adentro de `pfc:escala`. En «Editar un video», `#/editar/escala-mejor`.
+
 **Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
 Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
@@ -76,6 +83,10 @@ carrera, cada respuesta se marca entre que aparece su carrera y que aparece la s
 **Guardar en Archivos.** Baja la ronda entera (con su audio y sus gráficas) en un `.json`. En la compu va directo a
 Descargas y lo dice abajo del botón; en el celular, con Compartir. Se abre en otro equipo con «Abrir una ronda
 guardada en Archivos».
+
+**Borrar una sola.** Cada ronda de la lista tiene su tachito (en la compu, arriba a la derecha de la tarjeta, más
+fuerte al pasar el mouse; en el celular, a la derecha). Pregunta antes. Abajo, en la compu, una barra: «Abrir una
+ronda guardada» a la izquierda y los de borrar a la derecha.
 
 **Lo que falta.** Cada juego dice qué gráficas faltan (`faltan(r)` en `js/juegos-ronda.js`): en la grilla, la de antes
 de los que quedaron solo con el nombre, la del SÍ o el jugador que nombró de los que contestaron que sí, y el segundo

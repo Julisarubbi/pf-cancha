@@ -90,8 +90,10 @@ export async function pantallaRondas(app) {
   <p class="bajada">Cada hincha queda guardado acá, con lo que escuchó el micrófono. Abrí uno, marcá cuándo dijo cada respuesta y armá el video limpio.</p>
   <p class="ronda-espacio" id="rondas-espacio"></p>
   <div class="lista lista-pistas lista-rondas" id="rondas-lista"><p class="nota">Buscando…</p></div>
-  <div class="ronda-borrar" id="rondas-borrar"></div>
-  <label class="boton gris ronda-abrir">Abrir una ronda guardada en Archivos<input type="file" accept=".json,application/json" id="rondas-archivo" hidden></label>
+  <div class="rondas-pie">
+    <label class="boton gris ronda-abrir">Abrir una ronda guardada en Archivos<input type="file" accept=".json,application/json" id="rondas-archivo" hidden></label>
+    <div class="ronda-borrar" id="rondas-borrar"></div>
+  </div>
   <p class="nota" id="rondas-nota"></p>
 </section>`;
     document.getElementById('rondas-archivo').onchange = async (e) => {
@@ -133,6 +135,7 @@ export async function pantallaRondas(app) {
     })()}</span>
     <span class="ronda-estado ${estado}">${ESTADOS[estado]}</span>
   </span>
+  <button class="ronda-quitar" data-borrar-una="${esc(r.id)}" aria-label="Borrar esta ronda" title="Borrar esta ronda"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
 </a>`;
     }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones, ¿De quién es esta carrera? o ¿Se va o se queda?.</p>';
 
@@ -148,8 +151,17 @@ export async function pantallaRondas(app) {
     } catch {
         /* el navegador no lo dice */
     }
-    // Las del día: el botón al lado de cada día.
+    // Una sola: el tachito de cada tarjeta. Las del día: el botón al lado de cada día.
     lista.onclick = async (e) => {
+        const una = e.target.closest('[data-borrar-una]');
+        if (una) {
+            e.preventDefault();
+            e.stopPropagation();
+            const r = rondas.find((x) => x.id === una.dataset.borrarUna);
+            if (!r || !confirm(`¿Borrar la ronda de ${r.nombre || 'Hincha'} (${hora(r.fecha)}, ${tituloDe(r)})? Se borra del celular con su audio y su pista de efectos, y no se puede recuperar. Lo que ya bajaste o compartiste queda en Fotos o Archivos.`)) return;
+            await borrarDelTodo(r).catch(() => {});
+            return pantallaRondas(app);
+        }
         const b = e.target.closest('[data-borrar]');
         if (!b) return;
         e.preventDefault();
@@ -404,15 +416,16 @@ ${r.items.map((it, k) => {
 <p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
         return;
     }
-    // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos).
-    if (r.juego === 'categorias') {
-        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos de los jugadores</p>
+    // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos). Y
+    // «Mejor o peor»: cada rival con su gráfica.
+    if (r.juego === 'categorias' || r.juego === 'escala') {
+        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">${r.juego === 'escala' ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
 ${r.items.map((it, k) => `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
-  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner foto' : 'Cambiar'}</button>
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (r.juego === 'escala' ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
 </div>`).join('')}
-<p class="ronda-nota">Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.</p>`;
+<p class="ronda-nota">${r.juego === 'escala' ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
         return;
     }
     caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos</p>
@@ -450,7 +463,7 @@ function achicarFoto(archivo) {
 
 async function ponerFoto(k, foto) {
     const r = m.ronda;
-    if (r.juego === 'categorias' || r.juego === 'grilla') return ponerFotoJugador(k, foto);
+    if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
     cc.foto = foto;
     m.video = null;

@@ -76,18 +76,70 @@ const esGrilla = () => s?.tipo === 'grilla';
 // «Más grande o más chico» (#/escala, js/escala-video.js): como Grande, Mediano, Chico (clubes o selecciones), con el
 // equipo del hincha (`propio`, que va en el círculo de la barra) y los colores de la barra (`tonos`).
 const esEscala = () => s?.formato === 'escala';
+// Su estilo «Mejor o peor» (PF, 16/12/2026: «Independiente 2002, ¿mejor o peor que…?»): en vez de escudos de PF, las
+// gráficas de PF (la del círculo y las de los rivales), que se suben como en Leyenda, Ídolo, Crack (clave 'escala:<id>'),
+// y los botones MEJOR / IGUAL / PEOR. Los colores de la barra salen de la gráfica del círculo (o a mano).
+const esMejor = () => esEscala() && s?.estilo === 'mejor';
+const PALABRAS_MEJOR = ['MEJOR', 'IGUAL', 'PEOR'];
 // Las palabras de los botones: las del tipo (GRANDE, MEDIANO, CHICO…), en la grilla SÍ / NO o RESPONDIÓ / NO SABE, y en
 // «Más grande o más chico», MÁS GRANDE / IGUAL / MÁS CHICO.
-const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? ES.palabrasDe({ tipo: s.tipo }) : PALABRAS[s.tipo]);
+const palabrasJuego = () => (esGrilla() ? GR.botonesDe({ botones: s.botones }) : esMejor() ? PALABRAS_MEJOR : esEscala() ? ES.palabrasDe({ tipo: s.tipo }) : PALABRAS[s.tipo]);
 // Lo de «Más grande o más chico» que va en la ronda.
-const propioDe = () => (s.propio ? { nombre: lindo(s.propio), src: srcDe(s.carpeta, s.propio) } : null);
+const propioDe = () => (esMejor()
+    ? (fotos.get(s.propio) ? { nombre: fotos.get(s.propio).nombre, src: fotos.get(s.propio).foto } : null)
+    : s.propio ? { nombre: lindo(s.propio), src: srcDe(s.carpeta, s.propio) } : null);
+// Los colores de la barra: los elegidos a mano; si no, en «Mejor o peor», los de la gráfica del círculo; si no, la placa.
+const tonosAhora = () => s.tonos ?? (esMejor() ? s.tonosAuto ?? { barra: '#111111', circulo: '#FFFFFF' } : null);
+// Los dos colores de una gráfica: la barra, del color con más presencia que no sea casi blanco ni gris; el círculo,
+// blanco (o negro, si la barra es muy clara).
+function tonosDeImagen(srcImg) {
+    return new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => {
+            try {
+                const L = 48, c = document.createElement('canvas');
+                c.width = c.height = L;
+                const x = c.getContext('2d', { willReadFrequently: true });
+                x.drawImage(im, 0, 0, L, L);
+                const d = x.getImageData(0, 0, L, L).data;
+                const cubos = new Map();
+                for (let i = 0; i < d.length; i += 4) {
+                    if (d[i + 3] < 200) continue;
+                    const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+                    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                    if (max > 235 && min > 215) continue; // casi blanco
+                    const sat = max ? (max - min) / max : 0;
+                    if (sat < 0.3 || max < 40) continue; // gris o casi negro
+                    const k = `${r >> 5},${g >> 5},${b >> 5}`;
+                    const q = cubos.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+                    q.n++; q.r += r; q.g += g; q.b += b;
+                    cubos.set(k, q);
+                }
+                const mejor = [...cubos.values()].sort((a, b) => b.n - a.n)[0];
+                if (!mejor) return ok(null);
+                const hex = (v) => Math.round(v).toString(16).padStart(2, '0');
+                const barra = `#${hex(mejor.r / mejor.n)}${hex(mejor.g / mejor.n)}${hex(mejor.b / mejor.n)}`.toUpperCase();
+                ok({ barra, circulo: luminancia(barra) > 0.7 ? '#111111' : '#FFFFFF' });
+            } catch {
+                ok(null);
+            }
+        };
+        im.onerror = () => ok(null);
+        im.src = srcImg;
+    });
+}
+async function calcularTonosAuto() {
+    if (!esMejor()) return;
+    const p = propioDe();
+    s.tonosAuto = p?.src ? await tonosDeImagen(p.src) : null;
+}
 function propioPorDefecto(carpeta, pais) {
     const lista = ESCUDOS_PF[carpeta] ?? [];
     return lista.find((n) => sinTildes(n) === sinTildes(pais ?? '')) ?? lista[0] ?? '';
 }
-const extraEscala = () => ({ propio: propioDe(), ...(s.tonos ? { tonos: { ...s.tonos } } : {}) });
-const conFotos = () => esJugadores() || esGrilla();
-const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : 'lic:');
+const extraEscala = () => ({ propio: propioDe(), ...(tonosAhora() ? { tonos: { ...tonosAhora() } } : {}), ...(esMejor() ? { estilo: 'mejor' } : {}) });
+const conFotos = () => esJugadores() || esGrilla() || esMejor();
+const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : esMejor() ? 'escala:' : 'lic:');
 async function cargarFotos() {
     fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', foto4: f.foto4 ?? '', foto5: f.foto5 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
 }
@@ -215,6 +267,8 @@ const nombreDe = (n) => (conFotos() ? fotos.get(n)?.nombre ?? 'Jugador' : lindo(
 // En la grilla, lo que se pregunta depende del estilo: jugadores, países o equipos.
 const palabrasDelTipo = () => (esGrilla()
     ? estiloGrilla().palabras
+    : esMejor()
+    ? { uno: 'rival', varios: 'rivales', cosas: 'gráficas', el: 'el primer rival' }
     : conFotos()
     ? { uno: 'jugador', varios: 'jugadores', cosas: 'fotos', el: 'el primer jugador' }
     : s.tipo === 'selecciones'
@@ -345,8 +399,29 @@ function leer(clave = CLAVE) {
 // del hincha y los colores elegidos a mano (si no, los de la placa).
 const CLAVE_ESCALA = 'pfc:escala';
 const HEX = /^#[0-9a-f]{6}$/i;
-function leerEscala() {
+function leerEscala(pedido) {
+    let guardadoTodo = null;
+    try {
+        guardadoTodo = JSON.parse(localStorage.getItem(CLAVE_ESCALA) || 'null');
+    } catch {
+        /* de cero */
+    }
+    const estilo = pedido === 'mejor' || pedido === 'escudos' ? pedido : guardadoTodo?.estilo === 'mejor' ? 'mejor' : 'escudos';
+    if (estilo === 'mejor') {
+        // «Mejor o peor» guarda lo suyo en `mejor`, aparte de lo de los escudos.
+        const g = guardadoTodo?.mejor && typeof guardadoTodo.mejor === 'object' ? guardadoTodo.mejor : {};
+        const lista = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string' && n.startsWith('escala:')) : []);
+        const t = g.tonos;
+        const juego = lista(g.juego);
+        return {
+            tipo: 'clubes', carpeta: '', pais: '', formato: 'escala', estilo, titulo: typeof g.titulo === 'string' ? g.titulo : '',
+            propio: typeof g.propio === 'string' && g.propio.startsWith('escala:') ? g.propio : '',
+            tonos: t && HEX.test(t.barra ?? '') && HEX.test(t.circulo ?? '') ? { barra: t.barra, circulo: t.circulo } : null,
+            juego, presentacion: lista(g.presentacion).filter((n) => juego.indexOf(n) > 0), presElegida: g.presElegida === true
+        };
+    }
     const e = leer(CLAVE_ESCALA);
+    e.estilo = 'escudos';
     if (e.tipo === 'jugadores') Object.assign(e, { tipo: 'clubes', carpeta: 'Bolivia', juego: [], presentacion: [] });
     let guardado = null;
     try {
@@ -425,7 +500,17 @@ function leerGrilla(pedido) {
 function guardar() {
     if (esEscala()) {
         try {
-            localStorage.setItem(CLAVE_ESCALA, JSON.stringify({ tipo: s.tipo, carpeta: s.carpeta, pais: s.pais, propio: s.propio, tonos: s.tonos, juego: s.juego, presentacion: s.presentacion, presElegida: s.presElegida }));
+            let antes = null;
+            try {
+                antes = JSON.parse(localStorage.getItem(CLAVE_ESCALA) || 'null');
+            } catch {
+                /* de cero */
+            }
+            antes = antes && typeof antes === 'object' ? antes : {};
+            const suyo = { propio: s.propio, tonos: s.tonos, juego: s.juego, presentacion: s.presentacion, presElegida: s.presElegida };
+            localStorage.setItem(CLAVE_ESCALA, JSON.stringify(esMejor()
+                ? { ...antes, estilo: 'mejor', mejor: { ...suyo, titulo: s.titulo ?? '' } }
+                : { ...antes, estilo: 'escudos', tipo: s.tipo, carpeta: s.carpeta, pais: s.pais, ...suyo }));
         } catch {
             /* sin lugar: se pierde al salir */
         }
@@ -477,7 +562,7 @@ export function pantallaCategorias(a, tipo, como = {}) {
     salirDeCategorias();
     app = a;
     editar = como.editar === true;
-    s = tipo === 'grilla' ? { ...leerGrilla(como.estilo), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(), modo: 'juego' } : { ...leer(), modo: 'juego' };
+    s = tipo === 'grilla' ? { ...leerGrilla(como.estilo), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(como.estilo), modo: 'juego' } : { ...leer(), modo: 'juego' };
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
         Object.assign(s, { tipo, juego: [], presentacion: [], presElegida: false });
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
@@ -485,12 +570,13 @@ export function pantallaCategorias(a, tipo, como = {}) {
     app.innerHTML = '<section class="pagina cat-pagina"></section>';
     cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
         if (!s) return;
+        if (esMejor() && !fotos.has(s.propio)) s.propio = '';
         if (conFotos()) {
-            s.juego = s.juego.filter((n) => fotos.has(n));
+            s.juego = s.juego.filter((n) => fotos.has(n) && n !== s.propio);
             s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         }
-        pintarElegir();
-    });
+        return calcularTonosAuto();
+    }).then(() => s && pintarElegir());
 }
 
 // ---------- Paso 1: los escudos (o los jugadores) ----------
@@ -532,7 +618,7 @@ function pintarElegir() {
   <img src="${src(n)}" alt="" loading="lazy">${marca}${quitar}<small>${esc(nombreDe(n))}${sinFoto}</small>
 </button>`;
     }).join('');
-    const titulo = esGrilla() ? `Grilla · ${estiloGrilla().nombre}` : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
+    const titulo = esGrilla() ? `Grilla · ${estiloGrilla().nombre}` : esMejor() ? 'Mejor o peor' : esEscala() ? 'Más grande o más chico' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ');
     const tipos = TIPOS.filter(([t]) => t !== 'jugadores');
     const listo = s.juego.length > 0;
     app.onclick = tocarElegir;
@@ -541,30 +627,31 @@ function pintarElegir() {
   <div class="arriba"><a class="volver" href="${editar ? '#/editar' : '#/'}">${flecha} ${editar ? 'Editar un video' : 'Juegos'}</a><p class="marca">PF CANCHA</p></div>
   <p class="paso">${editar ? 'EDITAR · ' : ''}${esc(titulo.toUpperCase())} · PASO 1 DE 2</p>
   <h1 class="titulo">¿Qué ${P.varios} le preguntaste?</h1>
-  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Tocando uno elegido, sale.` : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'}${esGrilla() ? '' : ` en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}`}</p>
+  <p class="bajada">${esGrilla() ? `${estiloGrilla().bajada} Tocando uno elegido, sale.` : esMejor() ? 'Subí tus gráficas en PNG (la del círculo, por ejemplo Independiente 2002, y las de los rivales) o escribí los nombres, y elegí cuál va en el círculo. Después tocá los rivales' : esJugadores() ? 'Subí las fotos (tus PNG en círculo, con el nombre) o, si no llegás, escribí solo el nombre: la foto se pone después, en la ronda. Después tocalos' : 'Tocalos'}${esGrilla() ? '' : ` en el orden en que se los preguntás al hincha: el 1 es el primero que aparece. Tocando uno elegido, sale. ${editar ? 'Después cargás el video y marcás las respuestas mirándolo.' : 'Después, en la cancha o con el video ya grabado.'}`}</p>
   ${listo ? '<div class="acciones"><button data-cero>Empezar de cero (sacar todos los elegidos)</button></div>' : ''}
   <div class="cat-opciones">
+    ${esEscala() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${[['escudos', 'Escudos · más grande o más chico'], ['mejor', 'Gráficas · mejor o peor']].map(([k, t]) => `<button class="chip${(s.estilo ?? 'escudos') === k ? ' activo' : ''}" data-estilo-escala="${k}">${t}</button>`).join('')}</span><small class="cat-botones-nota">${esMejor() ? 'MEJOR / IGUAL / PEOR, con tus gráficas: «¿Independiente 2002 es mejor o peor que…?».' : 'MÁS GRANDE / IGUAL / MÁS CHICO, con los escudos de PF.'}</small></div>` : ''}
     ${esGrilla() ? `<div class="cat-campo cat-estilo"><span>Estilo</span><span class="filtros">${Object.entries(ESTILOS_GRILLA).map(([k, e]) => `<button class="chip${s.estilo === k ? ' activo' : ''}" data-estilo="${k}">${esc(e.nombre)}</button>`).join('')}</span><small class="cat-botones-nota">${esc(estiloGrilla().nota)}</small></div>
     <label class="cat-campo cat-titulo-video"><span>Título del video</span><input id="cat-titulo" type="text" maxlength="80" value="${esc(s.titulo ?? '')}" placeholder="${esc(estiloGrilla().titulo)}" autocomplete="off"></label>${s.estilo === 'equipo' ? `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta-grilla">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}` : ''}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Tipo</span><span class="filtros">${tipos.map(([t, txt]) => `<button class="chip${s.tipo === t ? ' activo' : ''}" data-tipo="${t}">${txt}</button>`).join('')}</span></label>`}
     ${conFotos() ? '' : `<label class="cat-campo"><span>Escudos de</span><select id="cat-carpeta">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === s.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`}
-    ${esEscala() ? `<label class="cat-campo"><span>Equipo del hincha</span><select id="cat-propio">${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(lindo(n))}</option>`).join('')}</select></label>` : ''}
-    ${esGrilla() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
+    ${esEscala() ? `<label class="cat-campo"><span>${esMejor() ? 'En el círculo' : 'Equipo del hincha'}</span><select id="cat-propio">${esMejor() && !s.propio ? `<option value="" selected>${fotos.size ? 'Elegí cuál va en el círculo' : 'Primero subí las gráficas'}</option>` : ''}${opciones().map((n) => `<option value="${esc(n)}"${n === s.propio ? ' selected' : ''}>${esc(nombreDe(n))}</option>`).join('')}</select></label>` : ''}
+    ${esGrilla() || esMejor() ? '' : `<label class="cat-campo"><span>Colores de la placa</span><span class="cat-placa-elegir"><select id="cat-pais">${paisesConPlaca().map((p) => `<option${p === s.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="cat-mini${placa.vertical ? ' parada' : ''}" aria-hidden="true">${(placa.mini ?? placa.franjas).map((f) => `<i style="background:${f}"></i>`).join('')}</span></span></label>`}
   </div>
   ${esEscala() ? (() => {
-        const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
-        return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de la placa</button>' : ''}</span><small class="cat-botones-nota">Salen de la placa; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
+        const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
+        return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     })() : ''}
   ${conFotos() ? `<div class="cat-agregar">
-    <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
+    <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() || esMejor() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
     <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="40" placeholder="O escribí el nombre del ${P.uno}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
   </div>
-  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
+  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esMejor() ? 'El nombre sale del nombre del archivo (Independiente 2002.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}` : ''}
   <div class="cat-cuerpo">
     <div class="cat-lista">${lista.length > 12 ? `<label class="cat-buscar"><input id="cat-buscar" type="search" placeholder="Buscar ${P.uno}" value="${esc(s.busca ?? '')}" autocomplete="off" enterkeyhint="search"></label>` : ''}
     <div class="cat-escudos">${tarjetas}</div><p class="cat-nada" hidden>No hay ninguno con ese nombre.</p></div>
     <aside class="cat-orden" aria-label="Los elegidos, en orden">
-      ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">Equipo del hincha</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(lindo(s.propio))}</b></div>` : ''}
+      ${esEscala() && s.propio ? `<p class="cat-orden-rotulo">Equipo del hincha</p><div class="cat-orden-propio"><img src="${src(s.propio)}" alt=""><b>${esc(esMejor() ? nombreDe(s.propio) : lindo(s.propio))}</b></div>` : ''}
       <p class="cat-orden-rotulo">En este orden${listo ? ` · ${s.juego.length}` : ''}</p>
       ${listo ? `<ol class="cat-orden-lista">${s.juego.map((n, k) => `<li class="cat-orden-item" draggable="true" data-orden="${k}">
         <span class="cat-orden-num">${k + 1}</span><img src="${src(n)}" alt=""><span class="cat-orden-nombre">${esc(nombreDe(n))}</span>
@@ -612,12 +699,12 @@ function pintarElegir() {
         s.propio = e.target.value;
         s.juego = s.juego.filter((n) => n !== s.propio);
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
-        repintar();
+        calcularTonosAuto().catch(() => {}).then(repintar);
     };
     for (const cual of ['barra', 'circulo']) {
         const campo = document.getElementById(`cat-tono-${cual}`);
         if (campo) campo.onchange = (e) => {
-            const t = ES.tonosDe({ pais: s.pais, tonos: s.tonos });
+            const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
             t[cual] = e.target.value.toUpperCase();
             s.tonos = t;
             repintar();
@@ -732,6 +819,20 @@ function tocarElegir(e) {
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         return repintar();
     }
+    const estiloEscala = e.target.closest('[data-estilo-escala]')?.dataset.estiloEscala;
+    if (estiloEscala && esEscala()) {
+        if (estiloEscala === (s.estilo ?? 'escudos')) return;
+        guardar();
+        s = { ...leerEscala(estiloEscala), modo: 'juego' };
+        guardar();
+        cargarFotos().then(() => {
+            if (!s) return;
+            if (esMejor() && !fotos.has(s.propio)) s.propio = '';
+            if (conFotos()) s.juego = s.juego.filter((n) => fotos.has(n) && n !== s.propio);
+            return calcularTonosAuto();
+        }).catch(() => {}).then(() => s && repintar());
+        return;
+    }
     const delCat = e.target.closest('[data-catalogo]')?.dataset.catalogo;
     if (delCat) return tocarCatalogo(delCat);
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
@@ -787,7 +888,7 @@ function irALaCancha() {
         tipo: s.tipo,
         pais: s.pais,
         titulo: esGrilla() ? s.titulo || '' : undefined,
-        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: s.tonos }) : undefined,
+        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: tonosAhora() }) : undefined,
         palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? palabrasJuego() : undefined,
         botones: esGrilla() ? s.botones : undefined,
         extra: esEscala() ? extraEscala() : undefined,
@@ -808,7 +909,7 @@ function ronda() {
         tipo: s.tipo,
         pais: s.pais,
         ...(esGrilla() ? { titulo: s.titulo || '', botones: s.botones } : {}),
-        ...(esEscala() ? extraEscala() : {}),
+        ...(esEscala() ? { ...extraEscala(), palabras: palabrasJuego() } : {}),
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
@@ -893,7 +994,7 @@ const tc = (t) => {
 const colorDe = (k) => {
     if (esGrilla()) return GR.coloresDe({ botones: s.botones })[k] ?? '#888';
     if (esEscala()) {
-        const c = ES.coloresDe({ pais: s.pais, tonos: s.tonos })[k] ?? '#888';
+        const c = ES.coloresDe({ pais: s.pais, tonos: tonosAhora() })[k] ?? '#888';
         return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
     }
     const p = placaDe(s.pais);

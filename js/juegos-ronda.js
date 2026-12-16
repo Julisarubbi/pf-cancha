@@ -265,9 +265,13 @@ const grilla = {
 
 // «Más grande o más chico»: cada rival va a la barra, del lado que dijo el hincha (ver js/escala-video.js). Los tiempos
 // son los de Grande, Mediano, Chico.
+// «Más grande o más chico», con su estilo «Mejor o peor» (estilo: 'mejor'): las gráficas de PF en vez de los escudos,
+// y MEJOR / IGUAL / PEOR (vienen en `palabras`). Con gráficas, se ponen o se cambian en Rondas como las fotos.
 const escala = {
     titulo: 'Más grande o más chico',
-    tituloDe: (r) => `Más grande o más chico · ${r.propio?.nombre ?? ''}`,
+    tituloDe: (r) => `${r.estilo === 'mejor' ? 'Mejor o peor' : 'Más grande o más chico'} · ${r.propio?.nombre ?? ''}`,
+    fotos: (r) => r.estilo === 'mejor',
+    faltan: (r) => (r.estilo === 'mejor' ? r.items.filter((it) => it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })) : []),
     ancho: ES.VISTA.ancho,
     alto: ES.VISTA.alto,
     salida: ES.SALIDA,
@@ -279,7 +283,7 @@ const escala = {
     eventos: (r) => ES.eventosEscala(r),
     etiqueta: (r, a) => {
         const color = ES.coloresDe(r)[a.cat] ?? '#888';
-        return { corto: r.items[a.i]?.nombre ?? '?', detalle: ES.palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: 'el escudo va a la barra' };
+        return { corto: r.items[a.i]?.nombre ?? '?', detalle: ES.palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: r.estilo === 'mejor' ? 'la gráfica va a la barra' : 'el escudo va a la barra' };
     },
     resumen: (r) => ES.palabrasDe(r).map((p, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${p.toLowerCase()}`).join(' · '),
     limites: (r, a) => {
