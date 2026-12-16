@@ -145,7 +145,7 @@ function propioPorDefecto(carpeta, pais) {
     return lista.find((n) => sinTildes(n) === sinTildes(pais ?? '')) ?? lista[0] ?? '';
 }
 const extraEscala = () => (esPiramide()
-    ? { propio: propioDe(), estilo: 'piramide' }
+    ? { propio: propioDe(), estilo: 'piramide', ...(s.tonos ? { tonos: PI.tonosDe({ tonos: s.tonos }) } : {}) }
     : { propio: propioDe(), ...(tonosAhora() ? { tonos: { ...tonosAhora() } } : {}), ...(esMejor() ? { estilo: 'mejor' } : {}) });
 const conFotos = () => esJugadores() || esGrilla() || conGraficas();
 const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : esPiramide() ? 'piramide:' : esMejor() ? 'escala:' : 'lic:');
@@ -429,7 +429,9 @@ function leerEscala(pedido) {
         return {
             tipo: 'clubes', carpeta: '', pais: '', formato: 'escala', estilo, titulo: typeof g.titulo === 'string' ? g.titulo : '',
             propio: typeof g.propio === 'string' && g.propio.startsWith(pre) ? g.propio : '',
-            tonos: t && HEX.test(t.barra ?? '') && HEX.test(t.circulo ?? '') ? { barra: t.barra, circulo: t.circulo } : null,
+            tonos: estilo === 'piramide'
+                ? (t && ['si', 'no', 'base'].some((k) => HEX.test(t[k] ?? '')) ? PI.tonosDe({ tonos: t }) : null)
+                : t && HEX.test(t.barra ?? '') && HEX.test(t.circulo ?? '') ? { barra: t.barra, circulo: t.circulo } : null,
             juego, presentacion: lista(g.presentacion).filter((n) => juego.indexOf(n) > 0), presElegida: g.presElegida === true
         };
     }
@@ -660,6 +662,10 @@ function pintarElegir() {
         const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
         return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila"><label><input type="color" id="cat-tono-barra" value="${t.barra.toLowerCase()}"> Barra</label><label><input type="color" id="cat-tono-circulo" value="${t.circulo.toLowerCase()}"> Círculo</label>${s.tonos ? `<button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</span><small class="cat-botones-nota">Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}; si querés otros, elegilos acá (también se cambian después, en la ronda).</small></div>`;
     })() : ''}
+  ${esPiramide() ? (() => {
+        const t = PI.tonosDe({ tonos: s.tonos });
+        return `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la pirámide</span><span class="cat-tonos-fila">${[['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']].map(([k, rotulo]) => `<label><input type="color" id="cat-pira-${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${s.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</span><small class="cat-botones-nota">Los números se ponen oscuros o blancos solos, según el color. También se cambian después, en la ronda.</small></div>`;
+    })() : ''}
   ${conFotos() ? `<div class="cat-agregar">
     <div class="cat-subir"><label class="boton gris">+ Subir ${esGrilla() || conGraficas() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
     <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="${esPiramide() ? 80 : 40}" placeholder="${esPiramide() ? 'Los escalones, en orden: 100, 75, 50, 25…' : `O escribí el nombre del ${P.uno}`}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
@@ -722,6 +728,13 @@ function pintarElegir() {
         s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         calcularTonosAuto().catch(() => {}).then(repintar);
     };
+    for (const cual of ['si', 'no', 'base']) {
+        const campo = document.getElementById(`cat-pira-${cual}`);
+        if (campo) campo.onchange = (e) => {
+            s.tonos = { ...PI.tonosDe({ tonos: s.tonos }), [cual]: e.target.value.toUpperCase() };
+            repintar();
+        };
+    }
     for (const cual of ['barra', 'circulo']) {
         const campo = document.getElementById(`cat-tono-${cual}`);
         if (campo) campo.onchange = (e) => {
@@ -911,7 +924,7 @@ function irALaCancha() {
         tipo: s.tipo,
         pais: s.pais,
         titulo: esGrilla() ? s.titulo || '' : undefined,
-        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esPiramide() ? PI.coloresDe() : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: tonosAhora() }) : undefined,
+        colores: esGrilla() ? GR.coloresDe({ botones: s.botones }) : esPiramide() ? PI.coloresDe({ tonos: s.tonos }) : esEscala() ? ES.coloresDe({ pais: s.pais, tonos: tonosAhora() }) : undefined,
         palabras: esGrilla() ? GR.botonesDe({ botones: s.botones }) : esEscala() ? palabrasJuego() : undefined,
         botones: esGrilla() ? s.botones : undefined,
         extra: esEscala() ? extraEscala() : undefined,
@@ -1018,6 +1031,7 @@ const tc = (t) => {
 };
 const colorDe = (k) => {
     if (esGrilla()) return GR.coloresDe({ botones: s.botones })[k] ?? '#888';
+    if (esPiramide()) return PI.coloresDe({ tonos: s.tonos })[k] ?? '#888';
     if (esEscala()) {
         const c = ES.coloresDe({ pais: s.pais, tonos: tonosAhora() })[k] ?? '#888';
         return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;

@@ -21,8 +21,25 @@ import { MAGENTA, ANCHO, ALTO, seg, tramo, suave, frena, cargarEscudos, imagen, 
 export const VISTA = { ancho: ANCHO, alto: 900 };
 export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
 export const palabrasDe = (r) => (r.palabras?.length === 2 ? r.palabras : ['SÍ', 'NO']);
-const VERDE = '#19E065', ROJO = '#FF4757', OSCURO = '#0E1511';
-export const coloresDe = () => [VERDE, ROJO];
+const OSCURO = '#0E1511';
+// Los colores (PF los cambia en el paso 1 o en la ronda, en Ajustes): el del SÍ, el del NO y el de los escalones sin
+// contestar. Se guardan en r.tonos; lo que falte o no sea un color, el de siempre.
+export const TONOS = { si: '#19E065', no: '#FF4757', base: '#0E1511' };
+const HEX = /^#[0-9a-f]{6}$/i;
+export const tonosDe = (r) => Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, HEX.test(r?.tonos?.[k] ?? '') ? r.tonos[k].toUpperCase() : v]));
+export const coloresDe = (r) => {
+    const t = tonosDe(r);
+    return [t.si, t.no];
+};
+// La letra sobre un color: oscura sobre los claros y blanca sobre los oscuros.
+export function letraSobre(hex) {
+    const n = parseInt(hex.slice(1), 16), [R, G, B] = [n >> 16, (n >> 8) & 255, n & 255];
+    return 0.299 * R + 0.587 * G + 0.114 * B > 150 ? OSCURO : '#FFFFFF';
+}
+const rgba = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+};
 
 // Los escalones son los que tienen un número en el nombre («100», «Top 75»); los demás, los de arriba.
 export const numeroDe = (it) => {
@@ -148,6 +165,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
     c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);
     const S = S0 * E.k;
     const ti = tiempos(r);
+    const T = tonosDe(r);
     // Entra con un saltito en r.desde.
     const entrada = suave(tramo(t, ti.desde, ti.desde + 0.35));
     if (t < ti.desde) {
@@ -175,7 +193,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.translate(sacude * S, 0);
         // Fondo oscuro (sobre el magenta, sin transparencia).
         trazar(c, S, e, arriba);
-        c.fillStyle = liso ? 'rgba(14, 21, 17, 0.62)' : OSCURO;
+        c.fillStyle = liso ? rgba(T.base, 0.62) : T.base;
         c.fill();
         // El color de la respuesta, de izquierda a derecha.
         let p = 0;
@@ -185,7 +203,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
             trazar(c, S, e, arriba);
             c.clip();
             const x0 = (CXP - ancho(e.y1) / 2) * S, w = ancho(e.y1) * S;
-            c.fillStyle = a.cat === 0 ? VERDE : ROJO;
+            c.fillStyle = a.cat === 0 ? T.si : T.no;
             c.fillRect(x0, e.y0 * S - 2, w * p, e.h * S + 4);
             c.restore();
         }
@@ -197,27 +215,14 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.lineWidth = grueso * S;
         c.strokeStyle = '#FFFFFF';
         c.stroke();
-        // El número, con «TOP» chiquito adelante si entra (en la punta, solo el número).
+        // El número (PF, 16/12/2026: solo el número, sin «TOP»). En la punta (un triángulo), más chico.
         const tam = arriba ? Math.min(e.h * 0.5, 42) : Math.min(e.h * 0.72, 58);
         c.textBaseline = 'middle';
-        c.fillStyle = contesto && a.cat === 0 && p > 0.5 ? OSCURO : '#FFFFFF';
+        c.textAlign = 'center';
+        c.fillStyle = contesto && p > 0.5 ? letraSobre(a.cat === 0 ? T.si : T.no) : letraSobre(T.base);
         const yTexto = (arriba ? e.y1 - tam * 0.62 : e.yc) + tam * 0.04;
-        const numero = numeroDe(it);
         c.font = `${tam * S}px ${LETRA_FAMILIA}`;
-        const wNum = c.measureText(numero).width / S;
-        c.font = `${tam * 0.5 * S}px ${LETRA_FAMILIA}`;
-        const wTop = c.measureText('TOP').width / S, espacio = tam * 0.14;
-        if (!arriba && wTop + espacio + wNum < ancho(e.y0) * 0.78) {
-            const x0 = CXP - (wTop + espacio + wNum) / 2;
-            c.textAlign = 'left';
-            c.fillText('TOP', x0 * S, (yTexto + tam * 0.1) * S);
-            c.font = `${tam * S}px ${LETRA_FAMILIA}`;
-            c.fillText(numero, (x0 + wTop + espacio) * S, yTexto * S);
-        } else {
-            c.font = `${tam * S}px ${LETRA_FAMILIA}`;
-            c.textAlign = 'center';
-            c.fillText(numero, CXP * S, yTexto * S);
-        }
+        c.fillText(numeroDe(it), CXP * S, yTexto * S);
         c.restore();
     });
     // El jugador, en un riel a la izquierda: sube con cada SÍ hasta la altura del escalón al que llegó, y una línea lo une
@@ -243,7 +248,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         c.lineTo(RIEL * S, E2[E2.length - 1].yc * S);
         c.stroke();
         E2.forEach((e, j) => {
-            c.strokeStyle = j <= llego && (j < llego || q >= 1) ? VERDE : '#FFFFFF';
+            c.strokeStyle = j <= llego && (j < llego || q >= 1) ? T.si : '#FFFFFF';
             c.lineWidth = (j <= llego ? 6 : 4) * S;
             c.beginPath();
             c.moveTo((RIEL - 13) * S, e.yc * S);
@@ -254,7 +259,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
         if (llego >= 0) {
             const xFin = CXP - ancho(y) / 2 - 10, xIni = RIEL + JUGADOR * 0.42;
             if (xFin > xIni) {
-                c.strokeStyle = VERDE;
+                c.strokeStyle = T.si;
                 c.lineWidth = 5 * S;
                 c.setLineDash([12 * S, 10 * S]);
                 c.beginPath();
@@ -262,7 +267,7 @@ export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } =
                 c.lineTo(xFin * S, y * S);
                 c.stroke();
                 c.setLineDash([]);
-                c.fillStyle = VERDE;
+                c.fillStyle = T.si;
                 c.beginPath();
                 c.arc(xFin * S, y * S, 8 * S, 0, Math.PI * 2);
                 c.fill();

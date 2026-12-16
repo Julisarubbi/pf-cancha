@@ -1222,7 +1222,16 @@ ${r.juego === 'grilla' ? `<label class="pres-sola"><input type="checkbox" data-c
 <div class="ronda-fila"><label class="ronda-etq" for="campo-woosh">Correrlo</label><input class="ronda-campo" id="campo-woosh" type="number" step="1" min="${juego.woosh.min}" max="${juego.woosh.max}" value="${n}" data-campo="woosh"><span class="ronda-unidad">cuadros (más es más tarde)</span></div>
 </details>`;
     }
-    if (juego.tonos) {
+    if (juego.tonos && juego.tonosCaja) {
+        // Los colores de un formato que dice cuáles tiene (la pirámide).
+        const t = juego.tonos(r), C = juego.tonosCaja;
+        const aMano = C.campos.some(([k]) => r.tonos?.[k]);
+        html += `<details class="ronda-caja" data-caja="tonos"${abierta('tonos')}><summary><b>${esc(C.titulo)}</b><small>${aMano ? C.aMano : C.solos}</small></summary>
+<p class="ronda-explica">${esc(C.explica)}</p>
+${C.campos.map(([k, rotulo]) => `<div class="ronda-fila"><label class="ronda-etq" for="campo-tono-${k}">${esc(rotulo)}</label><input class="ronda-color" id="campo-tono-${k}" type="color" value="${t[k].toLowerCase()}" data-campo="tono:${k}"></div>`).join('')}
+${aMano ? `<button class="ronda-texto" data-campo-cero="tonos">${esc(C.cero)}</button>` : ''}
+</details>`;
+    } else if (juego.tonos) {
         const t = juego.tonos(r);
         const aMano = !!(r.tonos?.barra || r.tonos?.circulo);
         html += `<details class="ronda-caja" data-caja="tonos"${abierta('tonos')}><summary><b>Colores de la barra</b><small>${aMano ? 'elegidos a mano' : 'los de la placa'}</small></summary>
@@ -1335,6 +1344,7 @@ function tocarPresentacion(que, k, src) {
 // Un número escrito en una de las cajas (presentación, tamaño, woosh).
 function ponerCampo(campo, texto) {
     if (campo === 'tonoBarra' || campo === 'tonoCirculo') return ponerTono(campo === 'tonoBarra' ? 'barra' : 'circulo', texto);
+    if (campo?.startsWith('tono:')) return ponerTono(campo.slice(5), texto);
     const juego = juegoDe(m.ronda);
     const n = Number(String(texto).replace(',', '.'));
     if (!Number.isFinite(n)) return pintarExtra();

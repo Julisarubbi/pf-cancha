@@ -38,6 +38,11 @@ preguntando titila con el borde blanco. El jugador va pegado a la izquierda, a l
 entró, y sube con cada SÍ. Los de arriba aparecen en fila sobre la punta, con un saltito, cuando se tocan. No tiene
 presentación: APARECE en el primero es cuándo aparece la pirámide (si no, desde el principio); en los demás, cuándo
 empieza a titilar su escalón. Sonidos: SÍ, NO y un pop por cada uno de arriba. En «Editar un video», `#/editar/piramide`.
+Los escalones dicen solo el número (PF, 16/12/2026). Los colores del SÍ, del NO y de los escalones sin contestar se
+eligen en el paso 1 y en la ronda, en Ajustes («Colores de la pirámide»), y quedan en `tonos` (`si`, `no`, `base`); la
+letra se pone oscura o blanca sola. Los de arriba son opcionales: si no se nombran, no se suben ni se tocan. Medidas de
+las gráficas (PNG sin fondo, recortadas justas): el jugador entra en un cuadrado de 190 de 1080 y los de arriba, de 160;
+en el video en 4K, 380 y 320 (418 y 352 con el tamaño al 110 %).
 
 **Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,

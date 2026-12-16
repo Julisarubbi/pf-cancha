@@ -341,6 +341,16 @@ const piramide = {
     opciones: (r) => PI.palabrasDe(r).map((texto, k) => ({ texto, color: PI.coloresDe(r)[k] })),
     woosh: PI.WOOSH,
     encuadre: PI.ENCUADRE,
+    // Los colores, en Ajustes: los del SÍ, el NO y los escalones sin contestar.
+    tonos: (r) => PI.tonosDe(r),
+    tonosCaja: {
+        titulo: 'Colores de la pirámide',
+        explica: 'El escalón que entra (SÍ), el que no (NO) y los que todavía no se contestaron. Los números se ponen oscuros o blancos solos, según el color.',
+        campos: [['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']],
+        cero: 'Volver a los de siempre',
+        aMano: 'elegidos a mano',
+        solos: 'los de siempre'
+    },
     aparece: {
         tiene: (r, k) => k > 0 && PI.esEscalon(r.items[r.aciertos[k]?.i]),
         tiempo: (r, k) => PI.apareceDe(r, k),
