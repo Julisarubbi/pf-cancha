@@ -15,8 +15,9 @@ const BASE = 'pf-cancha';
 const VERSION = 2; // 2: suma «fotos»
 const RONDAS = 'rondas';
 const AUDIOS = 'audios';
-const FOTOS = 'fotos'; // las fotos que puso PF para un jugador: { clave: '<club>:<jugador>', foto (data URL) }; las de
-// Leyenda, Ídolo, Crack: { clave: 'lic:<id>', foto, nombre, fecha }
+const FOTOS = 'fotos'; // las fotos que puso PF para un jugador: { clave: '<club>:<jugador>', foto }; las de
+// Leyenda, Ídolo, Crack: { clave: 'lic:<id>', foto, nombre, fecha }. `foto` es la imagen (Blob) desde el 17/12/2026; antes,
+// un data URL (texto), que se sigue leyendo y se pasa solo a imagen (pasarFotosViejas).
 export const FORMATO = 'pf-cancha-ronda';
 
 let abierta = null;
@@ -142,26 +143,94 @@ export async function nombreNuevo(fecha) {
 
 // ---------- Las fotos de los jugadores ----------
 // Las que PF pone desde una ronda quedan acá, para que la próxima vez el juego ya las tenga.
+//
+// Se guardan como imagen (Blob) y no como texto (data URL), que ocupa un tercio más: la misma imagen, byte por byte,
+// en menos lugar (PF, 17/12/2026). Afuera de este archivo todo sigue igual: se guardan y se leen como data URL.
+function imagenDe(foto) {
+    if (typeof foto !== 'string' || !foto.startsWith('data:')) return foto;
+    const coma = foto.indexOf(',');
+    const cabeza = foto.slice(5, coma);
+    const tipo = cabeza.split(';')[0] || 'application/octet-stream';
+    if (!cabeza.includes(';base64')) return new Blob([decodeURIComponent(foto.slice(coma + 1))], { type: tipo });
+    const bin = atob(foto.slice(coma + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: tipo });
+}
+const textoDe = (foto) =>
+    foto instanceof Blob
+        ? new Promise((ok, mal) => {
+              const lector = new FileReader();
+              lector.onload = () => ok(lector.result);
+              lector.onerror = () => mal(lector.error);
+              lector.readAsDataURL(foto);
+          })
+        : Promise.resolve(foto);
+const comoTexto = async (f) => ({ ...f, foto: await textoDe(f.foto) });
+
 export async function fotosDe(claves) {
     const fotos = new Map();
     try {
         const todas = (await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).getAll())) ?? [];
         const quiero = new Set(claves);
-        for (const f of todas) if (quiero.has(f.clave)) fotos.set(f.clave, f.foto);
+        for (const f of todas) if (quiero.has(f.clave)) fotos.set(f.clave, await textoDe(f.foto));
     } catch {
         /* sin base: sin fotos */
     }
     return fotos;
 }
-export const guardarFoto = (clave, foto, extra = {}) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ ...extra, clave, foto }));
+export function guardarFoto(clave, foto, extra = {}) {
+    let imagen = foto;
+    try {
+        imagen = imagenDe(foto);
+    } catch {
+        /* no se pudo pasar a imagen: se guarda como vino */
+    }
+    return hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ ...extra, clave, foto: imagen }));
+}
 // Todas las que empiezan con `prefijo` (por ejemplo 'lic:'), en el orden en que se subieron.
 export async function fotosQueEmpiezan(prefijo) {
     try {
         const todas = (await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).getAll())) ?? [];
-        return todas.filter((f) => typeof f.clave === 'string' && f.clave.startsWith(prefijo)).sort((a, b) => (a.fecha ?? 0) - (b.fecha ?? 0));
+        const lista = todas.filter((f) => typeof f.clave === 'string' && f.clave.startsWith(prefijo)).sort((a, b) => (a.fecha ?? 0) - (b.fecha ?? 0));
+        return await Promise.all(lista.map(comoTexto));
     } catch {
         return [];
     }
+}
+// Las que quedaron guardadas como texto se pasan a imagen, una sola vez (al abrir la app, sin apuro). Cada una se pasa
+// adentro de la misma operación en que se lee, así nunca pisa una que se acaba de cambiar.
+const PASADAS = 'pfc:fotos-como-imagen';
+export async function pasarFotosViejas() {
+    try {
+        if (localStorage.getItem(PASADAS)) return 0;
+    } catch {
+        return 0;
+    }
+    let pasadas = 0;
+    try {
+        await hacer([FOTOS], 'readwrite', (tx) => {
+            const pedido = tx.objectStore(FOTOS).openCursor();
+            pedido.onsuccess = () => {
+                const c = pedido.result;
+                if (!c) return;
+                const v = c.value;
+                if (typeof v.foto === 'string' && v.foto.startsWith('data:')) {
+                    try {
+                        c.update({ ...v, foto: imagenDe(v.foto) });
+                        pasadas++;
+                    } catch {
+                        /* esa queda como texto: se sigue leyendo igual */
+                    }
+                }
+                c.continue();
+            };
+        });
+        localStorage.setItem(PASADAS, '1');
+    } catch {
+        /* sin lugar o sin base: se prueba la próxima vez */
+    }
+    return pasadas;
 }
 export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
 

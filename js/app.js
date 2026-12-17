@@ -22,7 +22,7 @@ import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { guardarRonda, comprimirAudio, nombreNuevo, pasarFotosViejas } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 
 const app = document.getElementById('app');
@@ -525,3 +525,5 @@ if ('serviceWorker' in navigator) {
 }
 // Que el navegador no borre lo guardado (rondas, ediciones, fotos) si el equipo se queda sin espacio (PF, 17/12/2026).
 navigator.storage?.persist?.().catch(() => {});
+// Las fotos guardadas como texto pasan a imagen (ocupan menos), una sola vez y unos segundos después de abrir.
+setTimeout(() => pasarFotosViejas(), 4000);

@@ -422,6 +422,11 @@ otra, y al abrir una edición de «¿Qué equipo falta?» se piden todos los suy
 llega una versión nueva aparece «Hay una versión nueva · Actualizar» en las pantallas que no son de juego, y la app le
 pide al navegador que no borre lo guardado si se queda sin espacio (`navigator.storage.persist`).
 
+Las imágenes que sube PF (fotos, fondos, escudos subidos, Leyenda, Ídolo, Crack) se guardan como imagen (Blob) en el
+almacén `fotos`, y no como texto (data URL), que ocupa un tercio más (PF, 17/12/2026). Afuera de `js/rondas.js` se
+siguen guardando y leyendo como data URL; las que estaban como texto se leen igual y se pasan solas a imagen una vez
+(`pasarFotosViejas`, marca `pfc:fotos-como-imagen`).
+
 ## Actualizar los planteles
 
 Cuando cambia un club en MapaFut (jugadores nuevos, fotos, uno que se va), desde la carpeta `pf-cancha`, con la
