@@ -429,6 +429,9 @@ almacén `fotos`, y no como texto (data URL), que ocupa un tercio más (PF, 17/1
 siguen guardando y leyendo como data URL; las que estaban como texto se leen igual y se pasan solas a imagen una vez
 (`pasarFotosViejas`, marca `pfc:fotos-como-imagen`).
 
+Mientras se arma el video, abajo de la barra dice cuánto va y cuánto falta («45 % · faltan unos 2 minutos»),
+calculado por lo que tardó hasta ahora (PF, 17/12/2026).
+
 ## Papelera
 
 Lo que se borra (una ronda, una edición de «¿Qué equipo falta?» o uno de sus jugadores) va a la papelera (`#/papelera`,

@@ -724,6 +724,15 @@ function tocar(e) {
     }
 }
 
+// «45 % · faltan unos 2 minutos», mientras se arma el video.
+function textoFalta(x) {
+    const por = `${Math.round((x.avance ?? 0) * 100)} %`;
+    if (!x.falta) return `${por} · calculando cuánto falta…`;
+    const s = x.falta.segundos;
+    const cuanto = s < 20 ? 'faltan unos segundos' : s < 60 ? 'falta menos de un minuto' : s < 90 ? 'falta más o menos un minuto' : `faltan unos ${Math.round(s / 60)} minutos`;
+    return `${por} · ${cuanto}`;
+}
+
 // Mueve la marca del acierto elegido. Con `oir`, la hace sonar ahí mismo.
 // Cada juego dice entre qué momentos puede ir una marca (en la carrera, mientras está su carrera).
 function enLimites(a, t) {
@@ -1573,6 +1582,7 @@ function pintarSalida() {
     if (m.armando) {
         caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
 <div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
+<p class="ronda-tiempo" id="ronda-tiempo">${textoFalta(m)}</p>
 <p class="ronda-nota">${m.formatoArmando === 'png' ? 'Tarda unos minutos. Dejá esta pestaña abierta y a la vista hasta que termine.' : 'Puede tardar unos minutos. No bloquees el celular ni salgas de esta pantalla.'}</p>`;
         return;
     }
@@ -1623,6 +1633,8 @@ async function armarVideo({ en1080 = false } = {}) {
     const eventos = eventosDelVideo(r).map((e) => ({ ...e, t: e.t - inicio })).filter((e) => e.t >= 0);
     m.armando = true;
     m.avance = 0;
+    m.empezo = performance.now();
+    m.falta = null;
     m.error = '';
     m.ofrecer1080 = false;
     const png = formatoDe(juego) === 'png';
@@ -1655,6 +1667,14 @@ async function armarVideo({ en1080 = false } = {}) {
             yo.avance = x;
             const barra = document.getElementById('ronda-avance');
             if (barra) barra.style.width = `${Math.round(x * 100)}%`;
+            // Cuánto falta, por lo que tardó hasta ahora (PF, 17/12/2026): se calcula desde el 5 % y los 3 primeros
+            // segundos, y se actualiza como mucho una vez por segundo, para que no salte.
+            const paso = performance.now() - yo.empezo;
+            if (x >= 0.05 && paso > 3000 && (!yo.falta || performance.now() - yo.falta.cuando > 1000)) {
+                yo.falta = { segundos: (paso * (1 - x)) / x / 1000, cuando: performance.now() };
+            }
+            const texto = document.getElementById('ronda-tiempo');
+            if (texto) texto.textContent = textoFalta(yo);
         };
         const video = png ? await armarTransparente({
             ancho: tam.ancho,
@@ -1671,11 +1691,7 @@ async function armarVideo({ en1080 = false } = {}) {
             audio,
             nombre: base,
             dibujar: fondo ? (c, t) => conFondoEnBloques(c, FONDOS[fondo], (x) => recorte(x, t)) : (c, t) => juegoDe(r).dibujar(c, t + inicio, r),
-            alAvanzar: (x) => {
-                yo.avance = x;
-                const barra = document.getElementById('ronda-avance');
-                if (barra) barra.style.width = `${Math.round(x * 100)}%`;
-            }
+            alAvanzar: avanzar
         });
         const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });
         if (m !== yo) return;

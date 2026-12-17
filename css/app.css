@@ -736,6 +736,7 @@ a { color: inherit; }
 #ronda-salida .boton.gris { margin-top: 0; height: 46px; }
 .ronda-avance { height: 6px; border-radius: 3px; background: var(--panel); overflow: hidden; }
 .ronda-avance i { display: block; height: 100%; background: var(--queda); transition: width 0.3s linear; }
+.ronda-tiempo { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--texto); font-variant-numeric: tabular-nums; }
 .ronda-nota { margin: 0; width: 100%; font-size: 13px; line-height: 1.4; color: var(--apagado); }
 .ronda-nota.rojo, .ronda-texto.rojo { color: #ff7b86; }
 .ronda-pie { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
