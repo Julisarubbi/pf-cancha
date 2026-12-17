@@ -1,11 +1,13 @@
 // «Pistas de efectos»: las pistas de las últimas tandas, guardadas en el celular, por si alguna no se bajó en la cancha.
 // Se toca una para armarla y aparecen BAJAR y ENVIAR. Para encontrar la tuya: el club y la hora en que grabaste.
-// Se borran de a una (el tachito de cada fila) o todas las de un día (al lado del día). Las rondas guardadas
-// tienen su propia copia de la pista: borrar acá no las toca.
+// Se borran de a una (el tachito de cada fila) o todas las de un día (al lado del día): van a la papelera
+// (js/papelera.js), con «Deshacer» unos segundos. Las rondas guardadas tienen su propia copia de la pista: borrar acá no
+// las toca.
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
-import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, borrarPistas } from './sonidos.js';
+import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, borrarPistas, devolverPista } from './sonidos.js';
+import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
@@ -33,6 +35,26 @@ function duracion(p) {
     const s = Math.round(duracionDePista(p));
     return `${Math.floor(s / 60)}:${dos(s % 60)}`;
 }
+
+// ---------- La papelera ----------
+// La pista (o las del día) viaja entera en la papelera; al recuperarla vuelve a su lugar por fecha.
+const fechaCorta = (f) => {
+    const d = new Date(f);
+    return `${d.getDate()}/${d.getMonth() + 1}`;
+};
+registrarEnPapelera('pistas', {
+    rotulo: (it) => ((it.pistas ?? []).length === 1 ? 'Pista de efectos' : `${(it.pistas ?? []).length} pistas de efectos`),
+    recuperar: (it) => {
+        const ya = new Set(listaDePistas().map((p) => p.id));
+        const van = (it.pistas ?? []).filter((p) => p && typeof p.id === 'string' && Array.isArray(p.eventos) && !ya.has(p.id));
+        if (!van.length) return 'Ya está en «Pistas de efectos».';
+        for (const p of van) devolverPista(p);
+        const ahora = new Set(listaDePistas().map((p) => p.id));
+        if (van.some((p) => !ahora.has(p.id))) return 'No entraron todas: se guardan las últimas 60 pistas. Borrá alguna más vieja y probá de nuevo.';
+        return '';
+    },
+    borrar: () => {}
+});
 
 function fila(p) {
     const club = clubDe(p.slug);
@@ -83,11 +105,25 @@ export function pantallaEfectos(app) {
             const van = una
                 ? pistas.filter((p) => p.id === una.dataset.borrar)
                 : pistas.filter((p) => new Date(p.fecha).toDateString() === delDia.dataset.borrarDia);
+            if (!van.length) return;
             const que = una ? 'esta pista' : `las ${van.length} pistas de ${dia(van[0].fecha).toLowerCase()}`;
-            if (!van.length || !confirm(`¿Borrar ${que}? Se borra${una ? '' : 'n'} del celular y no se puede${una ? '' : 'n'} recuperar. Las rondas guardadas no se tocan.`)) return;
+            if (!confirm(`¿Borrar ${que}? ${una ? 'Va' : 'Van'} a la papelera: ${una ? 'la' : 'las'} podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas guardadas no se tocan.`)) return;
+            let it = null;
+            try {
+                const p0 = van[0];
+                const nombre = una ? `${clubDe(p0.slug).corto} · ${fechaCorta(p0.fecha)} ${dos(new Date(p0.fecha).getHours())}:${dos(new Date(p0.fecha).getMinutes())}` : `${van.length} pistas del ${fechaCorta(p0.fecha)}`;
+                it = aLaPapelera({ tipo: 'pistas', nombre, pistas: van });
+            } catch {
+                if (!confirm('No hay lugar para guardarla en la papelera. ¿Borrarla igual, sin poder recuperarla?')) return;
+            }
             borrarPistas(van.map((p) => p.id));
             van.forEach((p) => archivos.delete(p.id));
             pantallaEfectos(app);
+            if (it) avisarBorrado(una ? 'Se borró la pista' : `Se borraron ${van.length} pistas`, async () => {
+                const porque = await recuperarItem(it.id);
+                if (!porque && location.hash === '#/efectos') pantallaEfectos(app);
+                return porque;
+            });
             return;
         }
         const bajar = e.target.closest('[data-bajar]');

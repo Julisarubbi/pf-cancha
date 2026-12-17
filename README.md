@@ -424,8 +424,8 @@ Desde el 17/12/2026, al actualizar se baja solo lo que cambió: `sw-archivos.js`
 (`self.HUELLAS`, la arma `scripts/preparar-imagenes.py`) y `sw.js` copia de la versión anterior lo que tiene la misma
 huella. Los escudos de `escudos-pf/` (que se guardan la primera vez que se ven) también pasan de una versión a la
 otra, y al abrir una edición de «¿Qué equipo falta?» se piden todos los suyos, así andan sin señal en la cancha. Cuando
-llega una versión nueva aparece «Hay una versión nueva · Actualizar» en las pantallas que no son de juego, y la app le
-pide al navegador que no borre lo guardado si se queda sin espacio (`navigator.storage.persist`).
+llega una versión nueva aparece «Versión nueva · Actualizar» en la fila de arriba de las pantallas que no son de
+juego, en el lugar de la marca (así no tapa «← Juegos»), y la app le pide al navegador que no borre lo guardado si se queda sin espacio (`navigator.storage.persist`).
 
 Las imágenes que sube PF (fotos, fondos, escudos subidos, Leyenda, Ídolo, Crack) se guardan como imagen (Blob) en el
 almacén `fotos`, y no como texto (data URL), que ocupa un tercio más (PF, 17/12/2026). Afuera de `js/rondas.js` se
@@ -437,11 +437,28 @@ calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 
 ## Papelera
 
-Lo que se borra (una ronda, una edición de «¿Qué equipo falta?» o uno de sus jugadores) va a la papelera (`#/papelera`,
-`js/papelera.js`, PF 17/12/2026): queda 30 días, se puede recuperar y después se borra solo al abrir la app. Al borrar
-aparece «Deshacer» unos segundos. Las rondas quedan en su almacén con `borrada` (la fecha) y su pista de efectos viaja
-con ellas (`pistaEnPapelera`); lo de los formatos, en `pfc:papelera`, y cada formato dice cómo se recupera y cómo se
-borra del todo (`registrarEnPapelera`). «Borrar las que tienen video» es para liberar lugar: esas se borran del todo.
+Lo que se borra (una ronda, una pista de efectos, una foto de Leyenda, Ídolo, Crack o una gráfica de la grilla, de
+«Mejor o peor» o de la pirámide, una edición de «¿Qué equipo falta?» o uno de sus jugadores) va a la papelera
+(`#/papelera`, `js/papelera.js`, PF 17/12/2026): queda 30 días, se puede recuperar y después se borra solo al abrir la
+app. Al borrar aparece «Deshacer» unos segundos. Las rondas quedan en su almacén con `borrada` (la fecha) y su pista de
+efectos viaja con ellas (`pistaEnPapelera`); lo demás se anota en `pfc:papelera`, y cada formato dice cómo se recupera
+y cómo se borra del todo (`registrarEnPapelera`). Las fotos no entran ahí: quedan en el almacén `fotos` con la clave
+`papelera:<clave>:<cuándo>` (`moverFoto`, en `js/rondas.js`), que nadie más lee, y vuelven a su clave al recuperarlas.
+«Borrar las que tienen video» es para liberar lugar: esas se borran del todo.
+
+## Compartir y recibir
+
+Sin servidores: un archivo .json que viaja como cualquier otro (en el celular, el menú de compartir: WhatsApp, AirDrop,
+Guardar en Archivos; en la compu, a Descargas). Lo común, en `js/compartir.js`. Lo que llega se revisa campo por campo.
+
+- Las ediciones de «¿Qué equipo falta?» (ver arriba, `js/falta-archivo.js`).
+- Las fotos del paso 1 (PF, 17/12/2026): «Compartir jugadores» y «Recibir jugadores» en Leyenda, Ídolo, Crack, y
+  «Compartir gráficas» y «Recibir gráficas» en la grilla, «Mejor o peor» y la pirámide. Van todas las de ese formato
+  (`pf-cancha-fotos`, `js/fotos-archivo.js`), y solo se reciben en el mismo formato. Si alguna ya está (el mismo
+  nombre), pregunta una vez: «Reemplazar» o «Dejar las mías».
+- Las listas del Top (PF, 17/12/2026): «Compartir listas» y «Recibir listas» en las listas de cada club
+  (`pf-cancha-top`). Viaja lo hecho en el celular: las correcciones de números y los elegidos a mano. Cada lista que
+  llega reemplaza lo que había en esa lista (si había algo, pregunta antes).
 
 ## Respaldo
 
@@ -501,6 +518,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   `dinero` queda para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
+- `js/compartir.js`: lo común de compartir y recibir archivos. `js/fotos-archivo.js`: el archivo de las fotos del paso 1.
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. El video se arma cuadro por cuadro

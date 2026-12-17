@@ -36,9 +36,10 @@ export function archivoDeEdiciones(lista, nombre) {
     return new File([JSON.stringify(datos)], nombre, { type: 'application/json' });
 }
 
-// El nombre del archivo: solo letras, números, espacios y guiones (así no se rompe al guardarlo en ningún lado).
+// El nombre del archivo: solo letras sin tilde, números, espacios y guiones (así no se rompe al guardarlo en ningún
+// lado: con tildes, Chrome lo bajaba como «download»).
 export function nombreDeArchivo(base) {
-    const limpio = String(base ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const limpio = String(base ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
     return `${limpio || 'Edición'} - PF Cancha.json`;
 }
 

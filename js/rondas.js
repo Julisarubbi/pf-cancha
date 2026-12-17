@@ -237,6 +237,25 @@ export async function pasarFotosViejas() {
     return pasadas;
 }
 export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
+// Le cambia la clave a una foto, tal como está (para la papelera: 'lic:…' ⇄ 'papelera:…'), en una sola operación.
+// Devuelve si estaba. Si ya hay una con la clave nueva, no la pisa: queda todo como estaba y devuelve false.
+export async function moverFoto(desde, hasta) {
+    let movida = false;
+    await hacer([FOTOS], 'readwrite', (tx) => {
+        const almacen = tx.objectStore(FOTOS);
+        almacen.get(desde).onsuccess = (e) => {
+            const f = e.target.result;
+            if (!f) return;
+            almacen.count(hasta).onsuccess = (e2) => {
+                if (e2.target.result) return;
+                almacen.put({ ...f, clave: hasta });
+                almacen.delete(desde);
+                movida = true;
+            };
+        };
+    });
+    return movida;
+}
 
 // En qué está: sin marcar, marcada (se movió algún escudo) o con el video hecho.
 export function estadoDe(r) {

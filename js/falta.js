@@ -27,6 +27,7 @@ import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fot
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
+import { entregar as entregarArchivo } from './compartir.js';
 import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -264,28 +265,9 @@ function notaEn(id) {
         nota.textContent = texto;
     };
 }
-const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
-
-// Como «Guardar en Archivos» de las rondas: en el celular, el menú de compartir (WhatsApp, AirDrop, Guardar en
-// Archivos…); en la compu, directo a Descargas (compartir en la Mac no servía para guardar: PF, 15/12/2026).
+// Como «Guardar en Archivos» de las rondas: en el celular, el menú de compartir; en la compu, a Descargas (compartir.js).
 function entregar(archivo, decir, cuantas) {
-    const enCompu = matchMedia('(pointer: fine)').matches;
-    const ellas = cuantas === 1 ? 'la edición' : 'las ediciones';
-    const bajado = () =>
-        decir(`Listo: «${archivo.name}» (${tamano(archivo.size)}) quedó en Descargas. ${enCompu ? `Para pasar ${ellas} al iPhone: en el Finder, clic derecho en el archivo › Compartir › AirDrop.` : 'Para mandarlo: Archivos › Descargas, y compartilo desde ahí.'} Del otro lado: ¿Qué equipo falta? › «Recibir edición».`);
-    if (!enCompu && puedeCompartir(archivo)) {
-        navigator.share({ files: [archivo] }).then(
-            () => decir(`Listo (${tamano(archivo.size)}). Del otro lado: ¿Qué equipo falta? › «Recibir edición».`),
-            (e) => {
-                if (e?.name === 'AbortError') return; // lo cerró sin elegir
-                bajarArchivo(archivo);
-                bajado();
-            }
-        );
-    } else {
-        bajarArchivo(archivo);
-        bajado();
-    }
+    entregarArchivo(archivo, decir, { que: cuantas === 1 ? 'la edición' : 'las ediciones', donde: '¿Qué equipo falta? › «Recibir edición»' });
 }
 
 // Si ya está (el mismo id: se la pasó uno mismo o se la devolvió un amigo), pregunta. Devuelve 'reemplazar', 'copia' o
@@ -448,8 +430,8 @@ export async function faltaEdicion(app, id) {
             ed.jugadores = ed.jugadores.filter((x) => x !== j);
             guardarEdicion(ed);
             const it = aLaPapelera({ tipo: 'falta-jugador', nombre: j.nombre || 'Sin nombre', edicion: ed.id, nombreEdicion: ed.nombre, pos, jugador: j });
-            avisarBorrado(`Se sacó a ${j.nombre || 'este jugador'}`, () => {
-                const porque = recuperarItem(it.id);
+            avisarBorrado(`Se sacó a ${j.nombre || 'este jugador'}`, async () => {
+                const porque = await recuperarItem(it.id);
                 if (!porque && location.hash === hash) pintar();
                 return porque;
             });
@@ -501,8 +483,8 @@ export async function faltaEdicion(app, id) {
             guardar(CLAVE, ediciones().filter((x) => x.id !== ed.id));
             const it = aLaPapelera({ tipo: 'falta-edicion', nombre: ed.nombre, edicion: ed });
             location.hash = '#/falta';
-            avisarBorrado(`Se borró «${ed.nombre}»`, () => {
-                const porque = recuperarItem(it.id);
+            avisarBorrado(`Se borró «${ed.nombre}»`, async () => {
+                const porque = await recuperarItem(it.id);
                 if (!porque) location.hash = `#/falta/${encodeURIComponent(ed.id)}`;
                 return porque;
             });

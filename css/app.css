@@ -1174,8 +1174,19 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 }
 
 /* «Hay una versión nueva · Actualizar» (js/app.js), arriba, en las pantallas que no son de juego. */
-.version-nueva { position: fixed; z-index: 60; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); cursor: pointer; }
-.version-nueva b { padding: 7px 14px; border-radius: 999px; background: var(--queda); color: var(--fondo); font-weight: 800; }
+/* El aviso de versión nueva: en la fila de arriba, en el lugar de la marca (así no tapa «← Juegos»). */
+.arriba.con-version { gap: 10px; }
+.arriba.con-version > :not(.volver):not(.version-nueva) { display: none; }
+.arriba.con-version .volver { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arriba.con-version .volver svg { vertical-align: -4px; margin-right: 6px; }
+.version-nueva { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 4px 0 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.version-nueva b { padding: 6px 12px; border-radius: 999px; background: var(--queda); color: var(--fondo); font-weight: 800; }
+@media (max-width: 359px) { .version-nueva span { display: none; } .version-nueva { padding-left: 4px; } }
+
+/* Compartir y recibir (fotos de los jugadores, listas del Top): dos botones iguales en una fila. */
+.fila-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
+.fila-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
+.fila-archivos-nota { margin-top: 10px; max-width: 560px; }
 
 /* El respaldo (js/respaldo.js): la pantalla y el recordatorio del inicio. */
 .respaldo-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; max-width: 560px; }

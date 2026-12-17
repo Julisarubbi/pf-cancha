@@ -13,6 +13,7 @@ import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, ICONOS, abrirOpci
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -73,6 +74,75 @@ export function recortar(items, n) {
     return orden.filter((x) => x.puesto <= corte);
 }
 
+// ---------- Compartir y recibir las listas (PF, 17/12/2026) ----------
+// Lo que viaja es lo hecho en este celular sobre las listas de un club: las correcciones de números y los elegidos a
+// mano (las listas mismas ya están en la app de cualquiera). Un archivo .json, como las ediciones de «¿Qué equipo
+// falta?»; del otro lado se abre con «Recibir listas» en las listas de ese club. Cada lista que llega reemplaza lo que
+// había en esa lista; las demás no se tocan.
+const FORMATO_TOP = 'pf-cancha-top';
+const VERSION_TOP = 1;
+function cambiosDe(slug, l) {
+    const ajustes = leer(claveAjustes(slug, l.id), {});
+    const elegidos = leer(claveElegidos(slug, l.id), null);
+    const a = Object.fromEntries(Object.entries(ajustes && typeof ajustes === 'object' ? ajustes : {}).filter(([, v]) => v));
+    return { id: l.id, ...(Object.keys(a).length ? { ajustes: a } : {}), ...(Array.isArray(elegidos) ? { elegidos } : {}) };
+}
+const conCambios = (c) => Boolean(c.ajustes || c.elegidos);
+// Lo que llega lo pudo armar cualquiera: quedan solo las listas del club, con nombres que están en cada lista.
+export function leerListasTop(texto, slug) {
+    let datos;
+    try {
+        datos = JSON.parse(texto);
+    } catch {
+        throw new Error('Este archivo no es de listas del Top.');
+    }
+    if (datos?.formato !== FORMATO_TOP || !Array.isArray(datos.listas)) throw new Error('Este archivo no es de listas del Top.');
+    if (!(datos.version <= VERSION_TOP)) throw new Error('Este archivo es de una versión más nueva de PF Cancha: abrí PF Cancha con señal para que se actualice y probá de nuevo.');
+    const club = LISTAS[datos.club];
+    if (!club || !Object.hasOwn(LISTAS, datos.club)) throw new Error('Este archivo es de un club que no está en esta versión de PF Cancha.');
+    if (datos.club !== slug) throw new Error(`Este archivo es de las listas de ${club.nombre}: recibilo desde ahí (Top › ${club.nombre}).`);
+    const listas = [];
+    for (const c of datos.listas) {
+        const l = club.listas.find((x) => x.id === c?.id);
+        if (!l || listas.some((x) => x.id === l.id)) continue;
+        const nombres = new Set(l.items.map((x) => x.nombre));
+        const ajustes = Object.fromEntries(Object.entries(c.ajustes && typeof c.ajustes === 'object' ? c.ajustes : {}).filter(([k, v]) => nombres.has(k) && Number.isInteger(v) && v && Math.abs(v) <= 9999));
+        const elegidos = Array.isArray(c.elegidos) ? [...new Set(c.elegidos.filter((n) => typeof n === 'string' && nombres.has(n)))] : null;
+        listas.push({ lista: l, ajustes, elegidos });
+    }
+    if (!listas.length) throw new Error('Este archivo no tiene ninguna lista de este club.');
+    return listas;
+}
+async function recibirListas(app, slug, archivo, decir) {
+    let listas;
+    try {
+        listas = leerListasTop(await archivo.text(), slug);
+    } catch (err) {
+        return decir(err?.message || 'No se pudo abrir ese archivo.', true);
+    }
+    const choques = listas.filter(({ lista }) => conCambios(cambiosDe(slug, lista)));
+    if (choques.length) {
+        const uno = choques.length === 1;
+        const que = await preguntar(app, uno ? `Ya cambiaste «${choques[0].lista.titulo}»` : `Ya cambiaste ${choques.length} de estas listas`, [
+            ['reemplazar', 'Reemplazar', `Queda lo que llegó. Lo que corregiste o elegiste en ${uno ? 'esa lista' : 'esas listas'} se pierde.`],
+            ['cancelar', 'Cancelar', 'No se cambia nada.']
+        ]);
+        if (que !== 'reemplazar') return decir('No se cambió nada.');
+    }
+    try {
+        for (const { lista, ajustes, elegidos } of listas) {
+            localStorage.setItem(claveAjustes(slug, lista.id), JSON.stringify(ajustes));
+            if (elegidos) localStorage.setItem(claveElegidos(slug, lista.id), JSON.stringify(elegidos));
+            else localStorage.removeItem(claveElegidos(slug, lista.id));
+        }
+    } catch {
+        return decir('No hay lugar en este navegador para guardarlas.', true);
+    }
+    if (location.hash !== `#/top/${slug}`) return;
+    topListas(app, slug);
+    notaEn('top-archivo-nota')(`Listo: ${listas.length === 1 ? `llegó «${listas[0].lista.titulo}»` : `llegaron ${listas.length} listas`}.`);
+}
+
 // ---------- Elegir el club ----------
 export function topClubes(app) {
     const tarjetas = Object.entries(LISTAS).map(([slug, c]) => `<a class="club" href="#/top/${slug}">
@@ -97,6 +167,7 @@ export function topListas(app, slug) {
     if (!club) return (location.hash = '#/top');
     const cant = leer(CLAVE_CANTIDAD, 10);
     const seg = leer(CLAVE_RELOJ, 90);
+    const cambios = club.listas.map((l) => cambiosDe(slug, l)).filter(conCambios);
     const tarjetas = club.listas.map((l) => {
         const ajustes = leer(claveAjustes(slug, l.id), {});
         const elegidos = leer(claveElegidos(slug, l.id), null);
@@ -122,7 +193,22 @@ export function topListas(app, slug) {
   ${htmlFichas([{ clave: 'cuantos', rotulo: 'CUÁNTOS', valor: `Top ${cant}`, icono: ICONOS.cuantos }, fichaReloj(seg), fichaSonidos(), fichaMicrofono()])}
   <div class="listas-top">${tarjetas}</div>
   <p class="nota">Si hay empate en el último lugar, entran todos los empatados.</p>
+  <div class="fila-archivos">${cambios.length ? '<button class="boton gris" type="button" id="top-compartir">Compartir listas</button>' : ''}<label class="boton gris">Recibir listas<input id="top-recibir" type="file" accept=".json,application/json" hidden></label></div>
+  <p class="nota">${cambios.length ? `Compartir listas pasa a otro celular lo que corregiste y elegiste a mano (${cambios.length === 1 ? '1 lista' : `${cambios.length} listas`}).` : 'Lo que corrijas o elijas a mano se puede pasar a otro celular con «Compartir listas».'}</p>
+  <p class="ronda-nota fila-archivos-nota" id="top-archivo-nota" role="status" hidden></p>
 </section>`;
+    const decir = notaEn('top-archivo-nota');
+    const compartir = document.getElementById('top-compartir');
+    if (compartir) compartir.onclick = () => {
+        const datos = { formato: FORMATO_TOP, version: VERSION_TOP, fecha: Date.now(), club: slug, listas: cambios };
+        const archivo = new File([JSON.stringify(datos)], nombreDeArchivo(`Top ${club.nombre} ${new Date().toISOString().slice(0, 10)}`, 'Top'), { type: 'application/json' });
+        entregar(archivo, decir, { que: 'las listas', donde: `Top › ${club.nombre} › «Recibir listas»` });
+    };
+    document.getElementById('top-recibir').onchange = async (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) await recibirListas(app, slug, archivo, decir);
+    };
     app.onclick = (e) => {
         // Al ir a jugar se prende el micrófono (el iPhone solo lo deja desde un toque) y empieza a escuchar.
         if (e.target.closest('.tarjeta-lista')) {

@@ -1,11 +1,12 @@
-// La papelera (PF, 17/12/2026): lo que se borra (una ronda, una edición de «¿Qué equipo falta?» o uno de sus jugadores)
-// no se va enseguida: queda 30 días en la papelera (#/papelera), de donde se puede recuperar, y después se borra solo.
+// La papelera (PF, 17/12/2026): lo que se borra (una ronda, una edición de «¿Qué equipo falta?» o uno de sus jugadores,
+// una pista de efectos, una foto de Leyenda, Ídolo, Crack o una gráfica de los demás que las suben) no se va enseguida: queda 30 días en la papelera (#/papelera), de donde se puede recuperar, y después se borra solo.
 // Al borrar aparece «Deshacer» unos segundos.
 //
 // Las rondas quedan en su almacén con `borrada` (la fecha en que se borraron): la lista de rondas no las muestra. Su
 // pista de efectos sale de «Pistas de efectos» y viaja con la ronda (`pistaEnPapelera`), para volver si se recupera.
 // Lo de los otros formatos queda en localStorage (pfc:papelera), y cada formato dice cómo se recupera y cómo se borra
-// del todo (registrarEnPapelera): así esta pantalla no sabe nada de cómo guarda cada uno.
+// del todo (registrarEnPapelera): así esta pantalla no sabe nada de cómo guarda cada uno. Las fotos no entran en
+// localStorage: quedan en su almacén con otra clave (`papelera:…`, ver moverFoto en rondas.js), que nadie más lee.
 
 import { rondasEnPapelera, cambiarRonda, borrarRonda } from './rondas.js';
 import { borrarPista, devolverPista, listaDePistas } from './sonidos.js';
@@ -17,41 +18,49 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 
 // ---------- Lo de los formatos (localStorage) ----------
-// tipo → { rotulo(item), recuperar(item) → '' si salió bien o el porqué si no, borrar(item) }
+// tipo → { rotulo(item), recuperar(item) → '' si salió bien o el porqué si no (o una promesa de eso), borrar(item) }
 const TIPOS = {};
 export function registrarEnPapelera(tipo, manejo) {
     TIPOS[tipo] = manejo;
 }
-function items() {
+// Todo lo guardado (`crudos`) y lo de los tipos que se conocen (`items`): al guardar se parte de todo, así nada se
+// pierde aunque algún tipo todavía no se haya registrado.
+function crudos() {
     try {
         const v = JSON.parse(localStorage.getItem(CLAVE));
-        return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && TIPOS[x.tipo]) : [];
+        return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string') : [];
     } catch {
         return [];
     }
 }
+const items = () => crudos().filter((x) => TIPOS[x.tipo]);
 function guardarItems(lista) {
     localStorage.setItem(CLAVE, JSON.stringify(lista));
 }
 // Lo manda a la papelera. `item`: { tipo, nombre, …lo que el formato necesite para recuperarlo }.
 export function aLaPapelera(item) {
     const nuevo = { ...item, id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, fecha: Date.now() };
-    guardarItems([nuevo, ...items()]);
+    guardarItems([nuevo, ...crudos()]);
     return nuevo;
 }
 function sacarItem(id) {
-    guardarItems(items().filter((x) => x.id !== id));
+    guardarItems(crudos().filter((x) => x.id !== id));
 }
-export function recuperarItem(id) {
+export async function recuperarItem(id) {
     const it = items().find((x) => x.id === id);
     if (!it) return 'Ya no está en la papelera.';
-    const porque = TIPOS[it.tipo].recuperar(it);
+    let porque;
+    try {
+        porque = await TIPOS[it.tipo].recuperar(it);
+    } catch {
+        porque = 'No se pudo recuperar.';
+    }
     if (!porque) sacarItem(id);
     return porque;
 }
 function borrarItem(it) {
     try {
-        TIPOS[it.tipo].borrar(it);
+        Promise.resolve(TIPOS[it.tipo].borrar(it)).catch(() => {});
     } catch {
         /* lo que no se pudo borrar queda: no molesta */
     }
@@ -140,7 +149,7 @@ export async function pantallaPapelera(app) {
 <section class="pagina papelera">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">Papelera</h1>
-  <p class="bajada">Lo que borrás (rondas, ediciones y jugadores de «¿Qué equipo falta?») queda acá ${DIAS_EN_PAPELERA} días: lo podés recuperar. Después se borra solo.</p>
+  <p class="bajada">Lo que borrás (rondas, pistas de efectos, fotos de jugadores, ediciones y jugadores de «¿Qué equipo falta?») queda acá ${DIAS_EN_PAPELERA} días: lo podés recuperar. Después se borra solo.</p>
   ${lista.length ? `<div class="papelera-lista">${filas}</div><button class="ronda-texto rojo papelera-vaciar" data-vaciar>Vaciar la papelera</button>` : '<p class="nota">La papelera está vacía.</p>'}
 </section>`;
     app.onclick = async (e) => {
@@ -149,7 +158,7 @@ export async function pantallaPapelera(app) {
         const vaciar = e.target.closest('[data-vaciar]');
         if (recuperar) {
             const [t, id] = [recuperar.slice(0, 1), recuperar.slice(2)];
-            const porque = t === 'r' ? await recuperarRonda(id) : recuperarItem(id);
+            const porque = t === 'r' ? await recuperarRonda(id) : await recuperarItem(id);
             if (porque) alert(porque);
             return pantallaPapelera(app);
         }

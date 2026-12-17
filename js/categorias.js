@@ -15,7 +15,10 @@ import { BANDERAS } from './banderas.js';
 import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
-import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto } from './rondas.js';
+import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
+import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
+import { archivoDeFotos, leerFotos, DE_QUIEN } from './fotos-archivo.js';
 import { pantallaCancha, salirDeCancha } from './categorias-cancha.js';
 import * as GR from './grilla-video.js';
 import * as ES from './escala-video.js';
@@ -151,6 +154,80 @@ const conFotos = () => esJugadores() || esGrilla() || conGraficas();
 const prefijo = () => (esGrilla() ? estiloGrilla().prefijo : esPiramide() ? 'piramide:' : esMejor() ? 'escala:' : 'lic:');
 async function cargarFotos() {
     fotos = new Map((await fotosQueEmpiezan(prefijo())).map((f) => [f.clave, { foto: f.foto, foto2: f.foto2 ?? '', foto3: f.foto3 ?? '', foto4: f.foto4 ?? '', foto5: f.foto5 ?? '', nombre: f.nombre ?? 'Jugador', sinFoto: f.sinFoto === true }]));
+}
+
+// ---------- La papelera y compartir las fotos (PF, 17/12/2026) ----------
+// Esto es de lo guardado, no de cómo se juega: vale igual para cada formato que sube fotos, cada uno con las suyas
+// (su prefijo). Al borrar una, la foto queda en su almacén con la clave 'papelera:…' (nadie la lee) y vuelve a la suya
+// al recuperarla; las rondas ya guardadas tienen su propia copia.
+registrarEnPapelera('foto', {
+    rotulo: (it) => `${it.prefijo === 'lic:' ? 'Foto' : 'Gráfica'} de ${DE_QUIEN[it.prefijo] ?? 'un juego'}`,
+    recuperar: async (it) => ((await moverFoto(it.guardada, it.clave)) ? '' : 'No se pudo recuperar: ya no está guardada.'),
+    borrar: (it) => borrarFoto(it.guardada)
+});
+const queFotos = () => (esJugadores() ? 'jugadores' : 'gráficas');
+// Todas las de este formato, en un archivo (se arma con lo que ya está cargado: el iPhone solo deja abrir el menú de
+// compartir enseguida del toque).
+function compartirFotos(decir) {
+    const pre = prefijo();
+    const dia = new Date().toISOString().slice(0, 10);
+    try {
+        const archivo = archivoDeFotos(pre, [...fotos.values()], nombreDeArchivo(`${DE_QUIEN[pre]} ${dia}`, 'Fotos'));
+        entregar(archivo, decir, { que: `los ${queFotos()}`, donde: `${DE_QUIEN[pre]} › paso 1 › «Recibir ${queFotos()}»` });
+    } catch (err) {
+        decir(`No se pudo armar el archivo (${err?.message || err}). Mandale una captura de esto a Claude.`, true);
+    }
+}
+// Los que llegan se suman. Si alguno ya está (el mismo nombre), pregunta una vez para todos: reemplazarlos o dejar los
+// que había.
+async function recibirFotos(archivo, decir) {
+    let datos;
+    try {
+        datos = leerFotos(await archivo.text());
+    } catch (err) {
+        return decir(err?.message || 'No se pudo abrir ese archivo.', true);
+    }
+    const pre = prefijo();
+    if (datos.prefijo !== pre) return decir(`Este archivo es de ${DE_QUIEN[datos.prefijo]}: recibilo desde ahí, en su paso 1.`, true);
+    const antes = new Map((await fotosQueEmpiezan(pre)).map((f) => [sinTildes(f.nombre ?? ''), f]));
+    const repetidos = [...new Set(datos.fotos.map((f) => sinTildes(f.nombre)).filter((n) => antes.has(n)))];
+    let que = 'reemplazar';
+    if (repetidos.length) {
+        const uno = repetidos.length === 1;
+        const nombre = antes.get(repetidos[0]).nombre;
+        que = await preguntar(app, uno ? `${nombre} ya está` : `${repetidos.length} ya están`, [
+            ['reemplazar', 'Reemplazar', uno ? 'Queda la que llegó: la que tenías se pisa.' : 'Quedan las que llegaron: las que tenías se pisan.'],
+            ['dejar', uno ? 'Dejar la mía' : 'Dejar las mías', `Se suman solo ${uno ? 'los demás' : 'los nuevos'}.`],
+            ['cancelar', 'Cancelar', 'No se guarda nada.']
+        ]);
+        if (que === 'cancelar') return decir('No se guardó nada.');
+    }
+    let nuevos = 0, reemplazados = 0;
+    const ahora = Date.now();
+    try {
+        for (const [k, f] of datos.fotos.entries()) {
+            const ya = antes.get(sinTildes(f.nombre));
+            if (ya && que === 'dejar') continue;
+            const { foto, ...extra } = f;
+            const clave = ya?.clave ?? `${pre}${ahora.toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`;
+            await guardarFoto(clave, foto, { ...extra, fecha: ya?.fecha ?? ahora + k });
+            if (ya) reemplazados++;
+            else {
+                nuevos++;
+                antes.set(sinTildes(f.nombre), { clave, fecha: ahora + k, nombre: f.nombre }); // si vino dos veces, la segunda pisa a la primera
+            }
+        }
+    } catch {
+        await cargarFotos();
+        repintar();
+        return decir(`No hay lugar en este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'} para guardar todo.${nuevos + reemplazados ? ` Quedaron ${nuevos + reemplazados}.` : ''} Liberá espacio y probá de nuevo.`, true);
+    }
+    await cargarFotos();
+    repintar();
+    const n = nuevos + reemplazados;
+    if (!n) return decir('No se guardó nada: ya los tenías a todos.');
+    const partes = [[nuevos, 'nuevo', 'nuevos'], [reemplazados, 'reemplazado', 'reemplazados']].filter(([x]) => x).map(([x, uno, varios]) => `${x} ${x === 1 ? uno : varios}`);
+    decir(`Listo: ${n === 1 ? 'llegó 1' : `llegaron ${n}`} (${partes.join(', ')}).`);
 }
 // Cada uno de la ronda. Con fotos lleva su clave (para guardar en el celular la foto que se ponga después, en la
 // pantalla de marcar) y si todavía es solo el nombre; en la grilla, también la gráfica del SÍ.
@@ -739,7 +816,9 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
     <div class="cat-subir"><label class="boton gris">+ Subir ${esPiramide() ? 'los de arriba' : esGrilla() || conGraficas() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
     <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="${esPiramide() ? 80 : 40}" placeholder="${esPiramide() ? '100, 75, 50, 25…' : `O escribí el nombre del ${P.uno}`}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
   </div>
-  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esPiramide() ? 'Los de arriba, en PNG sin fondo (Pelé.png): el nombre sale del nombre del archivo.' : esMejor() ? 'Los rivales, en PNG sin fondo: el nombre sale del nombre del archivo (Boca 2000.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}`
+  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esPiramide() ? 'Los de arriba, en PNG sin fondo (Pelé.png): el nombre sale del nombre del archivo.' : esMejor() ? 'Los rivales, en PNG sin fondo: el nombre sale del nombre del archivo (Boca 2000.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}
+  <div class="fila-archivos">${fotos.size ? `<button class="boton gris" type="button" id="cat-compartir-fotos">Compartir ${queFotos()}</button>` : ''}<label class="boton gris">Recibir ${queFotos()}<input id="cat-recibir-fotos" type="file" accept=".json,application/json" hidden></label></div>
+  <p class="ronda-nota fila-archivos-nota" id="cat-fotos-nota" role="status" hidden></p>`
         : '';
     bloques.push({
         titulo: esPiramide() ? 'Los escalones y los de arriba' : esGrilla() ? 'Las gráficas' : esJugadores() ? 'Los jugadores' : esEscala() ? 'Los rivales' : 'Los escudos que le preguntaste',
@@ -914,6 +993,14 @@ function pintarElegir() {
         e.target.value = '';
         if (elegidas.length) subirFotos(elegidas);
     };
+    const compartir = document.getElementById('cat-compartir-fotos');
+    if (compartir) compartir.onclick = () => compartirFotos(notaEn('cat-fotos-nota'));
+    const recibir = document.getElementById('cat-recibir-fotos');
+    if (recibir) recibir.onchange = async (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) await recibirFotos(archivo, (texto, mal) => notaEn('cat-fotos-nota')(texto, mal));
+    };
     const form = document.getElementById('cat-nombre');
     if (form) form.onsubmit = async (e) => {
         e.preventDefault();
@@ -987,11 +1074,34 @@ function repintar(arriba = false) {
 function tocarElegir(e) {
     const borrar = e.target.closest('[data-borrar-foto]')?.dataset.borrarFoto;
     if (borrar) {
-        if (!confirm(`¿Borrar a ${nombreDe(borrar)} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Las rondas ya guardadas lo conservan.`)) return;
-        borrarFoto(borrar).catch(() => {}).then(cargarFotos).then(() => {
+        const nombre = nombreDe(borrar);
+        if (!confirm(`¿Borrar a ${nombre} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas ya guardadas lo conservan.`)) return;
+        const pre = prefijo(), hash = location.hash;
+        const pos = s.juego.indexOf(borrar), presentacion = [...s.presentacion];
+        const guardada = `papelera:${borrar}:${Date.now().toString(36)}`;
+        moverFoto(borrar, guardada).catch(() => false).then(async (movida) => {
+            let it = null;
+            try {
+                if (movida) it = aLaPapelera({ tipo: 'foto', nombre, prefijo: pre, clave: borrar, guardada });
+            } catch {
+                await moverFoto(guardada, borrar).catch(() => {}); // sin lugar para anotarla: queda donde estaba
+                return alert('No se pudo borrar: no hay lugar en este navegador.');
+            }
+            await cargarFotos();
             s.juego = s.juego.filter((n) => n !== borrar);
             s.presentacion = s.presentacion.filter((n) => n !== borrar && s.juego.indexOf(n) > 0);
             repintar();
+            if (it) avisarBorrado(`Se borró a ${nombre}`, async () => {
+                const porque = await recuperarItem(it.id);
+                if (porque || !s || location.hash !== hash || prefijo() !== pre) return porque;
+                await cargarFotos();
+                if (pos >= 0 && !s.juego.includes(borrar)) {
+                    s.juego.splice(Math.min(pos, s.juego.length), 0, borrar);
+                    s.presentacion = presentacion.filter((n) => s.juego.indexOf(n) > 0);
+                }
+                repintar();
+                return '';
+            });
         });
         return;
     }
