@@ -27,7 +27,7 @@ import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fot
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
-import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX } from './falta-video.js';
+import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, BASTONES_MIN, BASTONES_MAX, marcoDe, pintarMarco } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -377,6 +377,19 @@ async function recibir(app, archivo, decir) {
 // ---------- Una edición: el fondo, los colores y los jugadores ----------
 let pipeta = { pais: '', a: 'marco' };
 const LUGARES = [['marco', 'Marco'], ['placa', 'Placa'], ['sombra', 'Sombra']];
+// Los colores de la edición con los del marco (marco2 y marco3), si los tiene: así viajan a la ronda y al video.
+const HEX = /^#[0-9A-F]{6}$/i;
+function tonosCompletos(ed) {
+    const t = { ...tonosDe(ed) };
+    for (const k of ['marco2', 'marco3']) if (HEX.test(ed?.tonos?.[k] ?? '')) t[k] = ed.tonos[k].toUpperCase();
+    return t;
+}
+// Los colores que se eligen en «El marco y los colores», según la forma: los del marco que usa, la placa y la sombra.
+function lugaresDe(ed) {
+    const m = marcoDe(ed);
+    const marco = m.colores.length === 1 ? [['marco', 'Marco']] : m.colores.map((_, i) => [i ? `marco${i + 1}` : 'marco', `Marco ${i + 1}`]);
+    return [...marco, ['placa', 'Placa'], ['sombra', 'Sombra']];
+}
 
 export async function faltaEdicion(app, id) {
     let ed = edicionDe(id);
@@ -466,8 +479,20 @@ export async function faltaEdicion(app, id) {
             }
             return (location.hash = `#/falta/${encodeURIComponent(nueva.id)}`);
         }
+        const forma = e.target.closest('[data-forma]')?.dataset.forma;
+        if (forma) {
+            ed.marco = { ...ed.marco, forma };
+            guardarEdicion(ed);
+            return pintar();
+        }
+        if (e.target.closest('[data-marco-tres]')) {
+            ed.marco = { ...ed.marco, tres: !marcoDe(ed).tres };
+            guardarEdicion(ed);
+            return pintar();
+        }
         if (e.target.closest('[data-tonos-cero]')) {
             ed.tonos = null;
+            ed.marco = null;
             guardarEdicion(ed);
             return pintar();
         }
@@ -512,7 +537,7 @@ export async function faltaEdicion(app, id) {
         }
         const lugar = e.target.dataset?.lugar;
         if (lugar && e.target.type === 'color') {
-            ed.tonos = { ...tonosDe(ed), [lugar]: e.target.value.toUpperCase() };
+            ed.tonos = { ...tonosCompletos(ed), [lugar]: e.target.value.toUpperCase() };
             guardarEdicion(ed);
             return pintar();
         }
@@ -520,10 +545,21 @@ export async function faltaEdicion(app, id) {
             pipeta.pais = e.target.value;
             return pintar();
         }
+        if (e.target.id === 'falta-bastones') {
+            ed.marco = { ...ed.marco, cantidad: Number(e.target.value) };
+            guardarEdicion(ed);
+            return pintar();
+        }
     };
     // Mientras se mueve la opacidad, la miniatura del fondo cambia en vivo (se guarda al soltar).
     app.oninput = (e) => {
         if (e.target.dataset?.opacidad) moverOpacidad(e.target, imgs.get(claveFondo(id)));
+        if (e.target.id === 'falta-bastones') {
+            const actual = edicionDe(id);
+            const n = Number(e.target.value);
+            e.target.previousElementSibling.querySelector('b').textContent = n;
+            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, cantidad: n } }, imgs.get(claveFondo(id)));
+        }
     };
     app.onfocusin = (e) => {
         const lugar = e.target.dataset?.lugar;
@@ -541,7 +577,8 @@ export async function faltaEdicion(app, id) {
 }
 
 function pintarEdicion(app, ed, imgs) {
-    const t = tonosDe(ed);
+    const t = tonosCompletos(ed);
+    const m = marcoDe(ed);
     const fondo = imgs.get(claveFondo(ed.id));
     const js = ed.jugadores ?? [];
     const listos = js.filter(listo).length;
@@ -561,7 +598,7 @@ function pintarEdicion(app, ed, imgs) {
   </span>
 </div>`;
     }).join('');
-    const quien = LUGARES.find(([k]) => k === pipeta.a)?.[1] ?? '';
+    const quien = lugaresDe(ed).find(([k]) => k === pipeta.a)?.[1] ?? '';
     const fichas = htmlFichas([fichaReloj(leer(CLAVE_RELOJ, 0)), fichaSonidos(), fichaMicrofono()]);
     app.innerHTML = `
 <section class="pagina falta-pagina">
@@ -578,9 +615,14 @@ function pintarEdicion(app, ed, imgs) {
       <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Va en todos los jugadores que no tengan un fondo propio (se lo ponés en cada jugador). Va aclarado: un blanco atrás y la foto encima al porcentaje que elijas (20 %, como en tus gráficas de Canva; en 100 %, tal cual, si ya viene aclarado). El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
     </section>
     <section class="cat-bloque">
-      <div class="cat-bloque-cabeza"><h2><span>2</span>Los colores</h2>${ed.tonos ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
-      <span class="cat-tonos-fila falta-tonos">${LUGARES.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
-      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}El marco, la placa del nombre y su sombra. La letra de la placa se pone oscura o blanca sola.</p>
+      <div class="cat-bloque-cabeza"><h2><span>2</span>El marco y los colores</h2>${ed.tonos || ed.marco ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
+      <div class="falta-marco-fila">
+        <canvas id="falta-marco-vista" width="384" height="216" aria-label="Cómo queda el marco"></canvas>
+        <div class="falta-formas" role="radiogroup" aria-label="Forma del marco">${FORMAS_MARCO.map(([k, rotulo]) => `<button class="chip${m.forma === k ? ' activo' : ''}" role="radio" aria-checked="${m.forma === k}" data-forma="${k}">${rotulo}</button>`).join('')}</div>
+      </div>
+      ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="2" value="${m.cantidad}"></label>` : ''}</div>` : ''}
+      <span class="cat-tonos-fila falta-tonos">${lugaresDe(ed).map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${(t[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase()}"> ${rotulo}</label>`).join('')}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
+      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}La forma y los colores del marco, la placa del nombre y su sombra. Franja: un filete del color 2 pegado a la gráfica. Franjas: horizontales, como una bandera. Bastones: verticales. Banda: en diagonal. La letra de la placa se pone oscura o blanca sola.</p>
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>Los jugadores</h2></div>
@@ -608,6 +650,36 @@ function pintarEdicion(app, ed, imgs) {
         pintarEdicion(app, edicionDe(ed.id), imgs);
         window.scrollTo(0, y);
     });
+    dibujarMarcoChico(ed, fondo);
+}
+
+// La vista chica del marco: la forma con sus colores y, adentro, el fondo de la edición aclarado como va en el video.
+function dibujarMarcoChico(ed, fondo) {
+    const lienzo = document.getElementById('falta-marco-vista');
+    if (!lienzo) return;
+    const c = lienzo.getContext('2d');
+    const pintar = (im) => {
+        c.setTransform(lienzo.width / 694, 0, 0, lienzo.height / 390, 0, 0);
+        pintarMarco(c, marcoDe(ed));
+        const op = opacidadDe(ed);
+        c.fillStyle = im && op < OPACIDAD_MAX ? '#ffffff' : '#d9d9d9';
+        c.fillRect(10, 10, 674, 370);
+        if (im) {
+            c.save();
+            c.beginPath();
+            c.rect(10, 10, 674, 370);
+            c.clip();
+            c.globalAlpha = op / 100;
+            const s = Math.max(674 / im.naturalWidth, 370 / im.naturalHeight);
+            c.drawImage(im, 10 + (674 - im.naturalWidth * s) / 2, 10 + (370 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+            c.restore();
+        }
+    };
+    if (!fondo) return pintar(null);
+    const im = new Image();
+    im.onload = () => pintar(im);
+    im.onerror = () => pintar(null);
+    im.src = fondo;
 }
 
 // La pipeta de la bandera (como en la pirámide): tocando la bandera, el color de ese punto va al color marcado y la
@@ -629,9 +701,9 @@ function dibujarPipeta(ed, repintar) {
         if (A < 200) return; // afuera del círculo de la bandera
         const hex = `#${[R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
         const actual = edicionDe(ed.id);
-        actual.tonos = { ...tonosDe(actual), [pipeta.a]: hex };
+        actual.tonos = { ...tonosCompletos(actual), [pipeta.a]: hex };
         guardarEdicion(actual);
-        const lugares = LUGARES.map(([k]) => k);
+        const lugares = lugaresDe(actual).map(([k]) => k);
         pipeta.a = lugares[(lugares.indexOf(pipeta.a) + 1) % lugares.length];
         repintar();
     };
@@ -647,7 +719,8 @@ function rondaDeVista(ed, j, imgs) {
         edicion: ed.id,
         fondo: imgs.get(claveFondo(ed.id)) ?? null,
         opacidad: opacidadDe(ed),
-        tonos: tonosDe(ed),
+        tonos: tonosCompletos(ed),
+        marco: ed.marco ?? null,
         seg: 0,
         carreras: [{
             id: j.id,
@@ -1028,7 +1101,7 @@ function guardarLaRonda(g) {
         if (!juego || juego.anota === a) terminarRondaMicrofono();
         guardando -= 1;
         apagarSiSeFue();
-        const ronda = { id: `falta-${fecha}`, juego: 'falta', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, opacidad: g.opacidad, tonos: tonosDe(g.ed), seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
+        const ronda = { id: `falta-${fecha}`, juego: 'falta', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, opacidad: g.opacidad, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
         try {
             await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });

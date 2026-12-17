@@ -65,6 +65,12 @@ function limpiarEdicion(x) {
     const ed = { id: e.id, nombre: texto(e.nombre, 40).trim() || 'Sin nombre', tonos: null, jugadores: [] };
     if (e.tonos && typeof e.tonos === 'object' && ['marco', 'placa', 'sombra'].every((k) => HEX.test(e.tonos[k] ?? ''))) {
         ed.tonos = { marco: e.tonos.marco.toUpperCase(), placa: e.tonos.placa.toUpperCase(), sombra: e.tonos.sombra.toUpperCase() };
+        for (const k of ['marco2', 'marco3']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
+    }
+    // La forma del marco (PF, 17/12/2026): solo las que existen, y la cantidad de bastones, un número.
+    if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda'].includes(e.marco.forma)) {
+        ed.marco = { forma: e.marco.forma, tres: e.marco.tres === true };
+        if (numero(e.marco.cantidad) !== undefined) ed.marco.cantidad = Math.round(e.marco.cantidad);
     }
     if (numero(e.opacidad) !== undefined) ed.opacidad = e.opacidad;
     else if (e.aclarar === false) ed.aclarar = false;

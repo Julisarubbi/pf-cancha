@@ -1247,6 +1247,11 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* Compartir y recibir ediciones: los dos botones de la lista en una fila; «Compartir edición», abajo de la edición. */
 .falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
 .falta-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
+.falta-marco-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+#falta-marco-vista { flex: none; width: 192px; aspect-ratio: 16 / 9; border-radius: 8px; }
+.falta-formas { display: flex; flex-wrap: wrap; gap: 6px; }
+.falta-marco-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.falta-marco-opciones .falta-opacidad { flex: 1 1 220px; }
 .falta-pie-botones { flex: none; display: flex; gap: 10px; margin-top: 26px; max-width: 560px; }
 .falta-pie-botones .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 12px; margin: 0; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .falta-resultados-rotulo { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--apagado); }

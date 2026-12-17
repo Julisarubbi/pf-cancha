@@ -4,7 +4,8 @@
 // foto y el nombre se ven desde el principio y uno de los escudos arranca como «?»: con ACERTÓ aparece; si no sabe,
 // queda el «?» (que lo dejen en los comentarios).
 //
-// La ronda trae: edicion, nombreEdicion, fondo (la imagen de la edición), tonos: { marco, placa, sombra }, seg,
+// La ronda trae: edicion, nombreEdicion, fondo (la imagen de la edición), tonos: { marco, placa, sombra, marco2?,
+// marco3? }, marco? (la forma del marco: { forma, tres, cantidad }, ver marcoDe), seg,
 // carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
 // fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), opacidad? }],
 // opacidad (de la edición y de cada jugador, de 10 a 100; si no está, 20): el fondo va aclarado como en los de Canva de
@@ -61,6 +62,63 @@ const luz = (hex) => {
     const n = parseInt(hex.slice(1), 16);
     return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
 };
+// ---------- La forma del marco (PF, 17/12/2026) ----------
+// Liso (un color), Franja (un filete de otro color pegado a la gráfica), Franjas (horizontales, como una bandera),
+// Bastones (verticales, como una camiseta) o Banda (diagonal). Los colores: el 1 es tonos.marco; el 2 y el 3,
+// tonos.marco2 y tonos.marco3 (si no están, los de la placa y la sombra). `marco.tres`: si las franjas, los bastones o
+// la banda usan el tercer color; `marco.cantidad`: cuántos bastones. Sin `marco`, liso, como siempre.
+export const FORMAS_MARCO = [['liso', 'Liso'], ['franja', 'Franja'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda']];
+export const BASTONES_MIN = 6, BASTONES_MAX = 40;
+export function marcoDe(r) {
+    const t = tonosDe(r);
+    const m = r?.marco ?? {};
+    const forma = FORMAS_MARCO.some(([k]) => k === m.forma) ? m.forma : 'liso';
+    const c2 = HEX.test(r?.tonos?.marco2 ?? '') ? r.tonos.marco2.toUpperCase() : t.placa;
+    const c3 = HEX.test(r?.tonos?.marco3 ?? '') ? r.tonos.marco3.toUpperCase() : t.sombra;
+    const n = Math.round(Number(m.cantidad));
+    const cantidad = Number.isFinite(n) ? Math.max(BASTONES_MIN, Math.min(BASTONES_MAX, n)) : 20;
+    const tres = Boolean(m.tres) && ['franjas', 'bastones', 'banda'].includes(forma);
+    return { forma, colores: tres ? [t.marco, c2, c3] : forma === 'liso' ? [t.marco] : [t.marco, c2], cantidad, tres };
+}
+// Pinta el marco en todo el lienzo (en unidades de 694 × 390): la gráfica va encima y lo tapa en el medio.
+export function pintarMarco(c, m, w = W, h = H) {
+    const [c1, c2, c3] = m.colores;
+    c.save();
+    if (m.forma === 'franja') {
+        c.fillStyle = c1;
+        c.fillRect(0, 0, w, h);
+        const g = 4; // de los 10 del marco, el filete de adentro
+        c.fillStyle = c2;
+        c.fillRect(TX - g, TY - g, w - 2 * TX + 2 * g, h - 2 * TY + 2 * g);
+    } else if (m.forma === 'franjas') {
+        m.colores.forEach((col, i) => {
+            c.fillStyle = col;
+            c.fillRect(0, (h * i) / m.colores.length, w, h / m.colores.length + 1);
+        });
+    } else if (m.forma === 'bastones') {
+        const ancho = w / m.cantidad;
+        for (let i = 0; i < m.cantidad; i++) {
+            c.fillStyle = m.colores[i % m.colores.length];
+            c.fillRect(i * ancho, 0, ancho + 0.5, h);
+        }
+    } else if (m.forma === 'banda') {
+        c.fillStyle = c1;
+        c.fillRect(0, 0, w, h);
+        c.translate(w / 2, h / 2);
+        c.rotate(-Math.atan2(h, w));
+        if (c3) {
+            c.fillStyle = c3;
+            c.fillRect(-w, -40, 2 * w, 80);
+        }
+        c.fillStyle = c2;
+        c.fillRect(-w, -30, 2 * w, 60);
+    } else {
+        c.fillStyle = c1;
+        c.fillRect(0, 0, w, h);
+    }
+    c.restore();
+}
+
 // El acento va sobre negro (el «X DE N» del final, el nombre de la edición al costado): el más claro de la placa y la
 // sombra, para que se lea (con Colombia, el amarillo y no el azul).
 export function estiloDe(r) {
@@ -74,7 +132,7 @@ const imagenes = new Map(); // src → { im }
 // Cada tablero de fondo ya armado (el marco con su color y el fondo con su opacidad), guardado por su clave: así dos
 // preparaciones a la vez (la vista previa mientras se mueve la opacidad) no se pisan. Se guardan los últimos 16.
 const bases = new Map();
-const claveBase = (r, f) => `${estiloDe(r).marco}|${f.length}|${f.slice(0, f.indexOf('|'))}|${f.slice(-60)}`;
+const claveBase = (r, f) => `${JSON.stringify(marcoDe(r))}|${f.length}|${f.slice(0, f.indexOf('|'))}|${f.slice(-60)}`;
 // El fondo de cada carrera: el propio del jugador o, si no tiene, el de la edición. En el resultado, el de la edición
 // (o, si la edición no tiene, el del último jugador). Cada uno con si va aclarado: «1:imagen» o «0:imagen».
 export const OPACIDAD = 20; // la foto, al 20 % sobre el blanco, como en las gráficas de Canva de PF
@@ -116,8 +174,7 @@ export async function prepararFalta(r) {
         base.height = 1080;
         const c = base.getContext('2d');
         c.setTransform(EX, 0, 0, EY, 0, 0);
-        c.fillStyle = estiloDe(r).marco;
-        c.fillRect(0, 0, W, H);
+        pintarMarco(c, marcoDe(r));
         const corte = f.indexOf('|');
         const opacidad = Number(f.slice(0, corte));
         const est = (await imagen(f.slice(corte + 1)))?.im;

@@ -114,6 +114,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   está (el mismo id), pregunta «Reemplazar» o «Guardar como copia». El archivo y su revisión, en `js/falta-archivo.js`.
   «Duplicar edición» y «Duplicar jugador» hacen una copia con sus imágenes (PF, 17/12/2026), y al buscar escudos de
   las carpetas aparecen arriba los usados hace poco (`pfc:falta:escudos-recientes`, hasta 12).
+  El marco puede ser Liso, Franja (un filete del color 2), Franjas (horizontales), Bastones (verticales, con su
+  cantidad) o Banda (diagonal), con 2 o 3 colores (PF, 17/12/2026): `ed.marco` ({ forma, tres, cantidad }) y
+  `tonos.marco2` y `tonos.marco3`; lo pinta `pintarMarco` (`js/falta-video.js`) y viaja en la ronda para el video.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
