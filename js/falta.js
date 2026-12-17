@@ -27,7 +27,7 @@ import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fot
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
-import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, BASTONES_MIN, BASTONES_MAX, marcoDe, pintarMarco } from './falta-video.js';
+import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -545,8 +545,9 @@ export async function faltaEdicion(app, id) {
             pipeta.pais = e.target.value;
             return pintar();
         }
-        if (e.target.id === 'falta-bastones') {
-            ed.marco = { ...ed.marco, cantidad: Number(e.target.value) };
+        const cuantos = e.target.dataset?.cuantos; // «cantidad» (bastones) o «franjas»
+        if (cuantos) {
+            ed.marco = { ...ed.marco, [cuantos]: Number(e.target.value) };
             guardarEdicion(ed);
             return pintar();
         }
@@ -554,11 +555,12 @@ export async function faltaEdicion(app, id) {
     // Mientras se mueve la opacidad, la miniatura del fondo cambia en vivo (se guarda al soltar).
     app.oninput = (e) => {
         if (e.target.dataset?.opacidad) moverOpacidad(e.target, imgs.get(claveFondo(id)));
-        if (e.target.id === 'falta-bastones') {
+        const cuantos = e.target.dataset?.cuantos;
+        if (cuantos) {
             const actual = edicionDe(id);
             const n = Number(e.target.value);
             e.target.previousElementSibling.querySelector('b').textContent = n;
-            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, cantidad: n } }, imgs.get(claveFondo(id)));
+            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, [cuantos]: n } }, imgs.get(claveFondo(id)));
         }
     };
     app.onfocusin = (e) => {
@@ -620,7 +622,7 @@ function pintarEdicion(app, ed, imgs) {
         <canvas id="falta-marco-vista" width="384" height="216" aria-label="Cómo queda el marco"></canvas>
         <div class="falta-formas" role="radiogroup" aria-label="Forma del marco">${FORMAS_MARCO.map(([k, rotulo]) => `<button class="chip${m.forma === k ? ' activo' : ''}" role="radio" aria-checked="${m.forma === k}" data-forma="${k}">${rotulo}</button>`).join('')}</div>
       </div>
-      ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="2" value="${m.cantidad}"></label>` : ''}</div>` : ''}
+      ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" data-cuantos="cantidad" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="1" value="${m.cantidad}"></label>` : ''}${m.forma === 'franjas' ? `<label class="falta-opacidad"><span>Franjas: <b>${m.franjas}</b></span><input id="falta-franjas" data-cuantos="franjas" type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${m.franjas}"></label>` : ''}</div>` : ''}
       <span class="cat-tonos-fila falta-tonos">${lugaresDe(ed).map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${(t[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase()}"> ${rotulo}</label>`).join('')}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
       <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}La forma y los colores del marco, la placa del nombre y su sombra. Franja: un filete del color 2 pegado a la gráfica. Franjas: horizontales, como una bandera. Bastones: verticales. Banda: en diagonal. La letra de la placa se pone oscura o blanca sola.</p>
     </section>

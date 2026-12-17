@@ -66,9 +66,10 @@ const luz = (hex) => {
 // Liso (un color), Franja (un filete de otro color pegado a la gráfica), Franjas (horizontales, como una bandera),
 // Bastones (verticales, como una camiseta) o Banda (diagonal). Los colores: el 1 es tonos.marco; el 2 y el 3,
 // tonos.marco2 y tonos.marco3 (si no están, los de la placa y la sombra). `marco.tres`: si las franjas, los bastones o
-// la banda usan el tercer color; `marco.cantidad`: cuántos bastones. Sin `marco`, liso, como siempre.
+// la banda usan el tercer color; `marco.cantidad`: cuántos bastones; `marco.franjas`: cuántas franjas (los colores se
+// repiten en orden; si no está, una por color). Sin `marco`, liso, como siempre.
 export const FORMAS_MARCO = [['liso', 'Liso'], ['franja', 'Franja'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda']];
-export const BASTONES_MIN = 6, BASTONES_MAX = 40;
+export const BASTONES_MIN = 6, BASTONES_MAX = 40, FRANJAS_MAX = 20;
 export function marcoDe(r) {
     const t = tonosDe(r);
     const m = r?.marco ?? {};
@@ -78,7 +79,10 @@ export function marcoDe(r) {
     const n = Math.round(Number(m.cantidad));
     const cantidad = Number.isFinite(n) ? Math.max(BASTONES_MIN, Math.min(BASTONES_MAX, n)) : 20;
     const tres = Boolean(m.tres) && ['franjas', 'bastones', 'banda'].includes(forma);
-    return { forma, colores: tres ? [t.marco, c2, c3] : forma === 'liso' ? [t.marco] : [t.marco, c2], cantidad, tres };
+    const colores = tres ? [t.marco, c2, c3] : forma === 'liso' ? [t.marco] : [t.marco, c2];
+    const f = Math.round(Number(m.franjas));
+    const franjas = Number.isFinite(f) ? Math.max(2, Math.min(FRANJAS_MAX, f)) : colores.length;
+    return { forma, colores, cantidad, franjas, tres };
 }
 // Pinta el marco en todo el lienzo (en unidades de 694 × 390): la gráfica va encima y lo tapa en el medio.
 export function pintarMarco(c, m, w = W, h = H) {
@@ -91,10 +95,10 @@ export function pintarMarco(c, m, w = W, h = H) {
         c.fillStyle = c2;
         c.fillRect(TX - g, TY - g, w - 2 * TX + 2 * g, h - 2 * TY + 2 * g);
     } else if (m.forma === 'franjas') {
-        m.colores.forEach((col, i) => {
-            c.fillStyle = col;
-            c.fillRect(0, (h * i) / m.colores.length, w, h / m.colores.length + 1);
-        });
+        for (let i = 0; i < m.franjas; i++) {
+            c.fillStyle = m.colores[i % m.colores.length];
+            c.fillRect(0, (h * i) / m.franjas, w, h / m.franjas + 0.5);
+        }
     } else if (m.forma === 'bastones') {
         const ancho = w / m.cantidad;
         for (let i = 0; i < m.cantidad; i++) {

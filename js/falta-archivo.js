@@ -71,6 +71,7 @@ function limpiarEdicion(x) {
     if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda'].includes(e.marco.forma)) {
         ed.marco = { forma: e.marco.forma, tres: e.marco.tres === true };
         if (numero(e.marco.cantidad) !== undefined) ed.marco.cantidad = Math.round(e.marco.cantidad);
+        if (numero(e.marco.franjas) !== undefined) ed.marco.franjas = Math.round(e.marco.franjas);
     }
     if (numero(e.opacidad) !== undefined) ed.opacidad = e.opacidad;
     else if (e.aclarar === false) ed.aclarar = false;
