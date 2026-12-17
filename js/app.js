@@ -13,6 +13,7 @@ import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
+import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
@@ -66,6 +67,7 @@ function inicio() {
     app.onclick = null;
     app.innerHTML = htmlInicio();
     avisarSinSenal();
+    recordarRespaldo();
 }
 
 // ---------- Elegir el club ----------
@@ -500,6 +502,10 @@ function ir() {
         if (!partes[1]) return carreraClubes(app);
         if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
         return carreraTanda(app, partes[1]);
+    }
+    if (partes[0] === 'respaldo') {
+        salirDelJuego();
+        return pantallaRespaldo(app);
     }
     if (partes[0] === 'papelera') {
         salirDelJuego();

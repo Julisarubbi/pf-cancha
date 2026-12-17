@@ -435,6 +435,14 @@ aparece «Deshacer» unos segundos. Las rondas quedan en su almacén con `borrad
 con ellas (`pistaEnPapelera`); lo de los formatos, en `pfc:papelera`, y cada formato dice cómo se recupera y cómo se
 borra del todo (`registrarEnPapelera`). «Borrar las que tienen video» es para liberar lugar: esas se borran del todo.
 
+## Respaldo
+
+`#/respaldo` (`js/respaldo.js`, PF 17/12/2026): «Guardar todo» arma un archivo .json con todo lo de `localStorage` que
+empieza con `pfc:` y los tres almacenes (rondas, audios con sus muestras en base64 y fotos como data URL); en el
+celular se guarda con el menú de compartir (iCloud Drive), en la compu va a Descargas. «Recuperar un respaldo»
+reemplaza todo lo de ese equipo por lo del archivo (la base, todo junto: si falla, no se toca nada). El inicio
+recuerda guardar uno si hay algo guardado y pasaron 30 días (`pfc:respaldo:ultimo`, `pfc:respaldo:desde`).
+
 ## Actualizar los planteles
 
 Cuando cambia un club en MapaFut (jugadores nuevos, fotos, uno que se va), desde la carpeta `pf-cancha`, con la

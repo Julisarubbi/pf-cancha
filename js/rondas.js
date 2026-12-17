@@ -244,6 +244,41 @@ export function estadoDe(r) {
     return r.aciertos.some((a) => a.movido) ? 'marcada' : 'sin-marcar';
 }
 
+// ---------- El respaldo de todo (js/respaldo.js) ----------
+// Lee los tres almacenes enteros, tal cual (las fotos, como imagen o como texto, según estén).
+export async function leerTodo() {
+    const db = await base();
+    return new Promise((ok, mal) => {
+        const tx = db.transaction([RONDAS, AUDIOS, FOTOS], 'readonly');
+        const sale = {};
+        for (const [nombre, almacen] of [['rondas', RONDAS], ['audios', AUDIOS], ['fotos', FOTOS]]) {
+            const pedido = tx.objectStore(almacen).getAll();
+            pedido.onsuccess = () => (sale[nombre] = pedido.result ?? []);
+        }
+        tx.oncomplete = () => ok(sale);
+        tx.onerror = () => mal(tx.error);
+        tx.onabort = () => mal(tx.error);
+    });
+}
+// Reemplaza los tres almacenes por lo del respaldo, todo junto: si algo falla, queda como estaba.
+export async function reemplazarTodo({ rondas, audios, fotos }) {
+    const db = await base();
+    return new Promise((ok, mal) => {
+        const tx = db.transaction([RONDAS, AUDIOS, FOTOS], 'readwrite');
+        const [r, a, f] = [tx.objectStore(RONDAS), tx.objectStore(AUDIOS), tx.objectStore(FOTOS)];
+        r.clear();
+        a.clear();
+        f.clear();
+        for (const x of rondas) r.put(x);
+        for (const x of audios) a.put(x);
+        for (const x of fotos) f.put({ ...x, foto: imagenDe(x.foto) });
+        tx.oncomplete = () => ok();
+        tx.onerror = () => mal(tx.error);
+        tx.onabort = () => mal(tx.error);
+    });
+}
+export { textoDe as fotoComoTexto };
+
 // ---------- Guardar en Archivos y volver a abrirla ----------
 // Un solo archivo .json con todo, el audio incluido, por si se cambia de celular o el navegador vacía lo guardado.
 function aBase64(bytes) {

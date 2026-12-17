@@ -86,6 +86,7 @@ export function htmlInicio() {
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
   <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
+  <div class="recordar-respaldo" id="recordar-respaldo" hidden></div>
   <a class="inicio-editar" href="#/editar"><span class="inicio-editar-icono">${pelicula}</span><span class="inicio-editar-texto"><b>Editar un video</b><small>¿Ya lo grabaste? Elegís el formato, cargás el video y marcás todo mirándolo.</small></span>${seguir}</a>
   <div class="inicio-cuerpo"><div class="inicio-bloque bloque-clubes">
   <h2 class="rotulo">Clubes</h2>
@@ -136,6 +137,7 @@ export function htmlInicio() {
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
+  <a class="enlace-pistas" href="#/respaldo"><span><b>Respaldo</b><small>Todo PF Cancha en un archivo, para iCloud Drive</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/papelera"><span><b>Papelera</b><small>Lo que borraste, por 30 días: lo podés recuperar</small></span>${seguir}</a>
   </div></div>
   <p class="nota" id="sin-senal"></p>
