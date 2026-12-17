@@ -444,7 +444,12 @@ app. Al borrar aparece «Deshacer» unos segundos. Las rondas quedan en su almac
 efectos viaja con ellas (`pistaEnPapelera`); lo demás se anota en `pfc:papelera`, y cada formato dice cómo se recupera
 y cómo se borra del todo (`registrarEnPapelera`). Las fotos no entran ahí: quedan en el almacén `fotos` con la clave
 `papelera:<clave>:<cuándo>` (`moverFoto`, en `js/rondas.js`), que nadie más lee, y vuelven a su clave al recuperarlas.
-«Borrar las que tienen video» es para liberar lugar: esas se borran del todo.
+«Borrar las que tienen video» es para liberar lugar: esas se borran del todo. Una foto no se recupera si mientras tanto
+llegó o se subió otra con el mismo nombre (quedarían dos iguales): primero hay que borrar la otra.
+
+El aviso «Deshacer» (`avisarBorrado`) se va al cambiar de pantalla; lo borrado sigue en la papelera. También aparece,
+sin papelera, al sacar la foto de una ronda y al tocar «Volver a los números de la lista» o «Volver a la elección
+automática» en el Top.
 
 ## Compartir y recibir
 

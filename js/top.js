@@ -14,6 +14,7 @@ import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, arch
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
+import { avisarBorrado } from './papelera.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -278,11 +279,18 @@ export function topElegir(app, slug, id) {
             const nombre = fila.dataset.elegir;
             guardar(clave, elegidos.includes(nombre) ? elegidos.filter((n) => n !== nombre) : [...elegidos, nombre]);
         } else if (e.target.closest('[data-automatico]')) {
+            const antes = localStorage.getItem(clave);
             try {
                 localStorage.removeItem(clave);
             } catch {
                 /* no pasa nada */
             }
+            const hash = location.hash;
+            avisarBorrado('Volvió la elección automática', () => {
+                if (antes !== null) localStorage.setItem(clave, antes);
+                if (location.hash === hash) topElegir(app, slug, id);
+                return '';
+            });
         } else {
             return;
         }
@@ -330,7 +338,14 @@ export function topCorregir(app, slug, id) {
             else delete actual[nombre];
             guardar(clave, actual);
         } else if (e.target.closest('[data-limpiar]')) {
+            const antes = leer(clave, {});
             guardar(clave, {});
+            const hash = location.hash;
+            avisarBorrado('Volvieron los números de la lista', () => {
+                guardar(clave, antes);
+                if (location.hash === hash) topCorregir(app, slug, id);
+                return '';
+            });
         } else {
             return;
         }

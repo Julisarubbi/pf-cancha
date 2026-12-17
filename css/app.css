@@ -882,6 +882,18 @@ a { color: inherit; }
 .cat-seccion .boton { flex: none; }
 .cat-escudo small i { font-style: normal; font-weight: 600; color: var(--apagado); }
 .ronda-ajuste.cuatro { grid-template-columns: 1fr 1.3fr 1fr 1fr; }
+/* En el celular parado no entran cuatro y tres botones por fila (quedaban en dos renglones): «Marca acá» y «Marcar
+   escuchando» van solos, a lo ancho. */
+@media (max-width: 560px) {
+  .ronda-ajuste.cuatro { grid-template-columns: 1fr 1.3fr 1fr; }
+  .ronda-ajuste.cuatro > [data-accion="aca"] { grid-column: 1 / -1; }
+  .ronda-ajuste.cuatro > .ronda-chico { white-space: nowrap; padding: 0 8px; }
+}
+@media (max-width: 959px) {
+  .ronda-ajuste.dos { grid-template-columns: 1fr 1fr; }
+  .ronda-ajuste.dos > [data-accion="marcar"] { grid-column: 1 / -1; order: -1; }
+  .ronda-ajuste.dos > .ronda-chico { white-space: nowrap; padding: 0 8px; }
+}
 .ronda-ajuste.dos-chicos { grid-template-columns: 1fr auto; }
 .ronda-presentacion .ronda-ajuste.dos-chicos .ronda-chico { white-space: normal; }
 .ronda-ayuda { min-height: 2.8em; }

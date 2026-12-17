@@ -662,7 +662,15 @@ function tocar(e) {
         return;
     }
     if (sacarFoto !== undefined) {
-        if (confirm('¿Sacar esta foto? Se saca de la ronda y del celular.')) ponerFoto(Number(sacarFoto), null);
+        const k = Number(sacarFoto), id = m.id, vieja = m.ronda.carreras?.[k]?.foto;
+        if (!confirm('¿Sacar esta foto? Se saca de la ronda y del celular.')) return;
+        ponerFoto(k, null).then(() => {
+            if (vieja) avisarBorrado('Se sacó la foto', async () => {
+                if (m?.id !== id) return 'Abrí la ronda de nuevo y volvé a ponerla.';
+                await ponerFoto(k, vieja);
+                return '';
+            });
+        });
         return;
     }
     if (elegir !== undefined) {

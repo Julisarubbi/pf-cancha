@@ -162,7 +162,15 @@ async function cargarFotos() {
 // al recuperarla; las rondas ya guardadas tienen su propia copia.
 registrarEnPapelera('foto', {
     rotulo: (it) => `${it.prefijo === 'lic:' ? 'Foto' : 'Gráfica'} de ${DE_QUIEN[it.prefijo] ?? 'un juego'}`,
-    recuperar: async (it) => ((await moverFoto(it.guardada, it.clave)) ? '' : 'No se pudo recuperar: ya no está guardada.'),
+    // Si mientras tanto llegó o se subió otro con el mismo nombre, no se recupera: quedarían dos iguales.
+    recuperar: async (it) => {
+        const guardada = (await fotosQueEmpiezan(it.guardada)).find((f) => f.clave === it.guardada);
+        if (!guardada) return 'No se pudo recuperar: ya no está guardada.';
+        const nombre = guardada.nombre ?? it.nombre;
+        if ((await fotosQueEmpiezan(it.prefijo)).some((f) => sinTildes(f.nombre ?? '') === sinTildes(nombre)))
+            return `Ya hay ${it.prefijo === 'lic:' ? 'un jugador' : 'una gráfica'} «${nombre}» en ${DE_QUIEN[it.prefijo] ?? 'ese juego'}. Si querés recuperar este, primero borrá el otro.`;
+        return (await moverFoto(it.guardada, it.clave)) ? '' : 'No se pudo recuperar: ya no está guardada.';
+    },
     borrar: (it) => borrarFoto(it.guardada)
 });
 const queFotos = () => (esJugadores() ? 'jugadores' : 'gráficas');

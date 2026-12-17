@@ -97,19 +97,25 @@ export async function limpiarPapelera() {
 }
 
 // ---------- «Deshacer» ----------
-// Un aviso arriba por unos segundos: «Se borró «Colombianos» · Deshacer». `deshacer` recupera y vuelve a pintar.
+// Un aviso abajo por unos segundos: «Se borró «Colombianos» · Deshacer». `deshacer` recupera y vuelve a pintar (y puede
+// devolver el porqué, si no se pudo). Si se cambia de pantalla, el aviso se va (lo borrado sigue en la papelera).
+// Lo usan también los que se pueden deshacer sin papelera (sacar una foto de una ronda, volver a los números del Top).
 let avisoActual = null;
 export function avisarBorrado(texto, deshacer) {
     avisoActual?.remove();
+    const donde = location.hash; // si el que borra cambió de pantalla antes de avisar, esta es la de ahora
     const aviso = document.createElement('div');
     aviso.className = 'aviso-borrado';
     aviso.setAttribute('role', 'status');
     aviso.innerHTML = `<span>${esc(texto)}</span><button type="button">Deshacer</button>`;
     const sacar = () => {
         clearTimeout(reloj);
+        removeEventListener('hashchange', alCambiar);
         aviso.remove();
         if (avisoActual === aviso) avisoActual = null;
     };
+    const alCambiar = () => location.hash !== donde && sacar();
+    addEventListener('hashchange', alCambiar);
     aviso.querySelector('button').onclick = async () => {
         sacar();
         const porque = await deshacer();
