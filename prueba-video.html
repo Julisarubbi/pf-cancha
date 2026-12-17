@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f0c">
+<meta name="robots" content="noindex">
+<title>PF Cancha · Prueba de exportación</title>
+<link rel="icon" href="img/icono-192.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .prueba { max-width: 640px; }
+  .prueba progress { width: 100%; height: 14px; margin: 18px 0 8px; accent-color: var(--queda); }
+  #estado { font-weight: 700; margin: 0 0 14px; }
+  #registro p { margin: 6px 0; font-size: 14px; color: var(--suave); }
+  #registro p.bien { color: var(--queda); }
+  #registro p.mal { color: var(--va); font-weight: 700; }
+  .prueba .fila { display: flex; gap: 10px; margin-top: 18px; }
+  .prueba .fila .boton { flex: 1; }
+</style>
+</head>
+<body>
+<main class="pagina prueba">
+  <p class="paso">PRUEBA DE EXPORTACIÓN</p>
+  <h1 class="titulo">Video de la cámara + PF Cancha</h1>
+  <p class="bajada">Elegí un video tal cual sale de la cámara. Se le pone encima la pirámide de prueba y se arma en MP4 de 1080 × 1920 a 60 cuadros, con su audio original. No se sube a ningún lado: todo pasa en este aparato.</p>
+  <label class="boton" id="elegir">Elegir el video<input id="archivo" type="file" accept="video/*" hidden></label>
+  <progress id="barra" max="1" value="0"></progress>
+  <p id="estado"></p>
+  <div id="registro"></div>
+  <div id="resultado" hidden>
+    <div class="fila">
+      <button class="boton" id="bajar">Bajar el MP4</button>
+      <button class="boton" id="compartir" hidden>Guardar o enviar</button>
+    </div>
+  </div>
+</main>
+<script type="module" src="js/prueba-video.js"></script>
+</body>
+</html>
