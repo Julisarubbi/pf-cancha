@@ -415,6 +415,13 @@ entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre,
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
 En el iPhone conviene agregarla a la pantalla de inicio: en Safari, Compartir → Agregar a inicio.
 
+Desde el 17/12/2026, al actualizar se baja solo lo que cambió: `sw-archivos.js` lleva la huella de cada archivo
+(`self.HUELLAS`, la arma `scripts/preparar-imagenes.py`) y `sw.js` copia de la versión anterior lo que tiene la misma
+huella. Los escudos de `escudos-pf/` (que se guardan la primera vez que se ven) también pasan de una versión a la
+otra, y al abrir una edición de «¿Qué equipo falta?» se piden todos los suyos, así andan sin señal en la cancha. Cuando
+llega una versión nueva aparece «Hay una versión nueva · Actualizar» en las pantallas que no son de juego, y la app le
+pide al navegador que no borre lo guardado si se queda sin espacio (`navigator.storage.persist`).
+
 ## Actualizar los planteles
 
 Cuando cambia un club en MapaFut (jugadores nuevos, fotos, uno que se va), desde la carpeta `pf-cancha`, con la

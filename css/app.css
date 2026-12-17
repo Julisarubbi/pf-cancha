@@ -1172,6 +1172,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .pagina:has(> .lista-campeones) + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
 }
 
+/* «Hay una versión nueva · Actualizar» (js/app.js), arriba, en las pantallas que no son de juego. */
+.version-nueva { position: fixed; z-index: 60; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); cursor: pointer; }
+.version-nueva b { padding: 7px 14px; border-radius: 999px; background: var(--queda); color: var(--fondo); font-weight: 800; }
+
 /* ---------- ¿Qué equipo falta? (js/falta.js) ---------- */
 .falta-pagina { padding-bottom: 190px; }
 .falta-jugador-pagina { padding-bottom: 48px; }

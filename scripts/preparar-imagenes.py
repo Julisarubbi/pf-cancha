@@ -13,6 +13,7 @@ Sin scripts/imagenes-pedidas.json (no se sube: lo escribe importar-carreras.mjs 
 y solo se arma sw-archivos.js con la versión nueva. Así se puede correr desde una copia del repo en la nube sin que
 se borren los escudos.
 """
+import hashlib
 import json
 import os
 import re
@@ -122,11 +123,24 @@ def preparar_imagenes() -> None:
 def armar_lista() -> None:
     imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos', 'banderas')
                       for f in (RAIZ / carpeta).rglob('*') if f.is_file() and not f.name.startswith('.'))
-    version = time.strftime('%Y%m%d%H%M', time.gmtime())  # en hora universal, igual en la Mac y en la nube
+    version = time.strftime('%Y%m%d%H%M%S', time.gmtime())  # en hora universal, igual en la Mac y en la nube
+    # La huella de cada archivo (los que se guardan de entrada y los escudos de escudos-pf/, que se guardan la primera
+    # vez que se ven): al actualizar, el celular baja solo los que cambiaron y conserva los demás (PF, 17/12/2026).
+    def huella(f: Path) -> str:
+        return hashlib.md5(f.read_bytes()).hexdigest()[:12]
+    huellas = {}
+    for a in BASE + imagenes:
+        f = RAIZ / ('index.html' if a == './' else a)
+        if f.is_file():
+            huellas[a] = huella(f)
+    for f in sorted((RAIZ / 'escudos-pf').rglob('*.webp')):
+        if not f.name.startswith('.'):
+            huellas[unicodedata.normalize('NFC', str(f.relative_to(RAIZ)).replace(os.sep, '/'))] = huella(f)
     (RAIZ / 'sw-archivos.js').write_text(
         '// Lo escribe scripts/preparar-imagenes.py. No se edita a mano.\n'
         f"self.VERSION = 'pfc-{version}';\n"
-        f'self.ARCHIVOS = {json.dumps(BASE + imagenes, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+        f'self.ARCHIVOS = {json.dumps(BASE + imagenes, ensure_ascii=False, indent=1)};\n'
+        f'self.HUELLAS = {json.dumps(huellas, ensure_ascii=False, separators=(",", ":"))};\n', encoding='utf-8')
     # sw.js también cambia en cada versión (una línea con la versión): así el celular la nota seguro.
     sw = (RAIZ / 'sw.js').read_text(encoding='utf-8')
     (RAIZ / 'sw.js').write_text(re.sub(r'// versión: pfc-\S+', f'// versión: pfc-{version}', sw), encoding='utf-8')

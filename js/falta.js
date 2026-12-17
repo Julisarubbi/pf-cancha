@@ -74,6 +74,14 @@ const nuevoId = (letra) => letra + Date.now().toString(36) + Math.random().toStr
 // Un jugador está listo para jugar si tiene nombre, al menos dos equipos y cuál falta.
 const listo = (j) => Boolean(j.nombre?.trim()) && j.esc?.length >= 2 && Number.isInteger(j.falta) && j.falta >= 0 && j.falta < j.esc.length;
 
+// Los escudos de las carpetas que usa una edición se piden al abrirla, así quedan guardados para jugar sin señal en
+// la cancha (los guarda sw.js, y pasan de una versión a la siguiente: PF, 17/12/2026).
+function guardarEscudosSinSenal(ed) {
+    if (!navigator.onLine) return;
+    const srcs = new Set((ed.jugadores ?? []).flatMap((j) => (j.esc ?? []).map((e) => e.src)).filter((s) => s?.startsWith('escudos-pf/')));
+    for (const s of srcs) fetch(s).catch(() => {});
+}
+
 // Las imágenes de una edición: el fondo, las fotos y los escudos subidos (claves «falta:<edición>:…»).
 const claveFondo = (ed) => `falta:${ed}:fondo`;
 const claveFoto = (ed, j) => `falta:${ed}:foto:${j}`;
@@ -349,6 +357,7 @@ export async function faltaEdicion(app, id) {
     const hash = location.hash;
     const imgs = await imagenesDe(ed.id);
     if (location.hash !== hash) return; // se fue mientras cargaba
+    guardarEscudosSinSenal(ed);
     const pintar = () => {
         ed = edicionDe(id);
         if (!ed) return;

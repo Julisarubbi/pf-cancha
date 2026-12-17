@@ -404,8 +404,26 @@ function avisarSinSenal() {
 
 // ---------- Direcciones ----------
 // Si mientras la app estaba abierta llegó una versión nueva, se recarga al volver al inicio (nunca en medio de un
-// juego): así todo lo que se ve, escudos incluidos, sale de la versión nueva.
+// juego): así todo lo que se ve, escudos incluidos, sale de la versión nueva. Y en las demás pantallas que no son de
+// juego aparece «Hay una versión nueva · Actualizar» arriba, para cargarla con un toque (PF, 17/12/2026). En las de
+// juego no, porque se ven en el video.
 let versionNueva = false;
+const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+const enJuego = (p) =>
+    (['carrera', 'falta', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
+    ['categorias', 'grilla', 'escala', 'piramide'].includes(p[0]) || (p[0] === 'editar' && Boolean(p[1]));
+function avisarVersionNueva() {
+    let aviso = document.getElementById('version-nueva');
+    if (!versionNueva || enJuego(partesDe())) return aviso?.remove();
+    if (aviso) return;
+    aviso = document.createElement('button');
+    aviso.id = 'version-nueva';
+    aviso.className = 'version-nueva';
+    aviso.type = 'button';
+    aviso.innerHTML = '<span>Hay una versión nueva</span><b>Actualizar</b>';
+    aviso.onclick = () => location.reload();
+    document.body.append(aviso);
+}
 
 function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -415,6 +433,7 @@ function ir() {
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
+    avisarVersionNueva();
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {
         salirDelJuego();
@@ -490,9 +509,19 @@ addEventListener('hashchange', ir);
 ir();
 
 if ('serviceWorker' in navigator) {
-    const habia = Boolean(navigator.serviceWorker.controller);
+    // La primera vez que se abre, la versión se instala y toma la página: eso no es una versión nueva.
+    let habia = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (habia) versionNueva = true;
+        if (!habia) return (habia = true);
+        versionNueva = true;
+        avisarVersionNueva();
     });
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // Al volver a la app (estaba en segundo plano), se fija si hay una versión nueva.
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+        addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+    }, () => {});
 }
+// Que el navegador no borre lo guardado (rondas, ediciones, fotos) si el equipo se queda sin espacio (PF, 17/12/2026).
+navigator.storage?.persist?.().catch(() => {});
