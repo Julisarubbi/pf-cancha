@@ -427,6 +427,14 @@ almacén `fotos`, y no como texto (data URL), que ocupa un tercio más (PF, 17/1
 siguen guardando y leyendo como data URL; las que estaban como texto se leen igual y se pasan solas a imagen una vez
 (`pasarFotosViejas`, marca `pfc:fotos-como-imagen`).
 
+## Papelera
+
+Lo que se borra (una ronda, una edición de «¿Qué equipo falta?» o uno de sus jugadores) va a la papelera (`#/papelera`,
+`js/papelera.js`, PF 17/12/2026): queda 30 días, se puede recuperar y después se borra solo al abrir la app. Al borrar
+aparece «Deshacer» unos segundos. Las rondas quedan en su almacén con `borrada` (la fecha) y su pista de efectos viaja
+con ellas (`pistaEnPapelera`); lo de los formatos, en `pfc:papelera`, y cada formato dice cómo se recupera y cómo se
+borra del todo (`registrarEnPapelera`). «Borrar las que tienen video» es para liberar lugar: esas se borran del todo.
+
 ## Actualizar los planteles
 
 Cuando cambia un club en MapaFut (jugadores nuevos, fotos, uno que se va), desde la carpeta `pf-cancha`, con la

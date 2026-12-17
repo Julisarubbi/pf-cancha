@@ -12,6 +12,7 @@ import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, salirDeFalta } from './falta.js';
+import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
@@ -500,6 +501,10 @@ function ir() {
         if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
         return carreraTanda(app, partes[1]);
     }
+    if (partes[0] === 'papelera') {
+        salirDelJuego();
+        return pantallaPapelera(app);
+    }
     if (partes[0] !== 'svsq') return inicio();
     if (!partes[1]) return clubes();
     if (partes[2] === 'jugar') return jugar(partes[1]);
@@ -527,3 +532,5 @@ if ('serviceWorker' in navigator) {
 navigator.storage?.persist?.().catch(() => {});
 // Las fotos guardadas como texto pasan a imagen (ocupan menos), una sola vez y unos segundos después de abrir.
 setTimeout(() => pasarFotosViejas(), 4000);
+// Lo que lleva más de 30 días en la papelera se borra del todo.
+setTimeout(() => limpiarPapelera(), 6000);

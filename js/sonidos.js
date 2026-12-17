@@ -151,6 +151,17 @@ export function pistaActual() {
     return pista;
 }
 
+// Vuelve una pista a «Pistas de efectos» (al recuperar su ronda de la papelera), en su lugar por fecha.
+export function devolverPista(p) {
+    if (!p?.id) return;
+    const todas = [p, ...listaDePistas().filter((x) => x.id !== p.id)].sort((a, b) => (b.fecha ?? 0) - (a.fecha ?? 0)).slice(0, MAX_PISTAS);
+    try {
+        localStorage.setItem(CLAVE_PISTAS, JSON.stringify(todas));
+    } catch {
+        /* sin lugar para guardar */
+    }
+}
+
 // Saca varias pistas de «Pistas de efectos», por id.
 export function borrarPistas(ids) {
     const van = new Set(ids);

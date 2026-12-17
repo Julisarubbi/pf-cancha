@@ -26,6 +26,7 @@ import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezar
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
+import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -217,6 +218,40 @@ export function faltaEdiciones(app) {
     };
 }
 
+// ---------- La papelera (js/papelera.js) ----------
+// Las imágenes de lo que está en la papelera quedan guardadas hasta que se borra del todo. Al borrar del todo, solo se
+// borran si no volvió a aparecer lo mismo (por ejemplo, la edición recibida de nuevo con «Recibir edición»).
+registrarEnPapelera('falta-edicion', {
+    rotulo: (it) => `Edición de «¿Qué equipo falta?» · ${(it.edicion?.jugadores ?? []).length} jugadores`,
+    recuperar: (it) => {
+        if (edicionDe(it.edicion.id)) return `«${it.nombre}» ya está en tus ediciones.`;
+        guardarEdicion(it.edicion);
+        return '';
+    },
+    borrar: (it) => {
+        if (edicionDe(it.edicion.id)) return;
+        fotosQueEmpiezan(`falta:${it.edicion.id}:`).then((fs) => fs.forEach((f) => borrarFoto(f.clave).catch(() => {})));
+    }
+});
+registrarEnPapelera('falta-jugador', {
+    rotulo: (it) => `Jugador de «${it.nombreEdicion}» (¿Qué equipo falta?)`,
+    recuperar: (it) => {
+        const ed = edicionDe(it.edicion);
+        if (!ed) return `Primero recuperá la edición «${it.nombreEdicion}».`;
+        if ((ed.jugadores ?? []).some((j) => j.id === it.jugador.id)) return `${it.nombre} ya está en «${ed.nombre}».`;
+        ed.jugadores = ed.jugadores ?? [];
+        ed.jugadores.splice(Math.min(it.pos, ed.jugadores.length), 0, it.jugador);
+        guardarEdicion(ed);
+        return '';
+    },
+    borrar: (it) => {
+        const ed = edicionDe(it.edicion);
+        if (ed?.jugadores?.some((j) => j.id === it.jugador.id)) return;
+        borrarFoto(claveFoto(it.edicion, it.jugador.id)).catch(() => {});
+        borrarFoto(claveFondoJugador(it.edicion, it.jugador.id)).catch(() => {});
+    }
+});
+
 // ---------- Compartir y recibir ediciones (el archivo, en falta-archivo.js) ----------
 function notaEn(id) {
     return (texto, mal) => {
@@ -392,14 +427,17 @@ export async function faltaEdicion(app, id) {
         }
         const sacar = e.target.closest('[data-sacar-jugador]');
         if (sacar) {
-            const j = ed.jugadores[Number(sacar.dataset.sacarJugador)];
-            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Se borra con su foto, su fondo y sus equipos.`)) return;
+            const pos = Number(sacar.dataset.sacarJugador);
+            const j = ed.jugadores[pos];
+            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Va a la papelera con su foto, su fondo y sus equipos: lo podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
             ed.jugadores = ed.jugadores.filter((x) => x !== j);
             guardarEdicion(ed);
-            borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
-            borrarFoto(claveFondoJugador(ed.id, j.id)).catch(() => {});
-            imgs.delete(claveFoto(ed.id, j.id));
-            imgs.delete(claveFondoJugador(ed.id, j.id));
+            const it = aLaPapelera({ tipo: 'falta-jugador', nombre: j.nombre || 'Sin nombre', edicion: ed.id, nombreEdicion: ed.nombre, pos, jugador: j });
+            avisarBorrado(`Se sacó a ${j.nombre || 'este jugador'}`, () => {
+                const porque = recuperarItem(it.id);
+                if (!porque && location.hash === hash) pintar();
+                return porque;
+            });
             return pintar();
         }
         if (e.target.closest('[data-sacar-fondo]')) {
@@ -421,10 +459,15 @@ export async function faltaEdicion(app, id) {
             return pintar();
         }
         if (e.target.closest('[data-borrar-edicion]')) {
-            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Se borra con su fondo, sus jugadores y sus fotos. Las rondas que ya jugaste quedan.`)) return;
+            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con su fondo, sus jugadores y sus fotos: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`)) return;
             guardar(CLAVE, ediciones().filter((x) => x.id !== ed.id));
-            for (const clave of imgs.keys()) borrarFoto(clave).catch(() => {});
+            const it = aLaPapelera({ tipo: 'falta-edicion', nombre: ed.nombre, edicion: ed });
             location.hash = '#/falta';
+            avisarBorrado(`Se borró «${ed.nombre}»`, () => {
+                const porque = recuperarItem(it.id);
+                if (!porque) location.hash = `#/falta/${encodeURIComponent(ed.id)}`;
+                return porque;
+            });
         }
     };
     app.onchange = async (e) => {

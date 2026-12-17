@@ -10,6 +10,7 @@
 // manejarLejos y teclas).
 // Rutas: #/rondas · #/rondas/<id>
 
+import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
@@ -77,6 +78,15 @@ function megas(bytes) {
 export async function borrarDelTodo(r) {
     await borrarRonda(r.id);
     borrarPista({ id: r.pista, fecha: r.fecha });
+}
+
+// «Se borró la ronda de Hincha 3 · Deshacer» (o «Se borraron 4 rondas»): las saca de la papelera.
+function avisoDeRondas(app, van) {
+    const texto = van.length === 1 ? `Se borró la ronda de ${van[0].nombre || 'Hincha'}` : `Se borraron ${van.length} rondas`;
+    avisarBorrado(texto, async () => {
+        for (const r of van) await recuperarRonda(r.id).catch(() => {});
+        if (location.hash === '#/rondas') pantallaRondas(app);
+    });
 }
 
 // ---------- La lista ----------
@@ -160,16 +170,18 @@ export async function pantallaRondas(app) {
             e.preventDefault();
             e.stopPropagation();
             const r = rondas.find((x) => x.id === una.dataset.borrarUna);
-            if (!r || !confirm(`¿Borrar la ronda de ${r.nombre || 'Hincha'} (${hora(r.fecha)}, ${tituloDe(r)})? Se borra del celular con su audio y su pista de efectos, y no se puede recuperar. Lo que ya bajaste o compartiste queda en Fotos o Archivos.`)) return;
-            await borrarDelTodo(r).catch(() => {});
+            if (!r || !confirm(`¿Borrar la ronda de ${r.nombre || 'Hincha'} (${hora(r.fecha)}, ${tituloDe(r)})? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+            await rondaALaPapelera(r).catch(() => {});
+            avisoDeRondas(app, [r]);
             return pantallaRondas(app);
         }
         const b = e.target.closest('[data-borrar]');
         if (!b) return;
         e.preventDefault();
         const van = rondas.filter((r) => new Date(r.fecha).toDateString() === b.dataset.borrar);
-        if (!van.length || !confirm(`¿Borrar las ${van.length} rondas de ${dia(van[0].fecha).toLowerCase()}? Se borran del celular con su audio y su pista de efectos, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
-        for (const r of van) await borrarDelTodo(r).catch(() => {});
+        if (!van.length || !confirm(`¿Borrar las ${van.length} rondas de ${dia(van[0].fecha).toLowerCase()}? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+        for (const r of van) await rondaALaPapelera(r).catch(() => {});
+        avisoDeRondas(app, van);
         pantallaRondas(app);
     };
     const borrar = document.getElementById('rondas-borrar');
@@ -179,9 +191,15 @@ export async function pantallaRondas(app) {
         const cuales = e.target.closest('[data-borrar]')?.dataset.borrar;
         if (!cuales) return;
         const van = cuales === 'video' ? conVideo : rondas;
-        const que = cuales === 'video' ? `las ${van.length} rondas que ya tienen el video hecho` : `las ${van.length} rondas`;
-        if (!confirm(`¿Borrar ${que}? Se borran del celular con su audio y su pista de efectos, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
-        for (const r of van) await borrarDelTodo(r).catch(() => {});
+        // «Borrar las que tienen video» es para liberar lugar: esas se borran del todo, sin papelera.
+        if (cuales === 'video') {
+            if (!confirm(`¿Borrar las ${van.length} rondas que ya tienen el video hecho? Se borran del celular con su audio y su pista de efectos, para liberar lugar, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
+            for (const r of van) await borrarDelTodo(r).catch(() => {});
+            return pantallaRondas(app);
+        }
+        if (!confirm(`¿Borrar las ${van.length} rondas? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+        for (const r of van) await rondaALaPapelera(r).catch(() => {});
+        avisoDeRondas(app, van);
         pantallaRondas(app);
     };
 }
@@ -696,10 +714,13 @@ function tocar(e) {
     } else if (accion === 'exportar') {
         exportar();
     } else if (accion === 'borrar') {
-        if (!confirm('¿Borrar esta ronda? Se borra del celular con su audio y su pista de efectos, y no se puede recuperar. Lo que ya bajaste o compartiste queda en Fotos o Archivos.')) return;
+        if (!confirm(`¿Borrar esta ronda? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
         const r = m.ronda;
         salirDeRonda();
-        borrarDelTodo(r).catch(() => {}).then(() => (location.hash = '#/rondas'));
+        rondaALaPapelera(r).catch(() => {}).then(() => {
+            location.hash = '#/rondas';
+            avisoDeRondas(document.getElementById('app'), [r]);
+        });
     }
 }
 

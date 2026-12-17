@@ -97,10 +97,14 @@ export async function guardarRonda(ronda, audio) {
     return ronda;
 }
 
-// Todas, la más nueva primero (sin el audio).
+// Todas, la más nueva primero (sin el audio). Las que están en la papelera (con `borrada`) no: esas, rondasEnPapelera.
 export async function listaDeRondas() {
     const todas = (await hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).getAll())) ?? [];
-    return todas.sort((a, b) => b.fecha - a.fecha);
+    return todas.filter((r) => !r.borrada).sort((a, b) => b.fecha - a.fecha);
+}
+export async function rondasEnPapelera() {
+    const todas = (await hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).getAll())) ?? [];
+    return todas.filter((r) => r.borrada).sort((a, b) => b.borrada - a.borrada);
 }
 
 export const leerRonda = (id) => hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).get(id));
