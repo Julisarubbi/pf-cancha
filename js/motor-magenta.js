@@ -336,3 +336,94 @@ export function xPresentacion(k, fr, { derecha = FUERA_D, izquierda = FUERA_I } 
 }
 // El cuadro en que empieza a entrar el escudo que sigue a los `n` de la presentación (el primero del juego).
 export const entraPrimero = (n) => (T.mover + T.quieto) * n - (T.mover + 5);
+
+// ---------- El fondo del video: en bloques de 2 × 2, magenta o verde ----------
+// El video con fondo sale así (PF, 17/12/2026: «se ve mucho mejor»): cada cuadro se dibuja sin fondo y con bordes
+// suaves ({ recorte: true }), y después cada bloque de 2 × 2 píxeles queda entero gráfica o entero fondo. El MP4 guarda
+// el color de a bloques de 2 × 2: así nunca mezcla la gráfica con el fondo y la clave cromática de CapCut no deja un
+// halo rosa. Un bloque es gráfica si la cubre al menos la mitad; adentro va la gráfica sobre el color promedio del
+// bloque (sin nada de fondo).
+export const FONDOS = { magenta: MAGENTA, verde: '#00FF00' };
+
+const rgbDe = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+let aparte = null, mitad = null, base = null, tapa = null, bd = null, td = null;
+
+// Dibuja un cuadro del video con fondo: `dibujar(x)` lo dibuja sin fondo ({ recorte: true }) en un lienzo aparte, y
+// pasa al lienzo `c` con el fondo `color` en bloques de 2 × 2. Casi todo lo hace el lienzo (rápido): se achica a la
+// mitad (cada píxel, el promedio de su bloque), se decide cada bloque mirando ese, y se arma con tres capas: el color
+// promedio de cada bloque, encima la gráfica, y encima el fondo en los bloques que no son gráfica.
+export function conFondoEnBloques(c, color, dibujar) {
+    const W = c.canvas.width, H = c.canvas.height, w = Math.ceil(W / 2), h = Math.ceil(H / 2);
+    if (!aparte || aparte.width !== W || aparte.height !== H) {
+        aparte = lienzo(W, H);
+        mitad = lienzo(w, h);
+        base = lienzo(w, h);
+        tapa = lienzo(w, h);
+        bd = new ImageData(w, h);
+        td = new ImageData(w, h);
+    }
+    const x = aparte.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, W, H);
+    dibujar(x);
+    const m = mitad.getContext('2d', { willReadFrequently: true });
+    m.globalCompositeOperation = 'copy';
+    m.imageSmoothingEnabled = true;
+    m.imageSmoothingQuality = 'low';
+    m.drawImage(aparte, 0, 0, W, H, 0, 0, w, h);
+    // De a un píxel entero (los cuatro bytes juntos): R, G, B y A, del byte más bajo al más alto.
+    const d = new Uint32Array(m.getImageData(0, 0, w, h).data.buffer);
+    const b = new Uint32Array(bd.data.buffer), t = new Uint32Array(td.data.buffer);
+    const [fr, fg, fb] = rgbDe(color);
+    const fondo = (0xff000000 | (fb << 16) | (fg << 8) | fr) >>> 0;
+    for (let i = 0; i < d.length; i++) {
+        const p = d[i];
+        if (p >>> 31) {
+            // al menos la mitad del bloque es gráfica: su color promedio, y la tapa vacía
+            b[i] = (p | 0xff000000) >>> 0;
+            t[i] = 0;
+        } else {
+            b[i] = fondo;
+            t[i] = fondo;
+        }
+    }
+    base.getContext('2d').putImageData(bd, 0, 0);
+    tapa.getContext('2d').putImageData(td, 0, 0);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.imageSmoothingEnabled = false; // al agrandar, cada píxel de la mitad es un bloque justo de 2 × 2
+    c.globalCompositeOperation = 'copy';
+    c.drawImage(base, 0, 0, w, h, 0, 0, w * 2, h * 2);
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(aparte, 0, 0);
+    c.drawImage(tapa, 0, 0, w, h, 0, 0, w * 2, h * 2);
+    c.restore();
+}
+
+// El color del fondo de cada video: magenta, salvo que la gráfica tenga bastante rosa o violeta (una camiseta, un
+// escudo) y menos verde: entonces verde, así la clave cromática no se come esa parte (PF, 17/12/2026). Mira 16 cuadros
+// repartidos por el video, chicos (540 × 960). `dibujar(c, t)` dibuja sin fondo. Devuelve 'magenta' o 'verde'.
+export function elegirFondo(dibujar, duracion) {
+    const lienzo = Object.assign(document.createElement('canvas'), { width: 540, height: 960 });
+    const c = lienzo.getContext('2d', { willReadFrequently: true });
+    const N = 16;
+    let total = 0, magenta = 0, verde = 0;
+    for (let k = 0; k < N; k++) {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, lienzo.width, lienzo.height);
+        dibujar(c, (duracion * (k + 0.5)) / N);
+        const d = c.getImageData(0, 0, lienzo.width, lienzo.height).data;
+        for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 128) continue;
+            total++;
+            const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b), dif = max - min;
+            if (max < 0.3 || dif / max < 0.3) continue; // oscuro o casi gris: la clave no lo toca
+            const tono = (max === r ? ((g - b) / dif + 6) % 6 : max === g ? (b - r) / dif + 2 : (r - g) / dif + 4) * 60;
+            if (Math.abs(tono - 300) <= 40) magenta++;
+            else if (Math.abs(tono - 120) <= 40) verde++;
+        }
+    }
+    return magenta > total * 0.0005 && verde < magenta ? 'verde' : 'magenta';
+}

@@ -207,20 +207,22 @@ function corrimientoDe(r, t, marcas) {
 const PINTA = 0.5; // segundos que tarda en llenarse un escalón
 const SUBE = PINTA; // y el jugador, en subir con él
 const APARECE = 0.35; // el saltito de los de arriba
-// t: segundo del video. marcas: las respuestas que cuentan. Con fondo: false, sin el magenta.
-export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+// t: segundo del video. marcas: las respuestas que cuentan. Con fondo: false, sin el magenta. Con recorte: true, como
+// sobre el magenta (escalones sin transparencia) pero sin fondo y con bordes suaves: el video le pone el fondo en
+// bloques (motor-magenta.js).
+export function dibujarPiramide(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     const S0 = c.canvas.width / ANCHO;
     const vista = c.canvas.height < ALTO * S0 - 1;
     const liso = !fondo || vista;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (fondo) {
+    if (fondo && !recorte) {
         c.fillStyle = MAGENTA;
         c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
-    bordesSuaves(liso);
+    bordesSuaves(liso || recorte);
     const E = encuadreDe(r);
     if (vista) c.translate(0, -Math.round((((PUNTA - 260) * E.k + E.oy) * S0) / 4) * 4);
     c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);

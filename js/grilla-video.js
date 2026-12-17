@@ -370,20 +370,21 @@ export async function prepararGrilla(r) {
 const mezcla = (a, b, p) => a + (b - a) * p;
 const salto = (p) => 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2); // se pasa un poco y vuelve
 // t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
-// Con fondo: false, sin el magenta (el video transparente, o la vista encima de la cámara).
-export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+// Con fondo: false, sin el magenta (el video transparente, o la vista encima de la cámara). Con recorte: true, como
+// sobre el magenta pero sin fondo y con bordes suaves: el video le pone el fondo en bloques (motor-magenta.js).
+export function dibujarGrilla(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     const S0 = c.canvas.width / ANCHO;
     const vista = c.canvas.height < ALTO * S0 - 1;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (fondo) {
+    if (fondo && !recorte) {
         c.fillStyle = MAGENTA;
         c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
     // En la vista previa, bordes suaves (los bloques solo hacen falta en el video, y así anda fluida).
-    bordesSuaves(!fondo || vista);
+    bordesSuaves(!fondo || vista || recorte);
     const E = encuadreDe(r);
     const G = grillaDeRonda(r);
     if (vista) c.translate(0, -Math.round((((ZONA.cy - 550) * E.k + E.oy) * S0) / 4) * 4);

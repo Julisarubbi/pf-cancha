@@ -9,12 +9,21 @@ probado en CapCut (pruebas 1 a 5).
 
 - **4K vertical: 2160 × 3840, a 60 cuadros por segundo exactos.** Se arma cuadro por cuadro (ver `js/limpio.js`).
   En 1080 quedaba un filo violeta en los bordes al sacar el fondo; en 4K, en la prueba 5, bajó de 19.355 a 29 píxeles.
+- **El fondo va en bloques de 2 × 2 píxeles** (PF, 17/12/2026: «se ve mucho mejor»). Cada cuadro se dibuja sin fondo
+  y con bordes suaves (`{ recorte: true }` en el `dibujar` de cada formato) y `conFondoEnBloques` (`js/motor-magenta.js`)
+  deja cada bloque de 2 × 2 del 4K entero gráfica o entero fondo: el MP4 guarda el color de a bloques de 2 × 2, así que
+  nunca mezcla la gráfica con el fondo. Simulando la clave sobre la prueba de la pirámide, los píxeles rosados bajaron
+  un 79 % en una imagen y un 75 % en el video comprimido. Los bloques de 4 × 4 de más abajo quedan solo para la vista
+  previa sobre el magenta.
 - **Si el equipo no puede armar en 4K, avisa.** Nunca baja solo a 1080 ni a tiempo real: ofrece armar en 1080 solo si
   se lo pide. Puede convenir liberar espacio o pasar a la compu y armarlo en 4K.
 - **Fondo magenta puro, `#FF00FF`.** Medido sobre los 462 escudos: es el color que menos aparece (1 escudo con
-  tolerancia ajustada, 12 con tolerancia amplia; el verde, 59, y además borraría el verde de cancha).
-- **En CapCut, intensidad 20** (la que pone solo). No hace falta subirla; subirla mucho borra fucsias y violetas de
-  algunos escudos (Deportes Concepción, St. Louis City, Salzburgo).
+  tolerancia ajustada, 12 con tolerancia amplia; el verde, 59, y además borraría el verde de cancha). Pero si la
+  gráfica de una ronda tiene más rosa o violeta que verde (una camiseta rosa, un escudo violeta), el video sale con
+  fondo **verde, `#00FF00`**, para que la clave no se coma esa parte (`elegirFondo`, PF, 17/12/2026). Mira 16 cuadros
+  del video; el archivo termina en `-verde` y la pantalla lo avisa.
+- **En CapCut, intensidad 25, sombra 0 y borde difuminado entre 0 y 5** (PF, 17/12/2026). Subirla mucho borra fucsias y
+  violetas de algunos escudos (Deportes Concepción, St. Louis City, Salzburgo) y el borde de las líneas blancas finas.
 - **Todo se piensa en 1080 × 1920** (las medidas de abajo) y se dibuja al doble.
 
 ## La placa (grande-mediano-chico y parecidos)

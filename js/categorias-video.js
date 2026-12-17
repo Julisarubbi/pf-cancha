@@ -131,19 +131,20 @@ export async function prepararCategorias(r) {
 
 // ---------- Dibujar ----------
 // t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
-// Con fondo: false, sin el magenta (para verla encima del video de la cámara).
-export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+// Con fondo: false, sin el magenta (para verla encima del video de la cámara). Con recorte: true, como sobre el
+// magenta pero sin fondo y con bordes suaves: el video le pone el fondo en bloques (conFondoEnBloques, motor-magenta.js).
+export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     const S0 = c.canvas.width / ANCHO; // píxeles del lienzo por cada medida de 1080 × 1920
     const vista = c.canvas.height < ALTO * S0 - 1;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (fondo) {
+    if (fondo && !recorte) {
         c.fillStyle = MAGENTA;
         c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
-    bordesSuaves(!fondo);
+    bordesSuaves(!fondo || recorte);
     const E = encuadreDe(r);
     // La vista previa (de la pantalla de marcar) muestra la parte de la placa, esté donde esté.
     if (vista) c.translate(0, -Math.round(((PLACA.y * E.k + E.oy - VISTA_Y_AIRE) * S0) / 4) * 4);

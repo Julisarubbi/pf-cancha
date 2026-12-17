@@ -194,13 +194,14 @@ function enBloques(cv, B) {
     x.putImageData(d, 0, 0);
 }
 const formas = new Map();
+let formasEnBloques = false; // sobre el magenta pintado (no en el recorte, que ya sale en bloques de 2 × 2)
 // Dibuja lo que hace `pintar` (en píxeles del lienzo, dentro del rectángulo) y lo pone en su lugar; en bloques si va
 // sobre el magenta. Se guarda, así lo que no cambia de un cuadro a otro no se vuelve a hacer.
 function forma(c, S, liso, caja, clave, pintar) {
     const B = bloque(S);
     const px0 = Math.floor((caja.x0 * S) / B) * B - B, py0 = Math.floor((caja.y0 * S) / B) * B - B;
     const px1 = Math.ceil((caja.x1 * S) / B) * B + B, py1 = Math.ceil((caja.y1 * S) / B) * B + B;
-    const k = `${clave}|${px0}|${py0}|${px1}|${py1}|${S}|${liso}`;
+    const k = `${clave}|${px0}|${py0}|${px1}|${py1}|${S}|${liso}|${formasEnBloques}`;
     let cv = formas.get(k);
     if (!cv) {
         cv = document.createElement('canvas');
@@ -209,7 +210,7 @@ function forma(c, S, liso, caja, clave, pintar) {
         const x = cv.getContext('2d');
         x.translate(-px0, -py0);
         pintar(x);
-        if (!liso) enBloques(cv, B);
+        if (formasEnBloques) enBloques(cv, B);
         formas.set(k, cv);
         if (formas.size > 80) formas.delete(formas.keys().next().value);
     }
@@ -343,20 +344,23 @@ function barraEn(t, r, marcas) {
 }
 
 // t: segundo del video. marcas: las respuestas que cuentan (en «Marcar escuchando», solo las ya marcadas).
-// Con fondo: false, sin el magenta (el video transparente, o la vista encima de la cámara).
-export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true } = {}) {
+// Con fondo: false, sin el magenta (el video transparente, o la vista encima de la cámara). Con recorte: true, como
+// sobre el magenta (sin sombra en las palabras) pero sin fondo y con bordes suaves: el video le pone el fondo en
+// bloques (motor-magenta.js).
+export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     const S0 = c.canvas.width / ANCHO;
     const vista = c.canvas.height < ALTO * S0 - 1;
     const liso = !fondo || vista;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (fondo) {
+    if (fondo && !recorte) {
         c.fillStyle = MAGENTA;
         c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     } else {
         c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     }
-    bordesSuaves(liso);
+    formasEnBloques = !liso && !recorte;
+    bordesSuaves(liso || recorte);
     const E = encuadreDe(r);
     if (vista) c.translate(0, -Math.round((((ARRIBA - 130) * E.k + E.oy) * S0) / 4) * 4);
     c.translate(Math.round((E.ox * S0) / 4) * 4, Math.round((E.oy * S0) / 4) * 4);

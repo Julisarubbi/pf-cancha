@@ -220,7 +220,8 @@ placa. PF probó en CapCut de la Mac que el PNG en .mov respeta la transparencia
 salían con fondo negro, y en CapCut del iPhone ninguno de los tres.
 
 Los formatos de Punto Fútbol de poner escudos o jugadores en categorías salen como una gráfica sobre fondo magenta,
-que va arriba de la cámara y en CapCut se saca con Eliminar fondo → Clave cromática (intensidad 20). Todo lo que se
+que va arriba de la cámara y en CapCut se saca con Eliminar fondo → Clave cromática (intensidad 25). El fondo va en
+bloques de 2 × 2 píxeles y es verde si la gráfica tiene más rosa o violeta que verde (`js/motor-magenta.js`). Todo lo que se
 decidió (medidas, colores, tiempos, sonidos) está en `docs/formatos-magenta.md`. El juego es `categorias`
 («Grande, Mediano, Chico»): la placa con los colores de la bandera del país y las palabras (GRANDE/MEDIANO/CHICO para
 clubes, GRANDE/MEDIANA/CHICA para selecciones, LEYENDA/ÍDOLO/CRACK para jugadores), la presentación de escudos, y cada
@@ -453,9 +454,6 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
-- `prueba-video.html` y `js/prueba-video.js`: la prueba de exportación (PF, 17/12/2026), antes de armar el editor de
-  video: lee el video de la cámara cuadro por cuadro (`js/vendor/mp4box.js`), le pone encima la pirámide de prueba y lo
-  arma en MP4 de 1080 × 1920 a 60 cuadros a 20 Mbps, con el audio original copiado tal cual. No aparece en el inicio.
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
   video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado).
 - `js/sonidos.js`: los efectos y la pista de efectos.

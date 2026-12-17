@@ -16,6 +16,7 @@ import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { esEscalon as esEscalonPiramide } from './piramide-video.js';
 const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
+import { FONDOS, conFondoEnBloques, elegirFondo } from './motor-magenta.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1551,7 +1552,7 @@ function pintarSalida() {
     if (m.armando) {
         caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
 <div class="ronda-avance"><i id="ronda-avance" style="width:${Math.round(m.avance * 100)}%"></i></div>
-<p class="ronda-nota">${m.formatoArmando === 'png' ? 'Tarda unos minutos. Dejá esta pestaña abierta y a la vista hasta que termine.' : `Tarda hasta ${seg(largoDelVideo(m.ronda))}, lo que dura el video (en la compu, menos). No bloquees el celular ni salgas de esta pantalla.`}</p>`;
+<p class="ronda-nota">${m.formatoArmando === 'png' ? 'Tarda unos minutos. Dejá esta pestaña abierta y a la vista hasta que termine.' : 'Puede tardar unos minutos. No bloquees el celular ni salgas de esta pantalla.'}</p>`;
         return;
     }
     // Elegir el formato (solo en los juegos que pueden salir transparentes).
@@ -1564,11 +1565,12 @@ function pintarSalida() {
         const capcut = png
             ? ['Poné este video arriba del de la cámara, elegí los dos y tocá «Sincronizar».', 'Silenciá el audio de este video. No hace falta «Eliminar fondo»: ya viene sin fondo.', 'Los efectos van justo donde empieza este video.']
             : juego.magenta
-                ? ['Poné este video arriba del de la cámara, elegí los dos y tocá «Sincronizar».', 'En este: silenciá su audio y «Eliminar fondo» → «Clave cromática», con el gotero en el magenta (intensidad 20).', 'Los efectos van justo donde empieza este video.']
+                ? ['Poné este video arriba del de la cámara, elegí los dos y tocá «Sincronizar».', `En este: silenciá su audio y «Eliminar fondo» → «Clave cromática», con el gotero en el ${m.fondoArmado === 'verde' ? 'verde' : 'magenta'} (intensidad 25).`, 'Los efectos van justo donde empieza este video.']
                 : ['Elegí este video y el de la cámara y tocá «Sincronizar».', 'Silenciá el audio de este video.', 'Los efectos van justo donde empieza este video.'];
         caja.innerHTML = `<div class="limpio-botones">${boton('salida-video-bajar', 'BAJAR VIDEO', iconoBajar, m.video)}${m.efectos ? boton('salida-efectos-bajar', 'BAJAR EFECTOS', iconoBajar, m.efectos) : ''}</div>
 <p class="ronda-rotulo chico">En CapCut</p>
 <ol class="ronda-pasos">${capcut.map((x) => `<li>${x}</li>`).join('')}</ol>
+${m.fondoArmado === 'verde' ? '<p class="ronda-nota">Salió con fondo verde: la gráfica tiene rosa o violeta, y con magenta la clave cromática se lo comería.</p>' : ''}
 ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transparente (PNG), en ${m.tamano}: 60 cuadros por segundo exactos · ${megas(m.video.size)}.` : m.forma === 'cuadro por cuadro' ? `Armado cuadro por cuadro${m.tamano ? `, en ${m.tamano}` : ''}: 60 cuadros por segundo exactos.` : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
 <button class="ronda-texto" data-accion="de-nuevo">Armar de nuevo o en otro formato</button>`;
         return;
@@ -1577,7 +1579,7 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transp
     const queSale = juego.transparente && formato === 'png'
         ? `Sale sin fondo, en 1080 × 1920 a 60 cuadros por segundo, de ${seg(largo)} (cerca de ${pesoAprox(largo)}).`
         : juego.magenta
-            ? `Sale con fondo magenta, en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
+            ? `Sale con fondo magenta (o verde, si la gráfica tiene rosa o violeta), en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
             : `Sale el video del tablero, de ${seg(largo)}.`;
     const conAudio = m.audio ? `Trae el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'} para Sincronizar, y los efectos van en un archivo aparte.` : 'Trae los efectos de audio (no hubo micrófono), y también van en un archivo aparte.';
     caja.innerHTML = `${elegir}${avisoFaltan(m.ronda)}
@@ -1588,6 +1590,8 @@ ${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<b
 // ---------- El video ----------
 // Los formatos con fondo magenta salen en 4K (juego.salida), en un lienzo aparte (la vista previa es chica). Si el equipo
 // no puede, avisa y ofrece «Armar en 1080 igual»: nunca baja solo (puede convenir liberar espacio o pasar a la compu).
+// Cada cuadro lo dibuja el juego sin fondo ({ recorte: true }) y el fondo va en bloques de 2 × 2, magenta o verde según
+// los colores de la gráfica (conFondoEnBloques y elegirFondo, en motor-magenta.js).
 async function armarVideo({ en1080 = false } = {}) {
     if (!m || m.armando || !puedeGrabarVideo()) return;
     parar();
@@ -1609,7 +1613,9 @@ async function armarVideo({ en1080 = false } = {}) {
     const yo = m;
     try {
         await juegoDe(r).preparar(r);
-        const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : tam ? (en1080 ? '-1080' : '-4k') : ''}`;
+        const recorte = (c, t) => juego.dibujar(c, t + inicio, r, r.aciertos, { recorte: true });
+        const fondo = !png && juego.magenta && tam ? elegirFondo(recorte, dur) : null;
+        const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : tam ? (en1080 ? '-1080' : '-4k') : ''}${fondo === 'verde' ? '-verde' : ''}`;
         // De audio, el del micrófono (o el del video de la cámara) desde donde arranca el video, para Sincronizar en
         // CapCut; si no hubo, los efectos.
         let audio;
@@ -1643,7 +1649,7 @@ async function armarVideo({ en1080 = false } = {}) {
             duracion: dur,
             audio,
             nombre: base,
-            dibujar: (c, t) => juegoDe(r).dibujar(c, t + inicio, r),
+            dibujar: fondo ? (c, t) => conFondoEnBloques(c, FONDOS[fondo], (x) => recorte(x, t)) : (c, t) => juegoDe(r).dibujar(c, t + inicio, r),
             alAvanzar: (x) => {
                 yo.avance = x;
                 const barra = document.getElementById('ronda-avance');
@@ -1652,7 +1658,7 @@ async function armarVideo({ en1080 = false } = {}) {
         });
         const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });
         if (m !== yo) return;
-        Object.assign(m, { video, efectos, forma: ultimaForma, formatoArmado: png ? 'png' : 'magenta' });
+        Object.assign(m, { video, efectos, forma: ultimaForma, formatoArmado: png ? 'png' : 'magenta', fondoArmado: fondo });
         m.ronda.video = true;
         cambiarRonda(m.id, { video: true }).catch(() => {});
     } catch (e) {
