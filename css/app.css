@@ -1214,6 +1214,11 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-sumar { align-self: flex-start; flex: none; width: auto; height: 46px; padding: 0 20px; font-size: 15px; text-decoration: none; }
 .falta-listo { flex: none; margin-top: 24px; text-decoration: none; }
 .falta-borrar { align-self: flex-start; margin-top: 26px; color: var(--va); }
+/* Compartir y recibir ediciones: los dos botones de la lista en una fila; «Compartir edición», abajo de la edición. */
+.falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
+.falta-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
+.falta-compartir { flex: none; margin-top: 26px; height: 48px; max-width: 420px; }
+.falta-archivo-nota { margin-top: 10px; max-width: 560px; }
 .falta-buscador { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); }
 .falta-buscador-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .falta-buscador-fila select, .falta-buscador-fila input { height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }

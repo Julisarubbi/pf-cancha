@@ -108,7 +108,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   el equipo tapado es un «?» negro con borde blanco, en la letra de los años; con ACERTÓ aparece el escudo con un
   rebotito; si no sabe, queda el «?» y la placa dice «DEJALO EN LOS COMENTARIOS». Al final, cuántas acertó, con el
   nombre de todos y el «?» en las que no sacó. Las ediciones quedan en el celular (`pfc:falta:ediciones`) y sus
-  imágenes en el almacén de fotos (claves `falta:<edición>:…`).
+  imágenes en el almacén de fotos (claves `falta:<edición>:…`). Para pasarlas a otro equipo o a un amigo (PF,
+  17/12/2026): «Compartir edición» (en cada una) y «Guardar todas» (en la lista) arman un archivo .json con las imágenes
+  propias adentro (en el celular, el menú de compartir; en la compu, a Descargas), y «Recibir edición» lo abre. Si ya
+  está (el mismo id), pregunta «Reemplazar» o «Guardar como copia». El archivo y su revisión, en `js/falta-archivo.js`.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.

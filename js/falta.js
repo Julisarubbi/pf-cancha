@@ -14,6 +14,9 @@
 //
 // Se guarda en este celular: las ediciones en localStorage (pfc:falta:ediciones) y las imágenes (el fondo, las fotos y
 // los escudos subidos) en el almacén de fotos, con claves que empiezan con «falta:<edición>:».
+//
+// Para pasarlas a otro equipo o a un amigo (PF, 17/12/2026): «Compartir edición» (en cada una) y «Guardar todas» (en la
+// lista) arman un archivo .json con las imágenes adentro; «Recibir edición» lo abre. El archivo, en falta-archivo.js.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { BANDERAS } from './banderas.js';
@@ -21,7 +24,8 @@ import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
-import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
+import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -169,6 +173,11 @@ export function faltaEdiciones(app) {
     <input id="falta-nueva-nombre" type="text" placeholder="Nombre de la edición nueva" aria-label="Nombre de la edición nueva" maxlength="40">
     <button class="boton" type="submit">+ Crear</button>
   </form>
+  <div class="falta-archivos">
+    <label class="boton gris">Recibir edición<input id="falta-recibir" type="file" accept=".json,application/json" hidden></label>
+    ${todas.length ? '<button class="boton gris" type="button" id="falta-guardar-todas">Guardar todas</button>' : ''}
+  </div>
+  <p class="ronda-nota falta-archivo-nota" id="falta-archivo-nota" role="status" hidden></p>
 </section>`;
     document.getElementById('falta-nueva').onsubmit = (e) => {
         e.preventDefault();
@@ -178,6 +187,146 @@ export function faltaEdiciones(app) {
         guardarEdicion(ed);
         location.hash = `#/falta/${encodeURIComponent(ed.id)}`;
     };
+    const decir = notaEn('falta-archivo-nota');
+    // Las imágenes de todas se piden ya, así al tocar «Guardar todas» el archivo sale en el momento (el iPhone solo deja
+    // abrir el menú de compartir enseguida del toque).
+    const imagenesDeTodas = todas.length ? fotosQueEmpiezan('falta:') : null;
+    const guardarTodas = document.getElementById('falta-guardar-todas');
+    if (guardarTodas) guardarTodas.onclick = async () => {
+        try {
+            const fotos = await imagenesDeTodas;
+            const lista = ediciones().map((ed) => ({ ed, imgs: new Map(fotos.filter((f) => f.clave.startsWith(`falta:${ed.id}:`)).map((f) => [f.clave, f.foto])) }));
+            const dia = new Date().toISOString().slice(0, 10);
+            entregar(archivoDeEdiciones(lista, nombreDeArchivo(`Ediciones ${dia}`)), decir, lista.length);
+        } catch (err) {
+            decir(`No se pudo armar el archivo (${err?.message || err}). Mandale una captura de esto a Claude.`, true);
+        }
+    };
+    document.getElementById('falta-recibir').onchange = async (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) await recibir(app, archivo, decir);
+    };
+}
+
+// ---------- Compartir y recibir ediciones (el archivo, en falta-archivo.js) ----------
+function notaEn(id) {
+    return (texto, mal) => {
+        const nota = document.getElementById(id);
+        if (!nota) return;
+        nota.hidden = false;
+        nota.classList.toggle('rojo', !!mal);
+        nota.textContent = texto;
+    };
+}
+const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
+
+// Como «Guardar en Archivos» de las rondas: en el celular, el menú de compartir (WhatsApp, AirDrop, Guardar en
+// Archivos…); en la compu, directo a Descargas (compartir en la Mac no servía para guardar: PF, 15/12/2026).
+function entregar(archivo, decir, cuantas) {
+    const enCompu = matchMedia('(pointer: fine)').matches;
+    const ellas = cuantas === 1 ? 'la edición' : 'las ediciones';
+    const bajado = () =>
+        decir(`Listo: «${archivo.name}» (${tamano(archivo.size)}) quedó en Descargas. ${enCompu ? `Para pasar ${ellas} al iPhone: en el Finder, clic derecho en el archivo › Compartir › AirDrop.` : 'Para mandarlo: Archivos › Descargas, y compartilo desde ahí.'} Del otro lado: ¿Qué equipo falta? › «Recibir edición».`);
+    if (!enCompu && puedeCompartir(archivo)) {
+        navigator.share({ files: [archivo] }).then(
+            () => decir(`Listo (${tamano(archivo.size)}). Del otro lado: ¿Qué equipo falta? › «Recibir edición».`),
+            (e) => {
+                if (e?.name === 'AbortError') return; // lo cerró sin elegir
+                bajarArchivo(archivo);
+                bajado();
+            }
+        );
+    } else {
+        bajarArchivo(archivo);
+        bajado();
+    }
+}
+
+// Si ya está (el mismo id: se la pasó uno mismo o se la devolvió un amigo), pregunta. Devuelve 'reemplazar', 'copia' o
+// 'cancelar' (también si cierra la hoja sin elegir).
+function preguntar(app, nombre, copia, varias) {
+    return new Promise((ok) => {
+        let que = 'cancelar';
+        abrirHoja(app, {
+            armar: () => ({
+                titulo: `«${nombre}» ya está`,
+                cuerpo:
+                    opcion('data-que="reemplazar"', 'Reemplazar', 'Queda la que llegó. La que tenías se borra, con sus fotos.', false) +
+                    opcion('data-que="copia"', 'Guardar como copia', `Quedan las dos: la que llegó se llama «${copia}».`, false) +
+                    opcion('data-que="cancelar"', varias ? 'No guardar esta' : 'Cancelar', varias ? 'Sigue con las demás.' : 'No se guarda nada.', false)
+            }),
+            tocar: (e) => {
+                const b = e.target.closest('[data-que]');
+                if (!b) return;
+                que = b.dataset.que;
+                return 'cerrar';
+            },
+            alCerrar: () => ok(que)
+        });
+    });
+}
+
+// Guarda una edición que llegó: primero las imágenes y después la edición; si no hay lugar, no queda nada a medias
+// (salvo al reemplazar, donde las imágenes que ya se pisaron quedan, y la edición sigue como estaba).
+async function guardarRecibida(ed, imagenes, reemplazar) {
+    const prefijo = `falta:${ed.id}:`;
+    const viejas = reemplazar ? (await fotosQueEmpiezan(prefijo)).map((f) => f.clave) : [];
+    const puestas = [];
+    try {
+        for (const [clave, foto] of Object.entries(imagenes)) {
+            await guardarFoto(prefijo + clave, foto, { fecha: Date.now() });
+            puestas.push(prefijo + clave);
+        }
+        const todas = ediciones();
+        const i = todas.findIndex((x) => x.id === ed.id);
+        i >= 0 ? (todas[i] = ed) : todas.push(ed);
+        localStorage.setItem(CLAVE, JSON.stringify(todas));
+    } catch (err) {
+        if (!reemplazar) for (const c of puestas) borrarFoto(c).catch(() => {});
+        throw err;
+    }
+    for (const c of viejas) if (!puestas.includes(c)) borrarFoto(c).catch(() => {});
+}
+
+async function recibir(app, archivo, decir) {
+    let lista;
+    try {
+        lista = leerEdiciones(await archivo.text());
+    } catch (err) {
+        return decir(err?.message || 'No se pudo abrir ese archivo.', true);
+    }
+    const hechas = [];
+    for (const { ed, imagenes } of lista) {
+        const ya = edicionDe(ed.id);
+        let que = 'nueva';
+        if (ya) {
+            que = await preguntar(app, ya.nombre, nombreDeCopia(ed.nombre, ediciones().map((x) => x.nombre)), lista.length > 1);
+            if (que === 'cancelar') continue;
+        }
+        let final = ed;
+        if (que === 'copia') {
+            final = conOtroId(ed, nuevoId('e'));
+            final.nombre = nombreDeCopia(ed.nombre, ediciones().map((x) => x.nombre));
+        }
+        try {
+            await guardarRecibida(final, imagenes, que === 'reemplazar');
+        } catch {
+            decir(`No se pudo guardar «${final.nombre}»: no hay lugar en este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}. Liberá espacio y probá de nuevo.${hechas.length ? ` Las anteriores sí quedaron.` : ''}`, true);
+            if (hechas.length && location.hash === '#/falta') faltaEdiciones(app);
+            return;
+        }
+        hechas.push({ ed: final, que });
+    }
+    if (!hechas.length) return decir('No se guardó nada.');
+    if (lista.length === 1) return (location.hash = `#/falta/${encodeURIComponent(hechas[0].ed.id)}`);
+    if (location.hash === '#/falta') faltaEdiciones(app);
+    const cuenta = (q) => hechas.filter((h) => h.que === q).length;
+    const n = hechas.length;
+    const partes = [[cuenta('nueva'), 'nueva', 'nuevas'], [cuenta('reemplazar'), 'reemplazada', 'reemplazadas'], [cuenta('copia'), 'como copia', 'como copia']]
+        .filter(([k]) => k)
+        .map(([k, uno, varios]) => (n === 1 ? uno : `${k} ${k === 1 ? uno : varios}`));
+    notaEn('falta-archivo-nota')(`Listo: ${n === 1 ? 'llegó 1 edición' : `llegaron ${n} ediciones`} (${partes.join(', ')}).`);
 }
 
 // ---------- Una edición: el fondo, los colores y los jugadores ----------
@@ -248,6 +397,14 @@ export async function faltaEdicion(app, id) {
             await borrarFoto(claveFondo(ed.id)).catch(() => {});
             imgs.delete(claveFondo(ed.id));
             return pintar();
+        }
+        if (e.target.closest('[data-compartir-edicion]')) {
+            const decir = notaEn('falta-compartir-nota');
+            try {
+                return entregar(archivoDeEdiciones([{ ed, imgs }], nombreDeArchivo(ed.nombre)), decir, 1);
+            } catch (err) {
+                return decir(`No se pudo armar el archivo (${err?.message || err}). Mandale una captura de esto a Claude.`, true);
+            }
         }
         if (e.target.closest('[data-tonos-cero]')) {
             ed.tonos = null;
@@ -367,6 +524,8 @@ function pintarEdicion(app, ed, imgs) {
       <a class="boton falta-sumar" href="#/falta/${encodeURIComponent(ed.id)}/jugador/nuevo">+ Sumar jugador</a>
     </section>
   </div>
+  <button class="boton gris falta-compartir" data-compartir-edicion>Compartir edición</button>
+  <p class="ronda-nota falta-archivo-nota" id="falta-compartir-nota" role="status" hidden></p>
   <button class="ronda-texto falta-borrar" data-borrar-edicion>Borrar la edición</button>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
