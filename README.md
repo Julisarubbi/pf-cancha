@@ -112,6 +112,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   17/12/2026): «Compartir edición» (en cada una) y «Guardar todas» (en la lista) arman un archivo .json con las imágenes
   propias adentro (en el celular, el menú de compartir; en la compu, a Descargas), y «Recibir edición» lo abre. Si ya
   está (el mismo id), pregunta «Reemplazar» o «Guardar como copia». El archivo y su revisión, en `js/falta-archivo.js`.
+  «Duplicar edición» y «Duplicar jugador» hacen una copia con sus imágenes (PF, 17/12/2026), y al buscar escudos de
+  las carpetas aparecen arriba los usados hace poco (`pfc:falta:escudos-recientes`, hasta 12).
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.

@@ -1242,12 +1242,13 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-tapar { flex: none; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .falta-tapar.activo { background: var(--queda); border-color: var(--queda); color: var(--fondo); }
 .falta-sumar { align-self: flex-start; flex: none; width: auto; height: 46px; padding: 0 20px; font-size: 15px; text-decoration: none; }
-.falta-listo { flex: none; margin-top: 24px; text-decoration: none; }
 .falta-borrar { align-self: flex-start; margin-top: 26px; color: var(--va); }
 /* Compartir y recibir ediciones: los dos botones de la lista en una fila; «Compartir edición», abajo de la edición. */
 .falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
 .falta-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
-.falta-compartir { flex: none; margin-top: 26px; height: 48px; max-width: 420px; }
+.falta-pie-botones { flex: none; display: flex; gap: 10px; margin-top: 26px; max-width: 560px; }
+.falta-pie-botones .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 12px; margin: 0; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.falta-resultados-rotulo { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--apagado); }
 .falta-archivo-nota { margin-top: 10px; max-width: 560px; }
 .falta-buscador { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); }
 .falta-buscador-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1288,7 +1289,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .pagina.falta-pagina + .barra-abajo > div { max-width: 920px; }
     .pagina.falta-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .pagina.falta-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
-    .falta-listo { align-self: flex-start; width: auto; min-width: 240px; padding: 0 24px; }
     .pagina.falta-jugador-pagina { max-width: 1280px; }
     .falta-jugador-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); grid-template-areas: 'bloques vista'; gap: 32px; align-items: start; }
     .falta-jugador-cuerpo > .cat-bloques { grid-area: bloques; margin-top: 0; }

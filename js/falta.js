@@ -49,6 +49,8 @@ const CLAVE = 'pfc:falta:ediciones';
 const CLAVE_RELOJ = 'pfc:falta:reloj';
 const RELOJES = [0, 15, 30, 45, 60];
 const MAX_EQUIPOS = 5; // los que entran en la fila del tablero (como en la carrera)
+const CLAVE_RECIENTES = 'pfc:falta:escudos-recientes'; // los últimos escudos de las carpetas que se eligieron
+const MAX_RECIENTES = 12;
 
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -453,6 +455,17 @@ export async function faltaEdicion(app, id) {
                 return decir(`No se pudo armar el archivo (${err?.message || err}). Mandale una captura de esto a Claude.`, true);
             }
         }
+        if (e.target.closest('[data-duplicar-edicion]')) {
+            const nueva = conOtroId(ed, nuevoId('e'));
+            nueva.nombre = nombreDeCopia(ed.nombre, ediciones().map((x) => x.nombre));
+            try {
+                for (const [clave, foto] of imgs) await guardarFoto(clave.replace(`falta:${ed.id}:`, `falta:${nueva.id}:`), foto, { fecha: Date.now() });
+                guardarEdicion(nueva);
+            } catch {
+                return alert('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
+            }
+            return (location.hash = `#/falta/${encodeURIComponent(nueva.id)}`);
+        }
         if (e.target.closest('[data-tonos-cero]')) {
             ed.tonos = null;
             guardarEdicion(ed);
@@ -576,7 +589,10 @@ function pintarEdicion(app, ed, imgs) {
       <a class="boton falta-sumar" href="#/falta/${encodeURIComponent(ed.id)}/jugador/nuevo">+ Sumar jugador</a>
     </section>
   </div>
-  <button class="boton gris falta-compartir" data-compartir-edicion>Compartir edición</button>
+  <div class="falta-pie-botones">
+    <button class="boton gris" type="button" data-compartir-edicion>Compartir edición</button>
+    <button class="boton gris" type="button" data-duplicar-edicion>Duplicar edición</button>
+  </div>
   <p class="ronda-nota falta-archivo-nota" id="falta-compartir-nota" role="status" hidden></p>
   <button class="ronda-texto falta-borrar" data-borrar-edicion>Borrar la edición</button>
 </section>
@@ -735,12 +751,34 @@ export async function faltaJugador(app, id, jid) {
         }
         if (d.escudo !== undefined) {
             const [carpeta, nombre] = JSON.parse(d.escudo);
+            anotarReciente(carpeta, nombre);
             cambiar((j) => {
                 if (j.esc.length >= MAX_EQUIPOS) return;
                 j.esc.push({ club: nombre, anios: '', src: srcCarpeta(carpeta, nombre) });
                 if (j.esc.length >= MAX_EQUIPOS) buscador.abierto = false;
             });
             return pintar();
+        }
+        if (d.duplicarJugador !== undefined) {
+            // Una copia justo debajo, con su foto, su fondo y sus equipos (PF, 17/12/2026), y se abre la copia.
+            const e2 = edicionDe(id);
+            const pos = e2?.jugadores?.findIndex((x) => x.id === jid) ?? -1;
+            if (pos < 0) return;
+            const copia = { ...JSON.parse(JSON.stringify(e2.jugadores[pos])), id: nuevoId('j') };
+            (async () => {
+                try {
+                    for (const [desde, hasta] of [[claveFoto(id, jid), claveFoto(id, copia.id)], [claveFondoJugador(id, jid), claveFondoJugador(id, copia.id)]]) {
+                        if (imgs.has(desde)) await guardarFoto(hasta, imgs.get(desde), { fecha: Date.now() });
+                    }
+                    const e3 = edicionDe(id);
+                    e3.jugadores.splice(Math.min(pos + 1, e3.jugadores.length), 0, copia);
+                    guardarEdicion(e3);
+                    location.hash = `#/falta/${encodeURIComponent(id)}/jugador/${encodeURIComponent(copia.id)}`;
+                } catch {
+                    alert('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
+                }
+            })();
+            return;
         }
         if (d.sacarFoto !== undefined) {
             borrarFoto(claveFoto(id, jid)).catch(() => {});
@@ -851,15 +889,23 @@ export async function faltaJugador(app, id, jid) {
     };
 }
 
-// Los escudos para elegir: los de la carpeta, o los de todas las carpetas que tengan lo que se escribió.
+// Los escudos para elegir: los de la carpeta, o los de todas las carpetas que tengan lo que se escribió. Sin buscar,
+// arriba van los que se eligieron hace poco (PF, 17/12/2026), para no buscarlos cada vez.
 const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const recientes = () => leer(CLAVE_RECIENTES, []).filter((x) => Array.isArray(x) && ESCUDOS_PF[x[0]]?.includes(x[1]));
+function anotarReciente(carpeta, nombre) {
+    guardar(CLAVE_RECIENTES, [[carpeta, nombre], ...recientes().filter(([c, n]) => c !== carpeta || n !== nombre)].slice(0, MAX_RECIENTES));
+}
+const botonEscudo = ([c, n], conCarpeta) => `<button class="falta-escudo-elegir" data-escudo="${esc(JSON.stringify([c, n]))}"><img src="${srcCarpeta(c, n)}" alt="" loading="lazy"><small>${esc(n)}${conCarpeta ? ` · ${esc(c)}` : ''}</small></button>`;
 function htmlResultados() {
     const q = sinTildes(buscador.texto);
     const lista = q
         ? Object.entries(ESCUDOS_PF).flatMap(([c, ns]) => ns.filter((n) => sinTildes(n).includes(q)).map((n) => [c, n])).slice(0, 60)
         : (ESCUDOS_PF[buscador.carpeta] ?? []).map((n) => [buscador.carpeta, n]);
     if (!lista.length) return '<p class="nota">No hay escudos con ese nombre. Si no lo tenés en las carpetas, subí su PNG.</p>';
-    return lista.map(([c, n]) => `<button class="falta-escudo-elegir" data-escudo="${esc(JSON.stringify([c, n]))}"><img src="${srcCarpeta(c, n)}" alt="" loading="lazy"><small>${esc(n)}${q ? ` · ${esc(c)}` : ''}</small></button>`).join('');
+    const usados = q ? [] : recientes();
+    return (usados.length ? `<p class="falta-resultados-rotulo">Usados hace poco</p>${usados.map((x) => botonEscudo(x, true)).join('')}<p class="falta-resultados-rotulo">${esc(buscador.carpeta)}</p>` : '')
+        + lista.map((x) => botonEscudo(x, Boolean(q))).join('');
 }
 
 function pintarJugador(app, ed, j, imgs) {
@@ -928,7 +974,10 @@ function pintarJugador(app, ed, j, imgs) {
     </section>
   </div>
   </div>
-  <a class="boton falta-listo" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
+  <div class="falta-pie-botones">
+    <button class="boton gris" type="button" data-duplicar-jugador>Duplicar jugador</button>
+    <a class="boton" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
+  </div>
 </section>`;
 }
 
