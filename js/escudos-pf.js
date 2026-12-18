@@ -133,6 +133,7 @@ export const ESCUDOS_PF = {
   "ALIANZA FC",
   "AMÉRICA DE CALI",
   "Atlético Nacional",
+  "BARRANQUILLA FC",
   "BOYACÁ CHICO",
   "BUCAMARANGA",
   "CÚCUTA DEPORTIVO",
