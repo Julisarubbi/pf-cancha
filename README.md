@@ -445,6 +445,12 @@ chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la
 video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
 entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre, en `CLAUDE.md`.
 
+`scripts/comparar-exportacion.mjs` compara lo que sale de ARMAR VIDEO entre la versión de ahora y un commit anterior
+(por defecto, el último), píxel por píxel: en cada ronda de una carpeta (las de «Guardar en Archivos»), 24 cuadros
+repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en los formatos de categorías, el magenta en
+4K con su fondo y el transparente), y en falta con las cuatro transiciones. Dice cuántos cuadros dan idénticos y en qué
+segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
+
 ## Batería
 
 Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seguido, la de cargar video de falta

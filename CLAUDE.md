@@ -63,6 +63,12 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   compartidas o de un `*-video.js`: recorre los cuatro formatos por el paso 1, la cancha, la ronda y la pantalla del
   video, y tiene que dar «Todos los formatos, bien». Sin video a mano: `ffmpeg -f lavfi -i testsrc=size=1080x1920:rate=30
   -f lavfi -i sine -t 25 -c:v libx264 -pix_fmt yuv420p -c:a aac vert.mp4`.
+- **`node scripts/comparar-exportacion.mjs <carpeta con rondas .json>`** antes de subir cualquier cambio (PF, 18/12/2026:
+  que la exportación no pierda calidad nunca): compara lo que sale de ARMAR VIDEO contra el último commit, píxel por
+  píxel, en todos los formatos y tamaños de salida (entero, magenta 4K, transparente; falta con sus cuatro
+  transiciones). Tiene que dar «Exportación idéntica a HEAD», salvo que el cambio sea justamente a la gráfica: entonces
+  tienen que cambiar solo los formatos y momentos tocados, y se dice cuáles. Las rondas, una de cada juego, guardadas
+  con «Guardar en Archivos» (si no hay, se juegan con Playwright y se guardan así). Corre `git worktree`: solo en la nube.
 - **El md5 de cada archivo**, medido después de escribirlo.
 - Cada número que se le dice a PF sale de un script, no de memoria.
 
