@@ -287,7 +287,7 @@ function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
     const w = Math.max(340, wTexto + 40), h = 44;
     const cx = TX + TW / 2, cy = TY + 168 + h / 2 - 10 * (1 - p);
     c.save();
-    c.globalAlpha = p;
+    c.globalAlpha *= p;
     c.translate(cx, cy);
     const s = 1.15 - 0.15 * p;
     c.scale(s, s);
@@ -345,7 +345,7 @@ function escudos(c, t, cc, desde, resp) {
         const p = avance(t, desde + 0.1 + j * 0.12, 0.35);
         if (p > 0) {
             c.save();
-            c.globalAlpha = p;
+            c.globalAlpha *= p;
             const cx = x + pw / 2, cy = y + 62;
             c.translate(cx, cy + 14 * (1 - p));
             const s = 0.7 + 0.3 * p;
@@ -359,13 +359,22 @@ function escudos(c, t, cc, desde, resp) {
             if (im && sale > 0) {
                 const r = Math.min(98 / im.naturalWidth, 98 / im.naturalHeight) * sale;
                 const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
-                c.save();
-                // Al entrar, un brillo blanco que se apaga en menos de un segundo.
+                const ex = x + 3 + (98 - dw) / 2, ey = y + (98 - dh) / 2;
+                // Al entrar, un brillo blanco que se apaga en menos de un segundo. Va debajo y aparte: el escudo entra
+                // ya con su sombra de siempre, y el brillo se apaga sin que la sombra aparezca de golpe (PF, 18/12/2026).
                 const brillo = acerto ? Math.max(0, 1 - (t - resp.momento - 0.12) / 0.9) : 0;
-                c.shadowColor = brillo > 0 ? `rgba(255,255,255,${0.95 * brillo})` : 'rgba(0,0,0,0.35)';
-                c.shadowOffsetY = brillo > 0 ? 0 : 3 * EY;
-                c.shadowBlur = brillo > 0 ? 22 * brillo * EY : 4 * EY;
-                c.drawImage(im, x + 3 + (98 - dw) / 2, y + (98 - dh) / 2, dw, dh);
+                if (brillo > 0) {
+                    c.save();
+                    c.shadowColor = `rgba(255,255,255,${0.95 * brillo})`;
+                    c.shadowBlur = 22 * brillo * EY;
+                    c.drawImage(im, ex, ey, dw, dh);
+                    c.restore();
+                }
+                c.save();
+                c.shadowColor = 'rgba(0,0,0,0.35)';
+                c.shadowOffsetY = 3 * EY;
+                c.shadowBlur = 4 * EY;
+                c.drawImage(im, ex, ey, dw, dh);
                 c.restore();
             }
             // Los años, con contorno negro redondeado.
@@ -460,7 +469,7 @@ function sello(c, t, texto, color, desde) {
     const w = c.measureText(texto).width + 28 + 6, h = 22 * 1.26 + 6 + 6;
     const x = TX + 18, y = TY + 18;
     c.save();
-    c.globalAlpha = p;
+    c.globalAlpha *= p;
     c.translate(x + w / 2, y + h / 2);
     c.rotate((-6 * Math.PI) / 180);
     const s = 1.8 - 0.8 * p;
@@ -628,37 +637,108 @@ function final(c, t, r, k, marcas) {
     });
 }
 
+// ---------- El paso de una gráfica a la otra: sale y entra (PF, 18/12/2026) ----------
+// Cuando aparece la carrera siguiente (o el final), la anterior se va hacia la izquierda apagándose (SALE segundos) y
+// el fondo se funde con el nuevo. Después entra la nueva: la foto sube desde abajo, el nombre se descubre de izquierda a
+// derecha y los escudos entran de a uno, como siempre. La primera carrera no tiene nada antes: queda como estaba.
+const SALE = 0.3, ENTRA = 0.35, CORRE = 120, SUBE = 40;
+// Cuándo arrancan los escudos de la carrera i (la primera, en su paso; las otras, cuando terminó de irse la anterior).
+const entraDesde = (r, i) => r.pasos[i] + (i > 0 ? SALE : 0);
+
+// Una carrera entera, sobre el fondo ya pintado. entra: segundos desde que empieza a entrar (o null: sin animación).
+function tarjeta(c, t, r, k, i, marcas, entra) {
+    const cc = r.carreras[i];
+    const desde = entraDesde(r, i);
+    const resp = marcas.find((a) => a.k === i && t >= a.momento);
+    if (entra === null) figura(c, cc);
+    else {
+        const p = easeOut(entra / ENTRA);
+        const k = cajaDeFoto(cc);
+        if (p > 0 && k) {
+            // Sube asomándose desde donde termina la foto (abajo de todo queda el nombre): no se ve el corte del PNG.
+            c.save();
+            c.beginPath();
+            c.rect(TX, TY, TW, k.y + k.h - TY);
+            c.clip();
+            c.globalAlpha *= p;
+            c.translate(0, SUBE * (1 - p));
+            figura(c, cc);
+            c.restore();
+        }
+    }
+    // La placa: el nombre desde el principio; si no sabe (o se acaba el tiempo), «DEJALO EN LOS COMENTARIOS».
+    const z = resp && resp.tipo !== 'si'
+        ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
+        : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
+    if (entra === null) placa(c, t, z);
+    else {
+        // Se descubre de izquierda a derecha, un poco después que la foto (la placa va al medio: el corte la cruza).
+        const p = easeOut((entra - 0.05) / 0.4);
+        if (p >= 1) placa(c, t, z);
+        else if (p > 0) {
+            // El borde del corte, inclinado como las placas (10°).
+            const xb = TX + TW * (0.2 + 0.65 * p), cy = TY + 190, d = Math.tan((10 * Math.PI) / 180);
+            c.save();
+            c.beginPath();
+            c.moveTo(TX, TY);
+            c.lineTo(xb + d * (cy - TY), TY);
+            c.lineTo(xb - d * (TY + TH - cy), TY + TH);
+            c.lineTo(TX, TY + TH);
+            c.closePath();
+            c.clip();
+            placa(c, t, z);
+            c.restore();
+        }
+    }
+    escudos(c, t, cc, desde, resp);
+    if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
+    else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
+    if (r.seg && !resp && t >= desde) reloj(c, Math.max(0, r.seg - Math.floor(t - r.pasos[i])), r.seg, k.acento);
+}
+
+// La carrera i yéndose: p de 0 a 1.
+function sale(c, t, r, k, i, marcas, p) {
+    const q = easeOut(p);
+    c.save();
+    c.globalAlpha *= 1 - q;
+    c.translate(-CORRE * q, 0);
+    tarjeta(c, t, r, k, i, marcas, null);
+    c.restore();
+}
+
 // t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
 export function dibujarFalta(c, t, r, marcas = r.aciertos) {
-
     let i = 0;
     while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
-    const base = bases.get(claveBase(r, t >= r.final ? fondoFinal(r) : fondoDe(r, r.carreras[i])));
+    const fin = t >= r.final;
+    // Cuánto va del cambio: desde el paso de esta carrera (si no es la primera) o desde el final.
+    const cambio = fin ? t - r.final : i > 0 ? t - r.pasos[i] : Infinity;
+    const saliendo = cambio < SALE;
+    const fondo = (j) => bases.get(claveBase(r, j < 0 ? fondoFinal(r) : fondoDe(r, r.carreras[j])));
+    const ahora = fin ? -1 : i;
+    const antes = fin ? r.carreras.length - 1 : i - 1;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (base) c.drawImage(base, 0, 0);
+    if (saliendo) {
+        // El fondo de antes, y encima el nuevo apareciendo.
+        const b0 = fondo(antes), b1 = fondo(ahora);
+        if (b0) c.drawImage(b0, 0, 0);
+        if (b1 && b1 !== b0) {
+            c.globalAlpha = easeOut(cambio / SALE);
+            c.drawImage(b1, 0, 0);
+            c.globalAlpha = 1;
+        }
+    } else {
+        const b = fondo(ahora);
+        if (b) c.drawImage(b, 0, 0);
+    }
     c.setTransform(EX, 0, 0, EY, 0, 0);
     const k = estiloDe(r);
     c.save();
     c.beginPath();
     c.rect(TX, TY, TW, TH);
     c.clip();
-    if (t >= r.final) {
-        final(c, t, r, k, marcas);
-        c.restore();
-        return;
-    }
-    const cc = r.carreras[i];
-    const desde = r.pasos[i];
-    const resp = marcas.find((a) => a.k === i && t >= a.momento);
-    figura(c, cc);
-    // La placa: el nombre desde el principio; si no sabe (o se acaba el tiempo), «DEJALO EN LOS COMENTARIOS».
-    const z = resp && resp.tipo !== 'si'
-        ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
-        : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
-    placa(c, t, z);
-    escudos(c, t, cc, desde, resp);
-    if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
-    else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
-    if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - desde)), r.seg, k.acento);
+    if (saliendo) sale(c, t, r, k, antes, marcas, cambio / SALE);
+    else if (fin) final(c, t - SALE, r, k, marcas);
+    else tarjeta(c, t, r, k, i, marcas, i > 0 ? cambio - SALE : null);
     c.restore();
 }

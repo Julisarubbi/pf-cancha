@@ -545,7 +545,10 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
-  video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado).
+  video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado). Entre un
+  jugador y el siguiente (y antes del final), «sale y entra»: el anterior se va hacia la izquierda apagándose (0,3 s),
+  el fondo se funde y entra el nuevo: la foto sube desde abajo, el nombre se descubre de izquierda a derecha con el
+  borde inclinado y los escudos entran de a uno. El escudo que acierta entra ya con su sombra; el brillo va aparte.
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.

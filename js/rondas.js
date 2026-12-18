@@ -346,7 +346,10 @@ export async function leerArchivoDeRonda(archivo) {
         throw new Error('Ese archivo no es una ronda de PF Cancha.');
     }
     const r = datos?.ronda;
-    if (datos?.formato !== FORMATO || !r || typeof r.id !== 'string' || !Array.isArray(r.items) || !Array.isArray(r.aciertos)) {
+    // Cada formato guarda su lista con su nombre: items (campeones, el top, la grilla, las categorías…), carreras
+    // (carrera y falta) o jugadores (¿Se va o se queda?). Antes solo se aceptaba items y las demás no abrían (PF, 18/12/2026).
+    const lista = ['items', 'carreras', 'jugadores'].some((k) => Array.isArray(r?.[k]));
+    if (datos?.formato !== FORMATO || !r || typeof r.id !== 'string' || typeof r.juego !== 'string' || !lista || !Array.isArray(r.aciertos)) {
         throw new Error('Ese archivo no es una ronda de PF Cancha.');
     }
     let audio = null;
