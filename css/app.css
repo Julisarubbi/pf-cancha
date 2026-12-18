@@ -1302,9 +1302,10 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .falta-buscador-fila select, .falta-buscador-fila input { height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-buscador-fila input { flex: 1 1 160px; min-width: 0; }
 .falta-resultados { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 360px; overflow: auto; }
-.falta-escudo-elegir { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); cursor: pointer; }
-.falta-escudo-elegir img { width: 52px; height: 52px; object-fit: contain; }
-.falta-escudo-elegir small { font-size: 11px; line-height: 1.2; text-align: center; color: var(--suave); overflow-wrap: anywhere; }
+.falta-escudo-elegir { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; padding: 10px 7px 9px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); cursor: pointer; }
+.falta-escudo-elegir img { flex: none; width: 52px; height: 52px; object-fit: contain; }
+.falta-escudo-elegir small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; font-size: 10.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; text-align: center; color: var(--texto); text-wrap: balance; overflow-wrap: break-word; }
+.falta-escudo-carpeta { max-width: 100%; margin-top: -3px; font-size: 10px; line-height: 1.2; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* En el juego: el escudo que falta, escondido abajo del «?» (en la letra de los años, PF 16/12/2026); con ACERTÓ el
    «?» se va y el escudo entra con un rebotito y un brillo. */
 .falta-hueco { position: relative; }

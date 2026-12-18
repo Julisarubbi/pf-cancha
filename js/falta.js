@@ -1083,7 +1083,9 @@ const recientes = () => leer(CLAVE_RECIENTES, []).filter((x) => Array.isArray(x)
 function anotarReciente(carpeta, nombre) {
     guardar(CLAVE_RECIENTES, [[carpeta, nombre], ...recientes().filter(([c, n]) => c !== carpeta || n !== nombre)].slice(0, MAX_RECIENTES));
 }
-const botonEscudo = ([c, n], conCarpeta) => `<button class="falta-escudo-elegir" data-escudo="${esc(JSON.stringify([c, n]))}"><img src="${srcCarpeta(c, n)}" alt="" loading="lazy"><small>${esc(n)}${conCarpeta ? ` · ${esc(c)}` : ''}</small></button>`;
+// El nombre del equipo en su renglón (hasta dos) y, si va, la carpeta abajo, más chica (PF, 17/12/2026: «que no quede
+// tan sobre los bordes»).
+const botonEscudo = ([c, n], conCarpeta) => `<button class="falta-escudo-elegir" data-escudo="${esc(JSON.stringify([c, n]))}" title="${esc(n)}${conCarpeta ? ` · ${esc(c)}` : ''}"><img src="${srcCarpeta(c, n)}" alt="" loading="lazy"><small>${esc(n)}</small>${conCarpeta ? `<span class="falta-escudo-carpeta">${esc(c)}</span>` : ''}</button>`;
 function htmlResultados() {
     const q = sinTildes(buscador.texto);
     const lista = q
