@@ -3,7 +3,7 @@
 // Drive. Sin servidores: el archivo viaja como cualquier otro, y el que lo recibe lo abre con «Recibir edición».
 //
 // Adentro va la edición tal cual (nombre, colores, transparencia y jugadores con sus equipos) y sus imágenes propias
-// (el fondo, las fotos, los fondos de cada jugador y los escudos subidos), con la clave sin el «falta:<edición>:» del
+// (el fondo, la bandera del marco, las fotos, los fondos de cada jugador y los escudos subidos), con la clave sin el «falta:<edición>:» del
 // principio, para que al recibirla se guarde con el id que le toque. Los escudos de las carpetas (escudos-pf/) van solo
 // por su archivo: ya están en la app de cualquiera.
 //
@@ -15,7 +15,7 @@ const VERSION = 1;
 const ID = /^[a-z0-9]{1,40}$/i;
 const HEX = /^#[0-9A-F]{6}$/i;
 const IMAGEN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const CLAVE_IMAGEN = /^(fondo|foto:[a-z0-9]{1,40}|fondo-jugador:[a-z0-9]{1,40}|escudo:[a-z0-9]{1,40})$/i;
+const CLAVE_IMAGEN = /^(fondo|bandera|foto:[a-z0-9]{1,40}|fondo-jugador:[a-z0-9]{1,40}|escudo:[a-z0-9]{1,40})$/i;
 const texto = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
 const numero = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
 
@@ -69,7 +69,7 @@ function limpiarEdicion(x) {
         for (const k of ['marco2', 'marco3']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
     }
     // La forma del marco (PF, 17/12/2026): solo las que existen, y la cantidad de bastones, un número.
-    if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda'].includes(e.marco.forma)) {
+    if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda', 'bandera'].includes(e.marco.forma)) {
         ed.marco = { forma: e.marco.forma, tres: e.marco.tres === true };
         if (numero(e.marco.cantidad) !== undefined) ed.marco.cantidad = Math.round(e.marco.cantidad);
         if (numero(e.marco.franjas) !== undefined) ed.marco.franjas = Math.round(e.marco.franjas);
