@@ -10,7 +10,7 @@ import { LISTAS } from './listas.js';
 import { medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, ICONOS, abrirOpciones, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
-import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
@@ -600,7 +600,7 @@ function pintar() {
         : r?.estado === 'guardando' ? `<button class="top-accion marcar" disabled>${iconoOnda}…</button>` : '';
     const acciones = g.fin
         ? marcar + (ef?.archivo
-            ? `<button class="top-accion" data-accion="bajar">${iconoBajar}BAJAR</button>${puedeCompartir(ef.archivo) ? `<button class="top-accion" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            ? `${soloEnviar(ef.archivo) ? '' : `<button class="top-accion" data-accion="bajar">${iconoBajar}BAJAR</button>`}${puedeCompartir(ef.archivo) ? `<button class="top-accion" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : ef?.estado === 'armando' ? '<button class="top-accion" disabled>…</button>' : '')
         : g.dichos.length ? `<button class="top-accion" data-accion="deshacer">${iconoDeshacer}DESHACER</button>` : '';
     const principal = g.fin ? ['OTRO HINCHA', '#19e065'] : g.corriendo ? ['TERMINAR', '#ff4757'] : [g.seg ? 'ARRANCAR EL RELOJ' : 'ARRANCAR', '#19e065'];

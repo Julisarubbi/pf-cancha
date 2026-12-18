@@ -346,6 +346,10 @@ export function puedeCompartir(archivo) {
         return false;
     }
 }
+// En el celular, si se puede enviar, no se ofrece BAJAR: dejaba una copia en Archivos › Descargas que ocupaba lugar
+// aunque después se guardara en otro lado; ENVIAR abre el menú de compartir, que también tiene «Guardar en Archivos»
+// (PF, 18/12/2026). En la compu, los dos.
+export const soloEnviar = (archivo) => !matchMedia('(pointer: fine)').matches && puedeCompartir(archivo);
 export function compartirArchivo(archivo) {
     navigator.share({ files: [archivo] }).catch(() => { /* lo cerró sin elegir: no pasa nada */ });
 }

@@ -6,7 +6,7 @@
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
-import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, borrarPistas, devolverPista } from './sonidos.js';
+import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, borrarPistas, devolverPista } from './sonidos.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -61,7 +61,7 @@ function fila(p) {
     const d = new Date(p.fecha);
     const estado = archivos.get(p.id);
     const acciones = estado instanceof File
-        ? `<div class="pista-acciones"><button class="boton" data-bajar="${p.id}">Bajar</button>${puedeCompartir(estado) ? `<button class="boton blanco" data-enviar="${p.id}">Enviar</button>` : ''}</div>`
+        ? `<div class="pista-acciones">${soloEnviar(estado) ? '' : `<button class="boton" data-bajar="${p.id}">Bajar</button>`}${puedeCompartir(estado) ? `<button class="boton blanco" data-enviar="${p.id}">Enviar</button>` : ''}</div>`
         : estado === 'armando'
             ? '<p class="pista-aviso">Armando…</p>'
             : estado === 'no'

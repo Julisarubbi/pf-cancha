@@ -454,6 +454,16 @@ se fijan 4 veces por segundo, y cualquier toque, tecla, ruedita o cambio del vid
 se reescribe solo cuando cambia. En 5 s en pausa, la de falta pasó de 807 ms de trabajo y 300 rearmados de la página
 a 9 ms y ninguno (18/12/2026). El micrófono y el audio se apagan al salir de cada juego.
 
+Mientras suena una ronda, la vista previa del tablero se dibuja 60 veces por segundo. En el iPhone, los tableros de
+1920 de ancho (campeones, carrera, falta) se ven a unos 350 puntos: si se ve a menos del 60 % del tablero, el lienzo
+se hace del tamaño en que se ve (con los píxeles de la pantalla) y el motor dibuja a través de `escalado`
+(`js/rondas-pantalla.js`), que le suma la achicada a cada medida que pone, achica las sombras y le dice que el lienzo
+mide lo de siempre; los motores no se tocan y el video armado sale entero (para armar, el lienzo vuelve a su tamaño).
+Comparado cuadro por cuadro con la vista de antes en los 9 motores, a lo largo de rondas enteras: la diferencia es
+solo el borde, más nítido. El texto de ayuda de abajo de la onda se escribe solo si cambió. En el celular, el video,
+sus efectos y las pistas de efectos solo tienen ENVIAR (`soloEnviar`, en `js/sonidos.js`): BAJAR dejaba copias en
+Archivos › Descargas.
+
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.

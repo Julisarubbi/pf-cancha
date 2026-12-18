@@ -1203,11 +1203,72 @@ function dibujarTodo() {
     const c = document.getElementById('ronda-tablero');
     if (c && !m.armando) {
         const r = m.ronda;
-        juegoDe(r).dibujar(c.getContext('2d'), m.t, r, m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos);
+        const x = contextoDeVista(c, juegoDe(r));
+        juegoDe(r).dibujar(x, m.t, r, m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos);
         const mover = juegoDe(r).moverFoto;
-        if (mover && m.moverK !== undefined && m.moverK !== null && !m.modo) mover.marcar(c.getContext('2d'), r, m.moverK);
+        if (mover && m.moverK !== undefined && m.moverK !== null && !m.modo) mover.marcar(x, r, m.moverK);
     }
     dibujarOndas();
+}
+
+// ---------- La vista previa, al tamaño en que se ve (PF, 18/12/2026: la batería) ----------
+// Cada motor dibuja su tablero pensando en su tamaño de video (1920 × 1080 en campeones, carrera, falta…). En la vista
+// del iPhone se ve mucho más chico (unos 350 puntos de ancho), así que ahí el lienzo se hace del tamaño en que se ve,
+// con la nitidez de la pantalla, y el dibujo se achica entero en la misma proporción. El motor no se entera: `escalado`
+// le da un contexto que (1) suma la achicada a cada medida que el motor pone (setTransform, resetTransform) y se la
+// saca a la que lee (getTransform), (2) achica las sombras, que van en píxeles y no se achican solas, y (3) le dice que
+// el lienzo mide lo de siempre (canvas.width y height), así sus cuentas y sus capas aparte de 1920 × 1080 quedan
+// igual. El video armado no pasa por acá: sale entero, como siempre.
+const SOMBRAS = new Set(['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']);
+export function escalado(x, s, ancho, alto) {
+    const lienzo = { width: ancho, height: alto };
+    const medida = (a, b, c, d, e, f) => (typeof a === 'object' && a !== null
+        ? x.setTransform(a.a * s, a.b * s, a.c * s, a.d * s, a.e * s, a.f * s)
+        : x.setTransform(a * s, b * s, c * s, d * s, e * s, f * s));
+    const funciones = new Map();
+    return new Proxy(x, {
+        get(o, k) {
+            if (k === 'canvas') return lienzo;
+            if (k === 'setTransform') return medida;
+            if (k === 'resetTransform') return () => x.setTransform(s, 0, 0, s, 0, 0);
+            if (k === 'getTransform') return () => {
+                const t = x.getTransform();
+                return new DOMMatrix([t.a / s, t.b / s, t.c / s, t.d / s, t.e / s, t.f / s]);
+            };
+            if (SOMBRAS.has(k)) return o[k] / s;
+            const v = o[k];
+            if (typeof v !== 'function') return v;
+            if (!funciones.has(k)) funciones.set(k, v.bind(o));
+            return funciones.get(k);
+        },
+        set(o, k, v) {
+            o[k] = SOMBRAS.has(k) ? v * s : v;
+            return true;
+        }
+    });
+}
+function contextoDeVista(c, juego) {
+    const ancho = juego.ancho, alto = juego.alto;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const visto = Math.round(c.clientWidth * dpr);
+    // Más chico solo si se ve mucho más chico (a menos del 60 %: en el iPhone, los tableros de 1920 de ancho; medido,
+    // dibujar falta pasa de 19 a 7,8 ms por cuadro). Si se ve apenas más chico (la compu, o los de 1080 de ancho en el
+    // iPhone), achicar las imágenes cuesta más de lo que ahorra: entero, como siempre. Sin medida (escondida), entero.
+    const w = visto > 0 && visto <= ancho * 0.6 ? visto : ancho;
+    const h = Math.round((w * alto) / ancho);
+    if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+        m.vista = null;
+    }
+    if (w === ancho) return c.getContext('2d');
+    const x = c.getContext('2d');
+    if (!m.vista || m.vista.x !== x || m.vista.w !== w) m.vista = { x, w, ctx: escalado(x, w / ancho, ancho, alto) };
+    x.setTransform(w / ancho, 0, 0, w / ancho, 0, 0); // el arranque de cada cuadro, como el lienzo entero sin tocar
+    x.shadowBlur = 0;
+    x.shadowOffsetX = 0;
+    x.shadowOffsetY = 0;
+    return m.vista.ctx;
 }
 
 function lienzoNitido(c) {
@@ -1265,7 +1326,7 @@ function dibujarOndas() {
     const a = r.aciertos[m.sel];
     const ayuda = document.getElementById('ronda-ayuda');
     if (!a) {
-        if (ayuda) ayuda.textContent = 'Esta ronda no tiene aciertos.';
+        if (ayuda && ayuda.textContent !== 'Esta ronda no tiene aciertos.') ayuda.textContent = 'Esta ronda no tiene aciertos.';
         return;
     }
     const [t0, t1] = ventanaCerca();
@@ -1329,8 +1390,10 @@ function dibujarOndas() {
     if (ayuda) {
         const dif = Math.round((a.toque - a.momento) * 10) / 10;
         const cuando = dif > 0 ? `${seg(dif)} antes del toque` : dif < 0 ? `${seg(-dif)} después del toque` : 'justo en el toque';
-        ayuda.textContent = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}${conToque ? `, ${cuando}` : ''}. `
+        const texto = `${item.corto} · ${item.detalle}: ${item.frase} a los ${seg(a.momento)}${conToque ? `, ${cuando}` : ''}. `
             + (m.audio ? '' : 'Sin audio: mové el cursor mirando la vista previa y tocá «Marca acá».');
+        // Solo si cambió: mientras suena se dibuja 60 veces por segundo y reescribirlo rearmaba la página cada vez.
+        if (ayuda.textContent !== texto) ayuda.textContent = texto;
     }
 }
 
@@ -1785,6 +1848,13 @@ async function armarVideo({ en1080 = false } = {}) {
     m.formatoArmando = png ? 'png' : 'magenta';
     const tam = png ? juego.transparente : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : null;
     const lienzo = tam ? Object.assign(document.createElement('canvas'), { width: tam.ancho, height: tam.alto }) : document.getElementById('ronda-tablero');
+    // El tablero de la vista puede estar achicado (ver contextoDeVista): para armar el video vuelve a su tamaño entero,
+    // y queda así mientras se arma (dibujarTodo no lo toca); al terminar, la vista se vuelve a achicar sola.
+    if (!tam && (lienzo.width !== juego.ancho || lienzo.height !== juego.alto)) {
+        lienzo.width = juego.ancho;
+        lienzo.height = juego.alto;
+        m.vista = null;
+    }
     m.tamano = png ? '1080 × 1920' : tam ? (en1080 ? '1080 × 1920' : '4K (2160 × 3840)') : '';
     pintarSalida();
     const yo = m;
