@@ -652,9 +652,9 @@ function final(c, t, r, k, marcas) {
 
 // ---------- El paso de una gráfica a la otra (PF, 18/12/2026) ----------
 // Cuatro transiciones, en r.transicion (si no está, «sale»); se elige en la pantalla de Rondas:
-// - sale: la anterior se va hacia la izquierda apagándose (dura) y el fondo se funde; la nueva entra cruzándose con
-//   ella (desde `entra`, antes de que la otra termine, así la gráfica nunca queda vacía, que se veía como un blanco):
-//   la foto sube desde abajo, el nombre se descubre de izquierda a derecha y los escudos entran de a uno.
+// - sale: la anterior se va hacia la izquierda apagándose (dura) y el fondo se funde; la nueva, entera, llega desde la
+//   derecha hasta el centro apareciendo, cruzándose con ella (desde `entra`, antes de que la otra termine, así la
+//   gráfica nunca queda vacía, que se veía como un blanco), y sus escudos entran de a uno.
 // - corte: como era al principio: todo cambia de un cuadro al otro y los escudos entran de a uno.
 // - barrido: una franja inclinada del color del marco cruza la gráfica y deja la nueva detrás.
 // - fundido: la anterior (con su fondo) se apaga encima de la nueva, que ya está.
@@ -673,7 +673,7 @@ export const TIPOS_TRANSICION = [
     { id: 'fundido', texto: 'Fundido' }
 ];
 export const transicionDe = (r) => (Object.hasOwn(TRANSICIONES, r?.transicion ?? '') ? r.transicion : 'sale');
-const ENTRA = 0.35, CORRE = 120, SUBE = 40, BANDA = 90;
+const ENTRA = 0.4, CORRE = 120, BANDA = 90;
 
 // Cuándo aparece cada carrera: lo que se pasó en la cancha (r.pasos) o, si se corrió en la pantalla de Rondas, la marca
 // «aparece» de su respuesta (a.aparece). La primera no se corre: es el arranque.
@@ -693,51 +693,17 @@ export function limitesPaso(r, j) {
 }
 const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? TRANSICIONES[transicionDe(r)].entra : 0);
 
-// Una carrera entera, sobre el fondo ya pintado. entra: segundos desde que empieza a entrar (o null: sin animación).
-function tarjeta(c, t, r, k, i, marcas, entra) {
+// Una carrera entera, sobre el fondo ya pintado.
+function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
     const desde = entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
-    if (entra === null) figura(c, cc);
-    else {
-        const p = easeOut(entra / ENTRA);
-        const k = cajaDeFoto(cc);
-        if (p > 0 && k) {
-            // Sube asomándose desde donde termina la foto (abajo de todo queda el nombre): no se ve el corte del PNG.
-            c.save();
-            c.beginPath();
-            c.rect(TX, TY, TW, k.y + k.h - TY);
-            c.clip();
-            c.globalAlpha *= p;
-            c.translate(0, SUBE * (1 - p));
-            figura(c, cc);
-            c.restore();
-        }
-    }
+    figura(c, cc);
     // La placa: el nombre desde el principio; si no sabe (o se acaba el tiempo), «DEJALO EN LOS COMENTARIOS».
     const z = resp && resp.tipo !== 'si'
         ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
         : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
-    if (entra === null) placa(c, t, z);
-    else {
-        // Se descubre de izquierda a derecha, un poco después que la foto (la placa va al medio: el corte la cruza).
-        const p = easeOut((entra - 0.05) / 0.4);
-        if (p >= 1) placa(c, t, z);
-        else if (p > 0) {
-            // El borde del corte, inclinado como las placas (10°).
-            const xb = TX + TW * (0.2 + 0.65 * p), cy = TY + 190, d = Math.tan((10 * Math.PI) / 180);
-            c.save();
-            c.beginPath();
-            c.moveTo(TX, TY);
-            c.lineTo(xb + d * (cy - TY), TY);
-            c.lineTo(xb - d * (TY + TH - cy), TY + TH);
-            c.lineTo(TX, TY + TH);
-            c.closePath();
-            c.clip();
-            placa(c, t, z);
-            c.restore();
-        }
-    }
+    placa(c, t, z);
     escudos(c, t, cc, desde, resp);
     if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
     else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
@@ -747,9 +713,10 @@ function tarjeta(c, t, r, k, i, marcas, entra) {
 // Lo de antes (la carrera j o, con j < 0, nada), dibujado entero en una capa aparte: así se apaga de una vez. En la Mac,
 // Chrome dibujaba los escudos (que llevan sombra) sin la transparencia, y se quedaban trabados mientras lo demás se iba
 // (PF, 18/12/2026). conFondo: también el fondo (para el barrido y el fundido).
-let capa = null;
-function capaVieja(t, r, k, j, marcas, conFondo) {
-    if (!capa) capa = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
+const capas = [];
+function capaVieja(t, r, k, j, marcas, conFondo, cual = 0) {
+    capas[cual] ??= Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
+    const capa = capas[cual];
     const x = capa.getContext('2d');
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, 1920, 1080);
@@ -762,7 +729,7 @@ function capaVieja(t, r, k, j, marcas, conFondo) {
     x.beginPath();
     x.rect(TX, TY, TW, TH);
     x.clip();
-    tarjeta(x, t, r, k, j, marcas, null);
+    tarjeta(x, t, r, k, j, marcas);
     x.restore();
     return capa;
 }
@@ -811,8 +778,19 @@ export function dibujarFalta(c, t, r, marcas = r.aciertos) {
     c.clip();
     if (tipo === 'sale' && enCambio) sale(c, t, r, k, antes, marcas, cambio / T.dura);
     if (tipo !== 'sale' || !enCambio || cambio >= T.entra) {
+        const e = cambio - T.entra;
         if (fin) final(c, t - T.entra, r, k, marcas);
-        else tarjeta(c, t, r, k, i, marcas, tipo === 'sale' && i > 0 ? cambio - T.entra : null);
+        else if (tipo === 'sale' && i > 0 && e < ENTRA) {
+            // El nuevo, entero (foto, nombre y escudos, que igual entran de a uno), llega desde la derecha hasta el
+            // centro apareciendo, mientras el anterior se va por la izquierda (PF, 18/12/2026).
+            const q = easeOut(e / ENTRA);
+            const v = capaVieja(t, r, k, i, marcas, false, 1);
+            c.save();
+            c.setTransform(1, 0, 0, 1, 0, 0);
+            c.globalAlpha *= q;
+            c.drawImage(v, CORRE * (1 - q) * EX, 0);
+            c.restore();
+        } else tarjeta(c, t, r, k, i, marcas);
     }
     c.restore();
     // 2. Lo de antes, encima, en el barrido y el fundido.

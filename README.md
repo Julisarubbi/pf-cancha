@@ -547,9 +547,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
   video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado). Entre un
   jugador y el siguiente (y antes del final), la transición que se elige en la pantalla de Rondas (`r.transicion`;
-  sin elegir, «sale y entra»): «sale y entra» (el anterior se va hacia la izquierda apagándose en 0,3 s y el nuevo se
-  le cruza desde los 0,08 s, así nunca queda el fondo solo: la foto sube desde abajo, el nombre se descubre de
-  izquierda a derecha con el borde inclinado y los escudos entran de a uno), «corte», «barrido» (una franja inclinada
+  sin elegir, «sale y entra»): «sale y entra» (el anterior se va hacia la izquierda apagándose en 0,3 s y el nuevo,
+  entero, llega desde la derecha hasta el centro en 0,4 s, cruzándose desde los 0,08 s, así nunca queda el fondo
+  solo; sus escudos entran de a uno), «corte», «barrido» (una franja inclinada
   del color del marco) o «fundido». Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
   punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
   da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. El escudo que
