@@ -256,7 +256,7 @@ function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
 // (hasta el borde del tablero): la fila mide 121 (escudo 98, aire 4, años 17 y su contorno); la placa termina en
 // TY + 217 y el tablero en TY + 370, así que arranca en TY + 233 (antes, TY + 228: quedaba 11 arriba y 21 abajo).
 const FILA_Y = 233, FLECHA = 16;
-function escudos(c, t, cc, desde) {
+function escudos(c, t, cc, desde, comienzos = null) {
     const n = cc.esc.length;
     const anchoFila = n * 104 + (n - 1) * 30;
     let x = TX + TW / 2 - anchoFila / 2;
@@ -267,7 +267,7 @@ function escudos(c, t, cc, desde) {
     const sube = c.measureText('2001').actualBoundingBoxAscent || 12.4;
     cc.esc.forEach((e, j) => {
         const pw = 104 + (j < n - 1 ? 30 : 0);
-        const p = avance(t, desde + 0.1 + j * 0.12, 0.35);
+        const p = avance(t, comienzos?.[j] ?? desde + 0.1 + j * 0.12, 0.35);
         if (p > 0) {
             c.save();
             c.globalAlpha = p;
@@ -519,25 +519,74 @@ function final(c, t, r, k, marcas) {
 }
 
 // t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
-export function dibujarCarrera(c, t, r, marcas = r.aciertos) {
-    if (!actual) return;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(actual.base, 0, 0);
-    c.setTransform(EX, 0, 0, EY, 0, 0);
-    const k = estiloDe(r.slug, { nombre: r.slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
-    c.save();
-    c.beginPath();
-    c.rect(TX, TY, TW, TH);
-    c.clip();
-    if (t >= r.final) {
-        final(c, t, r, k, marcas);
-        c.restore();
-        return;
+// ---------- El paso de un jugador al otro (PF, 18/12/2026) ----------
+// Las mismas cuatro transiciones que en falta, con su propio motor (en r.transicion; sin elegir, «sale»):
+// - sale: el anterior se va hacia la izquierda apagándose (dura) y el nuevo, entero, llega desde la derecha hasta el
+//   centro, cruzándose con él (desde `entra`: la gráfica nunca queda vacía); sus escudos entran de a uno.
+// - corte: como era hasta ahora: todo cambia de un cuadro al otro y los escudos entran de a uno.
+// - barrido: una franja inclinada del color del club cruza la gráfica y deja el nuevo detrás; cada escudo entra cuando
+//   la franja le pasa por encima.
+// - fundido: el anterior se apaga encima del nuevo, que ya está.
+// entra: cuándo arrancan los escudos del nuevo (y el resultado), contando desde el cambio. El fondo es el mismo para
+// todos (el del club). Lo que sale y lo que entra se dibuja en capas aparte, que se apagan enteras (en la Mac, Chrome
+// no apagaba los escudos con sombra).
+const TRANSICIONES = {
+    sale: { dura: 0.3, entra: 0.08 },
+    corte: { dura: 0, entra: 0 },
+    barrido: { dura: 0.5, entra: 0.2 },
+    fundido: { dura: 0.35, entra: 0 }
+};
+export const TIPOS_TRANSICION = [
+    { id: 'sale', texto: 'Sale y entra' },
+    { id: 'corte', texto: 'Corte' },
+    { id: 'barrido', texto: 'Barrido' },
+    { id: 'fundido', texto: 'Fundido' }
+];
+export const transicionDe = (r) => (Object.hasOwn(TRANSICIONES, r?.transicion ?? '') ? r.transicion : 'sale');
+const ENTRA = 0.4, CORRE = 120, BANDA = 90;
+
+// Cuándo aparece cada carrera: lo que se pasó en la cancha (r.pasos) o, si se corrió en Rondas, la marca «aparece» de
+// su respuesta (a.aparece). La primera no se corre: es el arranque.
+export function pasosDe(r) {
+    const p = r.pasos.slice();
+    for (const a of r.aciertos ?? []) if (a.k > 0 && Number.isFinite(a.aparece)) p[a.k] = a.aparece;
+    return p;
+}
+// Entre qué segundos puede aparecer la carrera j (j > 0): después de la respuesta de la anterior (o de que apareció la
+// anterior) y antes de su propia respuesta (o de que aparezca la siguiente o el resultado).
+export function limitesPaso(r, j) {
+    const p = pasosDe(r);
+    const resp = (k) => r.aciertos.find((a) => a.k === k)?.momento;
+    const min = Math.max(p[j - 1] + 0.6, (resp(j - 1) ?? -Infinity) + 0.25);
+    const max = resp(j) !== undefined ? resp(j) - 0.35 : (p[j + 1] ?? r.final) - 0.6;
+    return [min, Math.max(min, max)];
+}
+const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? TRANSICIONES[transicionDe(r)].entra : 0);
+
+// Cuándo pasa el borde derecho de la franja del barrido por el punto (x, y) del tablero, contando desde el cambio.
+const curvaBarrido = bezier(0.4, 0, 0.6, 1);
+const DIAG = H * Math.tan((14 * Math.PI) / 180);
+function pasaBarrido(x, y) {
+    const objetivo = (x + DIAG * (y / H) + 6) / (W + BANDA + DIAG + 12);
+    let a = 0, b = 1;
+    for (let n = 0; n < 24; n++) {
+        const m = (a + b) / 2;
+        if (curvaBarrido(m) < objetivo) a = m;
+        else b = m;
     }
-    let i = 0;
-    while (i + 1 < r.pasos.length && t >= r.pasos[i + 1]) i++;
+    return ((a + b) / 2) * TRANSICIONES.barrido.dura;
+}
+function comienzosBarrido(r, i, n) {
+    const anchoFila = n * 104 + (n - 1) * 30;
+    const x0 = TX + TW / 2 - anchoFila / 2, y = TY + FILA_Y + 49;
+    return Array.from({ length: n }, (_, j) => pasosDe(r)[i] + pasaBarrido(x0 + j * 134 + 8, y));
+}
+
+// Una carrera entera, sobre el fondo ya pintado (lo de siempre: la silueta o la foto, la placa, los escudos, el sello
+// y el reloj).
+function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
-    const desde = r.pasos[i];
+    const desde = entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
     figura(c, t, cc, resp);
     const z = resp?.tipo === 'si'
@@ -546,9 +595,109 @@ export function dibujarCarrera(c, t, r, marcas = r.aciertos) {
             ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
             : { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: '¿QUIÉN ES?', tam: 30, icono: false, anim: false };
     placa(c, t, z);
-    escudos(c, t, cc, desde);
+    escudos(c, t, cc, desde, transicionDe(r) === 'barrido' && i > 0 ? comienzosBarrido(r, i, cc.esc.length) : null);
     if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
     else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
-    if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - desde)), r.seg, k.acento);
+    if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - pasosDe(r)[i])), r.seg, k.acento);
+}
+
+// Una carrera dibujada entera en una capa aparte (conFondo: con el fondo del club), para apagarla o correrla de una vez.
+const capas = [];
+function capa(t, r, k, j, marcas, conFondo, cual = 0) {
+    capas[cual] ??= Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
+    const x = capas[cual].getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, 1920, 1080);
+    if (conFondo && actual) x.drawImage(actual.base, 0, 0);
+    x.setTransform(EX, 0, 0, EY, 0, 0);
+    x.save();
+    x.beginPath();
+    x.rect(TX, TY, TW, TH);
+    x.clip();
+    tarjeta(x, t, r, k, j, marcas);
+    x.restore();
+    return capas[cual];
+}
+
+export function dibujarCarrera(c, t, r, marcas = r.aciertos) {
+    if (!actual) return;
+    const P = pasosDe(r);
+    let i = 0;
+    while (i + 1 < P.length && t >= P[i + 1]) i++;
+    const fin = t >= r.final;
+    const tipo = transicionDe(r), T = TRANSICIONES[tipo];
+    // Cuánto va del cambio: desde que aparece esta carrera (si no es la primera) o desde el resultado.
+    const cambio = fin ? t - r.final : i > 0 ? t - P[i] : Infinity;
+    const enCambio = cambio < T.dura;
+    const antes = fin ? r.carreras.length - 1 : i - 1;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(actual.base, 0, 0);
+    c.setTransform(EX, 0, 0, EY, 0, 0);
+    const k = estiloDe(r.slug, { nombre: r.slug, colores: { principal: '#444', secundario: '#fff', letra: '#fff' } });
+    c.save();
+    c.beginPath();
+    c.rect(TX, TY, TW, TH);
+    c.clip();
+    // 1. Sale y entra: el anterior yéndose hacia la izquierda, abajo.
+    if (tipo === 'sale' && enCambio) {
+        const q = easeOut(cambio / T.dura);
+        const v = capa(t, r, k, antes, marcas, false, 0);
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.globalAlpha *= 1 - q;
+        c.drawImage(v, -CORRE * q * EX, 0);
+        c.restore();
+    }
+    // 2. Lo nuevo: la carrera (en sale y entra, llegando desde la derecha) o el resultado.
+    if (tipo !== 'sale' || !enCambio || cambio >= T.entra) {
+        const e = cambio - T.entra;
+        if (fin) final(c, t - T.entra, r, k, marcas);
+        else if (tipo === 'sale' && i > 0 && e < ENTRA) {
+            const q = easeOut(e / ENTRA);
+            const v = capa(t, r, k, i, marcas, false, 1);
+            c.save();
+            c.setTransform(1, 0, 0, 1, 0, 0);
+            c.globalAlpha *= q;
+            c.drawImage(v, CORRE * (1 - q) * EX, 0);
+            c.restore();
+        } else tarjeta(c, t, r, k, i, marcas);
+    }
+    c.restore();
+    // 3. Lo de antes, encima, en el barrido y el fundido.
+    if (!enCambio || tipo === 'sale' || tipo === 'corte') return;
+    const v = capa(t, r, k, antes, marcas, true, 0);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (tipo === 'fundido') {
+        c.globalAlpha = 1 - easeOut(cambio / T.dura);
+        c.drawImage(v, 0, 0);
+    } else {
+        // La franja va de izquierda a derecha, inclinada como las placas; a su derecha sigue lo de antes.
+        const p = curvaBarrido(Math.min(1, cambio / T.dura));
+        const x0 = (-6 + p * (W + BANDA + DIAG + 12)) * EX; // el borde derecho de la franja, arriba
+        const inc = DIAG * EX, ancho = BANDA * EX, alto = H * EY;
+        c.beginPath();
+        c.moveTo(x0, 0);
+        c.lineTo(W * EX + inc, 0);
+        c.lineTo(W * EX + inc, alto);
+        c.lineTo(x0 - inc, alto);
+        c.closePath();
+        c.save();
+        c.clip();
+        c.drawImage(v, 0, 0);
+        c.restore();
+        const franja = (dx, color) => {
+            c.beginPath();
+            c.moveTo(x0 + dx, 0);
+            c.lineTo(x0 + dx - ancho, 0);
+            c.lineTo(x0 + dx - ancho - inc, alto);
+            c.lineTo(x0 + dx - inc, alto);
+            c.closePath();
+            c.fillStyle = color;
+            c.fill();
+        };
+        franja(0, '#0b0b0b');
+        franja(-6 * EX, k.placa);
+    }
     c.restore();
 }

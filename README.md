@@ -177,6 +177,10 @@ resultado, con cuándo apareció cada carrera y cada respuesta; MARCAR aparece e
 cambia de un juego a otro (cómo se dibuja, qué se marca, qué sonidos van) está en `js/juegos-ronda.js`. En la
 carrera, cada respuesta se marca entre que aparece su carrera y que aparece la siguiente, y el video
 (`js/carrera-video.js`) copia el tablero del juego con sus animaciones, hasta 4 segundos después del resultado.
+Desde el 18/12/2026 tiene lo mismo que falta, en su propio motor: las cuatro transiciones entre jugadores (se elige en
+Ajustes; sin elegir, «sale y entra»; «corte» es como era antes, idéntico píxel por píxel), la raya punteada
+«aparece» para correr cuándo entra cada carrera (salvo la primera) y la tecla A. La franja del barrido va del color
+del club.
 
 **Guardar en Archivos.** Baja la ronda entera (con su audio y sus gráficas) en un `.json`. En la compu va directo a
 Descargas y lo dice abajo del botón; en el celular, con Compartir. Se abre en otro equipo con «Abrir una ronda

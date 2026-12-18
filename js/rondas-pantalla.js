@@ -998,7 +998,12 @@ function correrExtra(que, t) {
     if (!x) return;
     const [min, max] = x.limites(m.ronda, m.sel);
     const a = m.ronda.aciertos[m.sel];
-    a[que] = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
+    // Al cuadro más cercano, pero sin salirse de los límites: redondeando, podía quedar un cuadro antes del mínimo
+    // (o después del máximo) (18/12/2026).
+    let v = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
+    if (v < min) v = Math.ceil(min * 60) / 60;
+    if (v > max) v = Math.floor(max * 60) / 60;
+    a[que] = v;
     a.movido = true;
     pintarExtra();
 }

@@ -20,7 +20,7 @@
 //   r.transicion; cambios: los segundos en que pasa) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
-import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
+import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso as limitesCarrera, TIPOS_TRANSICION as TRANSICIONES_CARRERA, transicionDe as transicionCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
@@ -68,9 +68,10 @@ const carrera = {
     // Cada respuesta suena en su marca. El paso a la siguiente, donde estaba. Los tics del reloj de una carrera,
     // solo hasta su respuesta (el reloj se para cuando contesta).
     eventos: (r) => {
+        const P = pasosCarrera(r);
         const deCarrera = (t) => {
             let k = 0;
-            while (k + 1 < r.pasos.length && t >= r.pasos[k + 1]) k++;
+            while (k + 1 < P.length && t >= P[k + 1]) k++;
             return k;
         };
         const respuesta = new Map(r.aciertos.map((a) => [a.k, a.momento]));
@@ -91,7 +92,28 @@ const carrera = {
     },
     resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
     // Una respuesta va entre que aparece su carrera y que aparece la siguiente (o el resultado).
-    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2],
+    limites: (r, a) => {
+        const P = pasosCarrera(r);
+        return [(P[a.k] ?? 0) + 0.3, (P[a.k + 1] ?? r.final) - 0.2];
+    },
+    // Como en falta (PF, 18/12/2026): cuándo aparece cada carrera, con la raya punteada «aparece» de su respuesta (en
+    // a.aparece; si no está, cuando se pasó en la cancha; la tecla A la pone en el cursor), y cómo se pasa de una a la
+    // otra (en r.transicion; ver carrera-video.js). La primera no se corre: es el arranque.
+    extras: [
+        {
+            que: 'aparece',
+            rotulo: 'Aparece',
+            tiene: (r, k) => (r.aciertos[k]?.k ?? 0) > 0,
+            tiempo: (r, k) => pasosCarrera(r)[r.aciertos[k].k],
+            limites: (r, k) => limitesCarrera(r, r.aciertos[k].k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: () => 'como se pasó en la cancha',
+            aca: 'Que aparezca en el cursor',
+            volver: 'Como en la cancha',
+            primero: 'al arrancar'
+        }
+    ],
+    transiciones: { lista: TRANSICIONES_CARRERA, de: (r) => transicionCarrera(r), cambios: (r) => [...pasosCarrera(r).slice(1), r.final] },
     fotos: true
 };
 

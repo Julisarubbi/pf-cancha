@@ -1,7 +1,7 @@
 // Compara lo que sale de ARMAR VIDEO entre la versión de ahora (la carpeta del repo) y una anterior (un commit), píxel
 // por píxel, en todos los formatos y en cada tamaño de salida: el lienzo entero del juego (campeones, carrera, falta,
-// ¿Se va o se queda?, el Top), el magenta en 4K con su fondo y el transparente de los formatos de categorías. En falta,
-// con las cuatro transiciones. Así se sabe, antes de subir, que un cambio no tocó la calidad de la exportación (o
+// ¿Se va o se queda?, el Top), el magenta en 4K con su fondo y el transparente de los formatos de categorías. En falta
+// y en carrera, con las cuatro transiciones. Así se sabe, antes de subir, que un cambio no tocó la calidad de la exportación (o
 // exactamente dónde la tocó, si el cambio era a propósito). PF, 18/12/2026.
 //
 //   node scripts/comparar-exportacion.mjs <carpeta con rondas .json> [commit, por defecto HEAD]
@@ -98,7 +98,7 @@ async function huellas(pagina, r, cuadros) {
 
 const casos = [];
 for (const [nombre, r] of rondas) {
-    if (r.juego === 'falta') for (const tr of ['sale', 'corte', 'barrido', 'fundido']) casos.push([`${nombre} · ${tr}`, { ...r, transicion: tr }]);
+    if (r.juego === 'falta' || r.juego === 'carrera') for (const tr of ['sale', 'corte', 'barrido', 'fundido']) casos.push([`${nombre} · ${tr}`, { ...r, transicion: tr }]);
     else casos.push([nombre, r]);
 }
 
