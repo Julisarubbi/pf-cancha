@@ -579,7 +579,7 @@ function pintarPantallaVideo() {
         // Antes de elegir el video: qué va a pasar y el botón.
         app.innerHTML = `
 <section class="pagina falta-pagina fv-pagina">
-  <div class="arriba"><a class="volver" href="${M.volver.hash}">${flecha} ${esc(M.volver.texto)}</a><p class="paso" style="margin:0">${esc(M.rotulo)} · CARGAR EL VIDEO</p></div>
+  <div class="arriba"><a class="volver" href="${M.volver.hash}">${flecha} ${esc(M.volver.texto)}</a><p class="paso" style="margin:0">${esc(M.rotulo)} · CARGAR VIDEO</p></div>
   <h1 class="titulo" style="margin-top: 14px">Cargá el video</h1>
   <p class="bajada">${esc(M.textos.bajada)}</p>
   <ol class="fv-orden">${fv.lista.map((j, i) => { const cara = (M.caraLista ?? M.cara)(j); return `<li><span class="turno">${i + 1}</span>${cara ? `<img src="${cara}" alt="">` : '<i></i>'}<b>${esc(j.nombre)}</b></li>`; }).join('')}</ol>

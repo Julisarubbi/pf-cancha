@@ -59,7 +59,7 @@ en el video en 4K, 380 y 320 (418 y 352 con el tamaño al 110 %).
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
 Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
 Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su paso 1 en modo edición
-(`#/editar/<formato>`, con `clubes`, `jugadores`, `grilla`, `grilla-pais`, `grilla-equipo` o `escala`): sin el botón «En la cancha», con «Cargar el video» y
+(`#/editar/<formato>`, con `clubes`, `jugadores`, `grilla`, `grilla-pais`, `grilla-equipo` o `escala`): sin el botón «A jugar», con «Cargar video» y
 «← Editar un video» para volver. Las rutas de siempre (`#/categorias/…`, `#/grilla`, `#/escala`) quedan igual.
 Cada formato es uno aparte, con su tarjeta y su dirección, y desde su paso 1 no se puede pasar a otro (PF, 16/12/2026):
 `#/grilla` es ¿te hubiese gustado…?, `#/grilla/pais` y `#/grilla/equipo` los otros dos estilos de la grilla, `#/escala`
@@ -287,7 +287,7 @@ las carpetas de escudos, y Grande, Mediano, Chico muestra solo Clubes y Seleccio
 
 En dos pasos (`#/categorias`, o `#/categorias/clubes` desde la tarjeta del inicio): 1, el tipo, de qué carpeta de
 `escudos-pf/` salen los escudos, la placa y los clubes del juego, en el orden en que se le preguntaron al hincha
-(«Empezar de cero» saca los elegidos; abajo dice solo cuántos van); 2, «En la cancha» o «Cargar el video». La
+(«Empezar de cero» saca los elegidos; abajo dice solo cuántos van); 2, «Cargar video» o «A jugar». La
 presentación no se elige antes (en la cancha nadie la mira): pasan todos los del juego, salvo el primero, que entra
 último y se queda, y se sacan o se suman después, en la pantalla del video o en la de marcar. Lo elegido queda en el
 celular (`pfc:categorias`). Pasan los escudos que entren en el tiempo: desde que arranca la presentación
@@ -306,12 +306,12 @@ categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienz
 puede ir antes de que llegue su escudo al centro, ni tan tarde que el que sigue no llegue antes de la suya. El video
 limpio arranca 1 s antes de la presentación, con el audio de la cámara desde ese mismo segundo. Si el navegador no
 llega a leerle el audio a un video muy pesado, avisa: sirve una copia más liviana del mismo video o solo su audio.
-**En la cancha** («En la cancha», abajo en el paso 1; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
+**En la cancha** («A jugar», abajo en el paso 1; `js/categorias-cancha.js`): mientras la cámara graba, el celular hace de
 control, simple: arriba, grande, el escudo y el nombre del club que va ahora; abajo, un botón grande por categoría, con
 los colores de la placa, y DESHACER y ARRANCAR / TERMINAR. Todo entra en la pantalla y los botones no se mueven. No hay
 APARECE ni lista de los que ya pasaron: cada escudo aparece solo y, si hace falta, se corre después en la pantalla de
 marcar. Arranca con ARRANCAR o con el primer toque, y termina solo con la última respuesta (o con TERMINAR, con las que
-haya). El micrófono se prende al tocar «En la cancha» (si estaba apagado en los ajustes, se prende igual: sin él no se
+haya). El micrófono se prende al tocar «A jugar» (si estaba apagado en los ajustes, se prende igual: sin él no se
 puede sincronizar) y se apaga al salir; la pantalla queda prendida mientras tanto, si el navegador lo deja. Unos 5
 segundos después de terminar (hasta ahí, DESHACER sigue andando) la ronda se guarda (`origen: 'cancha'`, nombre
 «Hincha N · Bolivia») con el audio del micrófono desde 6 s antes de arrancar hasta 5 s después del final, y en lugar de
@@ -361,7 +361,7 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   «¿Te hubiese gustado…?», y si lo último tenía RESPONDIÓ, abre en «El mejor, por país».
 - **En la cancha**: la misma pantalla de Grande, Mediano, Chico, con dos botones, **SÍ** (verde) y **NO** (rojo), o
   RESPONDIÓ (verde) y NO SABE (gris).
-  **Cargar el video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).
+  **Cargar video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).
 - **La gráfica** (`js/grilla-video.js`): la grilla está puesta desde el principio, con las filas que dejan los círculos
   más grandes en una zona de 960 × 700 (8 → 4 + 4, 16 → 4 de 4, 21 → 5 + 5 + 5 + 6; las filas con uno más, abajo).
   Presentación como Grande, Mediano, Chico: encima de la grilla pasan grandes, de derecha a izquierda, los que entren
@@ -386,7 +386,7 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   cambiar a mano (o «Volver a los de la placa»). Los rivales se tocan en el orden en que se preguntan. Lo elegido
   queda en `pfc:escala`, aparte de Grande, Mediano, Chico.
 - **En la cancha**: MÁS GRANDE, IGUAL y MÁS CHICO (en selecciones, MÁS CHICA): lo que dice el hincha de su equipo.
-  **Cargar el video**: con 1, 2 y 3.
+  **Cargar video**: con 1, 2 y 3.
 - **La gráfica** (`js/escala-video.js`, medidas en `docs/formatos-magenta.md`): arriba, la barra con el escudo del
   hincha en el círculo, «MÁS CHICO» y «MÁS GRANDE» encima y 2 lugares vacíos de cada lado. Abajo entra grande cada
   rival, de derecha a izquierda y seco; con la respuesta, se achica y se mete en la barra pegado al escudo del hincha,
@@ -474,7 +474,8 @@ dibuja el tablero. Hay dos formas de marcar:
   el que nombró. Los que no diga se ven al final, 3 s después del último nombrado.
 
 El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir jugadores») y los cinco
-juegos están también en «Editar un video». En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
+juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la
+izquierda) y «A jugar» (a la derecha). En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
 de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón verde.
 
 ## Batería

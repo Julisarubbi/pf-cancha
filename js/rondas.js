@@ -78,7 +78,7 @@ export function comprimirAudio({ muestras, frecuencia, desde }) {
 }
 
 // El audio de un archivo (un video ya grabado, o solo su audio), en una sola pista: para guardar una ronda marcada
-// mirando el video (lo usan «Cargar el video» de los juegos).
+// mirando el video (lo usan «Cargar video» de los juegos).
 export async function leerAudioDeArchivo(archivo) {
     const datos = await archivo.arrayBuffer();
     const ac = new OfflineAudioContext(1, 1, 24000);

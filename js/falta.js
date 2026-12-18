@@ -1714,7 +1714,7 @@ function prepararPista(g) {
         });
 }
 
-// ---------- Cargar el video (PF, 18/12/2026: «además de a jugar, cargar video… a medida que voy escuchándolo lo voy
+// ---------- Cargar video (PF, 18/12/2026: «además de a jugar, cargar video… a medida que voy escuchándolo lo voy
 // anotando») ----------
 // La pantalla es la de js/cargar-video.js, compartida con los demás juegos; acá va el motor de ¿Qué equipo falta?:
 // jugador por jugador, cuándo aparece su carrera (APARECE, opcional) y qué contestó (ACERTÓ o NO SABE).

@@ -1295,7 +1295,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .ronda-mover { padding: 2px 8px 8px; }
 @media (pointer: coarse) { .falta-mover-nota { display: none; } }
 @media (max-width: 480px) { .falta-mover-rotulo { flex-basis: 100%; } }
-/* «Cargar el video» de «¿Qué equipo falta?» (js/falta.js): la misma estructura que la pantalla del video de los otros
+/* «Cargar video» (js/cargar-video.js, de todos los juegos): la misma estructura que la pantalla del video de los otros
    formatos (.cat-marcar, en js/categorias.js), con su tablero en el panel de la derecha. */
 .fv-tablero { display: block; width: 100%; max-width: 460px; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: #0b0b0b; }
 .fv-otro { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

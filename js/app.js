@@ -126,7 +126,7 @@ function jugadores(slug) {
   <div class="barra-fila">
     <p class="contador"><b>${n}</b><br>elegidos</p>
     <a class="boton gris${n ? '' : ' apagado'}" href="#/svsq/${slug}/video">Cargar video</a>
-    <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar" data-jugar>Listo, a jugar</a>
+    <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
 

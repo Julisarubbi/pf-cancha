@@ -904,8 +904,8 @@ function pintarElegir() {
         return `<b>${n}</b> ${n === 1 ? 'escalón' : 'escalones'}${arriba ? ` y <b>${arriba}</b> arriba` : ''}`;
     })() : `<b>${s.juego.length}</b> ${s.juego.length === 1 ? (P.elegidos ? P.uno : `${P.uno} elegido`) : P.elegidos ?? `${P.varios} elegidos`}`}. ${editar ? 'Cargá el video para marcar.' : '¿Cómo lo vas a marcar?'}` : `Tocá ${P.el} que le preguntaste.`}</p>
   <div class="barra-fila">
-    ${editar ? '' : `<button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>En la cancha</button>`}
-    <button class="boton${fino || editar ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar el video</button>
+    <button class="boton${fino || editar ? '' : ' gris-claro'}${listo ? '' : ' apagado'}" data-cargar>Cargar video</button>
+    ${editar ? '' : `<button class="boton${fino ? ' gris-claro' : ''}${listo ? '' : ' apagado'}" data-cancha>A jugar</button>`}
   </div>
   <input type="file" id="cat-archivo" accept="video/*,audio/*" hidden>
 </div></div>`;
