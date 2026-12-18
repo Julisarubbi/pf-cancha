@@ -183,8 +183,8 @@ export function topListas(app, slug) {
 </a>
 <div class="lista-acciones">
   <a class="corregir" href="#/top/${slug}/${l.id}/video">Cargar video</a>
-  <a class="corregir" href="#/top/${slug}/${l.id}/elegir">${Array.isArray(elegidos) ? `Elegidos a mano (${elegidos.length}) · cambiar` : 'Elegir jugadores'}</a>
-  <a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a>
+  <span class="lista-editar"><a class="corregir" href="#/top/${slug}/${l.id}/elegir">${Array.isArray(elegidos) ? `Elegidos a mano (${elegidos.length}) · cambiar` : 'Elegir jugadores'}</a>
+  <a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a></span>
 </div>
 </div>`;
     }).join('');

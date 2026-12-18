@@ -541,7 +541,10 @@ a { color: inherit; }
 /* El top: corregir números. */
 .lista-y-corregir { display: flex; flex-direction: column; gap: 4px; }
 .corregir { align-self: flex-end; padding: 6px 4px; font-size: 13px; font-weight: 700; color: var(--queda); text-decoration: none; }
-.lista-acciones { display: flex; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.lista-acciones { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+/* «Cargar video» a la izquierda; los dos de editar juntos a la derecha (si no entran, uno abajo del otro, alineados). */
+.lista-editar { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 14px; text-align: right; }
+.lista-acciones .corregir { white-space: nowrap; }
 .grupo-elegir { margin: 12px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--apagado); }
 .fila-elegir { width: 100%; border: 1px solid transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .fila-elegir .datos small { color: var(--apagado); }
