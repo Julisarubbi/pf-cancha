@@ -12,9 +12,9 @@
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
 //   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece),
-//   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver }] (las marcas de más de cada respuesta,
-//   que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no está, la
-//   de `aparece`),
+//   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver, campo }] (las marcas de más de cada
+//   respuesta, que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no
+//   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa) }
@@ -32,6 +32,20 @@ import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCateg
 
 const decima = (x) => Math.round(x * 10) / 10;
 
+// «Termina» (campeones y el top; PF, 18/12/2026): cuándo termina la ronda (los que no dijo se destapan ahí), en r.fin.
+// Se ve y se arrastra con la última respuesta, y va después de todas.
+const ultimaDe = (r) => r.aciertos.reduce((u, a, k) => (u < 0 || a.momento >= r.aciertos[u].momento ? k : u), -1);
+const TERMINA = {
+    que: 'termina',
+    campo: 'fin',
+    rotulo: 'Termina',
+    tiene: (r, k) => k === ultimaDe(r),
+    tiempo: (r) => r.fin,
+    limites: (r) => [Math.max(0, ...r.aciertos.map((a) => a.momento)) + 0.1, Infinity],
+    elegido: () => true,
+    aca: 'Que termine en el cursor'
+};
+
 const campeones = {
     titulo: 'Los últimos 7 campeones',
     ancho: 1920,
@@ -47,7 +61,8 @@ const campeones = {
         return { corto: x.corto, detalle: String(x.anio), color: x.color, frase: 'el escudo sale' };
     },
     resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
-    limites: () => [0, Infinity]
+    limites: () => [0, Infinity],
+    extras: [TERMINA]
 };
 
 const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'] };
@@ -286,7 +301,8 @@ const top = {
     },
     resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
     // Antes de que termine (después, ya se ven todos).
-    limites: (r) => [0, Math.max(0, r.fin - 0.05)]
+    limites: (r) => [0, Math.max(0, r.fin - 0.05)],
+    extras: [TERMINA]
 };
 
 // La grilla de gráficas («¿Te hubiese gustado que juegue en…?» y parecidos): cada respuesta es SÍ (cambia a la

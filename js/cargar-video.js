@@ -25,6 +25,8 @@
 //                                        nombró el hincha, en cualquier orden y los que sean (Los últimos 7
 //                                        campeones, El Top). Las marcas van con el primer botón de `botones`.
 //   textos: { bajada, nota, paso1, teclas, sola(k), marcada(t) },
+//   termina: true                        con el botón TERMINÓ (tecla T): cuándo termina la ronda (los que no dijo se
+//                                        destapan ahí); si no se marca, 3 s después del último. Lo usan los de `elegir`
 //   tablero: { ancho, alto },
 //   ronda({ n, pasos, aciertos, final }) la ronda para dibujar (y, cerrada, para guardar)
 //   preparar(r), dibujar(c, t, r),       su motor de video
@@ -91,7 +93,7 @@ function rondaDelVideo({ cerrada = false } = {}) {
     const { pasos, aciertos } = tiemposDelVideo();
     const n = cerrada ? aciertos.length : fv.lista.length;
     const ultimo = aciertos.at(-1)?.momento;
-    const final = cerrada || aciertos.length === fv.lista.length ? (ultimo ?? 0) + AL_FINAL : 1e9;
+    const final = Number.isFinite(fv.termina) ? fv.termina : cerrada || aciertos.length === fv.lista.length ? (ultimo ?? 0) + AL_FINAL : 1e9;
     return fv.motor.ronda({ n, pasos: pasos.slice(0, n), aciertos, final });
 }
 // ---------- Las marcas ----------
@@ -113,10 +115,27 @@ function elegirV(k) {
     if (!fv.video || !fv.lista[k]) return;
     if (fv.marcas.some((m) => m.k === k)) return avisarV(`${fv.lista[k].nombre} ya está marcado: si quedó mal, deshacé o corré su marca.`);
     const t = redondo(ahoraV());
-    const antes = fv.marcas.at(-1)?.momento ?? -Infinity;
-    if (t < antes + 0.3) return avisarV('Va después de la marca anterior: para cambiar el orden, deshacé o corré las marcas.');
-    fv.marcas.push({ k, tipo: fv.motor.botones[0].cat, momento: t });
+    // Va a su lugar en el tiempo, aunque se marque después de otra más adelante (PF, 18/12/2026: «si se te pasa uno»).
+    const i = fv.marcas.findIndex((m) => m.momento > t);
+    const antes = fv.marcas[(i < 0 ? fv.marcas.length : i) - 1]?.momento ?? -Infinity;
+    const despues = i < 0 ? Infinity : fv.marcas[i].momento;
+    if (t < antes + 0.3 || t > despues - 0.3) return avisarV('Está pegada a otra marca: corré el video un poco.');
+    if (Number.isFinite(fv.termina) && t > fv.termina - 0.1) return avisarV('Va antes de TERMINÓ: corré o deshacé TERMINÓ.');
+    fv.orden = (fv.orden ?? 0) + 1;
+    fv.marcas.splice(i < 0 ? fv.marcas.length : i, 0, { k, tipo: fv.motor.botones[0].cat, momento: t, n: fv.orden });
     tocoV(`[data-elige="${k}"]`);
+    pintarMarcasV();
+}
+// TERMINÓ (con `termina`): cuándo termina la ronda. Después de la última marca.
+function terminaV() {
+    if (!fv.video || !fv.motor.termina) return;
+    const t = redondo(ahoraV());
+    const ultimo = fv.marcas.reduce((x, m) => Math.max(x, m.momento), -Infinity);
+    if (t < ultimo + 0.1) return avisarV('TERMINÓ va después de la última marca.');
+    fv.orden = (fv.orden ?? 0) + 1;
+    fv.termina = t;
+    fv.terminaN = fv.orden;
+    tocoV('#fv-termina');
     pintarMarcasV();
 }
 function apareceV() {
@@ -131,6 +150,14 @@ function apareceV() {
 }
 function deshacerV() {
     const k = fv.marcas.length;
+    if (fv.motor.elegir) {
+        // Lo último que se tocó (las marcas van ordenadas por tiempo, no por cuándo se tocaron).
+        const n = fv.marcas.reduce((x, m) => Math.max(x, m.n ?? 0), 0);
+        if (Number.isFinite(fv.termina) && (fv.terminaN ?? 0) >= n) fv.termina = null;
+        else if (fv.marcas.length) fv.marcas.splice(fv.marcas.findIndex((m) => (m.n ?? 0) === n), 1);
+        else return;
+        return pintarMarcasV();
+    }
     if (Number.isFinite(fv.aparece[k])) delete fv.aparece[k];
     else if (k) fv.marcas.pop();
     else return;
@@ -147,12 +174,16 @@ function tocoV(sel) {
 function marcasDeLineaV() {
     const lista = fv.marcas.map((m, i) => ({ que: i, t: m.momento, color: botonDe(m.tipo).color, texto: `${fv.lista[m.k]?.nombre ?? ''} · ${botonDe(m.tipo).texto}` }));
     for (const [k, t] of Object.entries(fv.aparece)) if (Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${fv.lista[k]?.nombre ?? ''}`, sola: true, abajo: true });
+    if (Number.isFinite(fv.termina)) lista.push({ que: 'fin', t: fv.termina, color: '#FFFFFF', texto: 'termina', sola: true, abajo: true });
     return lista;
 }
 // Corre una marca sin pasarse: una respuesta, después de que aparece su carrera y de la anterior, y antes de la
 // siguiente; cuándo aparece, después de la respuesta anterior y antes de la suya.
 function moverMarcaV(que, t) {
-    if (String(que).startsWith('a')) {
+    if (que === 'fin') {
+        const ultimo = fv.marcas.reduce((x, m) => Math.max(x, m.momento), 0);
+        fv.termina = redondo(Math.max(ultimo + 0.1, Math.min(duracionV(), t)));
+    } else if (String(que).startsWith('a')) {
         const k = Number(String(que).slice(1));
         const min = (fv.marcas[k - 1]?.momento ?? -Infinity) + 0.1;
         const max = (fv.marcas[k]?.momento ?? Infinity) - 0.3;
@@ -161,12 +192,12 @@ function moverMarcaV(que, t) {
         const i = Number(que), m = fv.marcas[i];
         const min = Math.max((fv.marcas[i - 1]?.momento ?? -Infinity) + 0.3, Number.isFinite(fv.aparece[m.k]) ? fv.aparece[m.k] + 0.3 : -Infinity, 0);
         const sig = fv.marcas[i + 1];
-        const max = Math.min(sig ? sig.momento - 0.3 : Infinity, Number.isFinite(fv.aparece[m.k + 1]) ? fv.aparece[m.k + 1] - 0.1 : Infinity, duracionV());
+        const max = Math.min(sig ? sig.momento - 0.3 : Infinity, Number.isFinite(fv.aparece[m.k + 1]) ? fv.aparece[m.k + 1] - 0.1 : Infinity, Number.isFinite(fv.termina) ? fv.termina - 0.1 : Infinity, duracionV());
         m.momento = redondo(Math.max(min, Math.min(max, t)));
     }
 }
 // ⌘Z y ⌘⇧Z: cada cambio queda anotado (hasta 200).
-const fotoV = () => JSON.stringify({ marcas: fv.marcas, aparece: fv.aparece });
+const fotoV = () => JSON.stringify({ marcas: fv.marcas, aparece: fv.aparece, termina: fv.termina ?? null, terminaN: fv.terminaN ?? 0 });
 function anotarV() {
     if (!fv) return;
     const f = fotoV();
@@ -187,6 +218,8 @@ function volverAV(paso) {
     const e = JSON.parse(fv.historia[paso]);
     fv.marcas = e.marcas;
     fv.aparece = e.aparece;
+    fv.termina = e.termina;
+    fv.terminaN = e.terminaN;
     pintarMarcasV();
 }
 function aLaMarcaV(sentido) {
@@ -231,6 +264,9 @@ function teclasVideo(e) {
     } else if (fv.motor.elegir && /^[0-9]$/.test(k) && (k === '0' ? 9 : Number(k) - 1) < fv.lista.length) {
         e.preventDefault();
         elegirV(k === '0' ? 9 : Number(k) - 1);
+    } else if ((k === 't' || k === 'T') && fv.motor.termina) {
+        e.preventDefault();
+        terminaV();
     } else if ((k === 'a' || k === 'A') && fv.motor.queAparece) {
         e.preventDefault();
         apareceV();
@@ -468,7 +504,7 @@ function dibujarTodoV() {
     const texto = `${tc(t)} / ${tc(duracionV())}`;
     if (reloj && reloj.textContent !== texto) reloj.textContent = texto; // si no cambió, no se toca (no rearma la página)
     const lejos = document.getElementById('fv-lejos');
-    const estado = `${JSON.stringify(fv.aparece)}|${fv.marcas.map((m) => m.momento + m.tipo).join(',')}`;
+    const estado = `${JSON.stringify(fv.aparece)}|${fv.marcas.map((m) => `${m.k}:${m.momento}${m.tipo}`).join(',')}|${fv.termina ?? ''}`;
     const clave = `${t}|${fv.ventana}|${estado}|${lejos?.clientWidth}|${Boolean(fv.picos)}|${fv.video?.duration}|${fv.leyendo}`;
     if (clave !== fv.lineaDibujada) {
         fv.lineaDibujada = clave;
@@ -501,7 +537,8 @@ function pintarMarcasV() {
     if (caja) {
         const j = fv.lista[k];
         const cara = j ? fv.motor.cara(j) || '' : '';
-        if (fv.motor.elegir) caja.innerHTML = `<span><small>${k < n ? 'NOMBRADOS' : 'LISTO'}</small><b>${k} de ${n}</b><small class="cat-cuando">${k < n ? fv.motor.textos.sola(k) : 'Nombró a todos. Tocá «Guardar y ajustar».'}</small></span>`;
+        const fin = Number.isFinite(fv.termina) ? `Termina en ${tc(fv.termina).slice(3)} (corré la raya «termina» o deshacela)` : null;
+        if (fv.motor.elegir) caja.innerHTML = `<span><small>${k < n ? 'NOMBRADOS' : 'LISTO'}</small><b>${k} de ${n}</b><small class="cat-cuando">${fin ?? (k < n ? fv.motor.textos.sola(k) : 'Nombró a todos. Tocá «Guardar y ajustar».')}</small></span>`;
         else caja.innerHTML = k < n
             ? `${cara ? `<img src="${cara}" alt="">` : ''}<span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(j.nombre)}</b><small class="cat-cuando">${Number.isFinite(fv.aparece[k]) ? fv.motor.textos.marcada(tc(fv.aparece[k]).slice(3)) : fv.motor.textos.sola(k)}</small></span>`
             : `<span><small>LISTO</small><b>Los ${n} marcados</b><small class="cat-cuando">Tocá «Guardar y ajustar».</small></span>`;
@@ -512,6 +549,8 @@ function pintarMarcasV() {
     for (const b of document.querySelectorAll('[data-elige]')) b.disabled = !fv.video || fv.marcas.some((m) => m.k === Number(b.dataset.elige));
     const ap = document.getElementById('fv-aparece');
     if (ap) ap.disabled = k >= n || !fv.video;
+    const te = document.getElementById('fv-termina');
+    if (te) te.disabled = !fv.video;
     const g = document.getElementById('fv-guardar');
     if (g) {
         g.disabled = !k || !fv.audio;
@@ -526,7 +565,7 @@ function pintarPlayV() {
 async function elegirVideo(archivo) {
     if (!archivo || !fv) return;
     if (fv.url) URL.revokeObjectURL(fv.url);
-    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0 });
+    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0 });
     anotarV();
     pintarPantallaVideo();
     const yo = fv;
@@ -550,7 +589,7 @@ async function guardarVideoYAjustar() {
     const { pasos, aciertos } = tiemposDelVideo(); // los de la pantalla: cada motor arma su ronda a su manera
     const { frecuencia, muestras } = fv.audio;
     const desde = Math.max(0, Math.floor(Math.min(pasos[0], aciertos[0].momento) - MARGEN_AUDIO));
-    const final = aciertos.at(-1).momento + AL_FINAL; // el mismo `final` que le llega al motor
+    const final = Number.isFinite(fv.termina) ? fv.termina : aciertos.at(-1).momento + AL_FINAL; // el mismo `final` que le llega al motor
     const hasta = Math.min(muestras.length / frecuencia, final + 4);
     const audio = comprimirAudio({ muestras: muestras.subarray(Math.round(desde * frecuencia), Math.round(hasta * frecuencia)), frecuencia, desde });
     const fecha = Date.now();
@@ -613,7 +652,7 @@ function pintarPantallaVideo() {
       </div>
       <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="fv-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · ${M.queAparece ? `<kbd>A</kbd> aparece ${esc(M.queAparece)} · ` : ''}${M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · ${M.queAparece ? `<kbd>A</kbd> aparece ${esc(M.queAparece)} · ` : ''}${M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')}${M.termina ? ' · <kbd>T</kbd> terminó' : ''} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="fv-estado"></p>
@@ -628,6 +667,7 @@ function pintarPantallaVideo() {
         ${M.elegir
             ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
             : `<div class="cat-botones cat-botones-dos">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
+        ${M.termina ? '<button class="ronda-chico cat-aparece" data-accion="termina" id="fv-termina">TERMINÓ <kbd>T</kbd></button>' : ''}
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
           <label class="ronda-chico fv-otro">Otro video<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
@@ -680,6 +720,7 @@ function pintarPantallaVideo() {
         else if (ir !== undefined) irAV(Number(ir));
         else if (accion === 'play') alternarV();
         else if (accion === 'aparece') apareceV();
+        else if (accion === 'termina') terminaV();
         else if (accion === 'deshacer') deshacerV();
         else if (accion === 'guardar') return guardarVideoYAjustar();
         else return;

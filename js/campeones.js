@@ -94,7 +94,8 @@ export function campeonesInicio(app) {
 // ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
 // La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de los campeones: como en
 // la cancha, el hincha los nombra en cualquier orden, así que hay un botón por casillero y se toca el que nombró. Sin
-// reloj: los tiempos son los del video, y el tablero termina 3 s después del último nombrado.
+// reloj: los tiempos son los del video. El tablero termina con TERMINÓ (tecla T) o, si no se marca, 3 s después del
+// último nombrado. Si se pasó uno, se vuelve atrás y se toca: la marca va sola a su lugar.
 export function campeonesVideo(app) {
     salirDeCargarVideo();
     precargarEscudos();
@@ -109,11 +110,12 @@ export function campeonesVideo(app) {
         queAparece: null,
         botones: [{ cat: 'si', texto: 'NOMBRÓ', color: '#16a34a' }],
         elegir: { texto: (x) => x.corto, detalle: (x) => `${torneo(x)} ${x.anio}`, color: (x) => x.color },
+        termina: true,
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con el tablero al lado y, cada vez que el hincha nombra a un campeón, tocás ese casillero (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
             nota: 'Son los casilleros del tablero; el hincha los puede decir en cualquier orden.',
-            paso1: 'Cuando el hincha nombra a un campeón, tocá ese casillero',
-            sola: () => 'Tocá el casillero del que nombró; los que no diga se destapan al final',
+            paso1: 'Cuando el hincha nombra a un campeón, tocá ese casillero; cuando termina, TERMINÓ',
+            sola: () => 'Los que no diga se destapan con TERMINÓ (si no la marcás, 3 s después del último)',
             tecla: 'el casillero que nombró'
         },
         tablero: { ancho: 1920, alto: 1080 },

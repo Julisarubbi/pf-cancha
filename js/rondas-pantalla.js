@@ -878,7 +878,9 @@ function guardarMarcas() {
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, { aciertos: m.ronda.aciertos }).catch(() => {});
+    // Con las marcas de toda la ronda («termina», en r.fin), si el juego las tiene.
+    const campos = Object.fromEntries(extrasDe(juegoDe(m.ronda)).filter((x) => x.campo).map((x) => [x.campo, m.ronda[x.campo]]));
+    cambiarRonda(m.id, { aciertos: m.ronda.aciertos, ...campos }).catch(() => {});
 }
 
 // La onda de cerca va del toque 3 segundos para atrás hasta 0,8 después (más, si la marca quedó afuera).
@@ -1003,8 +1005,11 @@ function correrExtra(que, t) {
     let v = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
     if (v < min) v = Math.ceil(min * 60) / 60;
     if (v > max) v = Math.floor(max * 60) / 60;
-    a[que] = v;
-    a.movido = true;
+    if (x.campo) m.ronda[x.campo] = v; // de toda la ronda («termina», en r.fin)
+    else {
+        a[que] = v;
+        a.movido = true;
+    }
     pintarExtra();
 }
 
@@ -1369,9 +1374,12 @@ function dibujarOndas() {
         if (!Number.isFinite(ap)) continue;
         x.fillStyle = 'rgba(255,255,255,0.85)';
         for (let y = 0; y < h; y += 6) x.fillRect(enX(ap) - 1, y, 2, 3);
-        x.textAlign = 'left';
         x.textBaseline = 'top';
-        x.fillText(`${ex.rotulo.toLowerCase()} ${item.corto}`, enX(ap) + 5, 4);
+        const rotulo = `${ex.rotulo.toLowerCase()}${ex.campo ? '' : ` ${item.corto}`}`; // «termina» es de toda la ronda
+        // Si no entra a la derecha de la raya (por ejemplo, «termina» al final de la onda), va a la izquierda.
+        const izquierda = enX(ap) + 5 + x.measureText(rotulo).width > x.canvas.width / (x.getTransform().a || 1);
+        x.textAlign = izquierda ? 'right' : 'left';
+        x.fillText(rotulo, enX(ap) + (izquierda ? -5 : 5), 4);
     }
     // El cursor, siempre a la vista.
     if (m.t >= t0 && m.t <= t1) {
@@ -1426,7 +1434,9 @@ function pintarExtra() {
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     // 1. Lo del club elegido: en qué categoría va y cuándo aparece.
-    if (a && (juego.opciones || extrasDe(juego).length)) {
+    // (En campeones y el top, la caja sale solo con la última respuesta, la que lleva «termina».)
+    const soloDeRonda = !juego.opciones && extrasDe(juego).every((ex) => ex.campo && !ex.tiene(r, m.sel));
+    if (a && (juego.opciones || extrasDe(juego).length) && !soloDeRonda) {
         const nombre = juego.etiqueta(r, a).corto;
         html += `<section class="ronda-caja"><h3>${esc(nombre)}</h3>`;
         if (juego.opciones) {
@@ -1436,7 +1446,7 @@ function pintarExtra() {
             if (ex.tiene(r, m.sel)) {
                 const elegido = ex.elegido(r, m.sel);
                 html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">${!elegido && ex.nada ? esc(ex.nada) : `a los ${seg(ex.tiempo(r, m.sel))}${elegido ? '' : ` <small>(${esc(ex.solo(r, m.sel))})</small>`}`}</span></div>
-<div class="ronda-botones"><button class="ronda-chico" data-extra="${ex.que}:aca">${esc(ex.aca)}</button>${elegido ? `<button class="ronda-chico" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}</div>
+<div class="ronda-botones"><button class="ronda-chico" data-extra="${ex.que}:aca">${esc(ex.aca)}</button>${elegido && ex.volver ? `<button class="ronda-chico" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}</div>
 ${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar la raya punteada «${esc(ex.rotulo.toLowerCase())}» en la onda.</p>`}`;
             } else if (ex.que === 'aparece') {
                 html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">${esc(ex.primero ?? 'al final de la presentación')} <small>(es el primero)</small></span></div>`;

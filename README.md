@@ -471,7 +471,10 @@ dibuja el tablero. Hay dos formas de marcar:
   cancha, cada uno sale cuando se elige al anterior).
 - **Elegir.** Los últimos 7 campeones (`#/campeones/video`) y El top (`#/top/<club>/<lista>/video`, los mismos que
   «A jugar»): el hincha los nombra en cualquier orden, así que hay un botón por cada uno (teclas 1 a 9 y 0) y se toca
-  el que nombró. Los que no diga se ven al final, 3 s después del último nombrado.
+  el que nombró. Si se pasó uno, se vuelve atrás y se toca: la marca va sola a su lugar en el tiempo (⌫ deshace lo
+  último que se tocó). TERMINÓ (tecla T) marca cuándo termina: ahí se ven los que no dijo; si no se marca, 3 s después
+  del último nombrado. En Rondas, la raya punteada «termina» (con la última respuesta) se arrastra o se pone en el
+  cursor con «Que termine en el cursor»; va en `r.fin`, también en las rondas grabadas en la cancha.
 
 El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir jugadores») y los cinco
 juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la

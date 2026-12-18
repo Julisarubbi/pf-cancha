@@ -307,7 +307,8 @@ export function topElegir(app, slug, id) {
 // La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor del top: los que se juegan
 // (los mismos que A jugar: el top elegido, con los elegidos a mano), y como en la cancha el hincha los nombra en
 // cualquier orden, así que hay un botón por cada uno y se toca el que nombró. Sin reloj: los tiempos son los del video,
-// y el top termina 3 s después del último nombrado.
+// y el top termina con TERMINÓ (tecla T) o, si no se marca, 3 s después del último nombrado. Si se pasó uno, se
+// vuelve atrás y se toca: la marca va sola a su lugar.
 export function topVideo(app, slug, id) {
     salirDeCargarVideo();
     const g = LISTAS[slug];
@@ -326,11 +327,12 @@ export function topVideo(app, slug, id) {
         queAparece: null,
         botones: [{ cat: 'si', texto: 'NOMBRÓ', color: '#16a34a' }],
         elegir: { texto: (x) => x.corto || x.nombre, detalle: (x) => `${x.valor} ${l.unidad}`, color: () => '#16a34a' },
+        termina: true,
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con el top al lado y, cada vez que el hincha nombra a uno, tocás su botón (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
             nota: 'Son los del top, en el orden de la lista; el hincha los puede decir en cualquier orden.',
-            paso1: 'Cuando el hincha nombra a uno del top, tocá su botón',
-            sola: () => 'Tocá al que nombró; los que no diga se ven al final',
+            paso1: 'Cuando el hincha nombra a uno del top, tocá su botón; cuando termina, TERMINÓ',
+            sola: () => 'Los que no diga se ven con TERMINÓ (si no la marcás, 3 s después del último)',
             tecla: 'el que nombró'
         },
         tablero: { ancho: 1080, alto: 1080 },
