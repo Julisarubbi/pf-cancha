@@ -8,7 +8,8 @@
 // marco3? }, marco? (la forma del marco: { forma, tres, cantidad }, ver marcoDe), bandera? (la imagen del marco con
 // forma «bandera»), seg,
 // carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
-// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), opacidad? }],
+// fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), opacidad?, mover? (cuánto se
+// corre la foto: { x, y }, ver cajaDeFoto) }],
 // opacidad (de la edición y de cada jugador, de 10 a 100; si no está, 20): el fondo va aclarado como en los de Canva de
 // PF, un blanco atrás (solo adentro del marco) y la foto encima a ese porcentaje; en 100, la imagen tal cual (un fondo
 // que ya viene aclarado). PF lo ajusta en cada fondo (16/12/2026). Las rondas con aclarar: false son 100.
@@ -374,15 +375,54 @@ function escudos(c, t, cc, desde, resp) {
     });
 }
 
+// ---------- La foto del jugador, corrida (PF, 17/12/2026) ----------
+// Va en una caja de 300 × 190 arriba del nombre, apoyada abajo y al medio. `mover` ({ x, y }, en unidades del tablero
+// de 694 × 390) la corre desde ahí: solo la posición, nunca el tamaño. Límites: abajo, el pie no pasa el borde de
+// abajo del recuadro rojo del nombre (la placa: centro en TY + 190, alto 44); a los costados, no sale del cuadro;
+// arriba, quedan al menos 40 a la vista. Sin `mover`, donde estuvo siempre.
+const CAJA_FOTO = { x: TX + 185, y: TY, w: 300, h: 190 };
+const PIE_MAX = TY + 190 + 44 / 2;
+const A_LA_VISTA = 40;
+export function cajaFoto(ancho, alto, mover) {
+    const r = Math.min(CAJA_FOTO.w / ancho, CAJA_FOTO.h / alto);
+    const w = ancho * r, h = alto * r;
+    const x0 = CAJA_FOTO.x + (CAJA_FOTO.w - w) / 2, y0 = CAJA_FOTO.y + CAJA_FOTO.h - h;
+    const entre = (v, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v));
+    const n = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
+    const x = entre(n(mover?.x), Math.ceil(TX - x0), Math.floor(TX + TW - x0 - w));
+    const y = entre(n(mover?.y), Math.ceil(TY + A_LA_VISTA - (y0 + h)), Math.floor(PIE_MAX - (y0 + h)));
+    return { x: x0 + x, y: y0 + y, w, h, mover: { x, y } };
+}
+// La caja de la foto de un jugador ya cargada (para marcarla en la vista previa), o null si no tiene foto.
+export function cajaDeFoto(cc) {
+    const im = imagenes.get(cc?.foto)?.im;
+    return im ? cajaFoto(im.naturalWidth, im.naturalHeight, cc.mover) : null;
+}
+// El corrimiento dentro de los límites, con la foto ya cargada (si no está cargada, como vino).
+export function moverDentro(cc, mover) {
+    const im = imagenes.get(cc?.foto)?.im;
+    return im ? cajaFoto(im.naturalWidth, im.naturalHeight, mover).mover : mover;
+}
+
 // La foto del jugador, a color desde el principio (acá no es la pregunta).
 function figura(c, cc) {
     const e = imagenes.get(cc.foto);
     if (!e) return;
     const { im } = e;
-    const bx = TX + 185, by = TY, bw = 300, bh = 190;
-    const r = Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
-    const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
-    c.drawImage(im, bx + (bw - dw) / 2, by + bh - dh, dw, dh);
+    const k = cajaFoto(im.naturalWidth, im.naturalHeight, cc.mover);
+    c.drawImage(im, k.x, k.y, k.w, k.h);
+}
+// El borde de la foto marcada, en la vista previa (no va en el video).
+export function marcarFoto(c, cc) {
+    const k = cajaDeFoto(cc);
+    if (!k) return;
+    c.save();
+    c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0);
+    c.strokeStyle = '#19e065';
+    c.lineWidth = 2.5;
+    c.setLineDash([8, 5]);
+    c.strokeRect(k.x - 2, k.y - 2, k.w + 4, k.h + 4);
+    c.restore();
 }
 
 function sello(c, t, texto, color, desde) {

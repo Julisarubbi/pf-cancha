@@ -450,13 +450,15 @@ ${r.juego === 'piramide' ? `<button class="ronda-chico" data-sumar-arriba>+ Suma
 <p class="ronda-nota">${graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
         return;
     }
+    const mover = juegoDe(r).moverFoto;
     caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Fotos</p>
 ${r.carreras.map((cc, k) => `<div class="ronda-foto">
   <span class="ronda-foto-cara">${cc.foto ? `<img src="${cc.foto}" alt="">` : '?'}</span>
   <span class="ronda-foto-nombre">${esc(cc.nombre)}</span>
+  ${mover && cc.foto ? `<button class="ronda-chico${m.moverK === k ? ' fuerte' : ''}" data-abrir-mover="${k}" aria-pressed="${m.moverK === k}">Mover</button>` : ''}
   <button class="ronda-chico" data-foto="${k}">${cc.foto ? 'Cambiar' : 'Poner foto'}</button>
   ${cc.foto ? `<button class="ronda-texto rojo" data-sacar-foto="${k}">Sacar</button>` : ''}
-</div>`).join('')}
+</div>${mover && cc.foto && m.moverK === k ? `<div class="ronda-mover">${mover.html(k)}</div>` : ''}`).join('')}
 <p class="ronda-nota">${esc(juegoDe(r).notaFotos ?? 'La foto queda guardada en este celular para ese jugador: la próxima vez ya sale en el juego, negra hasta que el hincha acierta.')}</p>`;
 }
 
@@ -485,17 +487,57 @@ function achicarFoto(archivo) {
     });
 }
 
+// ---------- Correr la foto (PF, 17/12/2026), en los juegos que lo dejan (juegoDe(r).moverFoto) ----------
+// «Mover» abre las flechas de esa foto (y otra vez, las cierra): el cursor va a ese jugador y la foto se marca en el
+// tablero. Con las flechas abiertas, las del teclado corren la foto (con Shift, de a 10) en vez del cursor.
+function abrirMoverFoto(k) {
+    const r = m.ronda, mover = juegoDe(r).moverFoto;
+    if (!mover) return;
+    m.moverK = m.moverK === k ? null : k;
+    if (m.moverK !== null) {
+        if (m.modo) parar();
+        m.t = mover.momento(r, k);
+    }
+    pintarFotos();
+    dibujarTodo();
+}
+let guardarMoverReloj = 0;
+function moverFotoRonda(k, dx, dy, { centrar = false } = {}) {
+    const r = m.ronda, mover = juegoDe(r).moverFoto, cc = r.carreras?.[k];
+    if (!mover || !cc?.foto) return;
+    const nuevo = centrar ? { x: 0, y: 0 } : mover.dentro(cc, { x: (cc.mover?.x ?? 0) + dx, y: (cc.mover?.y ?? 0) + dy });
+    cc.mover = nuevo.x || nuevo.y ? nuevo : null;
+    m.video = null;
+    m.efectos = null;
+    if (m.moverK !== k) {
+        m.moverK = k;
+        m.t = mover.momento(r, k);
+        pintarFotos();
+    }
+    dibujarTodo();
+    // Se guarda un ratito después de la última flecha (así no se escribe en cada toque).
+    clearTimeout(guardarMoverReloj);
+    const id = m.id;
+    guardarMoverReloj = setTimeout(() => {
+        cambiarRonda(id, { carreras: r.carreras, peso: undefined }).catch(() => {});
+        Promise.resolve(mover.guardar(r, cc)).catch(() => {});
+        if (m?.id === id) pintarSalida();
+    }, 300);
+}
+
 // `deshacer`: vuelve a poner la que se sacó (con «Deshacer»): en los juegos que guardan la foto a su manera
 // (juegoDe(r).guardarFoto, como «¿Qué equipo falta?», que la deja en la edición), no se vuelve a guardar.
 async function ponerFoto(k, foto, { deshacer = false } = {}) {
     const r = m.ronda;
     if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala' || r.juego === 'piramide') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
+    const J = juegoDe(r);
     cc.foto = foto;
+    if (J.moverFoto && foto && !deshacer) cc.mover = null; // una foto nueva arranca en el medio
+    if (!foto && m.moverK === k) m.moverK = null;
     m.video = null;
     m.efectos = null;
     await cambiarRonda(m.id, { carreras: r.carreras, peso: undefined }).catch(() => {});
-    const J = juegoDe(r);
     if (J.guardarFoto) {
         if (foto && !deshacer) await Promise.resolve(J.guardarFoto(r, cc, foto)).catch(() => {});
     } else {
@@ -660,6 +702,15 @@ function tocar(e) {
         document.getElementById('ronda-foto-archivo')?.click();
         return;
     }
+    const abrirMover = e.target.closest('[data-abrir-mover]')?.dataset.abrirMover;
+    if (abrirMover !== undefined) return abrirMoverFoto(Number(abrirMover));
+    const flecha = e.target.closest('[data-mover][data-mover-k]');
+    if (flecha) {
+        const [dx, dy] = flecha.dataset.mover.split(',').map(Number);
+        return moverFotoRonda(Number(flecha.dataset.moverK), dx * 3, dy * 3);
+    }
+    const centrar = e.target.closest('[data-centrar][data-mover-k]');
+    if (centrar) return moverFotoRonda(Number(centrar.dataset.moverK), 0, 0, { centrar: true });
     const foto = e.target.closest('[data-foto]')?.dataset.foto;
     const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
     if (foto !== undefined) {
@@ -972,6 +1023,15 @@ function manejarLejos(c) {
 function teclas(e) {
     if (!m || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest?.('input, textarea, select')) return;
+    if (m.moverK !== undefined && m.moverK !== null) {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (e.key === 'Escape') return abrirMoverFoto(m.moverK);
+        if (d) {
+            e.preventDefault();
+            const paso = e.shiftKey ? 10 : 1;
+            return moverFotoRonda(m.moverK, d[0] * paso, d[1] * paso);
+        }
+    }
     if (e.key === ' ') {
         e.preventDefault();
         if (m.modo === 'marcar') return marcarAhora();
@@ -1111,6 +1171,8 @@ function dibujarTodo() {
     if (c && !m.armando) {
         const r = m.ronda;
         juegoDe(r).dibujar(c.getContext('2d'), m.t, r, m.modo === 'marcar' ? r.aciertos.slice(0, m.sigue) : r.aciertos);
+        const mover = juegoDe(r).moverFoto;
+        if (mover && m.moverK !== undefined && m.moverK !== null && !m.modo) mover.marcar(c.getContext('2d'), r, m.moverK);
     }
     dibujarOndas();
 }

@@ -1276,6 +1276,17 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-marco-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .falta-marco-opciones .falta-opacidad { flex: 1 1 220px; }
 .falta-marco-opciones .falta-subir { flex: none; width: auto; margin-top: 0; }
+/* Correr la foto del jugador (en la edición y en la ronda): las cuatro flechas y «Centrar», en una fila. */
+.falta-mover { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.falta-mover-rotulo { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); white-space: nowrap; }
+.falta-mover .ronda-chico { flex: none; width: 46px; min-height: 40px; padding: 0; font-size: 15px; }
+.falta-mover .ronda-texto { flex: none; padding: 0 6px; white-space: nowrap; }
+.falta-mover-nota { margin: 6px 0 0; font-size: 12px; color: var(--apagado); }
+.falta-vista-caja .falta-mover { margin-top: 0; }
+.falta-vista-caja .falta-mover-nota { margin-top: -4px; }
+.ronda-mover { padding: 2px 8px 8px; }
+@media (pointer: coarse) { .falta-mover-nota { display: none; } }
+@media (max-width: 480px) { .falta-mover-rotulo { flex-basis: 100%; } }
 .falta-bandera-pais { flex: 1 1 180px; min-width: 0; max-width: 280px; height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-pie-botones { flex: none; display: flex; gap: 10px; margin-top: 26px; max-width: 560px; }
 .falta-pie-botones .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 12px; margin: 0; white-space: nowrap; text-decoration: none; cursor: pointer; }

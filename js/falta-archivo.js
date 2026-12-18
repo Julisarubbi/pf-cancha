@@ -89,6 +89,8 @@ function limpiarEdicion(x) {
         if (Number.isInteger(j.falta) && j.falta >= 0 && j.falta < jug.esc.length) jug.falta = j.falta;
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
+        // Cuánto se corrió la foto (PF, 17/12/2026): dos números chicos; los límites los pone el dibujo.
+        if (j.mover && numero(j.mover.x) !== undefined && numero(j.mover.y) !== undefined) jug.mover = { x: Math.max(-700, Math.min(700, Math.round(j.mover.x))), y: Math.max(-400, Math.min(400, Math.round(j.mover.y))) };
         ed.jugadores.push(jug);
     }
     const imagenes = {};

@@ -28,7 +28,7 @@ import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, a
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar as entregarArchivo } from './compartir.js';
-import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco } from './falta-video.js';
+import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -113,9 +113,19 @@ const srcCarpeta = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombr
 // la foto del jugador y después se la agregamos»): se achica igual que en la edición y queda también en ese jugador de
 // la edición (si sigue estando), así la próxima ronda ya sale con ella.
 export const fotoDeJugador = (archivo) => achicar(archivo, { lado: 700, recortar: true });
+export function guardarMoverDeJugador(edId, jid, mover) {
+    const ed = edicionDe(edId);
+    const j = ed?.jugadores?.find((x) => x.id === jid);
+    if (!j) return false;
+    if (mover?.x || mover?.y) j.mover = { x: mover.x, y: mover.y };
+    else delete j.mover;
+    guardarEdicion(ed);
+    return true;
+}
 export async function guardarFotoDeJugador(edId, jid, foto) {
     if (!edicionDe(edId)?.jugadores?.some((j) => j.id === jid)) return false;
     await guardarFoto(claveFoto(edId, jid), foto, { fecha: Date.now() });
+    guardarMoverDeJugador(edId, jid, null); // una foto nueva arranca en el medio
     return true;
 }
 
@@ -761,7 +771,8 @@ function rondaDeVista(ed, j, imgs) {
             foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
             falta: Number.isInteger(j.falta) ? j.falta : -1,
             fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
-            opacidad: opacidadDe(j)
+            opacidad: opacidadDe(j),
+            mover: j.mover ?? null
         }],
         pasos: [0],
         final: 1e9,
@@ -776,7 +787,33 @@ async function pintarVista(ed, j, imgs) {
     await prepararFalta(r).catch(() => {});
     if (turno !== vistaTurno || !lienzo.isConnected) return; // ya hay una más nueva, o se fue de la pantalla
     dibujarFalta(lienzo.getContext('2d'), vistaAcerto ? 3 : 2, r);
+    vistaActual = r;
+    if (fotoMarcada) marcarFoto(lienzo.getContext('2d'), r.carreras[0]);
 }
+
+// ---------- Correr la foto (PF, 17/12/2026: «que uno pueda mover esa foto para la derecha, para la izquierda, para
+// arriba y para abajo») ----------
+// Se toca la foto en la vista previa y se mueve con las flechas del teclado (con Shift, de a 10), o con los botones
+// de abajo (el celular no tiene teclado). Se guarda en el jugador (`mover`, ver cajaFoto en falta-video.js), dentro de
+// sus límites. Al cambiar o sacar la foto, vuelve al medio.
+let fotoMarcada = false;
+let vistaActual = null;
+let moverActual = null; // (dx, dy) → corre la foto del jugador que está abierto
+const PASO_BOTON = 3;
+function teclasFoto(e) {
+    if (!fotoMarcada || !moverActual || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select')) return;
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === 'Escape') {
+        fotoMarcada = false;
+        return moverActual(0, 0);
+    }
+    if (!d) return;
+    e.preventDefault();
+    const paso = e.shiftKey ? 10 : 1;
+    moverActual(d[0] * paso, d[1] * paso);
+}
+addEventListener('keydown', teclasFoto);
 
 // ---------- Un jugador: el nombre, la foto y los equipos ----------
 let buscador = { abierto: false, carpeta: 'Argentina', texto: '' };
@@ -805,6 +842,16 @@ export async function faltaJugador(app, id, jid) {
         guardarEdicion(e2);
     };
     const vista = () => pintarVista(edicionDe(id), jugador(), imgs);
+    fotoMarcada = false;
+    moverActual = (dx, dy) => {
+        if (location.hash !== hash) return (moverActual = null);
+        if (dx || dy) cambiar((j) => {
+            const mover = moverDentro({ foto: imgs.get(claveFoto(id, jid)), mover: j.mover }, { x: (j.mover?.x ?? 0) + dx, y: (j.mover?.y ?? 0) + dy });
+            if (mover.x || mover.y) j.mover = mover;
+            else delete j.mover;
+        });
+        vista();
+    };
     const pintar = (foco) => {
         const y = window.scrollY;
         pintarJugador(app, edicionDe(id), jugador(), imgs);
@@ -816,9 +863,29 @@ export async function faltaJugador(app, id, jid) {
     escuchar(app);
 
     app.onclick = (e) => {
+        // Tocar la foto en la vista previa la marca; tocar afuera (salvo los botones de mover), la desmarca.
+        if (e.target.id === 'falta-vista') {
+            const r = e.target.getBoundingClientRect();
+            const k = vistaActual ? cajaDeFoto(vistaActual.carreras[0]) : null;
+            const x = ((e.clientX - r.left) / r.width) * 694, y = ((e.clientY - r.top) / r.height) * 390;
+            fotoMarcada = Boolean(k) && x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h;
+            return vista();
+        }
+        if (fotoMarcada && !e.target.closest('[data-mover], [data-centrar]')) {
+            fotoMarcada = false;
+            vista();
+        }
         const b = e.target.closest('button, [data-escudo]');
         if (!b) return;
         const d = b.dataset;
+        if (d.mover) {
+            const [dx, dy] = d.mover.split(',').map(Number);
+            return moverActual?.(dx * PASO_BOTON, dy * PASO_BOTON);
+        }
+        if (d.centrar !== undefined) {
+            cambiar((j) => delete j.mover);
+            return vista();
+        }
         if (d.vista) {
             vistaAcerto = d.vista === 'acerto';
             for (const x of document.querySelectorAll('[data-vista]')) x.classList.toggle('activo', x === b);
@@ -887,6 +954,7 @@ export async function faltaJugador(app, id, jid) {
         if (d.sacarFoto !== undefined) {
             borrarFoto(claveFoto(id, jid)).catch(() => {});
             imgs.delete(claveFoto(id, jid));
+            cambiar((j) => delete j.mover);
             return pintar();
         }
         if (d.sacarFondoJugador !== undefined) {
@@ -946,6 +1014,7 @@ export async function faltaJugador(app, id, jid) {
                 const foto = await achicar(archivo, { lado: 700, recortar: true });
                 await guardarFoto(claveFoto(id, jid), foto, { fecha: Date.now() });
                 imgs.set(claveFoto(id, jid), foto);
+                cambiar((j) => delete j.mover); // una foto nueva arranca en el medio
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
@@ -1012,6 +1081,17 @@ function htmlResultados() {
         + lista.map((x) => botonEscudo(x, Boolean(q))).join('');
 }
 
+// Los botones para correr la foto (también en la pantalla de la ronda, js/rondas-pantalla.js).
+export function htmlMoverFoto(k = '') {
+    const dato = (dx, dy) => `data-mover="${dx},${dy}"${k === '' ? '' : ` data-mover-k="${k}"`}`;
+    return `<div class="falta-mover" role="group" aria-label="Mover la foto">
+  <span class="falta-mover-rotulo">Mover la foto</span>
+  <button class="ronda-chico" ${dato(-1, 0)} aria-label="A la izquierda">◀</button><button class="ronda-chico" ${dato(0, -1)} aria-label="Arriba">▲</button><button class="ronda-chico" ${dato(0, 1)} aria-label="Abajo">▼</button><button class="ronda-chico" ${dato(1, 0)} aria-label="A la derecha">▶</button>
+  <button class="ronda-texto" data-centrar${k === '' ? '' : ` data-mover-k="${k}"`}>Centrar</button>
+</div>
+<p class="falta-mover-nota">${k === '' ? 'En la compu, también: tocá la foto en el cuadro y movela con las flechas del teclado (con Shift, de a 10).' : 'En la compu, también: con «Mover» abierto, las flechas del teclado corren la foto (con Shift, de a 10).'}</p>`;
+}
+
 function pintarJugador(app, ed, j, imgs) {
     if (!ed || !j) return (location.hash = '#/falta');
     const foto = imgs.get(claveFoto(ed.id, j.id));
@@ -1049,6 +1129,7 @@ function pintarJugador(app, ed, j, imgs) {
   <aside class="falta-vista-caja">
     <div class="filtros falta-vista-modo"><span>Así va quedando</span><button class="chip${vistaAcerto ? '' : ' activo'}" data-vista="antes">Antes</button><button class="chip${vistaAcerto ? ' activo' : ''}" data-vista="acerto">Con ACERTÓ</button></div>
     <canvas id="falta-vista" width="1920" height="1080" aria-label="Vista previa del tablero"></canvas>
+    ${foto ? htmlMoverFoto() : ''}
   </aside>
   <div class="cat-bloques">
     <section class="cat-bloque">
@@ -1121,7 +1202,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, fondo: j.fondo, opacidad: j.opacidad }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, fondo: j.fondo, opacidad: j.opacidad, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;
@@ -1157,7 +1238,8 @@ export async function faltaJugar(app, id) {
         foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
         falta: j.falta,
         fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
-        opacidad: opacidadDe(j)
+        opacidad: opacidadDe(j),
+        mover: j.mover ?? null
     }));
     if (!lista.length) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
     for (const j of lista) {
@@ -1329,7 +1411,9 @@ function pintarRespuesta() {
     const r = g.res[cur.id];
     const acerto = g.rev && r === 'si';
 
-    document.getElementById('figura').innerHTML = cur.foto ? `<img src="${cur.foto}" alt="">` : '';
+    const figura = document.getElementById('figura');
+    figura.innerHTML = cur.foto ? `<img src="${cur.foto}" alt="">` : '';
+    figura.style.transform = cur.mover ? `translate(${Number(cur.mover.x) || 0}px, ${Number(cur.mover.y) || 0}px)` : ''; // como en el video
     document.getElementById('falta-hueco')?.classList.toggle('revelado', acerto);
 
     const z = g.rev && !acerto

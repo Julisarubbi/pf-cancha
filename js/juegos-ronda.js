@@ -19,8 +19,8 @@
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
-import { prepararFalta, dibujarFalta } from './falta-video.js';
-import { fotoDeJugador, guardarFotoDeJugador } from './falta.js';
+import { prepararFalta, dibujarFalta, moverDentro, marcarFoto } from './falta-video.js';
+import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -133,7 +133,16 @@ const falta = {
     achicarFoto: fotoDeJugador,
     guardarFoto: (r, cc, foto) => guardarFotoDeJugador(r.edicion, cc.id, foto),
     notaFotos: 'Un PNG sin fondo, como en la edición: va arriba, encima del nombre. Va en esta ronda y queda también en el jugador de la edición, así la próxima vez ya sale con foto.',
-    sacarFoto: '¿Sacar esta foto de esta ronda? En el jugador de la edición queda.'
+    sacarFoto: '¿Sacar esta foto de esta ronda? En el jugador de la edición queda.',
+    // Correr la foto (solo la posición; ver cajaFoto en falta-video.js): «Mover» al lado de cada foto abre las flechas,
+    // el cursor va a ese jugador y la foto se marca en el tablero. Queda en la ronda y en el jugador de la edición.
+    moverFoto: {
+        html: (k) => htmlMoverFoto(k),
+        dentro: (cc, mover) => moverDentro(cc, mover),
+        guardar: (r, cc) => guardarMoverDeJugador(r.edicion, cc.id, cc.mover),
+        momento: (r, k) => Math.min((r.pasos[k] ?? 0) + 1, (r.pasos[k + 1] ?? r.final) - 0.1),
+        marcar: (c, r, k) => marcarFoto(c, r.carreras[k])
+    }
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.

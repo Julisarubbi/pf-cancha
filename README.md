@@ -122,7 +122,13 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   ronda va en `bandera`.
   Si se grabó sin la foto de algún jugador, se pone después en la pantalla de la ronda («Poner foto», PF 17/12/2026):
   va en esa ronda y queda también en el jugador de la edición, así la próxima ya sale con ella (lo dice el adaptador
-  de `js/juegos-ronda.js`: `achicarFoto`, `guardarFoto`). «Sacar» la saca solo de la ronda. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  de `js/juegos-ronda.js`: `achicarFoto`, `guardarFoto`). «Sacar» la saca solo de la ronda.
+  La foto se puede correr (PF, 17/12/2026; solo la posición, no el tamaño): en la página del jugador, tocándola en la
+  vista previa y con las flechas del teclado (con Shift, de a 10) o con los botones ◀ ▲ ▼ ▶ y «Centrar»; en la ronda,
+  con «Mover» al lado de cada foto. Se guarda en el jugador (`mover`: { x, y }, en unidades del tablero de 694 × 390)
+  y viaja a la ronda, al video, a la pantalla del juego en la cancha y al compartir. Límites (`cajaFoto`, en
+  `js/falta-video.js`): el pie no pasa el borde de abajo del recuadro rojo del nombre, no sale del cuadro por los
+  costados y arriba quedan al menos 40 a la vista. Una foto nueva arranca en el medio. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
