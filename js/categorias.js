@@ -679,6 +679,7 @@ export function salirDeCategorias() {
     salirDeCancha();
     if (!v) return;
     cancelAnimationFrame(v.cuadro);
+    clearTimeout(v.dormido);
     removeEventListener('keydown', teclas);
     removeEventListener('resize', acomodarEncima);
     try {
@@ -1456,13 +1457,32 @@ ${M().achica ? `
     pintarEstado();
     pintarMarcas();
     pintarPlay();
-    const vuelta = () => {
-        if (!v) return;
-        dibujarTodo();
-        v.cuadro = requestAnimationFrame(vuelta);
-    };
+    despertar();
     v.cuadro = requestAnimationFrame(vuelta);
 }
+// El redibujo de la pantalla del video (PF, 18/12/2026: la batería). 60 veces por segundo mientras el video suena, se
+// lee su audio o se acaba de tocar algo, igual que antes; en pausa y sin tocar nada, se fija 4 veces por segundo si
+// cambió algo. Cualquier toque, tecla, ruedita o cambio del video la despierta al instante.
+function vuelta() {
+    if (!v) return;
+    v.dormido = null;
+    dibujarTodo();
+    const activo = (v.video && !v.video.paused) || v.leyendo || performance.now() < (v.despierto ?? 0);
+    if (activo) v.cuadro = requestAnimationFrame(vuelta);
+    else v.dormido = setTimeout(vuelta, 250);
+}
+function despertar() {
+    if (!v) return;
+    v.despierto = performance.now() + 1500;
+    if (v.dormido) {
+        clearTimeout(v.dormido);
+        v.dormido = null;
+        v.cuadro = requestAnimationFrame(vuelta);
+    }
+}
+// Los eventos del video no suben: se escuchan al bajar (con captura), una sola vez para siempre.
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'play', 'pause', 'seeking', 'seeked', 'loadeddata', 'durationchange']) document.addEventListener(ev, despertar, { capture: true, passive: true });
+addEventListener('resize', despertar);
 
 function acomodarEncima() {
     if (v) v.dibujado = '';
@@ -1545,7 +1565,8 @@ function dibujarTodo() {
     const video = v.video;
     const t = ahora();
     const relojito = document.getElementById('cat-reloj');
-    if (relojito) relojito.textContent = `${tc(t)} / ${tc(duracion())}`;
+    const texto = `${tc(t)} / ${tc(duracion())}`;
+    if (relojito && relojito.textContent !== texto) relojito.textContent = texto; // si no cambió, no se toca
     const lejos = document.getElementById('cat-lejos');
     const clave = `${t}|${v.ventana}|${v.desde}|${JSON.stringify(v.aparece)}|${v.marcas.map((a) => a.momento + ':' + a.cat).join(',')}|${lejos?.clientWidth}|${Boolean(v.picos)}|${v.encima ?? ''}|${video?.duration}|${v.leyendo}`;
     if (clave === v.lineaDibujada) return;

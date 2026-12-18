@@ -222,7 +222,8 @@ que pasan, en fila, con una cruz para sacarlos, «+ Sumar escudo» con los clube
 «Ver la presentación», cuándo empieza y «Ubicarla sola»; los que no entran en el tiempo se ven apagados): «Respuestas» (los aciertos y, en Grande, Mediano, Chico, una caja con el club
 elegido: en qué categoría va y cuándo aparece), «Ajustes» (tres cajas que se abren: Presentación, Tamaño y lugar de la
 gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir) y «El video» (el formato, ARMAR
-VIDEO y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos en CapCut). Las
+VIDEO y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos en CapCut; en el celular, solo ENVIAR VIDEO y ENVIAR
+EFECTOS: BAJAR dejaba una copia en Archivos › Descargas). Las
 marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
@@ -443,6 +444,15 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
 chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la pantalla del video (si se le pasa un
 video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
 entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre, en `CLAUDE.md`.
+
+## Batería
+
+Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seguido, la de cargar video de falta
+(`vueltaV` en `js/falta.js`) y la compartida de los otros formatos (`vuelta` en `js/categorias.js`), lo hacen 60
+veces por segundo solo mientras el video suena, se lee su audio o se acaba de tocar algo; en pausa y sin tocar nada,
+se fijan 4 veces por segundo, y cualquier toque, tecla, ruedita o cambio del video las despierta al instante. El reloj
+se reescribe solo cuando cambia. En 5 s en pausa, la de falta pasó de 807 ms de trabajo y 300 rearmados de la página
+a 9 ms y ninguno (18/12/2026). El micrófono y el audio se apagan al salir de cada juego.
 
 ## Sin señal
 

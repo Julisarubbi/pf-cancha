@@ -1744,6 +1744,7 @@ const claroV = (hex) => {
 function salirDelVideo() {
     if (!fv) return;
     cancelAnimationFrame(fv.cuadro);
+    clearTimeout(fv.dormido);
     fv.video?.pause();
     if (fv.url) URL.revokeObjectURL(fv.url);
     removeEventListener('keydown', teclasVideo);
@@ -2149,7 +2150,8 @@ function dibujarTodoV() {
     if (!fv) return;
     const t = ahoraV();
     const reloj = document.getElementById('fv-reloj');
-    if (reloj) reloj.textContent = `${tc(t)} / ${tc(duracionV())}`;
+    const texto = `${tc(t)} / ${tc(duracionV())}`;
+    if (reloj && reloj.textContent !== texto) reloj.textContent = texto; // si no cambió, no se toca (no rearma la página)
     const lejos = document.getElementById('fv-lejos');
     const estado = `${JSON.stringify(fv.aparece)}|${fv.marcas.map((m) => m.momento + m.tipo).join(',')}`;
     const clave = `${t}|${fv.ventana}|${estado}|${lejos?.clientWidth}|${Boolean(fv.picos)}|${fv.video?.duration}|${fv.leyendo}`;
@@ -2252,6 +2254,8 @@ function pintarPantallaVideo() {
     const app = fv.app;
     const id = encodeURIComponent(fv.ed.id);
     cancelAnimationFrame(fv.cuadro);
+    clearTimeout(fv.dormido);
+    fv.dormido = null;
     if (!fv.url) {
         // Antes de elegir el video: qué va a pasar y el botón.
         app.innerHTML = `
@@ -2363,13 +2367,33 @@ function pintarPantallaVideo() {
     pintarEstadoV();
     pintarMarcasV();
     pintarPlayV();
-    const vuelta = () => {
-        if (!fv) return;
-        dibujarTodoV();
-        fv.cuadro = requestAnimationFrame(vuelta);
-    };
-    fv.cuadro = requestAnimationFrame(vuelta);
+    despertarV();
+    fv.cuadro = requestAnimationFrame(vueltaV);
 }
+// El redibujo de la pantalla (PF, 18/12/2026: la batería). 60 veces por segundo mientras el video suena, se lee su
+// audio o se acaba de tocar algo, igual que antes; en pausa y sin tocar nada, se fija 4 veces por segundo si cambió
+// algo (en 5 s quieta gastaba 963 ms de trabajo y rearmaba la página 300 veces). Cualquier toque, tecla, ruedita o
+// cambio del video la despierta al instante.
+function vueltaV() {
+    if (!fv) return;
+    fv.dormido = null;
+    dibujarTodoV();
+    const activo = (fv.video && !fv.video.paused) || fv.leyendo || performance.now() < (fv.despierto ?? 0);
+    if (activo) fv.cuadro = requestAnimationFrame(vueltaV);
+    else fv.dormido = setTimeout(vueltaV, 250);
+}
+function despertarV() {
+    if (!fv) return;
+    fv.despierto = performance.now() + 1500;
+    if (fv.dormido) {
+        clearTimeout(fv.dormido);
+        fv.dormido = null;
+        fv.cuadro = requestAnimationFrame(vueltaV);
+    }
+}
+// Los eventos del video no suben: se escuchan al bajar (con captura), una sola vez para siempre.
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'play', 'pause', 'seeking', 'seeked', 'loadeddata', 'durationchange']) document.addEventListener(ev, despertarV, { capture: true, passive: true });
+addEventListener('resize', despertarV);
 export async function faltaVideo(app, id) {
     salirDelVideo();
     const ed = edicionDe(id);

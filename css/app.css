@@ -752,6 +752,7 @@ a { color: inherit; }
 .ronda-foto .ronda-chico { min-height: 38px; font-size: 13px; }
 .ronda-foto .ronda-texto { padding: 8px 0; }
 .limpio-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.limpio-botones > :only-child { grid-column: 1 / -1; } /* en el celular, solo ENVIAR VIDEO: todo el ancho */
 .limpio-boton { height: 48px; border: 0; border-radius: 12px; background: #fff; color: var(--fondo); font: inherit; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .limpio-boton svg { width: 18px; height: 18px; }
 

@@ -1711,7 +1711,14 @@ function pintarSalida() {
     if (!caja || !m) return;
     const juego = juegoDe(m.ronda);
     const formato = formatoDe(juego);
-    const boton = (accion, texto, icono, archivo) => `<button class="limpio-boton" data-accion="${accion}">${icono}${texto}</button>${archivo && puedeCompartir(archivo) ? `<button class="limpio-boton" data-accion="${accion.replace('bajar', 'enviar')}">${iconoCompartir}${texto.replace('BAJAR', 'ENVIAR')}</button>` : ''}`;
+    // En el celular, solo ENVIAR (el menú de compartir: Guardar video va directo a Fotos): BAJAR dejaba una copia en
+    // Archivos › Descargas que ocupaba lugar aunque después se guardara en Fotos (PF, 18/12/2026). En la compu, los dos.
+    const enCompu = matchMedia('(pointer: fine)').matches;
+    const boton = (accion, texto, icono, archivo) => {
+        const enviar = archivo && puedeCompartir(archivo) ? `<button class="limpio-boton" data-accion="${accion.replace('bajar', 'enviar')}">${iconoCompartir}${texto.replace('BAJAR', 'ENVIAR')}</button>` : '';
+        if (!enCompu && enviar) return enviar;
+        return `<button class="limpio-boton" data-accion="${accion}">${icono}${texto}</button>${enviar}`;
+    };
     if (!puedeGrabarVideo()) {
         caja.innerHTML = '<p class="ronda-nota">Este navegador no puede armar videos. Probá desde Safari en el iPhone o desde Chrome.</p>';
         return;
