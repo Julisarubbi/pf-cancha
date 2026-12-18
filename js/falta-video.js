@@ -146,12 +146,28 @@ export function estiloDe(r) {
 }
 const avance = (t, desde, dura) => easeOut((t - desde) / dura);
 
+// El fondo adentro del marco (en unidades del tablero): un blanco y la foto encima a su opacidad (en 100, tal cual),
+// con su encuadre. Sin foto, el gris de siempre. Lo usan el video y las vistas chicas de la edición.
+export function pintarFondo(c, im, opacidad, encuadre) {
+    c.fillStyle = im && opacidad < OPACIDAD_MAX ? '#ffffff' : '#d9d9d9';
+    c.fillRect(TX, TY, TW, TH);
+    if (!im) return;
+    c.save();
+    c.beginPath();
+    c.rect(TX, TY, TW, TH);
+    c.clip();
+    c.globalAlpha = opacidad / 100;
+    const k = cajaFondo(im.naturalWidth, im.naturalHeight, encuadre);
+    c.drawImage(im, k.x, k.y, k.w, k.h);
+    c.restore();
+}
+
 // ---------- Cargar todo una vez ----------
 const imagenes = new Map(); // src → { im }
 // Cada tablero de fondo ya armado (el marco con su color y el fondo con su opacidad), guardado por su clave: así dos
 // preparaciones a la vez (la vista previa mientras se mueve la opacidad) no se pisan. Se guardan los últimos 16.
 const bases = new Map();
-const claveBase = (r, f) => `${JSON.stringify(marcoDe(r))}|${(r.bandera ?? '').length}|${(r.bandera ?? '').slice(-40)}|${f.length}|${f.slice(0, f.indexOf('|'))}|${f.slice(-60)}`;
+const claveBase = (r, f) => `${JSON.stringify(marcoDe(r))}|${(r.bandera ?? '').length}|${(r.bandera ?? '').slice(-40)}|${f.length}|${f.slice(0, f.indexOf('|', f.indexOf('|') + 1))}|${f.slice(-60)}`;
 // El fondo de cada carrera: el propio del jugador o, si no tiene, el de la edición. En el resultado, el de la edición
 // (o, si la edición no tiene, el del último jugador). Cada uno con si va aclarado: «1:imagen» o «0:imagen».
 export const OPACIDAD = 20; // la foto, al 20 % sobre el blanco, como en las gráficas de Canva de PF
@@ -161,7 +177,31 @@ export function opacidadDe(x) {
     if (Number.isFinite(n)) return Math.max(OPACIDAD_MIN, Math.min(OPACIDAD_MAX, Math.round(n)));
     return x?.aclarar === false ? OPACIDAD_MAX : OPACIDAD;
 }
-const fondoDe = (r, cc) => (cc?.fondo ? `${opacidadDe(cc)}|${cc.fondo}` : `${opacidadDe(r)}|${r.fondo || ''}`);
+// ---------- El encuadre del fondo (PF, 17/12/2026: «que uno pueda mover la imagen para cualquier lado, como también
+// agrandarla») ----------
+// `encuadre`: { zoom, x, y }. zoom, de 1 (como entra siempre: cubre todo el cuadro) a ZOOM_MAX; x e y, cuánto se corre
+// la imagen (en unidades del tablero de 694 × 390). Límite: la imagen siempre cubre todo el cuadro (nunca queda un hueco
+// en un borde): por eso no se achica de 1 y se corre hasta que un borde suyo llega al del cuadro. Sin encuadre, al
+// medio y del tamaño de siempre. Va en la edición (`encuadre`) y en cada jugador con fondo propio (`encuadre`).
+export const ZOOM_MAX = 3;
+export function cajaFondo(ancho, alto, encuadre) {
+    const n = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    const zoom = Math.round(Math.max(1, Math.min(ZOOM_MAX, n(encuadre?.zoom, 1))) * 100) / 100;
+    const s = Math.max(TW / ancho, TH / alto) * zoom;
+    const w = ancho * s, h = alto * s;
+    const mx = Math.floor((w - TW) / 2), my = Math.floor((h - TH) / 2);
+    const x = Math.max(-mx, Math.min(mx, Math.round(n(encuadre?.x, 0))));
+    const y = Math.max(-my, Math.min(my, Math.round(n(encuadre?.y, 0))));
+    return { x: TX + (TW - w) / 2 + x, y: TY + (TH - h) / 2 + y, w, h, encuadre: { zoom, x, y } };
+}
+const textoEncuadre = (e) => (e && (e.zoom > 1 || e.x || e.y) ? `${Number(e.zoom) || 1},${Number(e.x) || 0},${Number(e.y) || 0}` : '');
+const encuadreDeTexto = (t) => {
+    const [zoom, x, y] = String(t || '').split(',').map(Number);
+    return t ? { zoom, x, y } : null;
+};
+// El fondo de una carrera o del final, como texto: «opacidad|encuadre|imagen» (así sirve de clave para no armarlo dos
+// veces).
+const fondoDe = (r, cc) => (cc?.fondo ? `${opacidadDe(cc)}|${textoEncuadre(cc.encuadre)}|${cc.fondo}` : `${opacidadDe(r)}|${textoEncuadre(r.encuadre)}|${r.fondo || ''}`);
 const fondoFinal = (r) => (r.fondo ? fondoDe(r, null) : fondoDe(r, r.carreras.at(-1)));
 
 async function imagen(src) {
@@ -195,22 +235,10 @@ export async function prepararFalta(r) {
         const c = base.getContext('2d');
         c.setTransform(EX, 0, 0, EY, 0, 0);
         pintarMarco(c, marcoDe(r), W, H, bandera);
-        const corte = f.indexOf('|');
-        const opacidad = Number(f.slice(0, corte));
-        const est = (await imagen(f.slice(corte + 1)))?.im;
-        c.fillStyle = est && opacidad < OPACIDAD_MAX ? '#ffffff' : '#d9d9d9';
-        c.fillRect(TX, TY, TW, TH);
-        if (est) {
-            c.save();
-            c.beginPath();
-            c.rect(TX, TY, TW, TH);
-            c.clip();
-            c.globalAlpha = opacidad / 100;
-            const s = Math.max(TW / est.naturalWidth, TH / est.naturalHeight);
-            const dw = est.naturalWidth * s, dh = est.naturalHeight * s;
-            c.drawImage(est, TX + (TW - dw) * 0.5, TY + (TH - dh) * 0.5, dw, dh);
-            c.restore();
-        }
+        const c1 = f.indexOf('|'), c2 = f.indexOf('|', c1 + 1);
+        const opacidad = Number(f.slice(0, c1));
+        const est = (await imagen(f.slice(c2 + 1)))?.im;
+        pintarFondo(c, est, opacidad, encuadreDeTexto(f.slice(c1 + 1, c2)));
         bases.set(clave, base);
         while (bases.size > 16) bases.delete(bases.keys().next().value);
     }

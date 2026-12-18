@@ -128,7 +128,13 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   con «Mover» al lado de cada foto. Se guarda en el jugador (`mover`: { x, y }, en unidades del tablero de 694 × 390)
   y viaja a la ronda, al video, a la pantalla del juego en la cancha y al compartir. Límites (`cajaFoto`, en
   `js/falta-video.js`): el pie no pasa el borde de abajo del recuadro rojo del nombre, no sale del cuadro por los
-  costados y arriba quedan al menos 40 a la vista. Una foto nueva arranca en el medio. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  costados y arriba quedan al menos 40 a la vista. Una foto nueva arranca en el medio.
+  El fondo (el de la edición y el propio de cada jugador) se puede encuadrar (PF, 17/12/2026): moverlo y agrandarlo
+  hasta 3 veces, en su vista chica (se toca y se corre con las flechas, + y −, o se arrastra con el mouse o el dedo;
+  en el celular, botones ◀ ▲ ▼ ▶ − + y «Centrar»). Siempre cubre todo el cuadro: no se achica de como entra y se
+  corre hasta que un borde suyo llega al del cuadro (`cajaFondo`, en `js/falta-video.js`). Se guarda en `encuadre`
+  ({ zoom, x, y }) y viaja a la ronda, al video, a la pantalla de la cancha y al compartir. Un fondo nuevo arranca
+  sin encuadre. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.

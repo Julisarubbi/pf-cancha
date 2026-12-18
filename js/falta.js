@@ -28,7 +28,7 @@ import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, a
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar as entregarArchivo } from './compartir.js';
-import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto } from './falta-video.js';
+import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -468,6 +468,8 @@ export async function faltaEdicion(app, id) {
         if (e.target.closest('[data-sacar-fondo]')) {
             await borrarFoto(claveFondo(ed.id)).catch(() => {});
             imgs.delete(claveFondo(ed.id));
+            delete ed.encuadre;
+            guardarEdicion(ed);
             return pintar();
         }
         if (e.target.closest('[data-compartir-edicion]')) {
@@ -534,6 +536,8 @@ export async function faltaEdicion(app, id) {
                 const foto = await achicar(archivo, { lado: 1920, jpeg: true });
                 await guardarFoto(claveFondo(ed.id), foto, { fecha: Date.now() });
                 imgs.set(claveFondo(ed.id), foto);
+                delete ed.encuadre; // un fondo nuevo arranca como entra
+                guardarEdicion(ed);
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
@@ -640,9 +644,10 @@ function pintarEdicion(app, ed, imgs) {
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>El fondo</h2>${fondo ? '<button class="ronda-texto" data-sacar-fondo>Sacar</button>' : ''}</div>
       <div class="falta-fondo-fila">
-        <span class="falta-fondo"${fondo ? ` style="background-image:${cssFondo(fondo, opacidadDe(ed))}"` : ''}>${fondo ? '' : 'Sin fondo'}</span>
+        ${fondo ? lienzoFondo('edicion') : '<span class="falta-fondo">Sin fondo</span>'}
         <label class="boton falta-subir">${fondo ? 'Cambiar el fondo' : '+ Subir el fondo'}<input id="falta-fondo-archivo" type="file" accept="image/*" hidden></label>
       </div>
+      ${fondo ? htmlEncuadre('edicion') : ''}
       ${fondo ? controlOpacidad('edicion', opacidadDe(ed)) : ''}
       <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Va en todos los jugadores que no tengan un fondo propio (se lo ponés en cada jugador). Va aclarado: un blanco atrás y la foto encima al porcentaje que elijas (20 %, como en tus gráficas de Canva; en 100 %, tal cual, si ya viene aclarado). El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
     </section>
@@ -684,6 +689,23 @@ function pintarEdicion(app, ed, imgs) {
         window.scrollTo(0, y);
     });
     dibujarMarcoChico(ed, fondo, banderaDe(ed, imgs));
+    if (fondo) prepararEncuadre({
+        cual: 'edicion',
+        src: fondo,
+        opacidad: () => opacidadDe(edicionDe(ed.id)),
+        leer: () => edicionDe(ed.id)?.encuadre,
+        guardar: (encuadre) => {
+            const e2 = edicionDe(ed.id);
+            if (!e2) return;
+            if (encuadre) e2.encuadre = encuadre;
+            else delete e2.encuadre;
+            guardarEdicion(e2);
+        },
+        alCambiar: () => {
+            const e2 = edicionDe(ed.id);
+            if (e2) dibujarMarcoChico(e2, fondo, banderaDe(e2, imgs));
+        }
+    });
 }
 
 // La vista chica del marco: la forma con sus colores y, adentro, el fondo de la edición aclarado como va en el video.
@@ -695,19 +717,7 @@ function dibujarMarcoChico(ed, fondo, bandera) {
     const pintar = (im) => {
         c.setTransform(lienzo.width / 694, 0, 0, lienzo.height / 390, 0, 0);
         pintarMarco(c, marcoDe(ed), 694, 390, imBandera);
-        const op = opacidadDe(ed);
-        c.fillStyle = im && op < OPACIDAD_MAX ? '#ffffff' : '#d9d9d9';
-        c.fillRect(10, 10, 674, 370);
-        if (im) {
-            c.save();
-            c.beginPath();
-            c.rect(10, 10, 674, 370);
-            c.clip();
-            c.globalAlpha = op / 100;
-            const s = Math.max(674 / im.naturalWidth, 370 / im.naturalHeight);
-            c.drawImage(im, 10 + (674 - im.naturalWidth * s) / 2, 10 + (370 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
-            c.restore();
-        }
+        pintarFondo(c, im, opacidadDe(ed), ed.encuadre);
     };
     const cargar = (src) => new Promise((ok) => {
         if (!src) return ok(null);
@@ -759,6 +769,7 @@ function rondaDeVista(ed, j, imgs) {
         edicion: ed.id,
         fondo: imgs.get(claveFondo(ed.id)) ?? null,
         opacidad: opacidadDe(ed),
+        encuadre: ed.encuadre ?? null,
         tonos: tonosCompletos(ed),
         marco: ed.marco ?? null,
         bandera: banderaDe(ed, imgs),
@@ -772,6 +783,7 @@ function rondaDeVista(ed, j, imgs) {
             falta: Number.isInteger(j.falta) ? j.falta : -1,
             fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
             opacidad: opacidadDe(j),
+            encuadre: j.encuadre ?? null,
             mover: j.mover ?? null
         }],
         pasos: [0],
@@ -960,6 +972,7 @@ export async function faltaJugador(app, id, jid) {
         if (d.sacarFondoJugador !== undefined) {
             borrarFoto(claveFondoJugador(id, jid)).catch(() => {});
             imgs.delete(claveFondoJugador(id, jid));
+            cambiar((j) => delete j.encuadre);
             return pintar();
         }
     };
@@ -1035,6 +1048,7 @@ export async function faltaJugador(app, id, jid) {
                 const foto = await achicar(archivo, { lado: 1920, jpeg: true });
                 await guardarFoto(claveFondoJugador(id, jid), foto, { fecha: Date.now() });
                 imgs.set(claveFondoJugador(id, jid), foto);
+                cambiar((j) => delete j.encuadre); // un fondo nuevo arranca como entra
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
@@ -1151,9 +1165,10 @@ function pintarJugador(app, ed, j, imgs) {
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>Su fondo</h2>${fondoPropio ? '<button class="ronda-texto" data-sacar-fondo-jugador>Sacar</button>' : ''}</div>
       <div class="falta-fondo-fila">
-        <span class="falta-fondo${fondoPropio ? '' : ' de-edicion'}"${fondoPropio || fondoEdicion ? ` style="background-image:${cssFondo(fondoPropio || fondoEdicion, fondoPropio ? opacidadDe(j) : opacidadDe(ed))}"` : ''}>${fondoPropio || fondoEdicion ? '' : 'Sin fondo'}</span>
+        ${fondoPropio ? lienzoFondo('jugador') : fondoEdicion ? lienzoFondo('jugador-edicion', ' de-edicion') : '<span class="falta-fondo">Sin fondo</span>'}
         <label class="boton falta-subir">${fondoPropio ? 'Cambiar su fondo' : '+ Subir un fondo para él'}<input id="falta-j-fondo" type="file" accept="image/*" hidden></label>
       </div>
+      ${fondoPropio ? htmlEncuadre('jugador') : ''}
       ${fondoPropio ? controlOpacidad('jugador', opacidadDe(j)) : ''}
       <p class="cat-bloque-nota">${fondoPropio ? 'Tiene su fondo propio: va en lugar del de la edición, aclarado al porcentaje que elijas (100 %, tal cual). Con «Sacar» vuelve al de la edición.' : 'Si no subís uno, va el de la edición. Si subís uno (una foto de él, por ejemplo), va solo en este jugador.'} En 1920 × 1080, como el de la edición.</p>
     </section>
@@ -1164,6 +1179,25 @@ function pintarJugador(app, ed, j, imgs) {
     <a class="boton" href="#/falta/${encodeURIComponent(ed.id)}">Listo</a>
   </div>
 </section>`;
+    if (fondoPropio) prepararEncuadre({
+        cual: 'jugador',
+        src: fondoPropio,
+        opacidad: () => opacidadDe(edicionDe(ed.id)?.jugadores?.find((x) => x.id === j.id)),
+        leer: () => edicionDe(ed.id)?.jugadores?.find((x) => x.id === j.id)?.encuadre,
+        guardar: (encuadre) => {
+            const e2 = edicionDe(ed.id);
+            const j2 = e2?.jugadores?.find((x) => x.id === j.id);
+            if (!j2) return;
+            if (encuadre) j2.encuadre = encuadre;
+            else delete j2.encuadre;
+            guardarEdicion(e2);
+        },
+        alCambiar: () => {
+            const e2 = edicionDe(ed.id);
+            pintarVista(e2, e2?.jugadores?.find((x) => x.id === j.id), imgs);
+        }
+    });
+    else if (fondoEdicion) dibujarFondoChico(document.getElementById('falta-fondo-vista-jugador-edicion'), fondoEdicion, opacidadDe(ed), ed.encuadre);
 }
 
 // ---------- El juego ----------
@@ -1202,7 +1236,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, fondo: j.fondo, opacidad: j.opacidad, mover: j.mover ?? null }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;
@@ -1213,7 +1247,7 @@ function guardarLaRonda(g) {
         if (!juego || juego.anota === a) terminarRondaMicrofono();
         guardando -= 1;
         apagarSiSeFue();
-        const ronda = { id: `falta-${fecha}`, juego: 'falta', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, opacidad: g.opacidad, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
+        const ronda = { id: `falta-${fecha}`, juego: 'falta', fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, opacidad: g.opacidad, encuadre: g.encuadre ?? null, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
         try {
             await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
@@ -1239,6 +1273,7 @@ export async function faltaJugar(app, id) {
         falta: j.falta,
         fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
         opacidad: opacidadDe(j),
+        encuadre: j.encuadre ?? null,
         mover: j.mover ?? null
     }));
     if (!lista.length) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
@@ -1248,7 +1283,7 @@ export async function faltaJugar(app, id) {
     }
     const estilo = { ...estiloDe(ed), corto: (ed.nombre || '').toUpperCase() };
     const fondo = imgs.get(claveFondo(ed.id)) ?? null;
-    juego = { ed, lista, estilo, fondo, bandera: banderaDe(ed, imgs), opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
+    juego = { ed, lista, estilo, fondo, bandera: banderaDe(ed, imgs), encuadre: ed.encuadre ?? null, opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
     if (conMicrofono()) {
         prenderMicrofono();
         empezarRondaMicrofono();
@@ -1366,7 +1401,7 @@ function pintarCarrera() {
     if (!g || !tablero) return;
     if (g.i >= g.lista.length) return pintarFinal();
     const cur = g.lista[g.i];
-    ponerFondo(tablero, cur.fondo || g.fondo, cur.fondo ? cur.opacidad : g.opacidad);
+    ponerFondo(tablero, cur.fondo || g.fondo, cur.fondo ? cur.opacidad : g.opacidad, cur.fondo ? cur.encuadre : g.encuadre);
     const escudos = cur.esc.map((e, j) => `
 <div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
   <div class="escudo${j === cur.falta ? ' falta-hueco' : ''}"${j === cur.falta ? ' id="falta-hueco"' : ''}>${j === cur.falta ? '<b class="falta-signo" aria-hidden="true">?</b>' : ''}<img src="${e.src}" alt="${j === cur.falta ? '' : esc(e.club)}"><svg class="anios" width="104" height="22" viewBox="0 0 104 22" role="img" aria-label="${esc(e.anios)}"><text x="52" y="17" text-anchor="middle">${esc(e.anios)}</text></svg></div>
@@ -1389,8 +1424,20 @@ const cssFondo = (fondo, opacidad) => {
     const velo = (1 - opacidad / 100).toFixed(2);
     return `${opacidad < OPACIDAD_MAX ? `linear-gradient(rgba(255,255,255,${velo}), rgba(255,255,255,${velo})), ` : ''}url('${fondo}')`;
 };
-function ponerFondo(tablero, fondo, opacidad) {
+// En la cancha, el fondo con su encuadre, igual que en el video: el tamaño y la posición en px del tablero (674 × 370).
+function ponerFondo(tablero, fondo, opacidad, encuadre) {
     tablero.style.backgroundImage = cssFondo(fondo, opacidad);
+    tablero.style.backgroundSize = '';
+    tablero.style.backgroundPosition = 'center'; // sin encuadre, como siempre
+    if (!fondo || !encuadre) return;
+    imagenChica(fondo).then((im) => {
+        if (!im || !tablero.isConnected || !tablero.style.backgroundImage.includes(fondo.slice(0, 40))) return;
+        const k = cajaFondo(im.naturalWidth, im.naturalHeight, encuadre);
+        const tam = `${k.w.toFixed(1)}px ${k.h.toFixed(1)}px`, pos = `${(k.x - 10).toFixed(1)}px ${(k.y - 10).toFixed(1)}px`;
+        const velo = opacidad < OPACIDAD_MAX;
+        tablero.style.backgroundSize = velo ? `100% 100%, ${tam}` : tam;
+        tablero.style.backgroundPosition = velo ? `0 0, ${pos}` : pos;
+    });
 }
 // El control de la opacidad del fondo, en una línea: «Foto al 20 %» y la barra.
 const controlOpacidad = (cual, valor) => `<label class="falta-opacidad"><span>Foto al <b id="falta-opacidad-${cual}">${valor} %</b></span><input type="range" min="${OPACIDAD_MIN}" max="${OPACIDAD_MAX}" step="5" value="${valor}" data-opacidad="${cual}" aria-label="Opacidad de la foto del fondo"></label>`;
@@ -1398,8 +1445,132 @@ function moverOpacidad(control, fondo) {
     const v = Number(control.value);
     const rotulo = document.getElementById(`falta-opacidad-${control.dataset.opacidad}`);
     if (rotulo) rotulo.textContent = `${v} %`;
-    const mini = control.closest('.cat-bloque')?.querySelector('.falta-fondo');
-    if (mini && fondo) mini.style.backgroundImage = cssFondo(fondo, v);
+    const mini = control.closest('.cat-bloque')?.querySelector('canvas.falta-fondo');
+    if (mini && fondo) dibujarFondoChico(mini, fondo, v, mini.encuadre);
+}
+
+// ---------- Encuadrar el fondo (PF, 17/12/2026): moverlo y agrandarlo; ver cajaFondo en falta-video.js ----------
+// La vista chica del fondo (el tablero sin el marco) se toca para marcarla; marcada, las flechas del teclado la corren
+// (con Shift, de a 10) y + y − la agrandan o la achican; también se arrastra (con el mouse o con el dedo). En el
+// celular, los botones ◀ ▲ ▼ ▶ − + y «Centrar». Siempre cubre todo el cuadro.
+const PASO_ZOOM = 0.05;
+const imagenesChicas = new Map();
+function imagenChica(src) {
+    if (!imagenesChicas.has(src)) imagenesChicas.set(src, new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => ok(null);
+        im.src = src;
+    }));
+    return imagenesChicas.get(src);
+}
+const lienzoFondo = (cual, extra = '') => `<canvas class="falta-fondo falta-fondo-lienzo${extra}" id="falta-fondo-vista-${cual}" width="674" height="370" aria-label="El fondo"></canvas>`;
+function dibujarFondoChico(lienzo, src, opacidad, encuadre, marcado = false) {
+    if (!lienzo) return;
+    lienzo.encuadre = encuadre ?? null;
+    imagenChica(src).then((im) => {
+        if (!lienzo.isConnected) return;
+        const c = lienzo.getContext('2d');
+        c.setTransform(lienzo.width / 674, 0, 0, lienzo.height / 370, -10 * (lienzo.width / 674), -10 * (lienzo.height / 370));
+        pintarFondo(c, im, opacidad, lienzo.encuadre);
+        if (marcado) {
+            c.setTransform(1, 0, 0, 1, 0, 0);
+            c.strokeStyle = '#19e065';
+            c.lineWidth = 6;
+            c.setLineDash([16, 10]);
+            c.strokeRect(3, 3, lienzo.width - 6, lienzo.height - 6);
+        }
+    });
+}
+export function htmlEncuadre(cual) {
+    const b = (que, texto, rotulo) => `<button class="ronda-chico" data-encuadre="${que}" data-encuadre-cual="${cual}" aria-label="${rotulo}">${texto}</button>`;
+    return `<div class="falta-mover falta-encuadre" role="group" aria-label="Encuadrar el fondo">
+  <span class="falta-mover-rotulo">Encuadrar el fondo</span>
+  ${b('-1,0', '◀', 'A la izquierda')}${b('0,-1', '▲', 'Arriba')}${b('0,1', '▼', 'Abajo')}${b('1,0', '▶', 'A la derecha')}${b('menos', '−', 'Más chico')}${b('mas', '+', 'Más grande')}
+  <button class="ronda-texto" data-encuadre="centrar" data-encuadre-cual="${cual}">Centrar</button>
+</div>
+<p class="falta-mover-nota">En la compu, también: tocá el fondo y movelo con las flechas del teclado (con Shift, de a 10) o arrastralo; + y − lo agrandan o lo achican. Siempre cubre todo el cuadro.</p>`;
+}
+let encuadre = null; // el que está en pantalla: { cual, mover(dx, dy, dzoom), centrar(), marcado }
+function teclasEncuadre(e) {
+    if (!encuadre?.marcado || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select')) return;
+    if (!document.getElementById(`falta-fondo-vista-${encuadre.cual}`)) return (encuadre = null);
+    const paso = e.shiftKey ? 10 : 1;
+    const d = { ArrowLeft: [-paso, 0, 0], ArrowRight: [paso, 0, 0], ArrowUp: [0, -paso, 0], ArrowDown: [0, paso, 0], '+': [0, 0, PASO_ZOOM], '=': [0, 0, PASO_ZOOM], '-': [0, 0, -PASO_ZOOM], _: [0, 0, -PASO_ZOOM] }[e.key];
+    if (e.key === 'Escape') return encuadre.marcar(false);
+    if (!d) return;
+    e.preventDefault();
+    encuadre.mover(...d);
+}
+addEventListener('keydown', teclasEncuadre);
+// Tocar afuera de la vista y de sus botones la desmarca.
+addEventListener('pointerdown', (e) => {
+    if (encuadre?.marcado && !e.target.closest?.(`#falta-fondo-vista-${encuadre.cual}, [data-encuadre-cual="${encuadre.cual}"]`)) encuadre.marcar(false);
+});
+function prepararEncuadre({ cual, src, opacidad, leer, guardar, alCambiar }) {
+    const lienzo = document.getElementById(`falta-fondo-vista-${cual}`);
+    if (!lienzo) return;
+    const seguia = encuadre?.cual === cual && encuadre.marcado;
+    const dibujar = () => dibujarFondoChico(lienzo, src, opacidad(), leer(), encuadre?.marcado);
+    let reloj = 0;
+    const poner = (nuevo, guardarYa) => {
+        const limpio = nuevo.zoom > 1 || nuevo.x || nuevo.y ? nuevo : null;
+        lienzo.encuadre = limpio;
+        clearTimeout(reloj);
+        const hacer = () => {
+            guardar(limpio);
+            alCambiar();
+        };
+        if (guardarYa) hacer();
+        else reloj = setTimeout(hacer, 250);
+        dibujarFondoChico(lienzo, src, opacidad(), limpio, encuadre?.marcado);
+    };
+    encuadre = {
+        cual,
+        marcado: seguia,
+        marcar(si) {
+            this.marcado = si;
+            dibujar();
+        },
+        async mover(dx, dy, dzoom) {
+            const im = await imagenChica(src);
+            if (!im) return;
+            const actual = lienzo.encuadre ?? { zoom: 1, x: 0, y: 0 };
+            poner(cajaFondo(im.naturalWidth, im.naturalHeight, { zoom: (actual.zoom ?? 1) + dzoom, x: (actual.x ?? 0) + dx, y: (actual.y ?? 0) + dy }).encuadre);
+        },
+        centrar() {
+            poner({ zoom: 1, x: 0, y: 0 }, true);
+        }
+    };
+    lienzo.encuadre = leer() ?? null;
+    dibujar();
+    // Arrastrar: con el mouse o con el dedo, la imagen sigue al puntero (en unidades del tablero).
+    let arrastre = null;
+    lienzo.onpointerdown = (e) => {
+        encuadre.marcar(true);
+        arrastre = { x: e.clientX, y: e.clientY };
+        lienzo.setPointerCapture?.(e.pointerId);
+    };
+    lienzo.onpointermove = (e) => {
+        if (!arrastre) return;
+        const k = 674 / lienzo.getBoundingClientRect().width;
+        const dx = Math.round((e.clientX - arrastre.x) * k), dy = Math.round((e.clientY - arrastre.y) * k);
+        if (!dx && !dy) return;
+        arrastre = { x: arrastre.x + dx / k, y: arrastre.y + dy / k };
+        encuadre.mover(dx, dy, 0);
+    };
+    lienzo.onpointerup = lienzo.onpointercancel = () => (arrastre = null);
+    for (const b of document.querySelectorAll(`[data-encuadre-cual="${cual}"]`)) {
+        b.onclick = (e) => {
+            e.stopPropagation();
+            const que = b.dataset.encuadre;
+            if (que === 'centrar') return encuadre.centrar();
+            if (que === 'mas' || que === 'menos') return encuadre.mover(0, 0, que === 'mas' ? PASO_ZOOM * 2 : -PASO_ZOOM * 2);
+            const [dx, dy] = que.split(',').map(Number);
+            encuadre.mover(dx * 3, dy * 3, 0);
+        };
+    }
 }
 
 // Lo que cambia dentro de una carrera: el escudo que falta, la placa, el sello, el reloj y los botones.
@@ -1499,7 +1670,7 @@ function pintarFinal() {
   ${placa}
 </div>`;
     }).join('');
-    ponerFondo(document.getElementById('tablero'), g.fondo || g.lista.at(-1)?.fondo, g.fondo ? g.opacidad : g.lista.at(-1)?.opacidad);
+    ponerFondo(document.getElementById('tablero'), g.fondo || g.lista.at(-1)?.fondo, g.fondo ? g.opacidad : g.lista.at(-1)?.opacidad, g.fondo ? g.encuadre : g.lista.at(-1)?.encuadre);
     document.getElementById('tablero').innerHTML = `
 <div class="final-carrera">
   <p class="final-placa" style="box-shadow:6px 6px 0 ${k.acento}"><span>ACERTÓ <b style="color:${k.acento}">${bien} DE ${n}</b></span></p>

@@ -18,6 +18,11 @@ const IMAGEN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const CLAVE_IMAGEN = /^(fondo|bandera|foto:[a-z0-9]{1,40}|fondo-jugador:[a-z0-9]{1,40}|escudo:[a-z0-9]{1,40})$/i;
 const texto = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
 const numero = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+// El encuadre del fondo (PF, 17/12/2026): tres números chicos; los límites los pone el dibujo (cajaFondo).
+const encuadreLimpio = (e) =>
+    e && numero(e.zoom) !== undefined && numero(e.x) !== undefined && numero(e.y) !== undefined
+        ? { zoom: Math.max(1, Math.min(3, Math.round(e.zoom * 100) / 100)), x: Math.max(-2000, Math.min(2000, Math.round(e.x))), y: Math.max(-2000, Math.min(2000, Math.round(e.y))) }
+        : null;
 
 // ---------- Armar el archivo ----------
 // `lista`: [{ ed, imgs }], con imgs el Map de las imágenes de esa edición (clave completa → data URL).
@@ -77,6 +82,8 @@ function limpiarEdicion(x) {
     }
     if (numero(e.opacidad) !== undefined) ed.opacidad = e.opacidad;
     else if (e.aclarar === false) ed.aclarar = false;
+    const enc = encuadreLimpio(e.encuadre);
+    if (enc) ed.encuadre = enc;
     const ids = new Set();
     for (const j of Array.isArray(e.jugadores) ? e.jugadores : []) {
         if (!j || typeof j !== 'object' || !ID.test(j.id ?? '') || ids.has(j.id)) continue;
@@ -89,6 +96,8 @@ function limpiarEdicion(x) {
         if (Number.isInteger(j.falta) && j.falta >= 0 && j.falta < jug.esc.length) jug.falta = j.falta;
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
+        const enc = encuadreLimpio(j.encuadre);
+        if (enc) jug.encuadre = enc;
         // Cuánto se corrió la foto (PF, 17/12/2026): dos números chicos; los límites los pone el dibujo.
         if (j.mover && numero(j.mover.x) !== undefined && numero(j.mover.y) !== undefined) jug.mover = { x: Math.max(-700, Math.min(700, Math.round(j.mover.x))), y: Math.max(-400, Math.min(400, Math.round(j.mover.y))) };
         ed.jugadores.push(jug);

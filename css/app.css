@@ -1287,6 +1287,11 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .ronda-mover { padding: 2px 8px 8px; }
 @media (pointer: coarse) { .falta-mover-nota { display: none; } }
 @media (max-width: 480px) { .falta-mover-rotulo { flex-basis: 100%; } }
+/* El fondo, encuadrable: la vista chica se toca, se arrastra y se corre con las flechas. */
+canvas.falta-fondo-lienzo { width: 320px; max-width: 100%; height: auto; aspect-ratio: 674 / 370; padding: 0; cursor: grab; touch-action: none; }
+canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
+.falta-encuadre .ronda-chico { width: 40px; }
+.falta-encuadre [data-encuadre="mas"], .falta-encuadre [data-encuadre="menos"] { font-size: 21px; font-weight: 700; }
 .falta-bandera-pais { flex: 1 1 180px; min-width: 0; max-width: 280px; height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-pie-botones { flex: none; display: flex; gap: 10px; margin-top: 26px; max-width: 560px; }
 .falta-pie-botones .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 12px; margin: 0; white-space: nowrap; text-decoration: none; cursor: pointer; }
