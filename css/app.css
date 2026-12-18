@@ -1275,6 +1275,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-formas { display: flex; flex-wrap: wrap; gap: 6px; }
 .falta-marco-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .falta-marco-opciones .falta-opacidad { flex: 1 1 220px; }
+.falta-marco-opciones .falta-subir { flex: none; width: auto; margin-top: 0; }
+.falta-bandera-pais { flex: 1 1 180px; min-width: 0; max-width: 280px; height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-pie-botones { flex: none; display: flex; gap: 10px; margin-top: 26px; max-width: 560px; }
 .falta-pie-botones .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 12px; margin: 0; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .falta-resultados-rotulo { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--apagado); }

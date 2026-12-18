@@ -80,14 +80,19 @@ def armar_escudos_pf() -> None:
 
 
 def armar_banderas() -> None:
-    """js/banderas.js: las banderas de banderas/ (las suma scripts/sumar-banderas.py), para la grilla por país."""
-    carpeta = RAIZ / 'banderas'
-    nombres = sorted((unicodedata.normalize('NFC', f.stem) for f in carpeta.iterdir()
-                      if f.suffix.lower() == '.webp' and not f.name.startswith('.')), key=orden) if carpeta.exists() else []
+    """js/banderas.js: las banderas de banderas/ (las suma scripts/sumar-banderas.py), para la grilla por país, y las
+    horizontales de banderas-h/ (sumar-banderas.py --horizontal), para el marco «Bandera» de «¿Qué equipo falta?»."""
+    def de(nombre: str) -> list:
+        carpeta = RAIZ / nombre
+        return sorted((unicodedata.normalize('NFC', f.stem) for f in carpeta.iterdir()
+                       if f.suffix.lower() == '.webp' and not f.name.startswith('.')), key=orden) if carpeta.exists() else []
+    nombres, horizontales = de('banderas'), de('banderas-h')
     (RAIZ / 'js' / 'banderas.js').write_text(
-        '// Lo escribe scripts/preparar-imagenes.py: las banderas de banderas/. No se edita a mano.\n'
-        f'export const BANDERAS = {json.dumps(nombres, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
-    print(f'Banderas para elegir: {len(nombres)}.')
+        '// Lo escribe scripts/preparar-imagenes.py: las banderas de banderas/ y las horizontales de banderas-h/. No se\n'
+        '// edita a mano.\n'
+        f'export const BANDERAS = {json.dumps(nombres, ensure_ascii=False, indent=1)};\n'
+        f'export const BANDERAS_H = {json.dumps(horizontales, ensure_ascii=False, indent=1)};\n', encoding='utf-8')
+    print(f'Banderas para elegir: {len(nombres)}. Horizontales: {len(horizontales)}.')
 
 
 def preparar_imagenes() -> None:
@@ -121,7 +126,7 @@ def preparar_imagenes() -> None:
 
 
 def armar_lista() -> None:
-    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos', 'banderas')
+    imagenes = sorted(str(f.relative_to(RAIZ)).replace(os.sep, '/') for carpeta in ('img', 'sonidos', 'banderas', 'banderas-h')
                       for f in (RAIZ / carpeta).rglob('*') if f.is_file() and not f.name.startswith('.'))
     version = time.strftime('%Y%m%d%H%M%S', time.gmtime())  # en hora universal, igual en la Mac y en la nube
     # La huella de cada archivo (los que se guardan de entrada y los escudos de escudos-pf/, que se guardan la primera

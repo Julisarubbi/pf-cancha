@@ -117,8 +117,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   El marco puede ser Liso, Franjas (horizontales), Bastones (verticales, con su cantidad), Banda (a 45°, en la esquina
   de arriba a la derecha y en la de abajo a la izquierda) o Bandera, con 2 o 3 colores (PF, 17/12/2026): `ed.marco`
   ({ forma, tres, cantidad, franjas }) y `tonos.marco2` y `tonos.marco3`; lo pinta `pintarMarco` (`js/falta-video.js`)
-  y viaja en la ronda para el video. Bandera: PF sube una bandera horizontal (la ideal, 1920 × 1080), que se estira a
-  todo el marco (clave `falta:<edición>:bandera`; en la ronda, `bandera`). «Franja» (un filete del color 2) ya no se
+  y viaja en la ronda para el video. Bandera: se elige el país (`ed.marco.pais`, de `banderas-h/`) o se sube una
+  bandera horizontal (clave `falta:<edición>:bandera`; la subida le gana al país), que se estira a todo el marco; en la
+  ronda va en `bandera`. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
+  van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es

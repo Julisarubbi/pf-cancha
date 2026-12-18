@@ -19,7 +19,7 @@
 // lista) arman un archivo .json con las imágenes adentro; «Recibir edición» lo abre. El archivo, en falta-archivo.js.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
-import { BANDERAS } from './banderas.js';
+import { BANDERAS, BANDERAS_H } from './banderas.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
@@ -88,7 +88,14 @@ function guardarEscudosSinSenal(ed) {
 
 // Las imágenes de una edición: el fondo, las fotos y los escudos subidos (claves «falta:<edición>:…»).
 const claveFondo = (ed) => `falta:${ed}:fondo`;
-const claveBandera = (ed) => `falta:${ed}:bandera`; // la imagen del marco con forma «Bandera»
+const claveBandera = (ed) => `falta:${ed}:bandera`; // la imagen del marco con forma «Bandera», si se subió una
+// La bandera del marco: la del país elegido (ed.marco.pais, de banderas-h/, las horizontales de PF, que andan sin
+// señal) o, si no se eligió país, la que se subió.
+function banderaDe(ed, imgs) {
+    const pais = ed?.marco?.pais;
+    if (pais && BANDERAS_H.includes(pais)) return encodeURI(`banderas-h/${pais}.webp`);
+    return imgs.get(claveBandera(ed.id)) ?? null;
+}
 const claveFoto = (ed, j) => `falta:${ed}:foto:${j}`;
 const claveFondoJugador = (ed, j) => `falta:${ed}:fondo-jugador:${j}`;
 const claveEscudo = (ed, n) => `falta:${ed}:escudo:${n}`;
@@ -520,9 +527,16 @@ export async function faltaEdicion(app, id) {
                 const foto = await achicar(archivo, { lado: 1920, jpeg: true });
                 await guardarFoto(claveBandera(ed.id), foto, { fecha: Date.now() });
                 imgs.set(claveBandera(ed.id), foto);
+                ed.marco = { ...ed.marco, pais: '' }; // la subida le gana al país
+                guardarEdicion(ed);
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
+            return pintar();
+        }
+        if (e.target.id === 'falta-bandera-pais') {
+            ed.marco = { ...ed.marco, pais: e.target.value };
+            guardarEdicion(ed);
             return pintar();
         }
         if (e.target.dataset?.opacidad === 'edicion') {
@@ -556,7 +570,7 @@ export async function faltaEdicion(app, id) {
             const actual = edicionDe(id);
             const n = Number(e.target.value);
             e.target.previousElementSibling.querySelector('b').textContent = n;
-            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, [cuantos]: n } }, imgs.get(claveFondo(id)), imgs.get(claveBandera(id)));
+            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, [cuantos]: n } }, imgs.get(claveFondo(id)), banderaDe(actual, imgs));
         }
     };
     app.onfocusin = (e) => {
@@ -618,10 +632,10 @@ function pintarEdicion(app, ed, imgs) {
         <canvas id="falta-marco-vista" width="384" height="216" aria-label="Cómo queda el marco"></canvas>
         <div class="falta-formas" role="radiogroup" aria-label="Forma del marco">${[...FORMAS_VIEJAS.filter(([k]) => k === m.forma), ...FORMAS_MARCO].map(([k, rotulo]) => `<button class="chip${m.forma === k ? ' activo' : ''}" role="radio" aria-checked="${m.forma === k}" data-forma="${k}">${rotulo}</button>`).join('')}</div>
       </div>
-      ${m.forma === 'bandera' ? `<div class="falta-marco-opciones"><label class="boton falta-subir">${imgs.has(claveBandera(ed.id)) ? 'Cambiar la bandera' : '+ Subir la bandera'}<input id="falta-bandera-archivo" type="file" accept="image/*" hidden></label></div>` : ''}
+      ${m.forma === 'bandera' ? `<div class="falta-marco-opciones"><select id="falta-bandera-pais" class="falta-bandera-pais" aria-label="La bandera del marco"><option value="">${imgs.has(claveBandera(ed.id)) ? 'La que subiste' : 'Elegí el país…'}</option>${BANDERAS_H.map((n) => `<option${n === ed.marco?.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="boton gris falta-subir">${imgs.has(claveBandera(ed.id)) ? 'Subir otra' : '+ Subir una'}<input id="falta-bandera-archivo" type="file" accept="image/*" hidden></label></div>` : ''}
       ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" data-cuantos="cantidad" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="1" value="${m.cantidad}"></label>` : ''}${m.forma === 'franjas' ? `<label class="falta-opacidad"><span>Franjas: <b>${m.franjas}</b></span><input id="falta-franjas" data-cuantos="franjas" type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${m.franjas}"></label>` : ''}</div>` : ''}
       <span class="cat-tonos-fila falta-tonos">${lugaresDe(ed).map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${(t[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase()}"> ${rotulo}</label>`).join('')}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
-      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}La forma y los colores del marco, la placa del nombre y su sombra. Franjas: horizontales. Bastones: verticales. Banda: en diagonal, en dos esquinas. Bandera: subís una bandera horizontal (la ideal, 1920 × 1080) y llena todo el marco. La letra de la placa se pone oscura o blanca sola.</p>
+      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}La forma y los colores del marco, la placa del nombre y su sombra. Franjas: horizontales. Bastones: verticales. Banda: en diagonal, en dos esquinas. Bandera: elegís el país y su bandera llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola.</p>
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>Los jugadores</h2></div>
@@ -649,7 +663,7 @@ function pintarEdicion(app, ed, imgs) {
         pintarEdicion(app, edicionDe(ed.id), imgs);
         window.scrollTo(0, y);
     });
-    dibujarMarcoChico(ed, fondo, imgs.get(claveBandera(ed.id)));
+    dibujarMarcoChico(ed, fondo, banderaDe(ed, imgs));
 }
 
 // La vista chica del marco: la forma con sus colores y, adentro, el fondo de la edición aclarado como va en el video.
@@ -727,7 +741,7 @@ function rondaDeVista(ed, j, imgs) {
         opacidad: opacidadDe(ed),
         tonos: tonosCompletos(ed),
         marco: ed.marco ?? null,
-        bandera: imgs.get(claveBandera(ed.id)) ?? null,
+        bandera: banderaDe(ed, imgs),
         seg: 0,
         carreras: [{
             id: j.id,
@@ -1142,7 +1156,7 @@ export async function faltaJugar(app, id) {
     }
     const estilo = { ...estiloDe(ed), corto: (ed.nombre || '').toUpperCase() };
     const fondo = imgs.get(claveFondo(ed.id)) ?? null;
-    juego = { ed, lista, estilo, fondo, bandera: imgs.get(claveBandera(ed.id)) ?? null, opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
+    juego = { ed, lista, estilo, fondo, bandera: banderaDe(ed, imgs), opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva() };
     if (conMicrofono()) {
         prenderMicrofono();
         empezarRondaMicrofono();

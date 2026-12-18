@@ -73,6 +73,7 @@ function limpiarEdicion(x) {
         ed.marco = { forma: e.marco.forma, tres: e.marco.tres === true };
         if (numero(e.marco.cantidad) !== undefined) ed.marco.cantidad = Math.round(e.marco.cantidad);
         if (numero(e.marco.franjas) !== undefined) ed.marco.franjas = Math.round(e.marco.franjas);
+        if (typeof e.marco.pais === 'string' && /^[\p{L} ]{1,40}$/u.test(e.marco.pais)) ed.marco.pais = e.marco.pais; // el país de la bandera
     }
     if (numero(e.opacidad) !== undefined) ed.opacidad = e.opacidad;
     else if (e.aclarar === false) ed.aclarar = false;
