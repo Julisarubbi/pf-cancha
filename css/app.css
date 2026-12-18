@@ -261,6 +261,8 @@ a { color: inherit; }
 .barra-tanda { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
 .barra-fila { display: flex; align-items: center; gap: 12px; }
 .barra-fila .boton { flex: 1; }
+/* El gris («Cargar video») en la barra: del mismo ancho que el verde, no de punta a punta. */
+.barra-fila .boton.gris { width: auto; margin-top: 0; }
 .vaciar { border: 1px solid var(--borde); background: var(--panel); color: var(--suave); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
 
 .escena-h { position: fixed; inset: 0; overflow: hidden; background: #050807; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
