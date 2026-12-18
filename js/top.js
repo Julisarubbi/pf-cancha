@@ -13,6 +13,8 @@ import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, ICONOS, abrirOpci
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { prepararTop, dibujarTop } from './top-video.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { avisarBorrado } from './papelera.js';
 
@@ -180,6 +182,7 @@ export function topListas(app, slug) {
   <span class="cuantos">${n} ${l.unidadJugadores ?? 'jugadores'}</span>
 </a>
 <div class="lista-acciones">
+  <a class="corregir" href="#/top/${slug}/${l.id}/video">Cargar video</a>
   <a class="corregir" href="#/top/${slug}/${l.id}/elegir">${Array.isArray(elegidos) ? `Elegidos a mano (${elegidos.length}) · cambiar` : 'Elegir jugadores'}</a>
   <a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a>
 </div>
@@ -298,6 +301,43 @@ export function topElegir(app, slug, id) {
         topElegir(app, slug, id);
         window.scrollTo(0, y);
     };
+}
+
+// ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
+// La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor del top: los que se juegan
+// (los mismos que A jugar: el top elegido, con los elegidos a mano), y como en la cancha el hincha los nombra en
+// cualquier orden, así que hay un botón por cada uno y se toca el que nombró. Sin reloj: los tiempos son los del video,
+// y el top termina 3 s después del último nombrado.
+export function topVideo(app, slug, id) {
+    salirDeCargarVideo();
+    const g = LISTAS[slug];
+    const l = g?.listas.find((x) => x.id === id);
+    if (!l) return (location.hash = g ? `#/top/${slug}` : '#/top');
+    const enTop = enJuego(itemsDe(l, leer(claveAjustes(slug, id), {})), leer(claveElegidos(slug, id), null), leer(CLAVE_CANTIDAD, 10));
+    const items = enTop.map(({ nombre, corto, valor }) => ({ nombre, corto, valor }));
+    const club = { nombre: g.nombre, corto: g.corto, escudo: g.escudo, colores: { ...g.colores } };
+    const lista = { id: l.id, titulo: l.titulo, cabecera: l.cabecera, corta: l.corta, unidad: l.unidad };
+    return abrirCargarVideo(app, {
+        juego: 'top',
+        rotulo: `EL TOP · ${l.titulo.toUpperCase()}`,
+        volver: { texto: 'Listas', hash: `#/top/${slug}`, confirmar: '¿Volver a las listas? Se pierden las marcas de este video.' },
+        lista: items,
+        cara: () => '',
+        queAparece: null,
+        botones: [{ cat: 'si', texto: 'NOMBRÓ', color: '#16a34a' }],
+        elegir: { texto: (x) => x.corto || x.nombre, detalle: (x) => `${x.valor} ${l.unidad}`, color: () => '#16a34a' },
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con el top al lado y, cada vez que el hincha nombra a uno, tocás su botón (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
+            nota: 'Son los del top, en el orden de la lista; el hincha los puede decir en cualquier orden.',
+            paso1: 'Cuando el hincha nombra a uno del top, tocá su botón',
+            sola: () => 'Tocá al que nombró; los que no diga se ven al final',
+            tecla: 'el que nombró'
+        },
+        tablero: { ancho: 1080, alto: 1080 },
+        ronda: ({ aciertos, final }) => ({ slug, club, lista, items, seg: 0, fin: final, final, aciertos: aciertos.map((a) => ({ i: a.k, toque: a.toque, momento: a.momento, movido: false })) }),
+        preparar: prepararTop,
+        dibujar: (c, t, r) => dibujarTop(c, t, r)
+    });
 }
 
 // ---------- Corregir números (por ejemplo, un gol de hoy) ----------

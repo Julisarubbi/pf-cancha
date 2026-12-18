@@ -142,7 +142,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   carrera (A, opcional) y qué contestó (1 acertó, 2 no sabe; ⌫ deshace, ⌘Z y ⌘⇧Z deshacen y rehacen). Si no se marca
   «Aparece», la carrera sale sola (la primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta
   anterior). Al guardar queda como ronda con el audio del video (`origen: 'video'`, tiempos del video, sin reloj) y se
-  abre en la pantalla de marcar. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  abre en la pantalla de marcar. La pantalla es `js/cargar-video.js`, compartida: la usan también carrera, ¿Se va o
+  se queda?, los campeones y el top (ver «Cargar video en todos los juegos»). Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
@@ -455,10 +456,31 @@ repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en lo
 4K con su fondo y el transparente), y en falta con las cuatro transiciones. Dice cuántos cuadros dan idénticos y en qué
 segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
 
+## Cargar video en todos los juegos
+
+PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
+mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del
+video, tiempos del video, sin reloj), que se abre en la pantalla de marcar. La pantalla es una sola,
+`js/cargar-video.js` (`abrirCargarVideo(app, motor)`), y cada juego trae su motor (como los formatos de categorías:
+un formato es un formato): sus botones, cómo se llama lo que aparece, cómo arma su ronda y con qué motor de video se
+dibuja el tablero. Hay dos formas de marcar:
+
+- **Uno por uno, en orden.** ¿Qué equipo falta? (`#/falta/<edición>/video`), ¿De quién es esta carrera?
+  (`#/carrera/<club>/video`, la tanda en su orden: 1 acertó, 2 no supo, A aparece la carrera) y ¿Se va o se queda?
+  (`#/svsq/<club>/video`, los elegidos en el orden de la lista: 1 se queda, 2 se va; sin «Aparece»: como en la
+  cancha, cada uno sale cuando se elige al anterior).
+- **Elegir.** Los últimos 7 campeones (`#/campeones/video`) y El top (`#/top/<club>/<lista>/video`, los mismos que
+  «A jugar»): el hincha los nombra en cualquier orden, así que hay un botón por cada uno (teclas 1 a 9 y 0) y se toca
+  el que nombró. Los que no diga se ven al final, 3 s después del último nombrado.
+
+El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir jugadores») y los cinco
+juegos están también en «Editar un video». En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
+de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón verde.
+
 ## Batería
 
-Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seguido, la de cargar video de falta
-(`vueltaV` en `js/falta.js`) y la compartida de los otros formatos (`vuelta` en `js/categorias.js`), lo hacen 60
+Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seguido, la de cargar video
+(`vueltaV` en `js/cargar-video.js`) y la compartida de los otros formatos (`vuelta` en `js/categorias.js`), lo hacen 60
 veces por segundo solo mientras el video suena, se lee su audio o se acaba de tocar algo; en pausa y sin tocar nada,
 se fijan 4 veces por segundo, y cualquier toque, tecla, ruedita o cambio del video las despierta al instante. El reloj
 se reescribe solo cuando cambia. En 5 s en pausa, la de falta pasó de 807 ms de trabajo y 300 rearmados de la página
@@ -574,6 +596,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
+- `js/cargar-video.js`: la pantalla de «Cargar video», compartida por falta, carrera, ¿Se va o se queda?, los
+  campeones y el top; cada uno le pasa su motor (ver «Cargar video en todos los juegos»).
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
   video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado). Entre un
   jugador y el siguiente (y antes del final), la transición que se elige en la pantalla de Rondas (`r.transicion`;

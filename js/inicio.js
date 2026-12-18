@@ -214,6 +214,42 @@ export const FORMATOS_EDITAR = [
         desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada carrera y si acertó o no sabe.',
         etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
         dato: 'Tus ediciones'
+    },
+    {
+        // Igual que falta: se elige el club, se arma la tanda y ahí «Cargar video» (js/carrera.js).
+        id: 'carrera',
+        href: '#/carrera',
+        titulo: '¿De quién es esta carrera?',
+        desc: 'Elegís el club, armás la tanda y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada carrera y si el hincha acertó o no supo.',
+        etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SUPO', '#0b0b0b']],
+        dato: 'Las carreras'
+    },
+    {
+        // Igual: se elige el club y los jugadores, y ahí «Cargar video» (js/app.js).
+        id: 'svsq',
+        href: '#/svsq',
+        titulo: '¿Se va o se queda?',
+        desc: 'Elegís el club y los jugadores, y tocás «Cargar video»: mirándolo, marcás si el hincha dijo que cada uno se queda o se va.',
+        etiquetas: [['SE QUEDA', '#19e065', '#0a0f0c'], ['SE VA', '#ff4757']],
+        dato: 'Los planteles'
+    },
+    {
+        // Igual: desde su pantalla, «Cargar video» (js/campeones.js).
+        id: 'campeones',
+        href: '#/campeones',
+        titulo: 'Los últimos 7 campeones',
+        desc: 'Tocás «Cargar video»: mirándolo, cada vez que el hincha nombra a un campeón tocás ese casillero, en el orden en que los dice.',
+        etiquetas: [['7 CASILLEROS', '#0b0b0b']],
+        dato: 'Los campeones'
+    },
+    {
+        // Igual: se elige el club y, en cada lista, «Cargar video» (js/top.js).
+        id: 'top',
+        href: '#/top',
+        titulo: 'El top',
+        desc: 'Elegís el club y, en la lista, tocás «Cargar video»: mirándolo, cada vez que el hincha nombra a uno del top tocás su botón.',
+        etiquetas: [['TOP 10', '#0b0b0b']],
+        dato: 'Las listas'
     }
 ];
 

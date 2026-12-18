@@ -10,13 +10,13 @@
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
-import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
+import { carreraClubes, carreraTanda, carreraJugar, carreraVideo, salirDeCarrera } from './carrera.js';
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { pantallaEfectos } from './efectos.js';
-import { topClubes, topListas, topJugar, topCorregir, topElegir, salirDeTop } from './top.js';
-import { campeonesInicio, campeonesJugar, salirDeCampeones } from './campeones.js';
+import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
+import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
 import { htmlInicio, pantallaClub, pantallaEditar, FORMATOS_EDITAR } from './inicio.js';
@@ -26,6 +26,8 @@ import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inic
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, pasarFotosViejas } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
+import { abrirCargarVideo } from './cargar-video.js';
+import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -123,6 +125,7 @@ function jugadores(slug) {
   ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
     <p class="contador"><b>${n}</b><br>elegidos</p>
+    <a class="boton gris${n ? '' : ' apagado'}" href="#/svsq/${slug}/video">Cargar video</a>
     <a class="boton${n ? '' : ' apagado'}" href="#/svsq/${slug}/jugar" data-jugar>Listo, a jugar</a>
   </div>
 </div></div>`;
@@ -160,6 +163,46 @@ function jugadores(slug) {
         jugadores(slug);
         window.scrollTo(0, y);
     };
+}
+
+// ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
+// La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de ¿Se va o se queda?: los
+// elegidos, en el orden de la lista, y por cada uno qué dijo el hincha (SE QUEDA o SE VA). Sin APARECE: como en la
+// cancha, cada jugador sale cuando se elige al anterior (el primero, al arrancar). Al guardar queda como una ronda de
+// ¿Se va o se queda?, igual que las que se graban en la cancha.
+function svsqVideo(slug) {
+    const club = PLANTELES[slug];
+    if (!club) return (location.hash = '#/svsq');
+    const ids = new Set(leer(claveElegidos(slug), []));
+    const lista = club.jugadores.filter((j) => ids.has(j.id)).map((j) => ({ id: j.id, nombre: j.nombre, apellido: j.apellido, foto: j.foto }));
+    if (!lista.length) return (location.hash = `#/svsq/${slug}`);
+    const estilo = estiloDe(slug, club);
+    return abrirCargarVideo(app, {
+        juego: 'svsq',
+        rotulo: '¿SE VA O SE QUEDA?',
+        volver: { texto: estilo.corto, hash: `#/svsq/${slug}`, confirmar: '¿Volver a los jugadores? Se pierden las marcas de este video.' },
+        lista,
+        cara: (j) => j.foto || '',
+        queAparece: null,
+        botones: [{ cat: 'q', texto: 'SE QUEDA', color: '#16a34a', tecla: '1' }, { cat: 'v', texto: 'SE VA', color: '#d63447', tecla: '2' }],
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con el cuadro al lado y marcás, jugador por jugador, si el hincha dijo que se queda o que se va. Después lo ajustás en Rondas y armás el video.',
+            nota: 'Van en el orden de la lista.',
+            paso1: 'Cuando el hincha elige, tocá SE QUEDA o SE VA',
+            sola: (k) => (k === 0 ? 'Aparece al arrancar el video' : 'Aparece cuando se elige al anterior'),
+            marcada: (t) => `Aparece en ${t}`
+        },
+        tablero: { ancho: 1080, alto: 875 },
+        // Las elecciones, como las de la cancha. Mientras faltan, el que sigue va al final (sin caer), para que el
+        // cuadro lo muestre en el centro.
+        ronda: ({ n, aciertos, final }) => {
+            const elecciones = aciertos.map((a) => ({ id: lista[a.k].id, zona: a.tipo, toque: a.toque, momento: a.momento, movido: false }));
+            if (elecciones.length < n) elecciones.push({ id: lista[elecciones.length].id, zona: 'q', toque: 1e9, momento: 1e9, movido: false });
+            return { slug, estilo, jugadores: lista.slice(0, n), aciertos: elecciones, final };
+        },
+        preparar: prepararSvsq,
+        dibujar: dibujarSvsq
+    });
 }
 
 // ---------- El juego ----------
@@ -449,6 +492,7 @@ function ir() {
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {
         salirDelJuego();
+        if (partes[1] === 'video') return campeonesVideo(app); // cargar un video ya grabado
         return partes[1] === 'jugar' ? campeonesJugar(app) : campeonesInicio(app);
     }
     if (partes[0] === 'top') {
@@ -456,6 +500,7 @@ function ir() {
         if (!partes[1]) return topClubes(app);
         if (partes[3] === 'corregir') return topCorregir(app, partes[1], partes[2]);
         if (partes[3] === 'elegir') return topElegir(app, partes[1], partes[2]);
+        if (partes[3] === 'video') return topVideo(app, partes[1], partes[2]); // cargar un video ya grabado
         if (partes[2]) return topJugar(app, partes[1], partes[2]);
         return topListas(app, partes[1]);
     }
@@ -474,7 +519,9 @@ function ir() {
     if (partes[0] === 'editar') {
         salirDelJuego();
         // #/editar: los formatos; #/editar/<formato>: su paso 1, para un video ya grabado (sin la cancha).
-        if (!FORMATOS_EDITAR.some((f) => f.id === partes[1])) return pantallaEditar(app);
+        const formato = FORMATOS_EDITAR.find((f) => f.id === partes[1]);
+        if (!formato) return pantallaEditar(app);
+        if (formato.href) return (location.hash = formato.href); // falta y carrera tienen su propia pantalla
         const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1].startsWith('escala') || partes[1] === 'piramide' ? 'escala' : partes[1];
         const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo', escala: 'escudos', 'escala-mejor': 'mejor', piramide: 'piramide' }[partes[1]];
         return pantallaCategorias(app, tipo, { editar: true, ...(estilo ? { estilo } : {}) });
@@ -511,6 +558,7 @@ function ir() {
         salirDelJuego();
         if (!partes[1]) return carreraClubes(app);
         if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
+        if (partes[2] === 'video') return carreraVideo(app, partes[1]); // cargar un video ya grabado
         return carreraTanda(app, partes[1]);
     }
     if (partes[0] === 'respaldo') {
@@ -524,6 +572,10 @@ function ir() {
     if (partes[0] !== 'svsq') return inicio();
     if (!partes[1]) return clubes();
     if (partes[2] === 'jugar') return jugar(partes[1]);
+    if (partes[2] === 'video') {
+        salirDelJuego();
+        return svsqVideo(partes[1]); // cargar un video ya grabado
+    }
     return jugadores(partes[1]);
 }
 addEventListener('hashchange', ir);

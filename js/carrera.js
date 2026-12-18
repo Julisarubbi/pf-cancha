@@ -13,6 +13,8 @@ import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, arch
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, ICONOS, opcion, abrirHoja, abrirAjusteComun } from './ajustes.js';
+import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -118,13 +120,14 @@ export function carreraTanda(app, slug) {
   <p class="bajada">Tocá las carreras en el orden en que van a salir. El número es su turno.</p>
   <div class="filtros">${chips}</div>
   <p class="nivel-desc">${esc(info?.desc ?? '')}</p>
+  <div class="acciones"><button data-vaciar${tanda.length ? '' : ' disabled'}>Vaciar la tanda</button></div>
   <div class="lista lista-carreras">${filas}</div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
   ${fichas}
   <div class="barra-fila">
     <p class="contador"><b>${tanda.length}</b><br>carreras</p>
-    ${tanda.length ? '<button class="vaciar" data-vaciar>Vaciar</button>' : ''}
+    <a class="boton gris${tanda.length ? '' : ' apagado'}" href="#/carrera/${slug}/video">Cargar video</a>
     <a class="boton${tanda.length ? '' : ' apagado'}" href="#/carrera/${slug}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
@@ -162,6 +165,44 @@ export function carreraTanda(app, slug) {
         window.scrollTo(0, chip ? 0 : y);
     };
     precargar(tanda.map((id) => porId.get(id)));
+}
+
+// ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
+// La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de la carrera: la tanda, en
+// su orden, y por cada una cuándo aparece (APARECE, opcional) y qué contestó el hincha (ACERTÓ o NO SUPO). Sin reloj:
+// los tiempos son los del video. Al guardar queda como una ronda de carrera, igual que las que se graban en la cancha.
+export async function carreraVideo(app, slug) {
+    salirDeCargarVideo();
+    const datos = CARRERAS[slug];
+    if (!datos) return (location.hash = '#/carrera');
+    const porId = new Map(datos.jugadores.map((j) => [j.id, j]));
+    const tanda = leer(claveTanda(slug), []).map((id) => porId.get(id)).filter(Boolean);
+    if (!tanda.length) return (location.hash = `#/carrera/${slug}`);
+    const hash = location.hash;
+    // Las fotos que PF puso desde una ronda, guardadas en este celular: si la carrera no trae foto, va esa.
+    const fotos = await fotosDe(tanda.map((j) => `${slug}:${j.id}`)).catch(() => new Map());
+    if (location.hash !== hash) return;
+    const carreras = tanda.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto ?? fotos.get(`${slug}:${j.id}`) ?? null }));
+    return abrirCargarVideo(app, {
+        juego: 'carrera',
+        rotulo: '¿DE QUIÉN ES ESTA CARRERA?',
+        volver: { texto: estiloClub(slug).corto, hash: `#/carrera/${slug}`, confirmar: '¿Volver a la tanda? Se pierden las marcas de este video.' },
+        lista: carreras,
+        cara: (j) => j.foto || '',
+        queAparece: 'la carrera',
+        botones: [{ cat: 'si', texto: 'ACERTÓ', color: '#16a34a', tecla: '1' }, { cat: 'no', texto: 'NO SUPO', color: '#d63447', tecla: '2' }],
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con el tablero al lado y marcás, carrera por carrera, cuándo aparece y si el hincha acertó o no supo. Después lo ajustás en Rondas y armás el video.',
+            nota: 'Van en el orden de la tanda.',
+            paso1: 'Cuando aparece la carrera, tocá APARECE (si querés); cuando el hincha contesta, ACERTÓ o NO SUPO',
+            sola: (k) => (k === 0 ? 'La carrera aparece sola, 4 s antes de la respuesta (con APARECE la corrés)' : 'La carrera aparece sola, 1,5 s después de la respuesta anterior (con APARECE la corrés)'),
+            marcada: (t) => `La carrera aparece en ${t}`
+        },
+        tablero: { ancho: 1920, alto: 1080 },
+        ronda: ({ n, pasos, aciertos, final }) => ({ slug, seg: 0, estadio: datos.estadio, carreras: carreras.slice(0, n), pasos, final, aciertos }),
+        preparar: prepararCarrera,
+        dibujar: dibujarCarrera
+    });
 }
 
 // La hoja del reloj: sin reloj, 30 segundos u otro tiempo, de 15 en 15 (de 15 a 300). Con «Otro tiempo», la hoja

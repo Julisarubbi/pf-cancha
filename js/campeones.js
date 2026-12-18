@@ -3,7 +3,7 @@
 // Se juega con el celular acostado: se graba el 16:9 del medio; a los costados van volver, ARRANCAR/TERMINAR y la pista.
 // Al terminar, la ronda queda guardada en el celular con el audio del micrófono (js/rondas.js). MARCAR lleva a esa
 // ronda en «Rondas guardadas», donde se marca cuándo dijo cada respuesta y se arma el video limpio.
-// Rutas: #/campeones (el reloj y la lista) · #/campeones/jugar
+// Rutas: #/campeones (el reloj y la lista) · #/campeones/jugar · #/campeones/video (cargar un video ya grabado)
 
 import { CAMPEONES } from './listas.js';
 import { mostrarMarca } from './marca.js';
@@ -11,6 +11,8 @@ import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, arch
 import { htmlFichas, fichaReloj, fichaSonidos, fichaMicrofono, abrirRelojFijo, abrirAjusteComun } from './ajustes.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, primerasMarcas } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { prepararTablero, dibujarTablero } from './campeones-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -67,6 +69,7 @@ export function campeonesInicio(app) {
   ${htmlFichas([fichaReloj(seg), fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
     <p class="contador"><b>${CAMPEONES.items.length}</b><br>campeones</p>
+    <a class="boton gris" href="#/campeones/video">Cargar video</a>
     <a class="boton" href="#/campeones/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
@@ -86,6 +89,38 @@ export function campeonesInicio(app) {
         if (ajuste === 'reloj') abrirRelojFijo(app, { relojes: RELOJES, actual: () => leer(CLAVE_RELOJ, 0), elegir: (t) => guardar(CLAVE_RELOJ, t), alCerrar: repintar });
         else abrirAjusteComun(app, ajuste, repintar);
     };
+}
+
+// ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
+// La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de los campeones: como en
+// la cancha, el hincha los nombra en cualquier orden, así que hay un botón por casillero y se toca el que nombró. Sin
+// reloj: los tiempos son los del video, y el tablero termina 3 s después del último nombrado.
+export function campeonesVideo(app) {
+    salirDeCargarVideo();
+    precargarEscudos();
+    const items = CAMPEONES.items.map(({ torneo, anio, club, corto, escudo, color }) => ({ torneo, anio, club, corto, escudo, color }));
+    const torneo = (x) => `${x.torneo.charAt(0)}${x.torneo.slice(1).toLowerCase()}`.replace(' liga', ' Liga');
+    return abrirCargarVideo(app, {
+        juego: 'campeones',
+        rotulo: 'LOS ÚLTIMOS 7 CAMPEONES',
+        volver: { texto: 'Campeones', hash: '#/campeones', confirmar: '¿Volver? Se pierden las marcas de este video.' },
+        lista: items.map((x) => ({ ...x, nombre: `${x.club} · ${torneo(x)} ${x.anio}` })),
+        cara: (x) => x.escudo,
+        queAparece: null,
+        botones: [{ cat: 'si', texto: 'NOMBRÓ', color: '#16a34a' }],
+        elegir: { texto: (x) => x.corto, detalle: (x) => `${torneo(x)} ${x.anio}`, color: (x) => x.color },
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con el tablero al lado y, cada vez que el hincha nombra a un campeón, tocás ese casillero (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
+            nota: 'Son los casilleros del tablero; el hincha los puede decir en cualquier orden.',
+            paso1: 'Cuando el hincha nombra a un campeón, tocá ese casillero',
+            sola: () => 'Tocá el casillero del que nombró; los que no diga se destapan al final',
+            tecla: 'el casillero que nombró'
+        },
+        tablero: { ancho: 1920, alto: 1080 },
+        ronda: ({ aciertos, final }) => ({ seg: 0, fin: final, final, items, aciertos: aciertos.map((a) => ({ i: a.k, toque: a.toque, momento: a.momento, movido: false })) }),
+        preparar: (r) => prepararTablero(r.items),
+        dibujar: (c, t, r) => dibujarTablero(c, t, r)
+    });
 }
 
 // ---------- El juego ----------
