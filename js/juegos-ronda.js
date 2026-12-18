@@ -15,11 +15,13 @@
 //   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver }] (las marcas de más de cada respuesta,
 //   que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no está, la
 //   de `aparece`),
-//   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY) }
+//   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
+//   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
+//   r.transicion; cambios: los segundos en que pasa) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
-import { prepararFalta, dibujarFalta, moverDentro, marcarFoto } from './falta-video.js';
+import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
@@ -106,9 +108,10 @@ const falta = {
     duracion: (r) => decima(Math.max(r.final + 4, ...r.aciertos.map((a) => a.momento + 2))),
     // Cada respuesta suena en su marca; los tics del reloj de una carrera, solo hasta su respuesta.
     eventos: (r) => {
+        const P = pasosDe(r);
         const deCarrera = (t) => {
             let k = 0;
-            while (k + 1 < r.pasos.length && t >= r.pasos[k + 1]) k++;
+            while (k + 1 < P.length && t >= P[k + 1]) k++;
             return k;
         };
         const respuesta = new Map(r.aciertos.map((a) => [a.k, a.momento]));
@@ -128,7 +131,28 @@ const falta = {
         return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo que falta' : 'sale «dejalo en los comentarios»' };
     },
     resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
-    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2],
+    limites: (r, a) => {
+        const P = pasosDe(r);
+        return [(P[a.k] ?? 0) + 0.3, (P[a.k + 1] ?? r.final) - 0.2];
+    },
+    // Cuándo aparece la gráfica de cada jugador: la raya punteada «aparece» de su respuesta, que se arrastra en la onda
+    // (en a.aparece; si no está, cuando se pasó en la cancha). La del primero no se corre: es el arranque (PF, 18/12/2026).
+    extras: [
+        {
+            que: 'aparece',
+            rotulo: 'Aparece',
+            tiene: (r, k) => (r.aciertos[k]?.k ?? 0) > 0,
+            tiempo: (r, k) => pasosDe(r)[r.aciertos[k].k],
+            limites: (r, k) => limitesPaso(r, r.aciertos[k].k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: () => 'como se pasó en la cancha',
+            aca: 'Que aparezca en el cursor',
+            volver: 'Como en la cancha',
+            primero: 'al arrancar'
+        }
+    ],
+    // Cómo se pasa de un jugador al otro (en r.transicion; ver falta-video.js).
+    transiciones: { lista: TIPOS_TRANSICION, de: (r) => transicionDe(r), cambios: (r) => [...pasosDe(r).slice(1), r.final] },
     fotos: true,
     achicarFoto: fotoDeJugador,
     guardarFoto: (r, cc, foto) => guardarFotoDeJugador(r.edicion, cc.id, foto),
@@ -140,7 +164,10 @@ const falta = {
         html: (k) => htmlMoverFoto(k),
         dentro: (cc, mover) => moverDentro(cc, mover),
         guardar: (r, cc) => guardarMoverDeJugador(r.edicion, cc.id, cc.mover),
-        momento: (r, k) => Math.min((r.pasos[k] ?? 0) + 1, (r.pasos[k + 1] ?? r.final) - 0.1),
+        momento: (r, k) => {
+            const P = pasosDe(r);
+            return Math.min((P[k] ?? 0) + 1, (P[k + 1] ?? r.final) - 0.1);
+        },
         marcar: (c, r, k) => marcarFoto(c, r.carreras[k])
     }
 };

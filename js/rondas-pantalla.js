@@ -647,6 +647,7 @@ function tocar(e) {
     const opcion = e.target.closest('[data-opcion]')?.dataset.opcion;
     const presentacion = e.target.closest('[data-presentacion]')?.dataset.presentacion;
     const extra = e.target.closest('[data-extra]')?.dataset.extra;
+    const transicion = e.target.closest('[data-transicion]')?.dataset.transicion;
     const cero = e.target.closest('[data-campo-cero]')?.dataset.campoCero;
     const pres = e.target.closest('[data-pres],[data-pres-quitar],[data-pres-sumar]');
     if (pres && !m.armando) {
@@ -670,6 +671,7 @@ function tocar(e) {
         return ponerCampo('posY', 0);
     }
     if (cero === 'tonos') return ponerTono(null);
+    if (transicion !== undefined) return ponerTransicion(transicion);
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
@@ -1339,13 +1341,21 @@ function pintarExtra() {
 <div class="ronda-botones"><button class="ronda-chico" data-extra="${ex.que}:aca">${esc(ex.aca)}</button>${elegido ? `<button class="ronda-chico" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}</div>
 ${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar la raya punteada «${esc(ex.rotulo.toLowerCase())}» en la onda.</p>`}`;
             } else if (ex.que === 'aparece') {
-                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">al final de la presentación <small>(es el primero)</small></span></div>`;
+                html += `<div class="ronda-fila"><span class="ronda-etq">${esc(ex.rotulo)}</span><span class="ronda-valor">${esc(ex.primero ?? 'al final de la presentación')} <small>(es el primero)</small></span></div>`;
             }
         }
         html += '</section>';
     }
     // 2. Lo de toda la ronda, en cajas que se abren.
-    if (juego.encuadre || juego.woosh) html += `<h2 class="ronda-rotulo">${juego.presentacion ? '3 · ' : ''}Ajustes</h2>`;
+    if (juego.encuadre || juego.woosh || juego.transiciones) html += `<h2 class="ronda-rotulo">${juego.presentacion ? '3 · ' : ''}Ajustes</h2>`;
+    if (juego.transiciones) {
+        // Cómo se pasa de una gráfica a la otra (falta): se elige y se ve en el tablero, en el próximo cambio.
+        const ya = juego.transiciones.de(r), T = juego.transiciones.lista;
+        html += `<details class="ronda-caja" data-caja="transicion"${abierta('transicion')}><summary><b>Transición entre jugadores</b><small>${esc(T.find((x) => x.id === ya)?.texto ?? '')}</small></summary>
+<p class="ronda-explica">Cómo se pasa de un jugador al siguiente (y al final). Al elegir una, el tablero va al próximo cambio: tocá Escuchar para verla.</p>
+<div class="ronda-opciones">${T.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-transicion="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
+</details>`;
+    }
     if (juego.encuadre) {
         const k = Math.round((Number(r.escala) || 1) * 100), y = Math.round(Number(r.posY) || 0);
         html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === 100 && y === 0 ? 'como viene' : `escala ${k} % · posición Y ${y}`}</small></summary>
@@ -1521,6 +1531,25 @@ function ponerCampo(campo, texto) {
     pintarSalida();
     cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas, wooshCrece: r.wooshCrece }).catch(() => {});
     if (campo === 'desde') m.t = juego.presentacion.desde(r) + 0.4;
+    pintarExtra();
+    dibujarTodo();
+}
+
+// La transición entre jugadores (falta). Lleva el tablero un poco antes del próximo cambio, para verla con Escuchar.
+function ponerTransicion(id) {
+    const juego = juegoDe(m.ronda);
+    if (!juego.transiciones?.lista.some((x) => x.id === id)) return;
+    parar();
+    const r = m.ronda;
+    r.transicion = id;
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { transicion: id }).catch(() => {});
+    // El cambio más cercano después de la respuesta elegida (o el primero).
+    const desde = r.aciertos[m.sel]?.momento ?? 0;
+    const cambios = juego.transiciones.cambios(r);
+    m.t = Math.max(0, (cambios.find((x) => x > desde) ?? cambios[0] ?? 0) - 0.6);
     pintarExtra();
     dibujarTodo();
 }

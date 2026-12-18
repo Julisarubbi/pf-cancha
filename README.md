@@ -546,10 +546,15 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/carrera.js`: ¿De quién es esta carrera?.
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el
   video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado). Entre un
-  jugador y el siguiente (y antes del final), «sale y entra»: el anterior se va hacia la izquierda apagándose (0,3 s),
-  el fondo se funde y entra el nuevo: la foto sube desde abajo, el nombre se descubre de izquierda a derecha con el
-  borde inclinado y los escudos entran de a uno. El escudo que acierta entra ya con su sombra; el brillo va aparte. El
-  que sale se dibuja en una capa aparte que se apaga entera (en la Mac, Chrome no apagaba los escudos con sombra).
+  jugador y el siguiente (y antes del final), la transición que se elige en la pantalla de Rondas (`r.transicion`;
+  sin elegir, «sale y entra»): «sale y entra» (el anterior se va hacia la izquierda apagándose en 0,3 s y el nuevo se
+  le cruza desde los 0,08 s, así nunca queda el fondo solo: la foto sube desde abajo, el nombre se descubre de
+  izquierda a derecha con el borde inclinado y los escudos entran de a uno), «corte», «barrido» (una franja inclinada
+  del color del marco) o «fundido». Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
+  punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
+  da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. El escudo que
+  acierta entra ya con su sombra; el brillo va aparte. Lo de antes se dibuja en una capa aparte que se apaga entera
+  (en la Mac, Chrome no apagaba los escudos con sombra).
   La fila de escudos, flechas y años (igual en `js/carrera-video.js`, cada una en su motor) va en `TY + FILA_Y` (233),
   con el mismo aire arriba (hasta la placa con su sombra) que abajo (hasta el borde); cada flecha va en el medio
   exacto entre el final de un año y el comienzo del siguiente, a la altura del centro de los números, y se achica si
