@@ -77,6 +77,21 @@ export function comprimirAudio({ muestras, frecuencia, desde }) {
     return { frecuencia: frecuencia / paso, desde, muestras: salida };
 }
 
+// El audio de un archivo (un video ya grabado, o solo su audio), en una sola pista: para guardar una ronda marcada
+// mirando el video (lo usan «Cargar el video» de los juegos).
+export async function leerAudioDeArchivo(archivo) {
+    const datos = await archivo.arrayBuffer();
+    const ac = new OfflineAudioContext(1, 1, 24000);
+    const buf = await ac.decodeAudioData(datos);
+    const n = buf.length;
+    const muestras = new Float32Array(n);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+        const canal = buf.getChannelData(c);
+        for (let k = 0; k < n; k++) muestras[k] += canal[k] / buf.numberOfChannels;
+    }
+    return { frecuencia: buf.sampleRate, muestras };
+}
+
 // El audio de nuevo en números de -1 a 1, para escucharlo o meterlo en el video.
 export function audioComoNumeros(a) {
     if (!a) return null;

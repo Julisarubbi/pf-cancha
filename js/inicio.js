@@ -205,6 +205,15 @@ export const FORMATOS_EDITAR = [
         desc: '«¿Neymar entra en el top 100, 75, 50… de la historia de Brasil?»: un escalón por número, verde con cada SÍ y rojo con el NO. El jugador sube al costado y, al final, arriba aparecen los de la punta.',
         etiquetas: [['SÍ', '#19E065', '#0a0f0c'], ['NO', '#FF4757']],
         dato: 'Tus gráficas'
+    },
+    {
+        // Este no pasa por el paso 1 compartido: se elige la edición y ahí «Cargar video» (js/falta.js).
+        id: 'falta',
+        href: '#/falta',
+        titulo: '¿Qué equipo falta?',
+        desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada carrera y si acertó o no sabe.',
+        etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
+        dato: 'Tus ediciones'
     }
 ];
 
@@ -220,7 +229,7 @@ function tarjetaFormato(id, href) {
 
 export function pantallaEditar(app) {
     app.onclick = null;
-    const tarjetas = FORMATOS_EDITAR.map((f) => `<a class="juego-tarjeta" href="#/editar/${f.id}">
+    const tarjetas = FORMATOS_EDITAR.map((f) => `<a class="juego-tarjeta" href="${f.href ?? `#/editar/${f.id}`}">
   <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
   <p>${esc(f.desc)}</p>
   <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span><small>${esc(f.dato)}</small></span>

@@ -11,7 +11,7 @@
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, salirDeCarrera } from './carrera.js';
-import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, salirDeFalta } from './falta.js';
+import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { pantallaEfectos } from './efectos.js';
@@ -503,6 +503,7 @@ function ir() {
         const ed = partes[1] ? decodeURIComponent(partes[1]) : '';
         if (!ed) return faltaEdiciones(app);
         if (partes[2] === 'jugar') return faltaJugar(app, ed);
+        if (partes[2] === 'video') return faltaVideo(app, ed); // cargar un video ya grabado
         if (partes[2] === 'jugador' && partes[3]) return faltaJugador(app, ed, decodeURIComponent(partes[3]));
         return faltaEdicion(app, ed);
     }
