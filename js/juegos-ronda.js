@@ -425,4 +425,6 @@ const piramide = {
 const JUEGOS = { campeones, carrera, falta, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
+// Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
+export const conoceJuego = (r) => Object.hasOwn(JUEGOS, r?.juego ?? '') || (r?.juego === undefined && Array.isArray(r?.items));
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;

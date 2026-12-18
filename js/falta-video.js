@@ -696,13 +696,27 @@ function tarjeta(c, t, r, k, i, marcas, entra) {
     if (r.seg && !resp && t >= desde) reloj(c, Math.max(0, r.seg - Math.floor(t - r.pasos[i])), r.seg, k.acento);
 }
 
-// La carrera i yéndose: p de 0 a 1.
+// La carrera i yéndose: p de 0 a 1. Se dibuja entera en una capa aparte y la capa se apaga de una vez: en la Mac, Chrome
+// dibujaba los escudos (que llevan sombra) sin la transparencia, y se quedaban trabados mientras lo demás se iba (PF,
+// 18/12/2026).
+let capa = null;
 function sale(c, t, r, k, i, marcas, p) {
     const q = easeOut(p);
+    if (!capa) capa = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
+    const x = capa.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, 1920, 1080);
+    x.setTransform(EX, 0, 0, EY, 0, 0);
+    x.save();
+    x.beginPath();
+    x.rect(TX, TY, TW, TH);
+    x.clip();
+    tarjeta(x, t, r, k, i, marcas, null);
+    x.restore();
     c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha *= 1 - q;
-    c.translate(-CORRE * q, 0);
-    tarjeta(c, t, r, k, i, marcas, null);
+    c.drawImage(capa, -CORRE * q * EX, 0);
     c.restore();
 }
 

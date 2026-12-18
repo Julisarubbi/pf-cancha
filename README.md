@@ -548,7 +548,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   video, con su motor propio (el de la carrera, con el fondo y los colores de la edición y el escudo tapado). Entre un
   jugador y el siguiente (y antes del final), «sale y entra»: el anterior se va hacia la izquierda apagándose (0,3 s),
   el fondo se funde y entra el nuevo: la foto sube desde abajo, el nombre se descubre de izquierda a derecha con el
-  borde inclinado y los escudos entran de a uno. El escudo que acierta entra ya con su sombra; el brillo va aparte.
+  borde inclinado y los escudos entran de a uno. El escudo que acierta entra ya con su sombra; el brillo va aparte. El
+  que sale se dibuja en una capa aparte que se apaga entera (en la Mac, Chrome no apagaba los escudos con sombra).
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.
@@ -561,7 +562,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/limpio.js`: el micrófono, las primeras marcas y la grabación del video. El video se arma cuadro por cuadro
   (WebCodecs: H.264 y audio AAC, 60 cuadros por segundo exactos, juntados en MP4 con `js/vendor/mp4-muxer.js`, MIT);
   si el navegador no lo permite, se graba en tiempo real con MediaRecorder, como antes. La pantalla de marcar dice
-  cómo se armó. Si el micrófono ya se pidió y espera
+  cómo se armó. La config del AAC que va en el MP4 pasa por `configAAC`: Chrome en la Mac la da envuelta en un
+  ES_Descriptor entero y, copiada así, el video quedaba mudo (18/12/2026). Si el micrófono ya se pidió y espera
   el permiso, un segundo pedido usa ese: en el iPhone, otro getUserMedia corta el micrófono del primero.
   En el iPhone, el modo de audio «playback» (que hace sonar los efectos con el celular en silencio) no deja grabar:
   al pedir el micrófono pasa a «auto» y vuelve a «playback» al apagarlo (pasaba al volver a jugar después de marcar).

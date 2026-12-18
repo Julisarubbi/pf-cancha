@@ -348,8 +348,9 @@ export async function leerArchivoDeRonda(archivo) {
     const r = datos?.ronda;
     // Cada formato guarda su lista con su nombre: items (campeones, el top, la grilla, las categorías…), carreras
     // (carrera y falta) o jugadores (¿Se va o se queda?). Antes solo se aceptaba items y las demás no abrían (PF, 18/12/2026).
+    // Las rondas de campeones más viejas no tienen `juego`: siguen abriendo.
     const lista = ['items', 'carreras', 'jugadores'].some((k) => Array.isArray(r?.[k]));
-    if (datos?.formato !== FORMATO || !r || typeof r.id !== 'string' || typeof r.juego !== 'string' || !lista || !Array.isArray(r.aciertos)) {
+    if (datos?.formato !== FORMATO || !r || typeof r.id !== 'string' || (r.juego !== undefined && typeof r.juego !== 'string') || !lista || !Array.isArray(r.aciertos)) {
         throw new Error('Ese archivo no es una ronda de PF Cancha.');
     }
     let audio = null;

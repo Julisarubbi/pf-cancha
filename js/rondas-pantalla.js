@@ -12,7 +12,7 @@
 
 import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
-import { juegoDe, tituloDe } from './juegos-ronda.js';
+import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { esEscalon as esEscalonPiramide } from './piramide-video.js';
 const GR = { otrosDe, OTROS, SRC_OTROS };
@@ -114,6 +114,7 @@ export async function pantallaRondas(app) {
         const nota = document.getElementById('rondas-nota');
         try {
             const { ronda, audio } = await leerArchivoDeRonda(archivo);
+            if (!conoceJuego(ronda)) throw new Error('Esta ronda es de un juego que este equipo todavía no tiene: abrí PF Cancha con señal para que se actualice y probá de nuevo.');
             await guardarRonda(ronda, audio);
             location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
         } catch (error) {

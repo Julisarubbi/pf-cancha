@@ -337,6 +337,49 @@ async function a48k({ muestras, frecuencia }, duracion) {
 
 const respirar = () => new Promise((ok) => setTimeout(ok, 0));
 
+// La configuración del AAC (AudioSpecificConfig, 2 bytes) que va en el MP4. Chrome en la Mac la entrega envuelta en un
+// ES_Descriptor entero (el «magic cookie» de la Mac: 03 … 04 … 05 [la config] 06 …); si se copia así, los reproductores
+// leen «0 canales» y el video queda mudo (PF, 18/12/2026). Se saca la de adentro (la etiqueta 05); si no se encuentra,
+// la de AAC-LC a 48 000 y mono, que es lo que se le pide al compresor.
+const ASC_48K_MONO = new Uint8Array([0x11, 0x88]);
+export function configAAC(descripcion) {
+    const b = descripcion ? new Uint8Array(ArrayBuffer.isView(descripcion) ? descripcion.buffer.slice(descripcion.byteOffset, descripcion.byteOffset + descripcion.byteLength) : descripcion) : null;
+    if (!b || b.length < 2) return ASC_48K_MONO;
+    if (b[0] !== 0x03) return (b[0] >> 3) === 2 ? b : ASC_48K_MONO; // ya es la config (tipo 2: AAC-LC)
+    // Recorre los descriptores: etiqueta, largo (de a 7 bits, con el de arriba prendido si sigue) y contenido.
+    const leer = (i, fin) => {
+        while (i < fin) {
+            const etiqueta = b[i++];
+            let largo = 0, n = 0;
+            while (i < fin && n < 4) {
+                const x = b[i++];
+                largo = (largo << 7) | (x & 0x7f);
+                n++;
+                if (!(x & 0x80)) break;
+            }
+            const desde = i, hasta = Math.min(fin, i + largo);
+            if (etiqueta === 0x05) return b.slice(desde, hasta);
+            if (etiqueta === 0x03) {
+                const banderas = b[desde + 2] ?? 0;
+                let j = desde + 3;
+                if (banderas & 0x80) j += 2;
+                if (banderas & 0x40) j += 1 + (b[j] ?? 0);
+                if (banderas & 0x20) j += 2;
+                const r = leer(j, hasta);
+                if (r) return r;
+            } else if (etiqueta === 0x04) {
+                const r = leer(desde + 13, hasta);
+                if (r) return r;
+            }
+            i = hasta;
+        }
+        return null;
+    };
+    const asc = leer(0, b.length);
+    return asc && asc.length >= 2 && (asc[0] >> 3) === 2 ? asc : ASC_48K_MONO;
+}
+const metaAAC = (meta) => (meta?.decoderConfig ? { ...meta, decoderConfig: { ...meta.decoderConfig, description: configAAC(meta.decoderConfig.description) } } : meta);
+
 async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
     // H.264 pide medidas pares: si el lienzo tiene una impar (¿Se va o se queda? es de 1080 × 875), se pasa a una
     // copia un píxel más grande (se estira un 0,1 %, no se nota).
@@ -364,7 +407,7 @@ async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, 
         // El audio primero (es rápido).
         if (audio) {
             const pcm = await a48k(audio, duracion);
-            const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, meta), error: (e) => (error = e) });
+            const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, metaAAC(meta)), error: (e) => (error = e) });
             enc.configure(AUDIO);
             const TROZO = 4800; // una décima de segundo
             for (let i = 0; i < pcm.length; i += TROZO) {
