@@ -330,7 +330,7 @@ function pintar(app) {
         <button class="ronda-chico" data-accion="marcar">Marcar escuchando</button>
         <button class="ronda-chico" id="ronda-efectos" data-accion="efectos"></button>
       </div>
-      <p class="ronda-teclas">Clic en la onda: mueve el cursor amarillo. Para correr una marca, agarrala y arrastrala. <kbd>Espacio</kbd> escuchar o pausar · <kbd>←</kbd> <kbd>→</kbd> un cuadro · <kbd>M</kbd> la marca en el cursor · <kbd>↑</kbd> <kbd>↓</kbd> otro club</p>
+      <p class="ronda-teclas">Clic en la onda: mueve el cursor amarillo. Para correr una marca, agarrala y arrastrala. <kbd>Espacio</kbd> escuchar o pausar · <kbd>←</kbd> <kbd>→</kbd> un cuadro · <kbd>M</kbd> la marca en el cursor${extrasDe(juegoDe(r)).some((x) => x.que === 'aparece') ? ' · <kbd>A</kbd> que aparezca en el cursor' : ''} · <kbd>↑</kbd> <kbd>↓</kbd> otro club</p>
     </div>
     <div class="ronda-der">
       <input class="ronda-nombre" id="ronda-nombre" value="${esc(r.nombre || '')}" maxlength="40" placeholder="Hincha" aria-label="Nombre de la ronda">
@@ -847,6 +847,33 @@ function marcaAca() {
     mover(m.t, false);
 }
 
+// A: la marca «aparece» en el cursor, como en las pantallas de cargar video (PF, 18/12/2026). Va a la respuesta a la
+// que le toca ese momento (la que tiene el cursor adentro de sus límites: no hace falta elegirla antes) y, si ninguna,
+// a la elegida (hasta su límite). Si estaba sonando, sigue sonando: se puede ir marcando mientras se escucha.
+function apareceAca() {
+    const r = m.ronda;
+    const ex = extrasDe(juegoDe(r)).find((x) => x.que === 'aparece');
+    if (!ex) return;
+    const t = m.t;
+    let s = r.aciertos.findIndex((_, k) => {
+        if (!ex.tiene(r, k)) return false;
+        const [a, b] = ex.limites(r, k);
+        return t >= a && t <= b;
+    });
+    if (s < 0) {
+        if (!ex.tiene(r, m.sel)) return;
+        s = m.sel;
+    }
+    if (s !== m.sel) {
+        m.sel = s;
+        m.ventana = null;
+        pintarAciertos();
+    }
+    correrExtra('aparece', t);
+    guardarMarcas();
+    dibujarTodo();
+}
+
 function guardarMarcas() {
     m.video = null;
     m.efectos = null;
@@ -1053,6 +1080,9 @@ function teclas(e) {
     } else if (e.key === 'm' || e.key === 'M' || e.key === 'Enter') {
         e.preventDefault();
         marcaAca();
+    } else if ((e.key === 'a' || e.key === 'A') && extrasDe(juegoDe(m.ronda)).some((x) => x.que === 'aparece')) {
+        e.preventDefault();
+        apareceAca();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const k = Math.max(0, Math.min(m.ronda.aciertos.length - 1, m.sel + (e.key === 'ArrowUp' ? -1 : 1)));

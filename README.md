@@ -552,7 +552,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   solo; sus escudos entran de a uno), «corte», «barrido» (una franja inclinada
   del color del marco) o «fundido». Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
   punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
-  da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. El escudo que
+  da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. La tecla A la
+  pone en el cursor (también mientras suena), en el jugador al que le toca ese momento (`apareceAca`, en
+  `js/rondas-pantalla.js`, igual para todos los formatos que tienen la marca «aparece»). El escudo que
   acierta entra ya con su sombra; el brillo va aparte. Lo de antes se dibuja en una capa aparte que se apaga entera
   (en la Mac, Chrome no apagaba los escudos con sombra).
   La fila de escudos, flechas y años (igual en `js/carrera-video.js`, cada una en su motor) va en `TY + FILA_Y` (233),
