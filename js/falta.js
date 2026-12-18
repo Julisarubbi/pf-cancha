@@ -1714,16 +1714,33 @@ function prepararPista(g) {
 }
 
 // ---------- Cargar el video (PF, 18/12/2026: «además de a jugar, cargar video… a medida que voy escuchándolo lo voy
-// anotando») ----------
-// Para un video ya grabado, sin la cancha: se elige el video, se mira con el tablero al lado y se marca, para cada
-// jugador en orden, cuándo aparece su carrera (APARECE, si se quiere) y qué contestó (ACERTÓ o NO SABE). Si no se marca
-// APARECE, la carrera aparece sola: la primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta de
-// la anterior. Al terminar se guarda como ronda (con el audio del video, sin reloj) y se abre en la pantalla de marcar,
-// donde se ajusta todo con la onda. Los tiempos son los del video (el audio guardado dice desde cuándo arranca).
-// Teclas: A aparece · 1 o S acertó · 2 o N no sabe · Retroceso deshacer · Espacio play o pausa · ← → 2 s (Shift, 10).
+// anotando»; y «que se vea como el de Neymar»: la misma pantalla que la pirámide y los demás, js/categorias.js) ----------
+// Para un video ya grabado, sin la cancha. A la izquierda el video; a la derecha cómo va quedando el tablero y los
+// pasos; abajo, de punta a punta, la línea de tiempo como en CapCut: la onda de todo el video (arriba) y la de cerca
+// (abajo), con el cursor en el medio y las marcas, que se arrastran. Jugador por jugador se marca cuándo aparece su
+// carrera (APARECE, opcional) y qué contestó (ACERTÓ o NO SABE). Si no se marca APARECE, la carrera sale sola: la
+// primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta anterior. Al guardar queda como ronda con
+// el audio del video (tiempos del video, sin reloj) y se abre en la pantalla de marcar.
+// Teclado: Espacio reproducir o pausar · ← → un cuadro (con Mayús, 1 s) · ↑ ↓ la marca anterior o la siguiente ·
+// A aparece · 1 acertó · 2 no sabe · ⌫ deshacer · ⌘+ ⌘− acercar o alejar · ⌘Z deshacer y ⌘⇧Z rehacer.
 let fv = null;
 const DESPUES_DE_RESPUESTA = 1.5, ANTES_DE_RESPUESTA = 4, AL_FINAL = 3, MARGEN_AUDIO = 2;
-const reloj2 = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const CUADRO_V = 1 / 60;
+const VENTANAS_V = [2, 4, 8, 16, 32, 64];
+const PESADO_V = 1.5e9;
+const COLOR = { si: '#16a34a', no: '#d63447' };
+const PALABRA = { si: 'ACERTÓ', no: 'NO SABE' };
+const iconoPlayV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
+const iconoPausaV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
+const tc = (t) => {
+    const f = Math.max(0, Math.round(t * 60));
+    return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+};
+const claroV = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
 function salirDelVideo() {
     if (!fv) return;
     cancelAnimationFrame(fv.cuadro);
@@ -1732,28 +1749,34 @@ function salirDelVideo() {
     removeEventListener('keydown', teclasVideo);
     fv = null;
 }
+const duracionV = () => fv?.video?.duration || (fv?.audio ? fv.audio.muestras.length / fv.audio.frecuencia : 0) || 1;
+const ahoraV = () => fv?.video?.currentTime || 0;
+function irAV(t) {
+    if (!fv?.video) return;
+    fv.video.currentTime = Math.max(0, Math.min(duracionV(), Math.round(t * 60) / 60));
+}
 // Cuándo aparece cada carrera (lo marcado, o lo que sale solo) y las respuestas, como en una ronda.
 function tiemposDelVideo() {
+    const resp = (k) => fv.marcas.find((m) => m.k === k);
     const pasos = [];
     for (let i = 0; i < fv.lista.length; i++) {
-        const m = fv.marcas[i] ?? {};
+        const r = resp(i);
         let p;
-        if (Number.isFinite(m.aparece)) p = m.aparece;
-        else if (i === 0) p = Number.isFinite(m.resp?.t) ? Math.max(0, m.resp.t - ANTES_DE_RESPUESTA) : 0;
+        if (Number.isFinite(fv.aparece[i])) p = fv.aparece[i];
+        else if (i === 0) p = r ? Math.max(0, r.momento - ANTES_DE_RESPUESTA) : 0;
         else {
-            const antes = fv.marcas[i - 1]?.resp?.t;
+            const antes = resp(i - 1)?.momento;
             p = Number.isFinite(antes) ? antes + DESPUES_DE_RESPUESTA : Infinity;
-            if (Number.isFinite(m.resp?.t)) p = Math.min(p, m.resp.t - 0.5);
+            if (r) p = Math.min(p, r.momento - 0.5);
         }
         pasos.push(Math.max(i ? pasos[i - 1] + 0.1 : 0, p));
     }
-    const aciertos = fv.marcas.flatMap((m, k) => (m?.resp ? [{ k, tipo: m.resp.tipo, toque: m.resp.t, momento: m.resp.t, movido: false }] : []));
+    const aciertos = fv.marcas.map((m) => ({ k: m.k, tipo: m.tipo, toque: m.momento, momento: m.momento, movido: false }));
     return { pasos, aciertos };
 }
 function rondaDelVideo({ cerrada = false } = {}) {
     const { pasos, aciertos } = tiemposDelVideo();
-    const hechos = aciertos.length;
-    const n = cerrada ? hechos : fv.lista.length;
+    const n = cerrada ? aciertos.length : fv.lista.length;
     const ultimo = aciertos.at(-1)?.momento;
     return {
         edicion: fv.ed.id,
@@ -1767,124 +1790,444 @@ function rondaDelVideo({ cerrada = false } = {}) {
         seg: 0,
         carreras: fv.lista.slice(0, n),
         pasos: pasos.slice(0, n),
-        final: cerrada || hechos === fv.lista.length ? (ultimo ?? 0) + AL_FINAL : 1e9,
+        final: cerrada || aciertos.length === fv.lista.length ? (ultimo ?? 0) + AL_FINAL : 1e9,
         aciertos
     };
 }
-function marcarVideo(que) {
-    if (!fv?.video) return;
-    const t = Math.round(fv.video.currentTime * 1000) / 1000;
-    const i = fv.marcas.findIndex((m) => !m?.resp);
-    if (i < 0) return;
-    const m = (fv.marcas[i] = fv.marcas[i] ?? {});
-    if (que === 'aparece') m.aparece = t;
-    else {
-        if (Number.isFinite(m.aparece) && t < m.aparece + 0.3) return pintarEstadoVideo('La respuesta tiene que ir después de que aparece la carrera.');
-        const antes = fv.marcas[i - 1]?.resp?.t;
-        if (Number.isFinite(antes) && t <= antes) return pintarEstadoVideo('La respuesta tiene que ir después de la del jugador anterior.');
-        m.resp = { tipo: que, t };
-        fv.hechas.push(i);
-    }
-    if (que === 'aparece') fv.hechas.push(i);
-    pintarMarcasVideo();
-    dibujarTableroVideo();
+// ---------- Las marcas ----------
+const redondo = (x) => Math.round(x * 60) / 60;
+function marcarV(tipo) {
+    const k = fv.marcas.length;
+    if (!fv.video || k >= fv.lista.length) return;
+    const t = redondo(ahoraV());
+    const antes = fv.marcas[k - 1]?.momento ?? -Infinity;
+    const minimo = Math.max(antes + 0.3, Number.isFinite(fv.aparece[k]) ? fv.aparece[k] + 0.3 : -Infinity);
+    if (t < minimo) return avisarV('La respuesta tiene que ir después de que aparece la carrera y de la respuesta anterior.');
+    fv.marcas.push({ k, tipo, momento: t });
+    tocoV(`[data-cat="${tipo}"]`);
+    pintarMarcasV();
 }
-function deshacerVideo() {
-    const i = fv?.hechas.pop();
-    if (i === undefined) return;
-    const m = fv.marcas[i];
-    if (m?.resp) delete m.resp;
-    else if (m) delete m.aparece;
-    pintarMarcasVideo();
-    dibujarTableroVideo();
+function apareceV() {
+    const k = fv.marcas.length;
+    if (!fv.video || k >= fv.lista.length) return;
+    const t = redondo(ahoraV());
+    const antes = fv.marcas[k - 1]?.momento ?? -Infinity;
+    if (t < antes + 0.1) return avisarV('La carrera tiene que aparecer después de la respuesta anterior.');
+    fv.aparece[k] = t;
+    tocoV('#fv-aparece');
+    pintarMarcasV();
 }
-function teclasVideo(e) {
-    if (!fv?.video || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest?.('input, textarea, select')) return;
-    const k = e.key.toLowerCase();
-    const v = fv.video;
-    if (k === ' ') {
-        e.preventDefault();
-        return v.paused ? v.play().catch(() => {}) : v.pause();
+function deshacerV() {
+    const k = fv.marcas.length;
+    if (Number.isFinite(fv.aparece[k])) delete fv.aparece[k];
+    else if (k) fv.marcas.pop();
+    else return;
+    pintarMarcasV();
+}
+function tocoV(sel) {
+    const b = document.querySelector(sel);
+    if (!b) return;
+    b.classList.remove('toco');
+    void b.offsetWidth;
+    b.classList.add('toco');
+}
+// Las marcas que se ven en la línea: cada respuesta (con su color) y, si se marcó, cuándo aparece cada carrera.
+function marcasDeLineaV() {
+    const lista = fv.marcas.map((m, i) => ({ que: i, t: m.momento, color: COLOR[m.tipo], texto: `${fv.lista[m.k]?.nombre ?? ''} · ${PALABRA[m.tipo]}` }));
+    for (const [k, t] of Object.entries(fv.aparece)) if (Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: `aparece ${fv.lista[k]?.nombre ?? ''}`, sola: true, abajo: true });
+    return lista;
+}
+// Corre una marca sin pasarse: una respuesta, después de que aparece su carrera y de la anterior, y antes de la
+// siguiente; cuándo aparece, después de la respuesta anterior y antes de la suya.
+function moverMarcaV(que, t) {
+    if (String(que).startsWith('a')) {
+        const k = Number(String(que).slice(1));
+        const min = (fv.marcas[k - 1]?.momento ?? -Infinity) + 0.1;
+        const max = (fv.marcas[k]?.momento ?? Infinity) - 0.3;
+        fv.aparece[k] = redondo(Math.max(0, min, Math.min(max, duracionV(), t)));
+    } else {
+        const i = Number(que), m = fv.marcas[i];
+        const min = Math.max((fv.marcas[i - 1]?.momento ?? -Infinity) + 0.3, Number.isFinite(fv.aparece[m.k]) ? fv.aparece[m.k] + 0.3 : -Infinity, 0);
+        const sig = fv.marcas[i + 1];
+        const max = Math.min(sig ? sig.momento - 0.3 : Infinity, Number.isFinite(fv.aparece[m.k + 1]) ? fv.aparece[m.k + 1] - 0.1 : Infinity, duracionV());
+        m.momento = redondo(Math.max(min, Math.min(max, t)));
     }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2)));
+}
+// ⌘Z y ⌘⇧Z: cada cambio queda anotado (hasta 200).
+const fotoV = () => JSON.stringify({ marcas: fv.marcas, aparece: fv.aparece });
+function anotarV() {
+    if (!fv) return;
+    const f = fotoV();
+    if (!fv.historia) {
+        fv.historia = [f];
+        fv.paso = 0;
         return;
     }
-    const que = { a: 'aparece', 1: 'si', s: 'si', 2: 'no', n: 'no' }[k];
-    if (que) {
-        e.preventDefault();
-        return marcarVideo(que);
-    }
-    if (e.key === 'Backspace' || k === 'z') {
-        e.preventDefault();
-        deshacerVideo();
+    if (fv.historia[fv.paso] === f) return;
+    fv.historia = fv.historia.slice(0, fv.paso + 1);
+    fv.historia.push(f);
+    if (fv.historia.length > 200) fv.historia.shift();
+    fv.paso = fv.historia.length - 1;
+}
+function volverAV(paso) {
+    if (!fv?.historia || paso < 0 || paso >= fv.historia.length) return;
+    fv.paso = paso;
+    const e = JSON.parse(fv.historia[paso]);
+    fv.marcas = e.marcas;
+    fv.aparece = e.aparece;
+    pintarMarcasV();
+}
+function aLaMarcaV(sentido) {
+    const t = ahoraV();
+    const ts = [...new Set(marcasDeLineaV().map((mk) => redondo(mk.t)))].sort((a, b) => a - b);
+    const destino = sentido < 0 ? ts.filter((x) => x < t - 0.5 / 60).pop() : ts.find((x) => x > t + 0.5 / 60);
+    if (destino !== undefined) {
+        fv.video?.pause();
+        irAV(destino);
     }
 }
-function pintarEstadoVideo(aviso = '') {
+function avisarV(texto) {
+    fv.aviso = texto;
+    pintarEstadoV();
+    clearTimeout(fv.relojAviso);
+    fv.relojAviso = setTimeout(() => {
+        if (!fv) return;
+        fv.aviso = '';
+        pintarEstadoV();
+    }, 3500);
+}
+function teclasVideo(e) {
+    if (!fv?.video || e.target.closest?.('input, textarea, select')) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        if (e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            anotarV();
+            return volverAV(fv.paso + (e.shiftKey ? 1 : -1));
+        }
+        if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            return acercarV(e.key === '-' || e.key === '_' ? 1 : -1);
+        }
+        return;
+    }
+    if (e.altKey) return;
+    const k = e.key;
+    if (k === '1' || k === '2') {
+        e.preventDefault();
+        marcarV(k === '1' ? 'si' : 'no');
+    } else if (k === 'a' || k === 'A') {
+        e.preventDefault();
+        apareceV();
+    } else if (k === 'Backspace' || k === 'Delete') {
+        e.preventDefault();
+        deshacerV();
+    } else if (k === ' ') {
+        e.preventDefault();
+        alternarV();
+    } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        e.preventDefault();
+        saltarV((e.shiftKey ? 1 : CUADRO_V) * (k === 'ArrowLeft' ? -1 : 1));
+    } else if (k === 'ArrowUp' || k === 'ArrowDown') {
+        e.preventDefault();
+        aLaMarcaV(k === 'ArrowUp' ? -1 : 1);
+    } else if (k === 'Home' || k === 'End') {
+        e.preventDefault();
+        fv.video.pause();
+        irAV(k === 'Home' ? 0 : duracionV());
+    } else return;
+    anotarV();
+}
+function saltarV(d) {
+    fv.video?.pause();
+    irAV(ahoraV() + d);
+}
+function alternarV() {
+    const video = fv?.video;
+    if (!video) return;
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+}
+function acercarV(paso) {
+    const k = Math.max(0, Math.min(VENTANAS_V.length - 1, VENTANAS_V.indexOf(fv.ventana) + paso));
+    fv.ventana = VENTANAS_V[k];
+}
+// ---------- La línea de tiempo (como la de js/categorias.js) ----------
+function picosV(audio, paso) {
+    const n = Math.max(1, Math.round(audio.frecuencia * paso));
+    const salida = new Float32Array(Math.ceil(audio.muestras.length / n));
+    for (let k = 0; k < salida.length; k++) {
+        let p = 0;
+        const fin = Math.min(audio.muestras.length, (k + 1) * n);
+        for (let i = k * n; i < fin; i++) {
+            const a = Math.abs(audio.muestras[i]);
+            if (a > p) p = a;
+        }
+        salida[k] = p;
+    }
+    const orden = Float32Array.from(salida).sort();
+    const tope = orden[Math.floor(orden.length * 0.995)] || 1;
+    for (let k = 0; k < salida.length; k++) salida[k] = Math.min(1, salida[k] / tope);
+    return { paso, valores: salida };
+}
+function lienzoV(id) {
+    const c = document.getElementById(id);
+    if (!c) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+    }
+    const x = c.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c, x, w: c.clientWidth, h: c.clientHeight };
+}
+function barrasV(x, p, t0, t1, w, h, color) {
+    if (!p) return;
+    x.fillStyle = color;
+    const porPx = (t1 - t0) / w;
+    for (let px = 0; px < w; px++) {
+        const a = t0 + px * porPx, b = a + porPx;
+        if (b < 0) continue;
+        let m = 0;
+        for (let k = Math.max(0, Math.floor(a / p.paso)); k <= Math.floor(b / p.paso) && k < p.valores.length; k++) m = Math.max(m, p.valores[k]);
+        const alto = Math.max(1, m * (h - 6));
+        x.fillRect(px, (h - alto) / 2, 1, alto);
+    }
+}
+function dibujarLejosV(t) {
+    const l = lienzoV('fv-lejos');
+    if (!l) return;
+    const { x, w, h } = l;
+    const D = duracionV();
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = '#0d1410';
+    x.fillRect(0, 0, w, h);
+    barrasV(x, fv.picos?.lejos, 0, D, w, h, '#3d5a48');
+    const enX = (s2) => (s2 / D) * w;
+    x.fillStyle = 'rgba(117,170,219,0.16)';
+    x.fillRect(enX(t - fv.ventana / 2), 0, enX(fv.ventana), h);
+    for (const mk of marcasDeLineaV()) {
+        x.fillStyle = mk.color;
+        x.fillRect(Math.round(enX(mk.t)) - 1, 0, 2, h);
+    }
+    x.fillStyle = '#ffd34d';
+    x.fillRect(Math.round(enX(t)) - 1, 0, 2, h);
+    if (fv.leyendo) {
+        x.fillStyle = 'rgba(255,255,255,0.75)';
+        x.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        x.textBaseline = 'middle';
+        x.fillText('Leyendo el audio…', 10, h / 2);
+    }
+}
+function dibujarCercaV(t) {
+    const l = lienzoV('fv-cerca');
+    if (!l) return;
+    const { x, w, h } = l;
+    const V = fv.ventana, t0 = t - V / 2, t1 = t + V / 2;
+    const enX = (s2) => ((s2 - t0) / V) * w;
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = '#0d1410';
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = '#060a08';
+    if (t0 < 0) x.fillRect(0, 0, enX(0), h);
+    if (t1 > duracionV()) x.fillRect(enX(duracionV()), 0, w - enX(duracionV()), h);
+    const pxCuadro = w / (V * 60);
+    x.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.textBaseline = 'top';
+    if (pxCuadro >= 3) {
+        x.fillStyle = 'rgba(255,255,255,0.07)';
+        for (let f = Math.ceil(Math.max(0, t0) * 60); f <= t1 * 60; f++) if (f % 60) x.fillRect(Math.round(enX(f / 60)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
+    }
+    const cada = V <= 8 ? 1 : V <= 32 ? 5 : 10;
+    for (let s2 = Math.ceil(Math.max(0, t0) / cada) * cada; s2 <= t1; s2 += cada) {
+        x.fillStyle = 'rgba(255,255,255,0.12)';
+        x.fillRect(Math.round(enX(s2)), 0, 1, h);
+        x.fillStyle = 'rgba(255,255,255,0.45)';
+        x.fillText(tc(s2).slice(3), Math.round(enX(s2)) + 3, 3);
+    }
+    barrasV(x, fv.picos?.cerca, t0, t1, w, h, '#5d8f6e');
+    x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const mk of marcasDeLineaV()) {
+        const px = Math.round(enX(mk.t));
+        if (px < -200 || px > w + 200) continue;
+        x.fillStyle = mk.color;
+        if (mk.sola) for (let y = 0; y < h; y += 6) x.fillRect(px - 1, y, 2, 3);
+        else x.fillRect(px - 1, 0, 3, h);
+        const ancho = x.measureText(mk.texto).width + 10;
+        const y = mk.abajo ? h - 22 : 16;
+        x.fillRect(px, y, ancho, 18);
+        x.fillStyle = claroV(mk.color) > 0.5 ? '#0a0f0c' : '#fff';
+        x.textBaseline = 'middle';
+        x.fillText(mk.texto, px + 5, y + 9);
+        x.textBaseline = 'top';
+    }
+    x.fillStyle = '#ffd34d';
+    x.fillRect(Math.round(w / 2) - 1, 0, 2, h);
+    x.beginPath();
+    x.moveTo(w / 2 - 6, 0);
+    x.lineTo(w / 2 + 6, 0);
+    x.lineTo(w / 2, 8);
+    x.fill();
+}
+function manejarLejosV(c) {
+    if (!c) return;
+    const tiempo = (e) => {
+        const caja = c.getBoundingClientRect();
+        return Math.max(0, Math.min(1, (e.clientX - caja.left) / caja.width)) * duracionV();
+    };
+    c.onpointerdown = (e) => {
+        c.setPointerCapture(e.pointerId);
+        irAV(tiempo(e));
+        c.onpointermove = (ev) => irAV(tiempo(ev));
+    };
+    c.onpointerup = c.onpointercancel = () => (c.onpointermove = null);
+}
+function manejarCercaV(c) {
+    if (!c) return;
+    const enT = (clientX) => {
+        const caja = c.getBoundingClientRect();
+        return ahoraV() + ((clientX - caja.left) / caja.width - 0.5) * fv.ventana;
+    };
+    const marcaEn = (clientX) => {
+        const caja = c.getBoundingClientRect();
+        let mejor = null, dist = 8;
+        for (const mk of marcasDeLineaV()) {
+            const px = caja.left + ((mk.t - ahoraV()) / fv.ventana + 0.5) * caja.width;
+            if (Math.abs(px - clientX) <= dist) {
+                dist = Math.abs(px - clientX);
+                mejor = mk;
+            }
+        }
+        return mejor;
+    };
+    c.onpointermove = (e) => {
+        if (c.dataset.arrastra) return;
+        c.style.cursor = marcaEn(e.clientX) ? 'ew-resize' : 'grab';
+    };
+    c.onpointerdown = (e) => {
+        fv.video?.pause();
+        c.setPointerCapture(e.pointerId);
+        const mk = marcaEn(e.clientX);
+        const x0 = e.clientX, t0 = ahoraV();
+        let movio = false;
+        c.dataset.arrastra = '1';
+        c.style.cursor = mk ? 'ew-resize' : 'grabbing';
+        c.onpointermove = (ev) => {
+            if (Math.abs(ev.clientX - x0) > 3) movio = true;
+            if (!movio) return;
+            if (mk) moverMarcaV(mk.que, enT(ev.clientX));
+            else irAV(t0 - ((ev.clientX - x0) / c.getBoundingClientRect().width) * fv.ventana);
+        };
+        c.onpointerup = c.onpointercancel = (ev) => {
+            c.onpointermove = null;
+            delete c.dataset.arrastra;
+            if (!movio && !mk) irAV(enT(ev.clientX));
+            if (mk && movio) {
+                pintarMarcasV();
+                anotarV();
+            }
+            manejarCercaV(c);
+        };
+    };
+    let pellizco = 0;
+    c.onwheel = (e) => {
+        e.preventDefault();
+        if (e.ctrlKey) {
+            pellizco += e.deltaY;
+            if (Math.abs(pellizco) < 40) return;
+            const paso = pellizco > 0 ? 1 : -1;
+            pellizco = 0;
+            return acercarV(paso);
+        }
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        irAV(ahoraV() + (d / c.getBoundingClientRect().width) * fv.ventana);
+    };
+}
+// Cada cuadro: el reloj, la línea y el tablero (solo si algo cambió).
+function dibujarTodoV() {
+    if (!fv) return;
+    const t = ahoraV();
+    const reloj = document.getElementById('fv-reloj');
+    if (reloj) reloj.textContent = `${tc(t)} / ${tc(duracionV())}`;
+    const lejos = document.getElementById('fv-lejos');
+    const estado = `${JSON.stringify(fv.aparece)}|${fv.marcas.map((m) => m.momento + m.tipo).join(',')}`;
+    const clave = `${t}|${fv.ventana}|${estado}|${lejos?.clientWidth}|${Boolean(fv.picos)}|${fv.video?.duration}|${fv.leyendo}`;
+    if (clave !== fv.lineaDibujada) {
+        fv.lineaDibujada = clave;
+        dibujarLejosV(t);
+        dibujarCercaV(t);
+    }
+    const claveTablero = `${t}|${estado}|${fv.listoTablero}`;
+    if (claveTablero !== fv.tableroDibujado && fv.listoTablero) {
+        fv.tableroDibujado = claveTablero;
+        const c = document.getElementById('fv-tablero');
+        if (c) dibujarFalta(c.getContext('2d'), t, rondaDelVideo());
+    }
+}
+// ---------- Lo que se ve ----------
+function pintarEstadoV() {
     const caja = document.getElementById('fv-estado');
     if (!caja || !fv) return;
-    const hechos = fv.marcas.filter((m) => m?.resp).length;
-    caja.classList.toggle('rojo', Boolean(aviso || fv.error));
-    caja.textContent = aviso || fv.error || (fv.leyendo ? 'Leyendo el audio del video…' : hechos ? `${hechos} de ${fv.lista.length} marcados.` : 'Dale play y marcá mientras lo mirás.');
-    const guardar = document.getElementById('fv-guardar');
-    if (guardar) guardar.disabled = !hechos || fv.leyendo || !fv.audio;
+    const t = fv.aviso ? `<span class="rojo">${esc(fv.aviso)}</span>`
+        : fv.errorVideo ? '<span class="rojo">Este navegador no puede mostrar este video. Probá en Safari, o con una copia en H.264 (por ejemplo, exportada desde CapCut).</span>'
+        : fv.error ? `<span class="rojo">${esc(fv.error)}</span>`
+        : fv.leyendo ? `Leyendo el audio del video… (${pesoTexto(fv.archivo.size)}${fv.archivo.size > PESADO_V ? '; es pesado, puede tardar o no llegar' : ''}). Mientras, ya podés buscar dónde arranca.`
+        : '';
+    caja.innerHTML = t;
+    caja.hidden = !t;
 }
-function pintarMarcasVideo() {
-    const lista = document.getElementById('fv-lista');
-    if (!lista || !fv) return;
-    const actual = fv.marcas.findIndex((m) => !m?.resp);
-    lista.innerHTML = fv.lista.map((j, i) => {
-        const m = fv.marcas[i] ?? {};
-        const partes = [Number.isFinite(m.aparece) ? `aparece ${reloj2(m.aparece)}` : '', m.resp ? `${m.resp.tipo === 'si' ? 'ACERTÓ' : 'NO SABE'} ${reloj2(m.resp.t)}` : ''].filter(Boolean);
-        return `<li class="${i === actual ? 'actual' : m.resp ? (m.resp.tipo === 'si' ? 'si' : 'no') : ''}"><span class="turno">${i + 1}</span><span class="fv-nombre">${esc(j.nombre)}</span><small>${esc(partes.join(' · ') || (i === actual ? 'ahora' : ''))}</small></li>`;
-    }).join('');
-    const ahora = document.getElementById('fv-ahora');
-    if (ahora) ahora.innerHTML = actual < 0 ? '<b>Listo: marcaste a todos.</b> Tocá «Guardar y ajustar».' : `Ahora: <b>${actual + 1} · ${esc(fv.lista[actual].nombre)}</b>`;
-    for (const b of document.querySelectorAll('[data-marca]')) b.disabled = actual < 0 || !fv.video;
-    const deshacer = document.querySelector('[data-deshacer-video]');
-    if (deshacer) deshacer.disabled = !fv.hechas.length;
-    pintarEstadoVideo();
-}
-function dibujarTableroVideo() {
-    const lienzo = document.getElementById('fv-tablero');
-    if (!lienzo || !fv?.listoTablero) return;
-    dibujarFalta(lienzo.getContext('2d'), fv.video ? fv.video.currentTime : 0, rondaDelVideo());
-}
-function seguirTablero() {
+function pintarMarcasV() {
     if (!fv) return;
-    dibujarTableroVideo();
-    if (fv.video && !fv.video.paused) fv.cuadro = requestAnimationFrame(seguirTablero);
+    const n = fv.lista.length, k = fv.marcas.length;
+    const caja = document.getElementById('fv-ahora');
+    if (caja) {
+        const j = fv.lista[k];
+        const cara = j ? j.foto || j.esc.find((e, i) => i !== j.falta)?.src || '' : '';
+        caja.innerHTML = k < n
+            ? `${cara ? `<img src="${cara}" alt="">` : ''}<span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(j.nombre)}</b><small class="cat-cuando">${Number.isFinite(fv.aparece[k]) ? `Su carrera aparece en ${tc(fv.aparece[k]).slice(3)}` : k === 0 ? 'Su carrera aparece sola, 4 s antes de la respuesta (con APARECE la corrés)' : 'Su carrera aparece sola, 1,5 s después de la respuesta anterior (con APARECE la corrés)'}</small></span>`
+            : `<span><small>LISTO</small><b>Los ${n} marcados</b><small class="cat-cuando">Tocá «Guardar y ajustar».</small></span>`;
+    }
+    const marcas = document.getElementById('fv-marcas');
+    if (marcas) marcas.innerHTML = fv.marcas.map((m) => `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${COLOR[m.tipo]}"><b>${esc(fv.lista[m.k]?.nombre ?? '')}</b><small>${PALABRA[m.tipo]} · ${tc(m.momento).slice(3)}</small></button>`).join('');
+    for (const b of document.querySelectorAll('[data-cat]')) b.disabled = k >= n || !fv.video;
+    const ap = document.getElementById('fv-aparece');
+    if (ap) ap.disabled = k >= n || !fv.video;
+    const g = document.getElementById('fv-guardar');
+    if (g) {
+        g.disabled = !k || !fv.audio;
+        g.textContent = k && k < n ? `GUARDAR ${k === 1 ? 'EL PRIMERO' : `LOS ${k}`} Y AJUSTAR` : 'GUARDAR Y AJUSTAR';
+    }
+    fv.tableroDibujado = '';
+}
+function pintarPlayV() {
+    const b = document.getElementById('fv-play');
+    if (b && fv?.video) b.innerHTML = fv.video.paused ? `${iconoPlayV}Reproducir` : `${iconoPausaV}Pausa`;
 }
 async function elegirVideo(archivo) {
     if (!archivo || !fv) return;
     if (fv.url) URL.revokeObjectURL(fv.url);
-    fv.archivo = archivo;
-    fv.url = URL.createObjectURL(archivo);
-    fv.marcas = fv.lista.map(() => ({}));
-    fv.hechas = [];
-    fv.audio = null;
-    fv.error = '';
-    fv.leyendo = true;
+    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0 });
+    anotarV();
     pintarPantallaVideo();
     const yo = fv;
     try {
         const audio = await leerAudioDeArchivo(archivo);
         if (fv !== yo) return;
         fv.audio = audio;
+        fv.picos = { lejos: picosV(audio, 0.02), cerca: picosV(audio, 1 / 240) };
     } catch {
         if (fv !== yo) return;
-        fv.error = `No se pudo leer el audio de este archivo${archivo.size > 400 * 1048576 ? ` (pesa ${Math.round(archivo.size / 1048576)} MB)` : ''}. Probá con una copia más liviana del mismo video (por ejemplo, en 720p) o solo con su audio.`;
+        fv.error = `No se pudo leer el audio de este archivo${archivo.size > PESADO_V ? ` (pesa ${pesoTexto(archivo.size)})` : ''}. Probá con una copia más liviana del mismo video (por ejemplo, exportada en 720p) o solo con su audio.`;
     }
     fv.leyendo = false;
-    pintarEstadoVideo();
+    pintarEstadoV();
+    pintarMarcasV();
 }
 async function guardarVideoYAjustar() {
-    if (!fv?.audio) return;
+    if (!fv?.audio || !fv.marcas.length) return;
     fv.video?.pause();
     const r = rondaDelVideo({ cerrada: true });
-    if (!r.aciertos.length) return;
     const { frecuencia, muestras } = fv.audio;
     const desde = Math.max(0, Math.floor(Math.min(r.pasos[0], r.aciertos[0].momento) - MARGEN_AUDIO));
     const hasta = Math.min(muestras.length / frecuencia, r.final + 4);
@@ -1894,13 +2237,13 @@ async function guardarVideoYAjustar() {
     const boton = document.getElementById('fv-guardar');
     if (boton) {
         boton.disabled = true;
-        boton.textContent = 'Guardando…';
+        boton.textContent = 'GUARDANDO…';
     }
     try {
         await guardarRonda(ronda, audio);
     } catch {
-        if (boton) boton.textContent = 'Guardar y ajustar';
-        return pintarEstadoVideo('No se pudo guardar la ronda en este navegador (¿falta lugar?).');
+        if (boton) boton.textContent = 'GUARDAR Y AJUSTAR';
+        return avisarV('No se pudo guardar la ronda en este navegador (¿falta lugar?).');
     }
     salirDelVideo();
     location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
@@ -1908,56 +2251,124 @@ async function guardarVideoYAjustar() {
 function pintarPantallaVideo() {
     const app = fv.app;
     const id = encodeURIComponent(fv.ed.id);
-    app.innerHTML = `
+    cancelAnimationFrame(fv.cuadro);
+    if (!fv.url) {
+        // Antes de elegir el video: qué va a pasar y el botón.
+        app.innerHTML = `
 <section class="pagina falta-pagina fv-pagina">
-  <div class="arriba"><a class="volver" href="#/falta/${id}">${flecha} ${esc(fv.ed.nombre)}</a><p class="paso" style="margin:0">CARGAR EL VIDEO</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Marcá mirando el video</h1>
-  <p class="bajada">Para un video que ya grabaste. Mientras lo mirás, marcá cuándo aparece la carrera de cada jugador (si querés) y qué contestó. Después, en la pantalla de marcar, ajustás todo con la onda del audio y armás el video.</p>
-  ${fv.url ? `<div class="fv-cuerpo">
-    <div class="fv-izq">
-      <video id="fv-video" src="${fv.url}" controls playsinline preload="auto"></video>
+  <div class="arriba"><a class="volver" href="#/falta/${id}">${flecha} ${esc(fv.ed.nombre)}</a><p class="paso" style="margin:0">¿QUÉ EQUIPO FALTA? · CARGAR EL VIDEO</p></div>
+  <h1 class="titulo" style="margin-top: 14px">Cargá el video</h1>
+  <p class="bajada">Para un video que ya grabaste. Lo mirás con el tablero al lado y marcás, jugador por jugador, cuándo aparece su carrera y si acertó o no sabe. Después lo ajustás en Rondas y armás el video.</p>
+  <ol class="fv-orden">${fv.lista.map((j, i) => `<li><span class="turno">${i + 1}</span>${j.foto ? `<img src="${j.foto}" alt="">` : '<i></i>'}<b>${esc(j.nombre)}</b></li>`).join('')}</ol>
+  <label class="boton fv-elegir">Elegir el video<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
+  <p class="nota">Van en el orden de la edición. Si el video es muy pesado (por ejemplo, 4K largo), mejor una copia en 720p o solo su audio.</p>
+</section>`;
+        document.getElementById('fv-archivo').onchange = (e) => {
+            const archivo = e.target.files?.[0];
+            e.target.value = '';
+            if (archivo) elegirVideo(archivo);
+        };
+        app.onclick = null;
+        return;
+    }
+    app.innerHTML = `
+<section class="pagina cat-marcar fv-marcar">
+  <div class="arriba"><button class="volver" data-volver>${flecha} ${esc(fv.ed.nombre)}</button><p class="paso cat-paso">¿QUÉ EQUIPO FALTA? · EL VIDEO · <span>${esc(fv.archivo.name)} · ${pesoTexto(fv.archivo.size)}</span></p><p class="marca">PF CANCHA</p></div>
+  <div class="cat-cuerpo">
+    <div class="cat-izq">
+      <div class="cat-pantalla" id="fv-pantalla"><video id="fv-video" playsinline preload="auto"></video></div>
     </div>
-    <div class="fv-der">
-      <canvas id="fv-tablero" width="1920" height="1080" aria-label="El tablero, como va quedando"></canvas>
-      <p class="fv-ahora" id="fv-ahora"></p>
-      <div class="fv-botones">
-        <button class="boton gris" data-marca="aparece">Aparece <kbd>A</kbd></button>
-        <button class="boton fv-si" data-marca="si">Acertó <kbd>1</kbd></button>
-        <button class="boton fv-no" data-marca="no">No sabe <kbd>2</kbd></button>
+    <div class="cat-linea">
+      <div class="cat-transporte">
+        <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
+        <button class="ronda-chico" data-saltar="-${CUADRO_V}" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
+        <button class="ronda-chico fuerte" data-accion="play" id="fv-play">${iconoPlayV}Reproducir</button>
+        <button class="ronda-chico" data-saltar="${CUADRO_V}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
+        <span class="cat-reloj" id="fv-reloj">00:00:00</span>
+        <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
-      <button class="ronda-texto" data-deshacer-video>Deshacer la última <kbd>⌫</kbd></button>
-      <ol class="fv-lista" id="fv-lista"></ol>
-      <p class="fv-teclas">Espacio: play o pausa · ← →: 2 s (con Shift, 10) · Si no marcás «Aparece», la carrera sale sola antes de la respuesta.</p>
-      <label class="ronda-texto fv-otro">Elegir otro video<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
+      <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
+      <canvas class="cat-cerca" id="fv-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · <kbd>A</kbd> aparece la carrera · <kbd>1</kbd> acertó · <kbd>2</kbd> no sabe · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
-  </div>` : `<label class="boton fv-elegir">Elegir el video<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
-  <p class="nota">Van ${fv.lista.length} ${fv.lista.length === 1 ? 'jugador' : 'jugadores'}, en el orden de la edición: ${esc(fv.lista.map((j) => j.nombre).join(', '))}.</p>`}
-</section>
-<div class="barra-abajo"><div class="barra-tanda"><div class="barra-fila">
-  <p class="contador" id="fv-estado"></p>
-  <button class="boton" id="fv-guardar" disabled>Guardar y ajustar</button>
-</div></div></div>`;
+    <div class="cat-der">
+      <p class="ronda-nota" id="fv-estado"></p>
+      <div class="cat-seccion">
+        <h2>Así va quedando</h2>
+        <canvas class="fv-tablero" id="fv-tablero" width="1920" height="1080" aria-label="El tablero, como va quedando en este momento del video"></canvas>
+      </div>
+      <div class="cat-seccion">
+        <h2><span>1</span>Cuando aparece la carrera, tocá APARECE (si querés); cuando el hincha contesta, ACERTÓ o NO SABE</h2>
+        <div class="cat-ahora" id="fv-ahora"></div>
+        <button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">APARECE <kbd>A</kbd></button>
+        <div class="cat-botones cat-botones-dos"><button class="cat-categoria" data-cat="si" style="--club:${COLOR.si}"><kbd>1</kbd>ACERTÓ</button><button class="cat-categoria" data-cat="no" style="--club:${COLOR.no}"><kbd>2</kbd>NO SABE</button></div>
+        <div class="cat-dos">
+          <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
+          <label class="ronda-chico fv-otro">Otro video<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
+        </div>
+        <div class="ronda-aciertos" id="fv-marcas"></div>
+      </div>
+      <div class="cat-seccion">
+        <h2><span>2</span>Guardá y armá el video</h2>
+        <button class="boton" data-accion="guardar" id="fv-guardar">GUARDAR Y AJUSTAR</button>
+        <p class="ronda-nota">Se abre la ronda: si algo quedó corrido lo corregís ahí, ponés las fotos que falten y tocás ARMAR VIDEO.</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+    const video = document.getElementById('fv-video');
+    fv.video = video;
+    video.src = fv.url;
+    video.onloadedmetadata = () => (fv.lineaDibujada = '');
+    video.onerror = () => {
+        fv.errorVideo = true;
+        pintarEstadoV();
+    };
+    video.onplay = video.onpause = () => pintarPlayV();
     document.getElementById('fv-archivo').onchange = (e) => {
         const archivo = e.target.files?.[0];
         e.target.value = '';
-        if (archivo) elegirVideo(archivo);
+        if (!archivo) return;
+        if (fv.marcas.length && !confirm('¿Cargar otro video? Se pierden las marcas de este.')) return;
+        elegirVideo(archivo);
     };
-    document.getElementById('fv-guardar').onclick = guardarVideoYAjustar;
-    fv.video = document.getElementById('fv-video');
-    if (fv.video) {
-        fv.video.onplay = () => {
-            cancelAnimationFrame(fv.cuadro);
-            seguirTablero();
-        };
-        fv.video.onseeked = fv.video.onpause = fv.video.onloadeddata = () => dibujarTableroVideo();
-    }
     app.onclick = (e) => {
-        const b = e.target.closest('[data-marca]');
-        if (b) return marcarVideo(b.dataset.marca);
-        if (e.target.closest('[data-deshacer-video]')) return deshacerVideo();
+        if (!fv) return;
+        e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
+        const accion = e.target.closest('[data-accion]')?.dataset.accion;
+        const cat = e.target.closest('[data-cat]')?.dataset.cat;
+        const salto = e.target.closest('[data-saltar]')?.dataset.saltar;
+        const zoom = e.target.closest('[data-zoom]')?.dataset.zoom;
+        const ir = e.target.closest('[data-ir]')?.dataset.ir;
+        if (e.target.closest('[data-volver]')) {
+            if (fv.marcas.length && !confirm('¿Volver a la edición? Se pierden las marcas de este video.')) return;
+            salirDelVideo();
+            location.hash = `#/falta/${id}`;
+            return;
+        }
+        if (cat) marcarV(cat);
+        else if (salto) saltarV(Number(salto));
+        else if (zoom) acercarV(Number(zoom));
+        else if (ir !== undefined) irAV(Number(ir));
+        else if (accion === 'play') alternarV();
+        else if (accion === 'aparece') apareceV();
+        else if (accion === 'deshacer') deshacerV();
+        else if (accion === 'guardar') return guardarVideoYAjustar();
+        else return;
+        anotarV();
     };
-    pintarMarcasVideo();
-    dibujarTableroVideo();
+    manejarLejosV(document.getElementById('fv-lejos'));
+    manejarCercaV(document.getElementById('fv-cerca'));
+    pintarEstadoV();
+    pintarMarcasV();
+    pintarPlayV();
+    const vuelta = () => {
+        if (!fv) return;
+        dibujarTodoV();
+        fv.cuadro = requestAnimationFrame(vuelta);
+    };
+    fv.cuadro = requestAnimationFrame(vuelta);
 }
 export async function faltaVideo(app, id) {
     salirDelVideo();
@@ -1969,12 +2380,11 @@ export async function faltaVideo(app, id) {
     const lista = listaDeJuego(ed, imgs);
     if (!lista.length) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
     app.onchange = app.oninput = app.onfocusin = app.onpointerdown = null;
-    fv = { app, ed, lista, fondo: imgs.get(claveFondo(ed.id)) ?? null, bandera: banderaDe(ed, imgs), marcas: lista.map(() => ({})), hechas: [], url: '', video: null, audio: null, leyendo: false, error: '', listoTablero: false, cuadro: 0 };
+    fv = { app, ed, lista, fondo: imgs.get(claveFondo(ed.id)) ?? null, bandera: banderaDe(ed, imgs), marcas: [], aparece: {}, url: '', video: null, audio: null, picos: null, leyendo: false, error: '', aviso: '', ventana: 8, listoTablero: false, cuadro: 0, lineaDibujada: '', tableroDibujado: '', historia: null, paso: 0 };
     addEventListener('keydown', teclasVideo);
     pintarPantallaVideo();
     const yo = fv;
     await prepararFalta(rondaDelVideo()).catch(() => {});
     if (fv !== yo) return;
     fv.listoTablero = true;
-    dibujarTableroVideo();
 }

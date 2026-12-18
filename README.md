@@ -136,8 +136,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   ({ zoom, x, y }) y viaja a la ronda, al video, a la pantalla de la cancha y al compartir. Un fondo nuevo arranca
   sin encuadre.
   «Cargar video» (PF, 18/12/2026; `#/falta/<edición>/video`, al lado de «A jugar» y desde «Editar un video»): para un
-  video ya grabado, sin la cancha. Se mira el video con el tablero al lado y se marca, jugador por jugador, cuándo
-  aparece su carrera (A, opcional) y qué contestó (1 o S acertó, 2 o N no sabe; Retroceso deshace). Si no se marca
+  video ya grabado, sin la cancha. Es la misma estructura que la pantalla del video de los otros formatos
+  (`.cat-marcar`): el video, la barra para moverse (de a un cuadro, ±5 s), la onda de todo el video y la de cerca con
+  las marcas que se arrastran, y a la derecha el tablero y los pasos. Se marca, jugador por jugador, cuándo aparece su
+  carrera (A, opcional) y qué contestó (1 acertó, 2 no sabe; ⌫ deshace, ⌘Z y ⌘⇧Z deshacen y rehacen). Si no se marca
   «Aparece», la carrera sale sola (la primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta
   anterior). Al guardar queda como ronda con el audio del video (`origen: 'video'`, tiempos del video, sin reloj) y se
   abre en la pantalla de marcar. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,

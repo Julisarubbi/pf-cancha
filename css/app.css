@@ -1017,6 +1017,8 @@ button.pres-escudo { cursor: pointer; }
 .top-accion.marcar { background: #f4f7f5; color: var(--fondo); border-color: #f4f7f5; text-decoration: none; }
 /* Cuatro fichas (El top: cuántos, reloj, sonidos y micrófono): en el celular, de a dos. */
 @media (max-width: 560px) { .pagina > .ajustes[style*="--n:4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* En el celular, tres fichas en una fila: el rótulo («MICRÓFONO») un poco más junto, así no queda pegado al borde. */
+@media (max-width: 480px) { .ajuste { padding: 8px 8px 9px; } .ajuste-rotulo { gap: 4px; font-size: 10px; letter-spacing: 0.6px; } }
 .cat-nombre { display: flex; gap: 8px; margin: 0 0 14px; max-width: 520px; }
 .cat-nombre input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-nombre .boton { flex: none; width: auto; height: 48px; margin: 0; padding: 0 18px; }
@@ -1289,40 +1291,17 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .ronda-mover { padding: 2px 8px 8px; }
 @media (pointer: coarse) { .falta-mover-nota { display: none; } }
 @media (max-width: 480px) { .falta-mover-rotulo { flex-basis: 100%; } }
-/* «Cargar el video» de «¿Qué equipo falta?»: el video y el tablero a la izquierda, los botones y la lista a la derecha. */
-.fv-cuerpo { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; padding-bottom: 110px; }
-.fv-izq { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-#fv-video { display: block; width: 100%; max-height: 70vh; border-radius: 10px; background: #000; }
-#fv-tablero { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #0b0b0b; }
-.fv-der { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.fv-ahora { margin: 0; font-size: 15px; color: var(--suave); }
-.fv-ahora b { color: var(--texto); }
-.fv-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.fv-botones .boton { margin: 0; height: 52px; padding: 0 8px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.fv-botones .boton:disabled { opacity: 0.4; }
-.fv-si { background: #19e065; color: #0a0f0c; }
-.fv-no { background: #ff4757; color: #fff; }
-.fv-botones kbd, .fv-der .ronda-texto kbd { font: 700 10px/14px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; opacity: 0.7; }
-@media (pointer: coarse) { .fv-botones kbd, .fv-der .ronda-texto kbd, .fv-teclas { display: none; } }
-.fv-der [data-deshacer-video] { align-self: flex-start; }
-.fv-der [data-deshacer-video]:disabled { opacity: 0.4; }
-.fv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.fv-lista li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #0d1410; border: 1px solid transparent; }
-.fv-lista li.actual { border-color: var(--queda); }
-.fv-lista li.si small { color: #19e065; }
-.fv-lista li.no small { color: #ff6b78; }
-.fv-lista .turno { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #17231b; font-size: 12px; font-weight: 800; }
-.fv-nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fv-lista small { flex: none; font-size: 12px; color: var(--apagado); white-space: nowrap; }
-.fv-teclas { margin: 0; font-size: 12px; color: var(--apagado); }
-.fv-otro { align-self: flex-start; cursor: pointer; }
-.fv-elegir { margin-top: 22px; cursor: pointer; }
-.fv-pagina + .barra-abajo .contador { flex: 1; min-width: 0; font-size: 13px; text-align: left; }
-.fv-pagina + .barra-abajo .contador.rojo { color: #ff6b78; }
-.fv-pagina + .barra-abajo .boton { flex: none; min-width: 180px; }
-@media (min-width: 960px) {
-  .fv-cuerpo { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: start; }
-}
+/* «Cargar el video» de «¿Qué equipo falta?» (js/falta.js): la misma estructura que la pantalla del video de los otros
+   formatos (.cat-marcar, en js/categorias.js), con su tablero en el panel de la derecha. */
+.fv-tablero { display: block; width: 100%; max-width: 460px; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: #0b0b0b; }
+.fv-otro { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.fv-orden { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.fv-orden li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); }
+.fv-orden .turno { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--queda); color: var(--fondo); font-size: 12px; font-weight: 800; }
+.fv-orden img, .fv-orden i { flex: none; width: 36px; height: 36px; object-fit: contain; border-radius: 50%; background: #17231b; }
+.fv-orden b { min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fv-elegir { flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 320px; height: 56px; margin-top: 22px; cursor: pointer; }
+.fv-pagina .nota { text-align: left; }
 
 /* El fondo, encuadrable: la vista chica se toca, se arrastra y se corre con las flechas. */
 canvas.falta-fondo-lienzo { width: 320px; max-width: 100%; height: auto; aspect-ratio: 674 / 370; padding: 0; cursor: grab; touch-action: none; }
@@ -1369,9 +1348,9 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .falta-vista-modo .chip { flex: none; white-space: nowrap; }
 #falta-vista { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #0b0b0b; }
 @media (min-width: 1024px) and (pointer: fine) {
-    .pagina.falta-pagina { max-width: 1000px; padding: 36px 40px 190px; }
+    .pagina.falta-pagina { max-width: 1240px; padding: 36px 40px 190px; } /* como las demás pantallas de la compu */
     .pagina.falta-jugador-pagina { padding-bottom: 48px; }
-    .pagina.falta-pagina + .barra-abajo > div { max-width: 920px; }
+    .pagina.falta-pagina + .barra-abajo > div { max-width: 1160px; } /* como las demás: las fichas no quedan apretadas */
     .pagina.falta-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .pagina.falta-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 240px; }
     .pagina.falta-jugador-pagina { max-width: 1280px; }
