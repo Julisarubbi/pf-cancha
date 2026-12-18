@@ -550,6 +550,10 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   el fondo se funde y entra el nuevo: la foto sube desde abajo, el nombre se descubre de izquierda a derecha con el
   borde inclinado y los escudos entran de a uno. El escudo que acierta entra ya con su sombra; el brillo va aparte. El
   que sale se dibuja en una capa aparte que se apaga entera (en la Mac, Chrome no apagaba los escudos con sombra).
+  La fila de escudos, flechas y años (igual en `js/carrera-video.js`, cada una en su motor) va en `TY + FILA_Y` (233),
+  con el mismo aire arriba (hasta la placa con su sombra) que abajo (hasta el borde); cada flecha va en el medio
+  exacto entre el final de un año y el comienzo del siguiente, a la altura del centro de los números, y se achica si
+  los años son tan largos que no entra con aire.
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.

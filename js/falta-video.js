@@ -335,11 +335,19 @@ function signo(c, cx, cy, q) {
     c.fillText('?', 0, y);
     c.restore();
 }
+// La fila de escudos, flechas y años: con el mismo espacio arriba (hasta la placa del nombre, con su sombra) que abajo
+// (hasta el borde del tablero): la fila mide 121 (escudo 98, aire 4, años 17 y su contorno); la placa termina en
+// TY + 217 y el tablero en TY + 370, así que arranca en TY + 233 (antes, TY + 228: quedaba 11 arriba y 21 abajo).
+const FILA_Y = 233, FLECHA = 16;
 function escudos(c, t, cc, desde, resp) {
     const n = cc.esc.length;
     const anchoFila = n * 104 + (n - 1) * 30;
     let x = TX + TW / 2 - anchoFila / 2;
-    const y = TY + 228;
+    const y = TY + FILA_Y;
+    // El ancho de cada año (con el contorno de 4) y la altura de los números, para centrar las flechas entre ellos.
+    c.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
+    const anchos = cc.esc.map((e) => anchoTexto(c, e.anios, -0.2) + 4);
+    const sube = c.measureText('2001').actualBoundingBoxAscent || 12.4;
     cc.esc.forEach((e, j) => {
         const pw = 104 + (j < n - 1 ? 30 : 0);
         const p = avance(t, desde + 0.1 + j * 0.12, 0.35);
@@ -391,18 +399,23 @@ function escudos(c, t, cc, desde, resp) {
             c.fillText(e.anios, x + 52, y + 98 + 4 + 17);
             conEspacio(c, 0);
             if (j < n - 1) {
+                // La flecha, en el medio exacto entre el final de este año y el comienzo del siguiente (con el ancho
+                // real de cada texto, contorno incluido) y a la altura del centro de los números (PF, 18/12/2026).
+                const der = x + 52 + anchos[j] / 2, izq = x + pw + 52 - anchos[j + 1] / 2;
+                const mx = (der + izq) / 2, my = y + 98 + 4 + 17 - sube / 2;
+                // Si los años son tan largos que no entra con aire (en falta los escribe PF), la flecha se achica.
+                const largo = Math.max(8, Math.min(FLECHA, izq - der - 12));
                 c.save();
-                c.translate(x + 104, y + 104);
                 c.strokeStyle = '#0b0b0b';
                 c.lineWidth = 3.2;
                 c.lineCap = 'round';
                 c.lineJoin = 'round';
                 c.beginPath();
-                c.moveTo(1, 7);
-                c.lineTo(26, 7);
-                c.moveTo(20, 1.5);
-                c.lineTo(27, 7);
-                c.lineTo(20, 12.5);
+                c.moveTo(mx - largo / 2, my);
+                c.lineTo(mx + largo / 2, my);
+                c.moveTo(mx + largo / 2 - 5.5, my - 5);
+                c.lineTo(mx + largo / 2, my);
+                c.lineTo(mx + largo / 2 - 5.5, my + 5);
                 c.stroke();
                 c.restore();
             }
