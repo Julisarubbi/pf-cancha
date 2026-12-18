@@ -119,7 +119,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   ({ forma, tres, cantidad, franjas }) y `tonos.marco2` y `tonos.marco3`; lo pinta `pintarMarco` (`js/falta-video.js`)
   y viaja en la ronda para el video. Bandera: se elige el país (`ed.marco.pais`, de `banderas-h/`) o se sube una
   bandera horizontal (clave `falta:<edición>:bandera`; la subida le gana al país), que se estira a todo el marco; en la
-  ronda va en `bandera`. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  ronda va en `bandera`.
+  Si se grabó sin la foto de algún jugador, se pone después en la pantalla de la ronda («Poner foto», PF 17/12/2026):
+  va en esa ronda y queda también en el jugador de la edición, así la próxima ya sale con ella (lo dice el adaptador
+  de `js/juegos-ronda.js`: `achicarFoto`, `guardarFoto`). «Sacar» la saca solo de la ronda. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.

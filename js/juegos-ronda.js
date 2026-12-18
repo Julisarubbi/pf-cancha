@@ -20,6 +20,7 @@
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta } from './falta-video.js';
+import { fotoDeJugador, guardarFotoDeJugador } from './falta.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -93,7 +94,8 @@ const carrera = {
 };
 
 // ¿Qué equipo falta?: se marca como la carrera (cada respuesta entre que aparece su carrera y la siguiente), con su
-// propio dibujo (js/falta-video.js). Las fotos se ponen en la edición, no en la ronda.
+// propio dibujo (js/falta-video.js). Las fotos se ponen en la edición; si se grabó sin alguna, se pone después en la
+// ronda (y queda también en ese jugador de la edición). Sacarla de la ronda no la saca de la edición.
 const falta = {
     titulo: '¿Qué equipo falta?',
     tituloDe: (r) => `¿Qué equipo falta?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
@@ -126,7 +128,12 @@ const falta = {
         return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo que falta' : 'sale «dejalo en los comentarios»' };
     },
     resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
-    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2]
+    limites: (r, a) => [(r.pasos[a.k] ?? 0) + 0.3, (r.pasos[a.k + 1] ?? r.final) - 0.2],
+    fotos: true,
+    achicarFoto: fotoDeJugador,
+    guardarFoto: (r, cc, foto) => guardarFotoDeJugador(r.edicion, cc.id, foto),
+    notaFotos: 'Un PNG sin fondo, como en la edición: va arriba, encima del nombre. Va en esta ronda y queda también en el jugador de la edición, así la próxima vez ya sale con foto.',
+    sacarFoto: '¿Sacar esta foto de esta ronda? En el jugador de la edición queda.'
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.

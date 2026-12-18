@@ -109,6 +109,16 @@ const srcCarpeta = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombr
 
 // Achica una imagen subida: el fondo hasta 1920 de ancho en JPEG; las fotos y los escudos, sin el aire transparente
 // de alrededor y hasta `lado`, en WebP (o PNG si el navegador no hace WebP).
+// La foto de un jugador puesta después, en la pantalla de la ronda (PF, 17/12/2026: «muchas veces capaz que grabemos sin
+// la foto del jugador y después se la agregamos»): se achica igual que en la edición y queda también en ese jugador de
+// la edición (si sigue estando), así la próxima ronda ya sale con ella.
+export const fotoDeJugador = (archivo) => achicar(archivo, { lado: 700, recortar: true });
+export async function guardarFotoDeJugador(edId, jid, foto) {
+    if (!edicionDe(edId)?.jugadores?.some((j) => j.id === jid)) return false;
+    await guardarFoto(claveFoto(edId, jid), foto, { fecha: Date.now() });
+    return true;
+}
+
 function achicar(archivo, { lado, recortar = false, jpeg = false }) {
     return new Promise((ok, mal) => {
         const url = URL.createObjectURL(archivo);

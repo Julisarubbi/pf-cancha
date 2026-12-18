@@ -457,7 +457,7 @@ ${r.carreras.map((cc, k) => `<div class="ronda-foto">
   <button class="ronda-chico" data-foto="${k}">${cc.foto ? 'Cambiar' : 'Poner foto'}</button>
   ${cc.foto ? `<button class="ronda-texto rojo" data-sacar-foto="${k}">Sacar</button>` : ''}
 </div>`).join('')}
-<p class="ronda-nota">La foto queda guardada en este celular para ese jugador: la próxima vez ya sale en el juego, negra hasta que el hincha acierta.</p>`;
+<p class="ronda-nota">${esc(juegoDe(r).notaFotos ?? 'La foto queda guardada en este celular para ese jugador: la próxima vez ya sale en el juego, negra hasta que el hincha acierta.')}</p>`;
 }
 
 // La foto, achicada a 700 px como mucho (PNG si trae transparencia; si no, JPG).
@@ -485,7 +485,9 @@ function achicarFoto(archivo) {
     });
 }
 
-async function ponerFoto(k, foto) {
+// `deshacer`: vuelve a poner la que se sacó (con «Deshacer»): en los juegos que guardan la foto a su manera
+// (juegoDe(r).guardarFoto, como «¿Qué equipo falta?», que la deja en la edición), no se vuelve a guardar.
+async function ponerFoto(k, foto, { deshacer = false } = {}) {
     const r = m.ronda;
     if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala' || r.juego === 'piramide') return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
@@ -493,8 +495,13 @@ async function ponerFoto(k, foto) {
     m.video = null;
     m.efectos = null;
     await cambiarRonda(m.id, { carreras: r.carreras, peso: undefined }).catch(() => {});
-    const clave = `${r.slug}:${cc.id}`;
-    await (foto ? guardarFoto(clave, foto) : borrarFoto(clave)).catch(() => {});
+    const J = juegoDe(r);
+    if (J.guardarFoto) {
+        if (foto && !deshacer) await Promise.resolve(J.guardarFoto(r, cc, foto)).catch(() => {});
+    } else {
+        const clave = `${r.slug}:${cc.id}`;
+        await (foto ? guardarFoto(clave, foto) : borrarFoto(clave)).catch(() => {});
+    }
     await juegoDe(r).preparar(r);
     pintarFotos();
     pintarSalida();
@@ -572,7 +579,7 @@ async function elegirFoto(e) {
         return;
     }
     try {
-        await ponerFoto(m.fotoK, await achicarFoto(archivo));
+        await ponerFoto(m.fotoK, await (juegoDe(m.ronda).achicarFoto ?? achicarFoto)(archivo));
     } catch (error) {
         m.error = error?.message || 'No se pudo poner esa foto.';
         pintarSalida();
@@ -663,11 +670,11 @@ function tocar(e) {
     }
     if (sacarFoto !== undefined) {
         const k = Number(sacarFoto), id = m.id, vieja = m.ronda.carreras?.[k]?.foto;
-        if (!confirm('¿Sacar esta foto? Se saca de la ronda y del celular.')) return;
+        if (!confirm(juegoDe(m.ronda).sacarFoto ?? '¿Sacar esta foto? Se saca de la ronda y del celular.')) return;
         ponerFoto(k, null).then(() => {
             if (vieja) avisarBorrado('Se sacó la foto', async () => {
                 if (m?.id !== id) return 'Abrí la ronda de nuevo y volvé a ponerla.';
-                await ponerFoto(k, vieja);
+                await ponerFoto(k, vieja, { deshacer: true });
                 return '';
             });
         });
