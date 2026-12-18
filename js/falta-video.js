@@ -339,7 +339,7 @@ function signo(c, cx, cy, q) {
 // (hasta el borde del tablero): la fila mide 121 (escudo 98, aire 4, años 17 y su contorno); la placa termina en
 // TY + 217 y el tablero en TY + 370, así que arranca en TY + 233 (antes, TY + 228: quedaba 11 arriba y 21 abajo).
 const FILA_Y = 233, FLECHA = 16;
-function escudos(c, t, cc, desde, resp) {
+function escudos(c, t, cc, desde, resp, comienzos = null) {
     const n = cc.esc.length;
     const anchoFila = n * 104 + (n - 1) * 30;
     let x = TX + TW / 2 - anchoFila / 2;
@@ -350,7 +350,7 @@ function escudos(c, t, cc, desde, resp) {
     const sube = c.measureText('2001').actualBoundingBoxAscent || 12.4;
     cc.esc.forEach((e, j) => {
         const pw = 104 + (j < n - 1 ? 30 : 0);
-        const p = avance(t, desde + 0.1 + j * 0.12, 0.35);
+        const p = avance(t, comienzos?.[j] ?? desde + 0.1 + j * 0.12, 0.35);
         if (p > 0) {
             c.save();
             c.globalAlpha *= p;
@@ -656,7 +656,8 @@ function final(c, t, r, k, marcas) {
 //   derecha hasta el centro apareciendo, cruzándose con ella (desde `entra`, antes de que la otra termine, así la
 //   gráfica nunca queda vacía, que se veía como un blanco), y sus escudos entran de a uno.
 // - corte: como era al principio: todo cambia de un cuadro al otro y los escudos entran de a uno.
-// - barrido: una franja inclinada del color del marco cruza la gráfica y deja la nueva detrás.
+// - barrido: una franja inclinada del color del marco cruza la gráfica y deja la nueva detrás; sus escudos entran de
+//   a uno a medida que la franja les pasa por encima.
 // - fundido: la anterior (con su fondo) se apaga encima de la nueva, que ya está.
 // entra: cuándo arrancan los escudos de la nueva (y el final), contando desde el cambio. La primera carrera no tiene
 // nada antes: queda como estaba.
@@ -691,6 +692,25 @@ export function limitesPaso(r, j) {
     const max = resp(j) !== undefined ? resp(j) - 0.35 : (p[j + 1] ?? r.final) - 0.6;
     return [min, Math.max(min, max)];
 }
+// Cuándo pasa el borde derecho de la franja del barrido por el punto (x, y) del tablero, contando desde el cambio. Con
+// eso, en el barrido cada escudo de la nueva entra cuando la franja le pasa por encima (PF, 18/12/2026).
+const curvaBarrido = bezier(0.4, 0, 0.6, 1);
+const DIAG = H * Math.tan((14 * Math.PI) / 180);
+function pasaBarrido(x, y) {
+    const objetivo = (x + DIAG * (y / H) + 6) / (W + BANDA + DIAG + 12);
+    let a = 0, b = 1;
+    for (let n = 0; n < 24; n++) {
+        const m = (a + b) / 2;
+        if (curvaBarrido(m) < objetivo) a = m;
+        else b = m;
+    }
+    return ((a + b) / 2) * TRANSICIONES.barrido.dura;
+}
+function comienzosBarrido(r, i, n) {
+    const anchoFila = n * 104 + (n - 1) * 30;
+    const x0 = TX + TW / 2 - anchoFila / 2, y = TY + FILA_Y + 49;
+    return Array.from({ length: n }, (_, j) => pasosDe(r)[i] + pasaBarrido(x0 + j * 134 + 8, y));
+}
 const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? TRANSICIONES[transicionDe(r)].entra : 0);
 
 // Una carrera entera, sobre el fondo ya pintado.
@@ -704,7 +724,8 @@ function tarjeta(c, t, r, k, i, marcas) {
         ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
         : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
     placa(c, t, z);
-    escudos(c, t, cc, desde, resp);
+    // En el barrido, cada escudo entra cuando la franja le pasa por encima (de izquierda a derecha).
+    escudos(c, t, cc, desde, resp, transicionDe(r) === 'barrido' && i > 0 ? comienzosBarrido(r, i, cc.esc.length) : null);
     if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
     else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
     if (r.seg && !resp && t >= desde) reloj(c, Math.max(0, r.seg - Math.floor(t - pasosDe(r)[i])), r.seg, k.acento);
@@ -803,8 +824,9 @@ export function dibujarFalta(c, t, r, marcas = r.aciertos) {
         c.drawImage(v, 0, 0);
     } else {
         // La franja va de izquierda a derecha, inclinada como las placas; a su derecha sigue lo de antes.
-        const p = bezier(0.4, 0, 0.6, 1)(Math.min(1, cambio / T.dura));
-        const d = H * Math.tan((14 * Math.PI) / 180);
+        // La misma curva y la misma inclinación que usan los escudos para saber cuándo les pasa por encima.
+        const p = curvaBarrido(Math.min(1, cambio / T.dura));
+        const d = DIAG;
         const x0 = (-6 + p * (W + BANDA + d + 12)) * EX; // el borde derecho de la franja, arriba: arranca asomando
         const inc = d * EX, ancho = BANDA * EX, alto = H * EY;
         c.beginPath();

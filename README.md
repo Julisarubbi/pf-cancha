@@ -549,7 +549,8 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   jugador y el siguiente (y antes del final), la transición que se elige en la pantalla de Rondas (`r.transicion`;
   sin elegir, «sale y entra»): «sale y entra» (el anterior se va hacia la izquierda apagándose en 0,3 s y el nuevo,
   entero, llega desde la derecha hasta el centro en 0,4 s, cruzándose desde los 0,08 s, así nunca queda el fondo
-  solo; sus escudos entran de a uno), «corte», «barrido» (una franja inclinada
+  solo; sus escudos entran de a uno), «corte», «barrido» (cada escudo de la nueva entra cuando le pasa por encima una
+  franja inclinada
   del color del marco) o «fundido». Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
   punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
   da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. La tecla A la
