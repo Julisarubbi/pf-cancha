@@ -86,30 +86,6 @@ export function limitar(A, w, h) {
 }
 const conLimite = (j) => (j.A = limitar(j.A, j.w, j.h));
 
-// Cuánto del círculo queda sin foto (de 0 a 100), y de qué lado.
-function faltaFoto(j) {
-    const B = inv(j.A);
-    const n = 40;
-    const lados = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 };
-    let total = 0;
-    let sin = 0;
-    for (let a = 0; a < n; a++) {
-        for (let b = 0; b < n; b++) {
-            const p = [((a + 0.5) / n) * N, ((b + 0.5) / n) * N];
-            if (Math.hypot(p[0] - C, p[1] - C) > R_FOTO) continue;
-            total++;
-            const q = ap(B, p);
-            if (q[0] >= 0 && q[1] >= 0 && q[0] <= j.w && q[1] <= j.h) continue;
-            sin++;
-            if (p[1] < C - 0.35 * R_FOTO) lados.arriba++;
-            if (p[1] > C + 0.35 * R_FOTO) lados.abajo++;
-            if (p[0] < C - 0.35 * R_FOTO) lados.izquierda++;
-            if (p[0] > C + 0.35 * R_FOTO) lados.derecha++;
-        }
-    }
-    return { pct: total ? (sin / total) * 100 : 0, donde: Object.keys(lados).filter((k) => lados[k] > sin * 0.25) };
-}
-
 // Qué se le corrigió desde como entró, en palabras.
 function corregido(j) {
     const s = Math.sqrt((j.A[0] * j.A[3] - j.A[1] * j.A[2]) / (j.A0[0] * j.A0[3] - j.A0[1] * j.A0[2]));
@@ -128,7 +104,7 @@ function corregido(j) {
     if (h) partes.push(h);
     const g = Math.round(((giro + 540) % 360) - 180);
     if (Math.abs(g) >= 1) partes.push(`girada ${Math.abs(g)}°`);
-    return partes.length ? `Corregida: ${partes.join(', ')}` : '';
+    return partes.length ? partes.join(' · ') : '';
 }
 
 // ---------- Lo guardado ----------
@@ -448,13 +424,15 @@ function pantallaBiblioteca() {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">Taller de gráficas</h1>
   <p class="bajada">${todos.length ? `${todos.length} ${todos.length === 1 ? 'jugador' : 'jugadores'} en la biblioteca. ` : ''}Subís la foto del jugador, la acomodás en el círculo con la bandera y sale el PNG como el de Canva. Tocá los jugadores para elegirlos y ajustarlos o guardarlos.</p>
+  <div class="taller-herramientas">
   <label class="boton taller-subir">+ Subir fotos<input id="taller-archivos" type="file" accept="image/*" multiple hidden></label>
   ${todos.length ? `<div class="taller-filtros">
     <input id="taller-buscar" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value="${esc(buscar)}" autocomplete="off">
     <select id="taller-filtro" aria-label="Filtrar por país"><option value="">Todos</option>${paises.map((p) => `<option${p === filtroPais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
   </div>
-  <div class="taller-elegir"><button type="button" class="ronda-texto" data-todos>${textoTodos()}</button></div>
-  <div class="taller-grilla" id="taller-grilla">${htmlMinis(orden, { marcados: elegidos })}</div>
+  <div class="taller-elegir"><button type="button" class="ronda-texto" data-todos>${textoTodos()}</button></div>` : ''}
+  </div>
+  ${todos.length ? `<div class="taller-grilla" id="taller-grilla">${htmlMinis(orden, { marcados: elegidos })}</div>
   <p class="nota" id="taller-ninguno" hidden>No hay jugadores con ese nombre o ese país.</p>` : '<p class="nota">Todavía no hay jugadores. Empezá subiendo las fotos.</p>'}
   <h2 class="rotulo">Pasar la biblioteca</h2>
   <div class="taller-pasar">
@@ -716,8 +694,7 @@ function pantallaAjustar() {
   <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button></p>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
   <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
-  <p class="taller-estado" id="taller-estado"></p>
-  <p class="taller-aviso" id="taller-aviso" hidden></p>
+  <p class="taller-estado" id="taller-estado" aria-live="polite"></p>
   <div class="taller-botones">
     <button type="button" id="taller-guias">Sin guías</button>
     <button type="button" id="taller-deshacer">Deshacer</button>
@@ -730,10 +707,13 @@ function pantallaAjustar() {
     <button type="button" data-gesto="mas" aria-label="Agrandar">+</button>
   </div>
   <button type="button" class="boton taller-listo" id="taller-listo">Listo, el siguiente</button>
-  <h2 class="rotulo">La tanda</h2>
-  <p class="taller-ayuda">Así se ven juntos. El que estás ajustando cambia acá mientras lo movés. Tocá cualquiera para ajustarlo.</p>
-  <div class="taller-grilla taller-grilla-tanda" id="taller-tanda">${htmlMinis(tanda, { actual: tanda[actual].id, hechas: true })}</div>
-  <button type="button" class="boton gris" data-ir-tanda>Ver la tanda y guardar los PNG</button>
+  <p class="taller-chica" id="taller-chica" hidden></p>
+  <div class="taller-tanda-lado">
+    <h2 class="rotulo">La tanda</h2>
+    <p class="taller-ayuda">Así se ven juntos. El que estás ajustando cambia acá mientras lo movés. Tocá cualquiera para ajustarlo.</p>
+    <div class="taller-grilla taller-grilla-tanda" id="taller-tanda">${htmlMinis(tanda, { actual: tanda[actual].id, hechas: true })}</div>
+    <button type="button" class="boton gris" data-ir-tanda>Ver la tanda y guardar los PNG</button>
+  </div>
 </section>`;
     const lienzo = document.getElementById('taller-lienzo');
     const grande = document.getElementById('taller-grande');
@@ -768,17 +748,16 @@ function pantallaAjustar() {
                 b.classList.toggle('actual', b.dataset.jugador === j.id);
                 b.classList.toggle('hecha', !!tanda.find((x) => x.id === b.dataset.jugador)?.hecha);
             }
+            // Lo corregido, en el lugar de dos líneas siempre (PF, 19/12/2026: que la gráfica no salte al cambiar el texto).
             const t = corregido(j);
             const estado = document.getElementById('taller-estado');
-            estado.textContent = t || 'Como entró';
+            estado.textContent = t ? `Corregida: ${t}` : 'Como entró';
             estado.classList.toggle('tocada', !!t);
-            const f = faltaFoto(j);
-            const aviso = document.getElementById('taller-aviso');
-            // Una foto chica, agrandada más de 4 veces, en la gráfica de 3375 se ve borrosa: se avisa.
+            // Una foto chica, agrandada más de 4 veces, en la gráfica de 3375 se ve borrosa: una línea abajo, sin cartel.
             const k = Math.sqrt(Math.abs(j.A[0] * j.A[3] - j.A[1] * j.A[2]));
-            aviso.hidden = f.pct < 0.3 && k <= 4;
-            if (f.pct >= 0.3) aviso.textContent = `A la foto le falta ${f.donde.length ? f.donde.join(' y ') : 'en un borde'}. Corrila o agrandala.`;
-            else if (k > 4) aviso.textContent = `La foto es chica (${j.w} × ${j.h}): en la gráfica grande puede verse borrosa. Si conseguís una más grande, mejor.`;
+            const chica = document.getElementById('taller-chica');
+            chica.hidden = k <= 4;
+            if (!chica.hidden) chica.textContent = `Foto chica (${j.w} × ${j.h}): en la gráfica grande puede verse borrosa.`;
             document.getElementById('taller-deshacer').disabled = !pilaDe(j).length;
             document.getElementById('taller-cero').disabled = !t;
             const bGuias = document.getElementById('taller-guias');
@@ -1034,15 +1013,14 @@ function pantallaTanda() {
     const tanda = tandaActual();
     if (!tanda.length) return (location.hash = '#/taller');
     const listos = tanda.filter((j) => j.hecha).length;
-    const conFalta = tanda.filter((j) => faltaFoto(j).pct >= 0.3);
     if (armados && armados.ids.join() !== tanda.map((j) => j.id).join()) armados = null;
     app.innerHTML = `
-<section class="pagina taller">
+<section class="pagina taller taller-pagina-tanda">
   <div class="arriba"><a class="volver" href="#/taller/ajustar">${flecha} Ajustar</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">La tanda</h1>
   <p class="bajada">${listos} de ${tanda.length} ${tanda.length === 1 ? 'listo' : 'listos'}. Así se ven juntos: tocá uno para volver a ajustarlo.</p>
   <div class="taller-grilla" id="taller-tanda">${htmlMinis(tanda, { hechas: true })}</div>
-  ${conFalta.length ? `<p class="taller-aviso">A ${conFalta.length === 1 ? `${esc(conFalta[0].nombre)} le` : `${conFalta.map((j) => esc(j.nombre)).join(', ')} les`} falta foto en un borde: en el PNG esa parte queda transparente.</p>` : ''}
+  <div class="taller-guardar">
   <h2 class="rotulo">Guardar los PNG</h2>
   <p class="taller-ayuda">Con el fondo transparente, como los de Canva, y el nombre del jugador como nombre del archivo. En el iPhone, elegí «Guardar en Archivos» en el menú que se abre.</p>
   <div class="taller-botones taller-lado" role="group" aria-label="Tamaño">
@@ -1052,6 +1030,7 @@ function pantallaTanda() {
   <button type="button" class="boton taller-guardar-png" id="taller-png">${armados ? `Guardar ${armados.archivos.length === 1 ? 'el PNG' : `los ${armados.archivos.length}`} (${tamano(armados.archivos.reduce((t, f) => t + f.size, 0))})` : `Armar ${tanda.length === 1 ? 'el PNG' : `los ${tanda.length} PNG`}`}</button>
   <p class="nota" id="taller-nota" hidden></p>
   <a class="boton gris" href="#/taller">Volver a la biblioteca</a>
+  </div>
 </section>`;
     pintarMinis(document.getElementById('taller-tanda'), tanda);
     const decir = notaEn('taller-nota');

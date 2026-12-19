@@ -412,7 +412,12 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   mentón (dónde quedan en las 14 gráficas de Canva de PF), «Deshacer», «Desde cero» y la tanda entera abajo. **La foto
   nunca se sale de sus bordes** (PF, 19/12/2026): no deja achicar más de lo que da la foto ni correrla afuera, así
   ninguna gráfica queda con huecos (`limitar`). Si la foto es chica (agrandada más de 4 veces), avisa que puede verse
-  borrosa. Todavía entra sin la automática: llena el círculo con la parte de arriba de la foto arriba (`encuadreInicial`).
+  borrosa, con una línea debajo de «Listo» (sin cartel). Lo corregido ocupa siempre el lugar de dos líneas, así el
+  círculo no salta. Todavía entra sin la automática: llena el círculo con la parte de arriba de la foto arriba
+  (`encuadreInicial`).
+- **En la compu, todo el ancho:** la biblioteca y la tanda con todas las columnas que entren; en la tanda, el panel de
+  guardar a la derecha; en Ajustar, desde 1280 px, la tanda a la izquierda, el círculo grande al medio y los controles a
+  la derecha (de 960 a 1279, el círculo a la izquierda y el resto a la derecha).
 - **La tanda** (`#/taller/tanda`): los elegidos juntos y «Armar los PNG» (3375, como Canva, o 1200, liviana) y después
   «Guardar»: en el celular, el menú de compartir con todos juntos («Guardar en Archivos»; el iPhone pide un toque, por
   eso primero se arman); en la compu, a Descargas. El nombre del archivo es el del jugador, sin tildes.
