@@ -188,6 +188,7 @@ const A_MANO = {
     'España/ATHLETIC BILBAO': ['athletic club', 'athletic club de bilbao', 'athletic bilbao', 'athletic'],
     'España/Atlético Madrid': ['atletico de madrid', 'club atletico de madrid', 'atletico madrid'],
     'España/CELTA DE VIGO': ['celta', 'rc celta', 'rc celta de vigo', 'celta vigo'],
+    'España/VILLAREAL': ['villarreal', 'villarreal cf', 'villarreal club de futbol'],
     'España/SEVILLA': ['sevilla', 'seville', 'sevilla fc'],
     'España/ESPANYOL': ['espanyol', 'rcd espanyol', 'espanol'],
     'España/MALLORCA': ['rcd mallorca', 'mallorca', 'real mallorca'],
@@ -314,7 +315,9 @@ export function buscarEscudo(club, aprendidos = {}) {
     if (deMano) return { ...deMano, seguro: true };
     if (!candidatos.length) return null;
     const [mejor, otro] = candidatos;
-    const seguro = mejor.s >= 0.8 && !(otro && otro.s >= mejor.s - 0.05 && clave(otro.e.nombre) !== clave(mejor.e.nombre));
+    // Con una letra de diferencia (Rangers y ANGERS) puede ser otro club: que lo mire PF.
+    const exacto = mejor.e.p.every((w) => p.includes(w)) || p.every((w) => mejor.e.p.includes(w));
+    const seguro = exacto && mejor.s >= 0.8 && !(otro && otro.s >= mejor.s - 0.05 && clave(otro.e.nombre) !== clave(mejor.e.nombre));
     return { carpeta: mejor.e.carpeta, nombre: mejor.e.nombre, seguro };
 }
 

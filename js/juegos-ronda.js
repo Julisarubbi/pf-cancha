@@ -23,6 +23,8 @@ import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso as limitesCarrera, TIPOS_TRANSICION as TRANSICIONES_CARRERA, transicionDe as transicionCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
+import { prepararQuien, dibujarQuien } from './quien-video.js';
+import { prepararPase, dibujarPase } from './pase-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -207,6 +209,30 @@ const falta = {
         },
         marcar: (c, r, k) => marcarFoto(c, r.carreras[k])
     }
+};
+
+// ¿Quién es? Por su carrera y Adivinar la transferencia (PF, 19/12/2026): se marcan y se arman como falta (sus
+// ediciones son las mismas pantallas), cada uno con su propio dibujo (js/quien-video.js y js/pase-video.js): la
+// pregunta es el jugador, que va como silueta hasta que acierta.
+const quien = {
+    ...falta,
+    titulo: '¿Quién es? Por su carrera',
+    tituloDe: (r) => `¿Quién es?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    preparar: (r) => prepararQuien(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarQuien(c, t, r, marcas),
+    etiqueta: (r, a) => {
+        const cc = r.carreras[a.k];
+        const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparecen la foto y el nombre' : 'sale «dejalo en los comentarios»' };
+    },
+    notaFotos: 'Un PNG sin fondo, como en la edición: va arriba, como silueta hasta que acierta. Va en esta ronda y queda también en el jugador de la edición.'
+};
+const pase = {
+    ...quien,
+    titulo: 'Adivinar la transferencia',
+    tituloDe: (r) => `Adivinar la transferencia${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    preparar: (r) => prepararPase(r),
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarPase(c, t, r, marcas)
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
@@ -487,7 +513,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

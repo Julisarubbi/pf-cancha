@@ -153,6 +153,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
+- **¿Quién es? Por su carrera** (`#/quien`) y **Adivinar la transferencia** (`#/pase`) (PF, 19/12/2026): juegos de
+  ediciones como «¿Qué equipo falta?», con las mismas pantallas (las ediciones, el fondo, el marco y los colores, cada
+  jugador, el juego acostado y «Cargar video», en `js/falta.js`), pero cada uno con su motor (`MOTOR_FALTA`,
+  `MOTOR_QUIEN` y `MOTOR_PASE`, en `js/falta.js`; sus rondas, en `js/juegos-ronda.js`; su dibujo, en
+  `js/quien-video.js` y `js/pase-video.js`, que usan el fondo, el marco, las transiciones, la placa y el reloj de
+  `js/falta-video.js` con sus propias piezas: `dibujarTablero`). La edición dice de qué juego es (`ed.juego`: `quien` o
+  `pase`; sin juego, falta) y se guarda con las demás en `pfc:falta:ediciones`. En los dos, el jugador va como silueta
+  negra (su PNG sin fondo pintado de negro) con la placa sin el nombre («———»); con ACERTÓ, la silueta se vuelve la foto y
+  la placa dice el nombre; si no sabe, queda la silueta y «DEJALO EN LOS COMENTARIOS». En «¿Quién es?», abajo va la
+  carrera entera con sus años (hasta 5 escudos, también pegada de Wikipedia). En la transferencia, el escudo de donde
+  salió, una flecha negra gruesa y el escudo adonde fue; encima de la flecha, el monto (`j.monto`, «€45.000.000» o
+  «LIBRE») y debajo el año, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ. En la cancha se ve el mismo
+  dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.

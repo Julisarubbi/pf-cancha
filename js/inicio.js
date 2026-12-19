@@ -132,6 +132,16 @@ export function htmlInicio() {
       <p>«¿Qué equipo falta en la carrera de…?»: los escudos de la carrera con uno tapado, que aparece cuando acierta. Armás cada edición con su fondo y sus jugadores.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/quien">
+      <span class="juego-cabeza"><h2>¿Quién es? Por su carrera</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Los escudos de la carrera con la silueta del jugador: con ACERTÓ aparece la foto y el nombre. Armás cada edición con su fondo y sus jugadores; la carrera se pega de Wikipedia.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+    </a>
+    <a class="juego-tarjeta" href="#/pase">
+      <span class="juego-cabeza"><h2>Adivinar la transferencia</h2><span class="juego-ir">${seguir}</span></span>
+      <p>De qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador: con ACERTÓ aparece la foto y el nombre.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+    </a>
     <a class="juego-tarjeta" href="#/piramide">
       <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
       <p>«¿Entra en el top 100, 75, 50…?»: una pirámide con un escalón por número, que se pinta de verde con cada SÍ y de rojo con el NO. El jugador sube al costado.</p>
@@ -217,6 +227,23 @@ export const FORMATOS_EDITAR = [
         href: '#/falta',
         titulo: '¿Qué equipo falta?',
         desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada carrera y si acertó o no sabe.',
+        etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
+        dato: 'Tus ediciones'
+    },
+    {
+        // Como falta: se elige la edición y ahí «Cargar video» (js/falta.js, con el motor de «¿Quién es?»).
+        id: 'quien',
+        href: '#/quien',
+        titulo: '¿Quién es? Por su carrera',
+        desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada carrera y si acertó o no sabe.',
+        etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
+        dato: 'Tus ediciones'
+    },
+    {
+        id: 'pase',
+        href: '#/pase',
+        titulo: 'Adivinar la transferencia',
+        desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada pase y si acertó o no sabe.',
         etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
         dato: 'Tus ediciones'
     },

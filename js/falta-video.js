@@ -536,7 +536,29 @@ const corto = (placa) => {
     return partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1]}` : placa;
 };
 
-function final(c, t, r, k, marcas) {
+// Lo de adentro de cada tarjeta del resultado: en falta, los escudos (el que faltaba, «?» si no lo sacó) y el nombre
+// siempre. Los otros motores pasan lo suyo (ver finalCon).
+function minisFalta(c, cc, si, cx, y, mini) {
+    const nEsc = cc.esc.length;
+    let ex = cx - (nEsc * mini + (nEsc - 1) * 2) / 2;
+    for (const [j, e] of cc.esc.entries()) {
+        const im = imagenes.get(e.src)?.im;
+        if (j === cc.falta && !si) {
+            // El que faltaba, si no lo sacó: el «?» (para los comentarios).
+            c.font = `800 ${mini}px "Plus Jakarta Sans", system-ui, sans-serif`;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillStyle = '#0b0b0b';
+            c.fillText('?', ex + mini / 2, y + 12 + mini / 2 + 1);
+        } else if (im) {
+            const rr = Math.min(mini / im.naturalWidth, mini / im.naturalHeight);
+            c.drawImage(im, ex + (mini - im.naturalWidth * rr) / 2, y + 12 + (mini - im.naturalHeight * rr) / 2, im.naturalWidth * rr, im.naturalHeight * rr);
+        }
+        ex += mini + 2;
+    }
+}
+const final = (c, t, r, k, marcas) => finalCon(c, t, r, k, marcas, { minis: minisFalta, texto: (cc) => corto(cc.placa) });
+function finalCon(c, t, r, k, marcas, { minis, texto: textoDe }) {
     const bien = marcas.filter((a) => a.tipo === 'si').length;
     const n = r.carreras.length;
     const cols = n <= 4 ? n : n <= 8 ? 4 : 5;
@@ -599,24 +621,8 @@ function final(c, t, r, k, marcas) {
         c.roundRect(x, y, ancho, altoTarjeta, 12);
         c.fill();
         c.restore();
-        const nEsc = cc.esc.length;
-        let ex = cx - (nEsc * mini + (nEsc - 1) * 2) / 2;
-        for (const [j, e] of cc.esc.entries()) {
-            const im = imagenes.get(e.src)?.im;
-            if (j === cc.falta && !si) {
-                // El que faltaba, si no lo sacó: el «?» (para los comentarios).
-                c.font = `800 ${mini}px "Plus Jakarta Sans", system-ui, sans-serif`;
-                c.textAlign = 'center';
-                c.textBaseline = 'middle';
-                c.fillStyle = '#0b0b0b';
-                c.fillText('?', ex + mini / 2, y + 12 + mini / 2 + 1);
-            } else if (im) {
-                const rr = Math.min(mini / im.naturalWidth, mini / im.naturalHeight);
-                c.drawImage(im, ex + (mini - im.naturalWidth * rr) / 2, y + 12 + (mini - im.naturalHeight * rr) / 2, im.naturalWidth * rr, im.naturalHeight * rr);
-            }
-            ex += mini + 2;
-        }
-        const texto = corto(cc.placa); // el nombre siempre: acá la pregunta es el escudo
+        minis(c, cc, si, cx, y, mini);
+        const texto = textoDe(cc, si); // en falta, el nombre siempre: acá la pregunta es el escudo
         const f = '15px Anton, Impact, sans-serif';
         c.font = f;
         let tw = anchoTexto(c, texto, 0.5);
@@ -735,7 +741,7 @@ function tarjeta(c, t, r, k, i, marcas) {
 // Chrome dibujaba los escudos (que llevan sombra) sin la transparencia, y se quedaban trabados mientras lo demás se iba
 // (PF, 18/12/2026). conFondo: también el fondo (para el barrido y el fundido).
 const capas = [];
-function capaVieja(t, r, k, j, marcas, conFondo, cual = 0) {
+function capaVieja(t, r, k, j, marcas, conFondo, cual = 0, piezas = FALTA) {
     capas[cual] ??= Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
     const capa = capas[cual];
     const x = capa.getContext('2d');
@@ -750,15 +756,15 @@ function capaVieja(t, r, k, j, marcas, conFondo, cual = 0) {
     x.beginPath();
     x.rect(TX, TY, TW, TH);
     x.clip();
-    tarjeta(x, t, r, k, j, marcas);
+    piezas.tarjeta(x, t, r, k, j, marcas);
     x.restore();
     return capa;
 }
 
 // La carrera j yéndose hacia la izquierda: p de 0 a 1.
-function sale(c, t, r, k, j, marcas, p) {
+function sale(c, t, r, k, j, marcas, p, piezas) {
     const q = easeOut(p);
-    const v = capaVieja(t, r, k, j, marcas, false);
+    const v = capaVieja(t, r, k, j, marcas, false, 0, piezas);
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha *= 1 - q;
@@ -767,7 +773,12 @@ function sale(c, t, r, k, j, marcas, p) {
 }
 
 // t: segundo del video. marcas: las respuestas que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
-export function dibujarFalta(c, t, r, marcas = r.aciertos) {
+export const dibujarFalta = (c, t, r, marcas = r.aciertos) => dibujarTablero(c, t, r, marcas, FALTA);
+// Lo de este motor: cada carrera (tarjeta) y el resultado (final). Los otros juegos de ediciones («Adivinar el jugador
+// por su carrera», «Adivinar la transferencia») dibujan con lo mismo (fondo, marco, transiciones, placa, reloj) pero
+// con sus propias piezas: dibujarTablero(c, t, r, marcas, { tarjeta, final }), en js/quien-video.js y js/pase-video.js.
+const FALTA = { tarjeta: (...a) => tarjeta(...a), final: (...a) => final(...a) };
+export function dibujarTablero(c, t, r, marcas, piezas) {
     const P = pasosDe(r);
     let i = 0;
     while (i + 1 < P.length && t >= P[i + 1]) i++;
@@ -797,26 +808,26 @@ export function dibujarFalta(c, t, r, marcas = r.aciertos) {
     c.beginPath();
     c.rect(TX, TY, TW, TH);
     c.clip();
-    if (tipo === 'sale' && enCambio) sale(c, t, r, k, antes, marcas, cambio / T.dura);
+    if (tipo === 'sale' && enCambio) sale(c, t, r, k, antes, marcas, cambio / T.dura, piezas);
     if (tipo !== 'sale' || !enCambio || cambio >= T.entra) {
         const e = cambio - T.entra;
-        if (fin) final(c, t - T.entra, r, k, marcas);
+        if (fin) piezas.final(c, t - T.entra, r, k, marcas);
         else if (tipo === 'sale' && i > 0 && e < ENTRA) {
             // El nuevo, entero (foto, nombre y escudos, que igual entran de a uno), llega desde la derecha hasta el
             // centro apareciendo, mientras el anterior se va por la izquierda (PF, 18/12/2026).
             const q = easeOut(e / ENTRA);
-            const v = capaVieja(t, r, k, i, marcas, false, 1);
+            const v = capaVieja(t, r, k, i, marcas, false, 1, piezas);
             c.save();
             c.setTransform(1, 0, 0, 1, 0, 0);
             c.globalAlpha *= q;
             c.drawImage(v, CORRE * (1 - q) * EX, 0);
             c.restore();
-        } else tarjeta(c, t, r, k, i, marcas);
+        } else piezas.tarjeta(c, t, r, k, i, marcas);
     }
     c.restore();
     // 2. Lo de antes, encima, en el barrido y el fundido.
     if (!enCambio || tipo === 'sale' || tipo === 'corte') return;
-    const v = capaVieja(t, r, k, antes, marcas, true);
+    const v = capaVieja(t, r, k, antes, marcas, true, 0, piezas);
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (tipo === 'fundido') {
@@ -855,3 +866,11 @@ export function dibujarFalta(c, t, r, marcas = r.aciertos) {
     }
     c.restore();
 }
+
+// ---------- Para los otros motores de ediciones (js/quien-video.js, js/pase-video.js) ----------
+export const piezas = {
+    W, H, EX, EY, TX, TY, TW, TH, FILA_Y,
+    avance, easeOut, rebote, bezier, conEspacio, anchoTexto, inclinado, textoCentrado, placa, sello, reloj, corto,
+    escudos, cajaFoto, entraDesde, finalCon, pasaBarrido, transicionDe,
+    imagenDe: (src) => imagenes.get(src)?.im ?? null
+};

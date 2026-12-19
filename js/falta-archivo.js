@@ -69,6 +69,7 @@ function limpiarEdicion(x) {
     const e = x?.edicion;
     if (!e || typeof e !== 'object' || !ID.test(e.id ?? '')) return null;
     const ed = { id: e.id, nombre: texto(e.nombre, 40).trim() || 'Sin nombre', tonos: null, jugadores: [] };
+    if (['quien', 'pase'].includes(e.juego)) ed.juego = e.juego; // el juego de la edición (sin juego, falta: PF, 19/12/2026)
     if (e.tonos && typeof e.tonos === 'object' && ['marco', 'placa', 'sombra'].every((k) => HEX.test(e.tonos[k] ?? ''))) {
         ed.tonos = { marco: e.tonos.marco.toUpperCase(), placa: e.tonos.placa.toUpperCase(), sombra: e.tonos.sombra.toUpperCase() };
         for (const k of ['marco2', 'marco3']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
@@ -94,6 +95,8 @@ function limpiarEdicion(x) {
             esc: (Array.isArray(j.esc) ? j.esc : []).slice(0, 12).map((s) => ({ club: texto(s?.club, 80), anios: texto(s?.anios, 40), src: srcLimpio(s?.src, e.id) }))
         };
         if (Number.isInteger(j.falta) && j.falta >= 0 && j.falta < jug.esc.length) jug.falta = j.falta;
+        if (texto(j.monto, 24).trim()) jug.monto = texto(j.monto, 24).trim(); // el pase: lo que se pagó y el año
+        if (texto(j.anio, 9).trim()) jug.anio = texto(j.anio, 9).trim();
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);

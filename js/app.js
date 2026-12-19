@@ -3,6 +3,7 @@
 //   ¿Se va o se queda?: #/svsq (clubes) · #/svsq/<club> (jugadores) · #/svsq/<club>/jugar
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
 //   ¿Qué equipo falta?: #/falta (ediciones) · #/falta/<edición> · #/falta/<edición>/jugador/<jugador> · #/falta/<edición>/jugar
+//   ¿Quién es? Por su carrera (#/quien) y Adivinar la transferencia (#/pase): las mismas pantallas que falta
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
@@ -237,7 +238,7 @@ let guardandoSvsq = 0; // hinchas que todavía esperan su audio
 const anotacionSvsq = () => ({ elecciones: [], final: 0, ronda: null, espera: 0, id: null, nombre: null });
 
 // Si se entró a otro juego que usa el micrófono, ese lo maneja.
-const enOtroJuego = () => /^#\/(carrera\/[^/]+\/jugar|falta\/[^/]+\/jugar|campeones\/jugar)/.test(location.hash);
+const enOtroJuego = () => /^#\/(carrera\/[^/]+\/jugar|(falta|quien|pase)\/[^/]+\/jugar|campeones\/jugar)/.test(location.hash);
 function apagarSvsqSiSeFue() {
     if (!partida && !guardandoSvsq && !enOtroJuego()) apagarMicrofono();
 }
@@ -459,7 +460,7 @@ function avisarSinSenal() {
 let versionNueva = false;
 const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 const enJuego = (p) =>
-    (['carrera', 'falta', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
+    (['carrera', 'falta', 'quien', 'pase', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
     ['categorias', 'grilla', 'escala', 'piramide'].includes(p[0]) || (p[0] === 'editar' && Boolean(p[1]));
 function avisarVersionNueva() {
     const ya = document.getElementById('version-nueva');
@@ -486,7 +487,7 @@ function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).
-    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (partes[0] === 'falta' && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
@@ -547,10 +548,12 @@ function ir() {
         salirDelJuego();
         return pantallaCategorias(app, 'escala', { estilo: 'piramide' }); // «Pirámide» (js/piramide-video.js)
     }
-    if (partes[0] === 'falta') {
+    // Los tres juegos de ediciones comparten pantallas, cada uno con su motor (js/falta.js): ¿Qué equipo falta?,
+    // ¿Quién es? Por su carrera (#/quien) y Adivinar la transferencia (#/pase).
+    if (['falta', 'quien', 'pase'].includes(partes[0])) {
         salirDelJuego();
         const ed = partes[1] ? decodeURIComponent(partes[1]) : '';
-        if (!ed) return faltaEdiciones(app);
+        if (!ed) return faltaEdiciones(app, partes[0]);
         if (partes[2] === 'jugar') return faltaJugar(app, ed);
         if (partes[2] === 'video') return faltaVideo(app, ed); // cargar un video ya grabado
         if (partes[2] === 'jugador' && partes[3]) return faltaJugador(app, ed, decodeURIComponent(partes[3]));
