@@ -703,6 +703,11 @@ function guardarCambio(j) {
     guardarLuego = setTimeout(() => guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x))), 250);
 }
 
+// Los íconos de los botones del jugador (editar, otra foto, borrar), del mismo trazo que los demás.
+const icono = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONO_EDITAR = icono('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>');
+const ICONO_FOTO = icono('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>');
+const ICONO_BORRAR = icono('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>');
 function pantallaAjustar() {
     const tanda = tandaActual();
     if (!tanda.length) return (location.hash = '#/taller');
@@ -718,7 +723,12 @@ function pantallaAjustar() {
 <section class="pagina taller taller-ajustar">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
-  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button> · <label class="ronda-texto taller-otra">Cambiar la foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label> · <button type="button" class="ronda-texto rojo" data-borrar-aca>Borrar</button></p>
+  <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><span id="taller-pais"></span></p>
+  <div class="taller-acciones" role="group" aria-label="El jugador">
+    <button type="button" data-datos>${ICONO_EDITAR}Nombre y país</button>
+    <label>${ICONO_FOTO}Cambiar foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label>
+    <button type="button" class="peligro" data-borrar-aca>${ICONO_BORRAR}Borrar</button>
+  </div>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
   <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
   <p class="taller-estado" id="taller-estado" aria-live="polite"></p>
@@ -804,6 +814,13 @@ function pantallaAjustar() {
             const j = jug();
             document.getElementById('taller-titulo').textContent = `Ajustá a ${j.nombre}`;
             document.getElementById('taller-pais').textContent = j.pais || 'Sin bandera';
+            const bandera = document.getElementById('taller-bandera');
+            const src = j.pais ? encodeURI(`banderas/${j.pais}.webp`) : '';
+            if (bandera.getAttribute('src') !== src) {
+                bandera.hidden = !src;
+                if (src) bandera.src = src;
+                else bandera.removeAttribute('src');
+            }
             dibujar(grande, j, vistaActual, conGuias);
             const mini = contTanda.querySelector(`[data-jugador="${CSS.escape(j.id)}"] canvas`);
             if (mini) dibujar(mini, j, vistaActual, false);
