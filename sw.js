@@ -8,12 +8,12 @@
 // escudos de escudos-pf/, que se guardan la primera vez que se ven: pasan a la versión nueva si no cambiaron, así no
 // se pierden al actualizar (y andan sin señal en la cancha). La línea de abajo la cambia scripts/preparar-imagenes.py
 // en cada versión, para que el celular note que hay una nueva aunque sw.js no cambie.
-// versión: pfc-20261219142121
+// versión: pfc-20261219145126
 
 importScripts('sw-archivos.js');
 
 const CACHE = self.VERSION;
-const FIJOS = /\.(webp|png|jpg|woff2)$/;
+const FIJOS = /\.(webp|png|jpg|woff2|wasm|onnx)$/; // y el motor y los modelos de la automática (11 MB): de lo guardado, sin gastar datos
 
 const HUELLAS = self.HUELLAS ?? {};
 const LISTA = 'huellas.json'; // en cada versión guardada, las huellas con las que se guardó

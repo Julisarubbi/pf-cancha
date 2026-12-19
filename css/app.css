@@ -1421,7 +1421,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
    960 a 1279 px, el círculo a la izquierda y el resto a la derecha; desde 1280, tres columnas: la tanda a la izquierda
    (siempre a la vista), el círculo grande al medio y los controles a la derecha. */
 .taller-tanda-lado, .taller-herramientas, .taller-guardar { display: flex; flex-direction: column; }
-.taller-herramientas > .boton, .taller-guardar > .boton, .taller-guardar > a.boton { flex: none; }
+.taller-herramientas > .boton, .taller-guardar > .boton, .taller-guardar > a.boton, .taller-tanda-lado > .boton { flex: none; }
 @media (min-width: 960px) {
     .pagina.taller { max-width: 1440px; padding-left: 32px; padding-right: 32px; }
     .taller-grilla { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; }

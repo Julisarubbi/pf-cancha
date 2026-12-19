@@ -1,0 +1,10 @@
+Los modelos de la automática del taller de gráficas (js/automatica.js), que corren en el navegador con onnxruntime-web.
+
+yunet.onnx: YuNet (face_detection_yunet_2023mar), de OpenCV Zoo (https://github.com/opencv/opencv_zoo), licencia MIT.
+  Encuentra la cara, los ojos, la nariz y la boca. Es el original con la entrada de tamaño libre (alto y ancho), para
+  buscar la cara a 1125 px como en las pruebas: da exactamente lo mismo que cv.FaceDetectorYN.
+
+persona.onnx: el modelo de selfie de MediaPipe (selfie_segmentation.tflite, del paquete @mediapipe/selfie_segmentation),
+  licencia Apache 2.0 (https://github.com/google-ai-edge/mediapipe). Separa a la persona del fondo. Pasado de TFLite a
+  ONNX (entrada [1,3,256,256] RGB de 0 a 1, salida [1,1,256,256] de 0 a 1); comparado con el original en 8 fotos: la
+  diferencia máxima fue 0,00007 y la máscara salió 100 % igual.

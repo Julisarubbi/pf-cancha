@@ -8,9 +8,10 @@
 // Lo guardado, todo en el celular:
 //   la foto original de cada jugador, en el almacén `fotos` con la clave 'taller:<id>' (como imagen, sin achicar salvo
 //   que pase de 4000 px de lado);
-//   los datos, en localStorage 'pfc:taller:jugadores': [{ id, nombre, pais, w, h, A, A0, hecha, fecha }], donde A es el
-//   encuadre (cómo va la foto original en la gráfica de 3375: [a, b, c, d, e, f], como setTransform del canvas) y A0
-//   el de entrada, al que vuelve «Desde cero»;
+//   los datos, en localStorage 'pfc:taller:jugadores': [{ id, nombre, pais, w, h, A, A0, hecha, fecha, auto }], donde A
+//   es el encuadre (cómo va la foto original en la gráfica de 3375: [a, b, c, d, e, f], como setTransform del canvas), A0
+//   el de entrada, al que vuelve «Automática», y auto si A0 es el de la automática (js/automatica.js) o, si no encontró
+//   la cara, el de llenar el círculo;
 //   la tanda que se está ajustando (los ids), en 'pfc:taller:tanda'.
 // El respaldo general ya lleva todo esto (el almacén de fotos entero y todo lo de localStorage que empieza con «pfc:»).
 //
@@ -24,6 +25,7 @@ import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem } from '
 import { entregar, notaEn, preguntar, tamano } from './compartir.js';
 import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { recibirDelTaller } from './categorias.js';
+import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 
 const N = 3375;
@@ -60,9 +62,8 @@ const inv = (A) => {
 const ap = (A, p) => [A[0] * p[0] + A[2] * p[1] + A[4], A[1] * p[0] + A[3] * p[1] + A[5]];
 const esMatriz = (A) => Array.isArray(A) && A.length === 6 && A.every((v) => Number.isFinite(v)) && Math.abs(A[0] * A[3] - A[1] * A[2]) > 1e-9;
 
-// Cómo entra una foto nueva, sin la automática (llega en la próxima entrega): llena el círculo, centrada a lo ancho y
-// con la parte de arriba de la foto arriba del círculo, que es donde suele estar la cabeza. Las fotos acostadas, un poco
-// más cerca.
+// Cómo entra una foto si la automática no encuentra la cara (o no puede arrancar): llena el círculo, centrada a lo ancho
+// y con la parte de arriba de la foto arriba del círculo, que es donde suele estar la cabeza. Las acostadas, más cerca.
 export function encuadreInicial(w, h) {
     const D = 2 * R_FOTO;
     const k = h >= w ? D / w : (D / h) * 1.3;
@@ -122,7 +123,7 @@ const jugadorValido = (j) =>
 const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '' }));
 function guardarJugadores(lista) {
     try {
-        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha }))));
+        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto }))));
         return true;
     } catch {
         alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
@@ -621,19 +622,24 @@ async function guardarSubidas(boton, decir) {
         reemplazar = que === 'reemplazar';
     }
     boton.disabled = true;
+    boton.textContent = 'Preparando la automática…';
+    const conAutomatica = await prepararAutomatica().then(() => true, () => false);
     const ids = [];
     let fallaron = 0;
+    let sinCara = 0;
     for (let i = 0; i < porSubir.length; i++) {
         const s = porSubir[i];
-        boton.textContent = `Guardando ${i + 1} de ${porSubir.length}…`;
+        boton.textContent = `Acomodando ${i + 1} de ${porSubir.length}…`;
         try {
             const { blob, w, h, img } = await fotoParaGuardar(s.archivo);
             const nombre = s.nombre.trim();
             const viejo = reemplazar ? lista.find((j) => sinTildes(j.nombre) === sinTildes(nombre)) : null;
             const id = viejo?.id ?? nuevoId();
             await guardarFoto(claveFoto(id), blob, { nombre, fecha: Date.now() });
-            const A0 = encuadreInicial(w, h);
-            const j = { id, nombre, pais: s.pais, w, h, A: A0.slice(), A0, hecha: false, fecha: Date.now() };
+            const auto = conAutomatica ? await encuadreAutomatico(img, w, h).catch(() => null) : null;
+            if (conAutomatica && !auto) sinCara++;
+            const A0 = limitar(auto ?? encuadreInicial(w, h), w, h);
+            const j = { id, nombre, pais: s.pais, w, h, A: A0.slice(), A0, hecha: false, fecha: Date.now(), auto: !!auto };
             lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
             if (!guardarJugadores(lista)) break;
             const vista = achicada(img, LADO_VISTA);
@@ -656,6 +662,8 @@ async function guardarSubidas(boton, decir) {
         return decir('No se pudo guardar ninguna foto. Probá con otras (JPEG o PNG).', true);
     }
     if (fallaron) alert(`${fallaron === 1 ? 'Una foto no se pudo abrir' : `${fallaron} fotos no se pudieron abrir`}: las demás quedaron guardadas.`);
+    else if (sinCara) alert(`En ${sinCara === 1 ? 'una foto' : `${sinCara} fotos`} la automática no encontró la cara: ${sinCara === 1 ? 'entró' : 'entraron'} llenando el círculo. Acomodala${sinCara === 1 ? '' : 's'} a mano.`);
+    else if (!conAutomatica) alert('La automática no pudo arrancar en este navegador: las fotos entraron llenando el círculo.');
     guardarTanda(ids);
     elegidos = new Set(ids);
     location.hash = '#/taller/ajustar';
@@ -699,7 +707,7 @@ function pantallaAjustar() {
   <div class="taller-botones">
     <button type="button" id="taller-guias">Sin guías</button>
     <button type="button" id="taller-deshacer">Deshacer</button>
-    <button type="button" id="taller-cero">Desde cero</button>
+    <button type="button" id="taller-cero">Automática</button>
   </div>
   <div class="taller-botones taller-gestos">
     <button type="button" data-gesto="izq" aria-label="Girar a la izquierda">↺</button>
@@ -752,7 +760,7 @@ function pantallaAjustar() {
             // Lo corregido, en el lugar de dos líneas siempre (PF, 19/12/2026: que la gráfica no salte al cambiar el texto).
             const t = corregido(j);
             const estado = document.getElementById('taller-estado');
-            estado.textContent = t ? `Corregida: ${t}` : 'Como entró';
+            estado.textContent = t ? `Corregida: ${t}` : j.auto ? 'Como la dejó la automática' : 'Como entró';
             estado.classList.toggle('tocada', !!t);
             // Una foto chica, agrandada más de 4 veces, en la gráfica de 3375 se ve borrosa: una línea abajo, sin cartel.
             const k = Math.sqrt(Math.abs(j.A[0] * j.A[3] - j.A[1] * j.A[2]));
@@ -760,7 +768,7 @@ function pantallaAjustar() {
             chica.hidden = k <= 4;
             if (!chica.hidden) chica.textContent = `Foto chica (${j.w} × ${j.h}): en la gráfica grande puede verse borrosa.`;
             document.getElementById('taller-deshacer').disabled = !pilaDe(j).length;
-            document.getElementById('taller-cero').disabled = !t;
+            document.getElementById('taller-cero').disabled = (!t && j.auto) || automaticaCorriendo;
             const bGuias = document.getElementById('taller-guias');
             bGuias.textContent = conGuias ? 'Sin guías' : 'Con guías';
             bGuias.classList.toggle('activo', conGuias);
@@ -900,10 +908,39 @@ function pantallaAjustar() {
         jug().A = p.pop();
         cambio();
     };
-    document.getElementById('taller-cero').onclick = () => {
+    // «Automática»: vuelve a como la dejó la automática; si entró sin ella (de antes, o sin cara), la corre ahora.
+    document.getElementById('taller-cero').onclick = async () => {
+        const j = jug();
+        if (j.auto) {
+            recordar();
+            j.A = j.A0.slice();
+            return cambio();
+        }
+        const b = document.getElementById('taller-cero');
+        automaticaCorriendo = true;
+        b.disabled = true;
+        b.textContent = 'Acomodando…';
+        let A = null;
+        try {
+            const blob = await fotoComoImagen(claveFoto(j.id));
+            if (blob) A = await encuadreAutomatico(await cargarImagen(blob), j.w, j.h);
+        } catch {
+            A = null;
+        }
+        automaticaCorriendo = false;
+        if (!b.isConnected) return;
+        b.textContent = 'Automática';
+        if (!A) {
+            pintar();
+            return alert('La automática no encontró la cara en esta foto: acomodala a mano.');
+        }
         recordar();
-        jug().A = jug().A0.slice();
-        cambio();
+        j.A0 = limitar(A, j.w, j.h);
+        j.A = j.A0.slice();
+        j.auto = true;
+        clearTimeout(guardarLuego);
+        guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, A0: j.A0, auto: true } : x)));
+        pintar();
     };
     document.getElementById('taller-listo').onclick = () => {
         jug().hecha = true;
@@ -946,6 +983,7 @@ function pantallaAjustar() {
     pintar();
 }
 let pintarAjustar = null;
+let automaticaCorriendo = false;
 addEventListener('resize', () => pintarAjustar?.());
 // Las flechas del teclado mueven, [ y ] giran, + y − agrandan (solo en Ajustar y fuera de los campos de texto).
 let ajustarConTecla = null;
@@ -1183,8 +1221,8 @@ async function compartirBiblioteca(boton, decir) {
             boton.textContent = `Preparando ${i + 1} de ${todos.length}…`;
             const blob = await fotoComoImagen(claveFoto(todos[i].id));
             if (!blob) continue;
-            const { nombre, pais, w, h, A, A0, hecha } = todos[i];
-            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, foto: await fotoComoTexto(blob) });
+            const { nombre, pais, w, h, A, A0, hecha, auto } = todos[i];
+            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, auto: !!auto, foto: await fotoComoTexto(blob) });
         }
         const dia = new Date().toISOString().slice(0, 10);
         preparada = new File([JSON.stringify({ formato: FORMATO, version: VERSION, fecha: Date.now(), jugadores })], `Taller de graficas ${dia} - PF Cancha.json`, { type: 'application/json' });
@@ -1214,7 +1252,7 @@ export function leerBiblioteca(texto) {
         const w = Math.round(Number(j?.w));
         const h = Math.round(Number(j?.h));
         if (!nombre || !(w > 0 && w <= 20000 && h > 0 && h <= 20000) || !esMatriz(j.A) || !esMatriz(j.A0) || typeof j.foto !== 'string' || !IMAGEN.test(j.foto)) continue;
-        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, foto: j.foto });
+        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, auto: j.auto === true, foto: j.foto });
     }
     if (!jugadores.length) throw new Error('Este archivo no tiene ningún jugador.');
     return jugadores;
@@ -1249,7 +1287,7 @@ async function recibirBiblioteca(archivo, decir) {
             decir('No entró todo: el celular no tiene lugar.', true);
             break;
         }
-        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, fecha: Date.now() };
+        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, fecha: Date.now() };
         lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
         vistas.delete(id);
         if (viejo) cambiados++;

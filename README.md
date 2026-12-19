@@ -413,8 +413,16 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   nunca se sale de sus bordes** (PF, 19/12/2026): no deja achicar más de lo que da la foto ni correrla afuera, así
   ninguna gráfica queda con huecos (`limitar`). Si la foto es chica (agrandada más de 4 veces), avisa que puede verse
   borrosa, con una línea debajo de «Listo» (sin cartel). Lo corregido ocupa siempre el lugar de dos líneas, así el
-  círculo no salta. Todavía entra sin la automática: llena el círculo con la parte de arriba de la foto arriba
-  (`encuadreInicial`).
+  círculo no salta. «Automática» vuelve a como la dejó la automática (o, si el jugador entró sin ella, la corre ahí).
+- **La automática** (`js/automatica.js`, PF 19/12/2026): al subir, cada foto se acomoda sola («Acomodando 3 de 8…»),
+  con la regla de la «fila 1» de las pruebas: la cabeza del tamaño de las 14 gráficas de Canva de PF y centrada, sin
+  contar el pelo suelto. Usa dos modelos en el navegador, sin señal, con onnxruntime-web (`js/vendor/ort/`, 11 MB que se
+  guardan una vez): `modelos/yunet.onnx` (la cara, YuNet de OpenCV) y `modelos/persona.onnx` (la persona, el modelo de
+  selfie de MediaPipe pasado a ONNX); de dónde salen y sus licencias, en los `LEEME.txt`. Arma la gráfica a 1125, mide
+  (tamaño: ojos a boca, alto de la caja de la cara y raíz del área de la cabeza; altura: entre lo más alto de la cabeza y
+  los ojos; costado: un cuarto la cara y tres cuartos la cabeza) y corrige hasta 6 veces. Tarda de 1 a 4 segundos por
+  foto. Si no encuentra la cara, la foto entra llenando el círculo con la parte de arriba arriba (`encuadreInicial`) y
+  avisa. El motor y los modelos se sirven de lo guardado (`FIJOS` en `sw.js`), así no gastan datos en cada uso.
 - **En la compu, todo el ancho:** la biblioteca y la tanda con todas las columnas que entren; en la tanda, el panel de
   guardar a la derecha; en Ajustar, desde 1280 px, la tanda a la izquierda, el círculo grande al medio y los controles a
   la derecha (de 960 a 1279, el círculo a la izquierda y el resto a la derecha).
