@@ -24,7 +24,7 @@ import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso a
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
-import { prepararPase, dibujarPase } from './pase-video.js';
+import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -232,7 +232,8 @@ const pase = {
     titulo: 'Adivinar la transferencia',
     tituloDe: (r) => `Adivinar la transferencia${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
     preparar: (r) => prepararPase(r),
-    dibujar: (c, t, r, marcas = r.aciertos) => dibujarPase(c, t, r, marcas)
+    dibujar: (c, t, r, marcas = r.aciertos) => dibujarPase(c, t, r, marcas),
+    moverFoto: { ...quien.moverFoto, marcar: (c, r, k) => marcarFotoPase(c, r.carreras[k]) } // su foto va más chica
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.

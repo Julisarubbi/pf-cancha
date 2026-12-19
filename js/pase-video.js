@@ -8,7 +8,7 @@
 //
 // La ronda es la de falta con juego: 'pase'; cada carrera trae esc: [de dónde salió, adónde fue], monto y anio.
 
-import { prepararFalta, dibujarTablero, pasosDe, piezas as P } from './falta-video.js';
+import { prepararFalta, dibujarTablero, pasosDe, cajaDeFoto, piezas as P } from './falta-video.js';
 import { figuraOculta, placaOculta, selloYReloj } from './quien-video.js';
 
 export const prepararPase = (r) => prepararFalta(r);
@@ -17,10 +17,15 @@ export const prepararPase = (r) => prepararFalta(r);
 const ESCUDO = 112; // el lado de cada escudo
 const SEPARA = 178; // del centro del tablero al centro de cada escudo
 const FLECHA = 92; // media flecha
-const FILA = P.TY + 232; // arriba de los escudos
+// La fila del pase, con el mismo aire arriba (hasta la placa del nombre, con su sombra) que abajo (hasta el borde de la
+// gráfica): PF, 19/12/2026. La placa (alto 44, sombra 5) termina en TY + 190 − SUBE_PLACA + 22 + 5.
+const SUBE_PLACA = 18; // cuánto más arriba va la placa del nombre
+const ACHICA = (190 - SUBE_PLACA) / 190; // la foto, para que siga apoyada en la placa
+const FIN_PLACA = 190 - SUBE_PLACA + 22 + 5;
+const FILA = P.TY + FIN_PLACA + (P.TH - FIN_PLACA - ESCUDO) / 2; // arriba de los escudos (y del monto)
 const MEDIO = FILA + ESCUDO / 2; // la altura de la flecha
 const CX = P.TX + P.TW / 2;
-export const MONTO_MAX = 220; // lo más ancho que puede ser el monto (se achica si no entra)
+export const MONTO_MAX = 236; // lo más ancho que puede ser el monto (se achica si no entra)
 
 // El monto como va escrito: «LIBRE», o el número con sus puntos y el signo que haya puesto PF («€45.000.000»).
 export function textoMonto(m) {
@@ -49,60 +54,74 @@ function escudo(c, t, src, cx, desde, brillo = 0) {
     c.drawImage(im, -dw / 2, -dh / 2, dw, dh);
     c.restore();
 }
-// La flecha negra gruesa, que crece de izquierda a derecha.
+// La flecha negra gruesa, que crece de izquierda a derecha: un trazo con las puntas redondeadas y la punta abierta,
+// como en las gráficas de Canva de PF (19/12/2026).
 function flecha(c, t, desde) {
     const p = P.easeOut((t - desde) / 0.35);
     if (p <= 0) return;
-    const x0 = CX - FLECHA, largo = 2 * FLECHA * p;
-    const punta = Math.min(26, largo), alto = 7, ala = 19;
+    const x0 = CX - FLECHA + 5, largo = (2 * FLECHA - 10) * p;
+    const punta = Math.min(18, largo * 0.5);
     c.save();
-    c.fillStyle = '#0b0b0b';
-    c.beginPath();
-    c.moveTo(x0, MEDIO - alto);
-    c.lineTo(x0 + largo - punta, MEDIO - alto);
-    c.lineTo(x0 + largo - punta, MEDIO - ala);
-    c.lineTo(x0 + largo, MEDIO);
-    c.lineTo(x0 + largo - punta, MEDIO + ala);
-    c.lineTo(x0 + largo - punta, MEDIO + alto);
-    c.lineTo(x0, MEDIO + alto);
-    c.closePath();
+    c.strokeStyle = '#0b0b0b';
+    c.lineWidth = 9;
+    c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.strokeStyle = '#ffffff';
-    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x0, MEDIO);
+    c.lineTo(x0 + largo, MEDIO);
+    c.moveTo(x0 + largo - punta, MEDIO - punta);
+    c.lineTo(x0 + largo, MEDIO);
+    c.lineTo(x0 + largo - punta, MEDIO + punta);
     c.stroke();
-    c.fill();
     c.restore();
 }
-// Un texto blanco con contorno negro, centrado en cx con sus mayúsculas centradas en cy (como los años de falta).
-function contorneado(c, texto, cx, cy, fuente, grosor, espacio, p) {
-    if (p <= 0 || !texto) return;
+// El texto del monto y del año: blanco, bien grueso, con un brillo oscuro y suave alrededor (no un contorno duro), como
+// en Canva; el signo de la moneda, más finito. `partes`: [texto, peso] en orden. Centrado en cx, con las mayúsculas
+// centradas en cy; entra creciendo un poco.
+function brillante(c, partes, cx, cy, tam, p) {
+    if (p <= 0 || !partes.some(([t]) => t)) return;
+    const fuente = (peso) => `${peso} ${tam}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    const anchos = partes.map(([t, peso]) => {
+        c.font = fuente(peso);
+        return c.measureText(t).width;
+    });
+    const total = anchos.reduce((a, b) => a + b, 0);
     c.save();
     c.globalAlpha *= p;
     c.translate(cx, cy);
-    const s = 1.25 - 0.25 * p;
+    const s = 1.2 - 0.2 * p;
     c.scale(s, s);
-    c.font = fuente;
-    c.textAlign = 'center';
-    c.textBaseline = 'alphabetic';
-    P.conEspacio(c, espacio);
+    c.font = fuente(800);
     const y = c.measureText('H').actualBoundingBoxAscent / 2;
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    c.lineWidth = grosor;
-    c.strokeStyle = '#000';
-    c.strokeText(texto, espacio / 2, y);
-    c.fillStyle = '#fff';
-    c.fillText(texto, espacio / 2, y);
-    P.conEspacio(c, 0);
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#ffffff';
+    // El brillo, en dos pasadas (una ancha y otra más pegada) para que se note sobre los fondos claros.
+    for (const [blur, alfa] of [[14, 0.55], [5, 0.7]]) {
+        c.shadowColor = `rgba(0,0,0,${alfa})`;
+        c.shadowBlur = blur * P.EY;
+        let x = -total / 2;
+        partes.forEach(([t, peso], k) => {
+            c.font = fuente(peso);
+            c.fillText(t, x, y);
+            x += anchos[k];
+        });
+    }
     c.restore();
 }
-// La fuente del monto: Anton de 34, más chica si no entra.
-function fuenteMonto(c, texto) {
-    let tam = 34;
-    c.font = `${tam}px Anton, Impact, sans-serif`;
-    const w = P.anchoTexto(c, texto, 1);
-    if (w > MONTO_MAX) tam = Math.max(18, Math.floor((tam * MONTO_MAX) / w));
-    return `${tam}px Anton, Impact, sans-serif`;
+// El monto en partes: el signo de la moneda (€, US$, $…) finito y el número grueso. «LIBRE», todo grueso.
+function partesMonto(texto) {
+    const m = texto.match(/^([^\d]*?)\s*(\d[\d.,]*\s*\S*)$/);
+    return m && m[1] ? [[m[1], 400], [m[2], 800]] : [[texto, 800]];
+}
+// La letra del monto: 36 (el número, como en Canva), más chica si no entra entre los escudos.
+function tamMonto(c, partes) {
+    let ancho = 0;
+    for (const [t, peso] of partes) {
+        c.font = `${peso} 36px "Plus Jakarta Sans", system-ui, sans-serif`;
+        ancho += c.measureText(t).width;
+    }
+    return ancho > MONTO_MAX ? Math.max(18, Math.floor((36 * MONTO_MAX) / ancho)) : 36;
 }
 // El pase: los dos escudos, la flecha, el monto y el año. `comienzos`: cuándo entra cada pieza (en el barrido, cuando
 // la franja le pasa por encima); si no, de a una desde que aparece.
@@ -112,9 +131,9 @@ function fila(c, t, cc, desde, comienzos) {
     if (de) escudo(c, t, de.src, CX - SEPARA, cuando[0]);
     flecha(c, t, cuando[1]);
     if (a) escudo(c, t, a.src, CX + SEPARA, cuando[2]);
-    const monto = textoMonto(cc.monto);
-    contorneado(c, monto, CX, MEDIO - 34, fuenteMonto(c, monto), 6, 1, P.avance(t, cuando[3], 0.35));
-    contorneado(c, String(cc.anio ?? '').trim(), CX, MEDIO + 34, '800 20px "Plus Jakarta Sans", system-ui, sans-serif', 4, -0.2, P.avance(t, cuando[1] + 0.2, 0.35));
+    const partes = partesMonto(textoMonto(cc.monto));
+    brillante(c, partes, CX, MEDIO - 43, tamMonto(c, partes), P.avance(t, cuando[3], 0.35));
+    brillante(c, [[String(cc.anio ?? '').trim(), 800]], CX, MEDIO + 41, 28, P.avance(t, cuando[1] + 0.2, 0.35));
 }
 function comienzos(r, i) {
     const p = pasosDe(r)[i];
@@ -124,8 +143,18 @@ function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
     const desde = P.entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
+    // La placa del nombre, más arriba que en las otras gráficas (PF, 19/12/2026: que abajo no quede todo apretado), y
+    // la foto apenas más chica para seguir apoyada en ella.
+    c.save();
+    c.translate(CX, P.TY);
+    c.scale(ACHICA, ACHICA);
+    c.translate(-CX, -P.TY);
     figuraOculta(c, cc, t, resp);
+    c.restore();
+    c.save();
+    c.translate(0, -SUBE_PLACA);
     placaOculta(c, t, cc, k, resp);
+    c.restore();
     fila(c, t, cc, desde, P.transicionDe(r) === 'barrido' && i > 0 ? comienzos(r, i) : null);
     selloYReloj(c, t, r, k, i, resp, desde, pasosDe(r));
 }
@@ -159,4 +188,20 @@ const PASE = {
     tarjeta,
     final: (c, t, r, k, marcas) => P.finalCon(c, t, r, k, marcas, { minis, texto: (cc, si) => (si ? P.corto(cc.placa) : '?') })
 };
+// La caja de la foto en este tablero (más chica, ver ACHICA), para marcarla y tocarla en las vistas previas.
+export function cajaDeFotoPase(cc) {
+    const k = cajaDeFoto(cc);
+    return k ? { ...k, x: CX + (k.x - CX) * ACHICA, y: P.TY + (k.y - P.TY) * ACHICA, w: k.w * ACHICA, h: k.h * ACHICA } : null;
+}
+export function marcarFotoPase(c, cc) {
+    const k = cajaDeFotoPase(cc);
+    if (!k) return;
+    c.save();
+    c.setTransform(c.canvas.width / P.W, 0, 0, c.canvas.height / P.H, 0, 0);
+    c.strokeStyle = '#19e065';
+    c.lineWidth = 2.5;
+    c.setLineDash([8, 5]);
+    c.strokeRect(k.x - 2, k.y - 2, k.w + 4, k.h + 4);
+    c.restore();
+}
 export const dibujarPase = (c, t, r, marcas = r.aciertos) => dibujarTablero(c, t, r, marcas, PASE);

@@ -32,7 +32,7 @@ import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDe
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
-import { prepararPase, dibujarPase, textoMonto } from './pase-video.js';
+import { prepararPase, dibujarPase, textoMonto, cajaDeFotoPase, marcarFotoPase } from './pase-video.js';
 import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -154,6 +154,8 @@ const MOTOR_PASE = {
     datos: (j) => ({ falta: null, monto: String(j.monto ?? '').trim(), anio: String(j.anio ?? '').trim() }),
     preparar: (r) => prepararPase(r),
     dibujar: (c, t, r, m) => dibujarPase(c, t, r, m),
+    caja: (cc) => cajaDeFotoPase(cc), // la foto va más chica que en los otros (para que la placa suba)
+    marcar: (c, cc) => marcarFotoPase(c, cc),
     enLienzo: true,
     fraseAcierto: 'aparecen la foto y el nombre',
     queAparece: 'el pase'
@@ -941,7 +943,7 @@ async function pintarVista(ed, j, imgs) {
     if (turno !== vistaTurno || !lienzo.isConnected) return; // ya hay una más nueva, o se fue de la pantalla
     M.dibujar(lienzo.getContext('2d'), vistaAcerto ? 3 : 2, r);
     vistaActual = r;
-    if (fotoMarcada) marcarFoto(lienzo.getContext('2d'), r.carreras[0]);
+    if (fotoMarcada) (M.marcar ?? marcarFoto)(lienzo.getContext('2d'), r.carreras[0]);
 }
 
 // ---------- Correr la foto (PF, 17/12/2026: «que uno pueda mover esa foto para la derecha, para la izquierda, para
@@ -1026,7 +1028,7 @@ export async function faltaJugador(app, id, jid) {
         // Tocar la foto en la vista previa la marca; tocar afuera (salvo los botones de mover), la desmarca.
         if (e.target.id === 'falta-vista') {
             const r = e.target.getBoundingClientRect();
-            const k = vistaActual ? cajaDeFoto(vistaActual.carreras[0]) : null;
+            const k = vistaActual ? (M.caja ?? cajaDeFoto)(vistaActual.carreras[0]) : null;
             const x = ((e.clientX - r.left) / r.width) * 694, y = ((e.clientY - r.top) / r.height) * 390;
             fotoMarcada = Boolean(k) && x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h;
             return vista();
