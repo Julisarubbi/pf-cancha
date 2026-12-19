@@ -1481,6 +1481,22 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
    960 a 1279 px, el círculo a la izquierda y el resto a la derecha; desde 1280, tres columnas: la tanda a la izquierda
    (siempre a la vista), el círculo grande al medio y los controles a la derecha. */
 .taller-tanda-lado, .taller-herramientas, .taller-guardar { display: flex; flex-direction: column; }
+.taller-guardar { gap: 10px; }
+@media (max-width: 959px) { .taller-pagina-tanda > .taller-guardar { margin-top: 18px; } }
+.taller-caja { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #0d1410; border: 1px solid var(--borde); }
+.taller-caja-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.taller-caja-cabeza > div { min-width: 0; }
+.taller-caja h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.taller-caja p { margin: 3px 0 0; font-size: 13px; line-height: 1.35; color: var(--suave); }
+.taller-caja-boton { flex: none; height: 40px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.taller-caja-boton:hover { border-color: var(--queda); }
+.taller-caja-boton:disabled { opacity: 0.5; cursor: default; }
+.taller-caja .taller-guardar-png { flex: none; margin-top: 0; height: 52px; }
+.taller-caja .taller-lado { margin: 0; }
+.taller-caja .nota { margin: 0; }
+.taller-volver { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 4px; padding: 6px 0; color: var(--suave); font-size: 14px; font-weight: 700; text-decoration: none; }
+.taller-volver:hover { color: var(--texto); }
+.taller-volver svg { width: 18px; height: 18px; }
 .taller-herramientas > .boton, .taller-guardar > .boton, .taller-guardar > a.boton, .taller-tanda-lado > .boton { flex: none; }
 @media (min-width: 960px) {
     .pagina.taller { max-width: 1440px; padding-left: 32px; padding-right: 32px; }

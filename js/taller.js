@@ -187,10 +187,12 @@ async function vistaDe(j) {
 // ---------- El aro con los colores del equipo (PF, 19/12/2026) ----------
 // En lugar de la bandera del país, el aro puede ir con colores elegidos a mano (j.aro: { colores: 1 a 3, dibujo,
 // cantidad, nombre }). El país queda igual (para la bandera de la ficha y los nombres de «El mejor, por país»).
-// Los dibujos, como si el aro fuera el borde de una bandera redonda (al 90 % del radio, como las de banderas/):
-// un color; mitades (izquierda y derecha); franjas (de arriba abajo, en el orden de los colores); bastones (rayas
-// verticales que alternan los colores); banda (en diagonal, de arriba a la izquierda a abajo a la derecha).
-export const DIBUJOS_ARO = [['uno', 'Un color'], ['mitades', 'Mitades'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda']];
+// Los dibujos son una bandera redonda recortada por el aro (PF, 19/12/2026: «los bastones siempre verticales»): un
+// color; mitades (izquierda y derecha); franjas (de arriba abajo, en el orden de los colores); bastones (rayas
+// verticales que alternan los colores, como la camiseta de Racing); banda (en diagonal: «baja», de arriba a la
+// izquierda a abajo a la derecha, o «sube», de abajo a la izquierda a arriba a la derecha; con 3 colores, la banda
+// lleva bordes del tercero); y salvavidas (pedazos iguales alrededor del aro que alternan los colores).
+export const DIBUJOS_ARO = [['uno', 'Un color'], ['mitades', 'Mitades'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda'], ['salvavidas', 'Salvavidas']];
 const HEX_ARO = /^#[0-9a-f]{6}$/i;
 function aroLimpio(a) {
     if (!a || typeof a !== 'object') return null;
@@ -198,22 +200,70 @@ function aroLimpio(a) {
     if (!colores.length) return null;
     const dibujo = DIBUJOS_ARO.some(([k]) => k === a.dibujo) ? a.dibujo : 'uno';
     const n = Math.round(Number(a.cantidad));
-    return { colores, dibujo, cantidad: Number.isFinite(n) ? Math.max(4, Math.min(24, n)) : 8, nombre: typeof a.nombre === 'string' ? a.nombre.trim().slice(0, 40) : '' };
+    return { colores, dibujo, cantidad: Number.isFinite(n) ? Math.max(4, Math.min(24, n)) : 8, sentido: a.sentido === 'sube' ? 'sube' : 'baja', nombre: typeof a.nombre === 'string' ? a.nombre.trim().slice(0, 40) : '' };
 }
-function colorDeAro(aro, th) {
+// Pinta el dibujo del aro en el anillo de centro (cx, cy) entre los radios r1 y r2 (r1 = 0: el círculo entero, para la
+// muestra de la ficha). Lo de cada color pisa un poquito al de al lado, para que no queden rayitas entre medio.
+function pintarDibujoAro(ctx, aro, cx, cy, r1, r2) {
     const c = aro.colores;
-    const x = 0.9 * Math.cos(th), y = 0.9 * Math.sin(th);
-    const entre = (i, n) => Math.max(0, Math.min(n - 1, i));
-    if (aro.dibujo === 'mitades') return x < 0 ? c[0] : c[1] ?? c[0];
-    if (aro.dibujo === 'franjas') return c[entre(Math.floor(((y + 1) / 2) * c.length), c.length)];
-    if (aro.dibujo === 'bastones') return c[entre(Math.floor(((x + 1) / 2) * aro.cantidad), aro.cantidad) % c.length];
-    if (aro.dibujo === 'banda') return Math.abs((x - y) / Math.SQRT2) < 0.27 ? c[1] ?? c[0] : c[0];
-    return c[0];
+    const x0 = cx - r2, y0 = cy - r2, lado = 2 * r2, pisa = Math.max(0.5, r2 / 800);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r2, 0, 2 * Math.PI);
+    if (r1 > 0) ctx.arc(cx, cy, r1, 0, 2 * Math.PI, true);
+    ctx.clip('evenodd');
+    ctx.fillStyle = c[0];
+    ctx.fillRect(x0 - 2, y0 - 2, lado + 4, lado + 4);
+    if (aro.dibujo === 'mitades' && c[1]) {
+        ctx.fillStyle = c[1];
+        ctx.fillRect(cx - pisa, y0 - 2, r2 + 2 + pisa, lado + 4);
+    } else if (aro.dibujo === 'franjas') {
+        const alto = lado / c.length;
+        c.forEach((color, i) => {
+            if (!i) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(x0 - 2, y0 + i * alto - pisa, lado + 4, i === c.length - 1 ? alto + 2 + pisa : alto + 2 * pisa);
+        });
+    } else if (aro.dibujo === 'bastones') {
+        const ancho = lado / aro.cantidad;
+        for (let i = 0; i < aro.cantidad; i++) {
+            const color = c[i % c.length];
+            if (color === c[0]) continue;
+            ctx.fillStyle = color;
+            ctx.fillRect(x0 + i * ancho - pisa, y0 - 2, ancho + 2 * pisa, lado + 4);
+        }
+    } else if (aro.dibujo === 'banda' && c[1]) {
+        ctx.translate(cx, cy);
+        ctx.rotate(((aro.sentido === 'sube' ? -1 : 1) * Math.PI) / 4);
+        const banda = lado * 0.27;
+        if (c[2]) {
+            ctx.fillStyle = c[2];
+            ctx.fillRect(-lado, -banda / 2 - lado * 0.035, 2 * lado, banda + lado * 0.07);
+        }
+        ctx.fillStyle = c[1];
+        ctx.fillRect(-lado, -banda / 2, 2 * lado, banda);
+    } else if (aro.dibujo === 'salvavidas') {
+        const n = aro.cantidad * c.length; // «cantidad» pedazos de cada color
+        for (let i = 0; i < n; i++) {
+            const color = c[i % c.length];
+            if (color === c[0]) continue;
+            const a = -Math.PI / 2 + ((i - 0.5) / n) * 2 * Math.PI;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r2 + 2, a - pisa / r2, a + (2 * Math.PI) / n + pisa / r2);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+    ctx.restore();
 }
-const coloresDeAro = (aro, k) => Array.from({ length: k }, (_, i) => colorDeAro(aro, ((i + 0.5) / k) * 2 * Math.PI));
-// Los colores del aro de un jugador: los suyos, si tiene, o los de la bandera de su país.
+// El aro de un jugador, en un canvas con la gráfica a escala u: el dibujo de su equipo, o la bandera de su país.
 const claveAro = (j) => (j.aro ? `aro:${JSON.stringify(j.aro)}` : j.pais);
-const coloresDelJugador = (j, k) => (j.aro ? Promise.resolve(coloresDeAro(j.aro, k)) : coloresDe(j.pais, k));
+async function pintarAroDe(ctx, u, j, k) {
+    if (j.aro) return pintarDibujoAro(ctx, j.aro, C * u, C * u, R_ADENTRO * u, R_ARO * u);
+    dibujarAro(ctx, u, await coloresDe(j.pais, k));
+}
 
 // Los colores del aro de una bandera, por ángulo (k pedazos), sacados de su bandera redonda al 90 % del radio.
 const colores = new Map();
@@ -268,10 +318,9 @@ const aros = new Map();
 async function aroListo(j, lado) {
     const clave = `${claveAro(j)}:${lado}`;
     if (aros.has(clave)) return aros.get(clave);
-    const lista = await coloresDelJugador(j, 720);
     const cv = document.createElement('canvas');
     cv.width = cv.height = lado;
-    dibujarAro(cv.getContext('2d'), lado / N, lista);
+    await pintarAroDe(cv.getContext('2d'), lado / N, j, 720);
     aros.set(clave, cv);
     return cv;
 }
@@ -367,7 +416,7 @@ async function armarPNG(j, lado) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0);
     ctx.restore();
-    dibujarAro(ctx, u, await coloresDelJugador(j, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3))));
+    await pintarAroDe(ctx, u, j, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3)));
     const png = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     cv.width = cv.height = 1; // libera la memoria enseguida (el iPhone tiene poca para canvas)
     if (!png) throw new Error(`No se pudo armar la gráfica de ${j.nombre}.`);
@@ -722,6 +771,7 @@ async function guardarSubidas(boton, decir) {
 let actual = 0; // en la tanda
 let conGuias = true;
 const pilas = new Map(); // lo que se puede deshacer, por jugador
+const rehechas = new Map(); // lo que se deshizo y se puede rehacer (⌘⇧Z), por jugador
 let guardarLuego = 0;
 
 function tandaActual() {
@@ -755,7 +805,7 @@ function pantallaAjustar() {
 <section class="pagina taller taller-ajustar">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
-  <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><span class="taller-bandera taller-colores" id="taller-colores" hidden></span><span id="taller-pais"></span></p>
+  <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><canvas class="taller-bandera taller-colores" id="taller-colores" width="44" height="44" hidden></canvas><span id="taller-pais"></span></p>
   <div class="taller-acciones" role="group" aria-label="El jugador">
     <button type="button" data-datos title="Nombre, país y aro">${ICONO_EDITAR}Editar</button>
     <label title="Otra foto del mismo jugador, con el mismo ajuste">${ICONO_FOTO}Otra foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label>
@@ -767,7 +817,7 @@ function pantallaAjustar() {
   <p class="taller-estado" id="taller-estado" aria-live="polite"></p>
   <div class="taller-botones">
     <button type="button" id="taller-guias">Sin guías</button>
-    <button type="button" id="taller-deshacer">Deshacer</button>
+    <button type="button" id="taller-deshacer" title="⌘Z deshace · ⌘⇧Z rehace">Deshacer</button>
     <button type="button" id="taller-cero">Automática</button>
   </div>
   <div class="taller-botones taller-gestos">
@@ -819,6 +869,7 @@ function pantallaAjustar() {
             Object.assign(j, nuevo);
             guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, ...nuevo } : x)));
             pilas.delete(j.id); // lo de antes de deshacer era de la otra foto
+            rehechas.delete(j.id);
             const vista = achicada(img, LADO_VISTA);
             vistas.set(j.id, Promise.resolve({ vista: vista.cv, f: vista.f }));
             cargarActual();
@@ -827,6 +878,7 @@ function pantallaAjustar() {
         }
     };
     const pilaDe = (j) => (pilas.has(j.id) ? pilas.get(j.id) : pilas.set(j.id, []).get(j.id));
+    const rehacerDe = (j) => (rehechas.has(j.id) ? rehechas.get(j.id) : rehechas.set(j.id, []).get(j.id));
     let vistaActual = null;
     const cargarActual = () => {
         const j = jug();
@@ -856,7 +908,11 @@ function pantallaAjustar() {
                 else bandera.removeAttribute('src');
             }
             colores.hidden = !j.aro;
-            if (j.aro) colores.style.background = `conic-gradient(from 90deg, ${coloresDeAro(j.aro, 72).map((c, i) => `${c} ${i * 5}deg ${(i + 1) * 5}deg`).join(', ')})`;
+            if (j.aro) {
+                const c = colores.getContext('2d');
+                c.clearRect(0, 0, 44, 44);
+                pintarDibujoAro(c, j.aro, 22, 22, 0, 22);
+            }
             dibujar(grande, j, vistaActual, conGuias);
             const mini = contTanda.querySelector(`[data-jugador="${CSS.escape(j.id)}"] canvas`);
             if (mini) dibujar(mini, j, vistaActual, false);
@@ -892,6 +948,7 @@ function pantallaAjustar() {
         const p = pilaDe(jug());
         p.push(jug().A.slice());
         if (p.length > 50) p.shift();
+        rehacerDe(jug()).length = 0; // lo que se había deshecho ya no se puede rehacer
     };
 
     // Gestos: un dedo mueve; dos dedos agrandan y giran. Solo cuenta lo que se hace sobre el círculo (el lienzo está
@@ -1009,12 +1066,22 @@ function pantallaAjustar() {
         conGuias = !conGuias;
         pintar();
     };
-    document.getElementById('taller-deshacer').onclick = () => {
+    const deshacer = () => {
         const p = pilaDe(jug());
         if (!p.length) return;
+        rehacerDe(jug()).push(jug().A.slice());
         jug().A = p.pop();
         cambio();
     };
+    const rehacer = () => {
+        const r = rehacerDe(jug());
+        if (!r.length) return;
+        pilaDe(jug()).push(jug().A.slice());
+        jug().A = r.pop();
+        cambio();
+    };
+    document.getElementById('taller-deshacer').onclick = deshacer;
+    deshacerConTecla = (atras) => (atras ? deshacer() : rehacer());
     // «Automática»: vuelve a como la dejó la automática; si entró sin ella (de antes, o sin cara), la corre ahora.
     document.getElementById('taller-cero').onclick = async () => {
         const j = jug();
@@ -1107,10 +1174,18 @@ addEventListener('resize', () => pintarAjustar?.());
 // Las flechas del teclado mueven, [ y ] giran, + y − agrandan (solo en Ajustar y fuera de los campos de texto).
 let ajustarConTecla = null;
 let recordarConTecla = null;
+let deshacerConTecla = null;
 let teclaQuieta = 0;
 addEventListener('keydown', (e) => {
     if (!location.hash.startsWith('#/taller/ajustar') || !ajustarConTecla || document.querySelector('.hoja-fondo')) return;
     if (e.target.closest?.('input, select, textarea')) return;
+    // ⌘Z deshace y ⌘⇧Z rehace (en Windows, Ctrl+Z y Ctrl+Shift+Z o Ctrl+Y).
+    const tecla = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && (tecla === 'z' || (tecla === 'y' && e.ctrlKey))) {
+        e.preventDefault();
+        return deshacerConTecla?.(tecla === 'z' && !e.shiftKey);
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const m = e.shiftKey ? 40 : 8;
     const mover = { ArrowLeft: [-m, 0], ArrowRight: [m, 0], ArrowUp: [0, -m], ArrowDown: [0, m] }[e.key];
     const g = (0.5 * Math.PI) / 180;
@@ -1153,7 +1228,8 @@ function htmlAro(b, todos) {
     <div class="taller-aro-colores">${a.colores.map((c, i) => `<input type="color" data-aro-color="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1}">`).join('')}${a.colores.length > 1 ? '<button type="button" class="chip" data-aro-menos aria-label="Un color menos">−</button>' : ''}${a.colores.length < 3 ? '<button type="button" class="chip" data-aro-mas>+ Color</button>' : ''}</div>
   </div>` : ''}</div>
   ${b.colores ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${a.dibujo === k}" data-aro-dibujo="${k}">${t}</button>`).join('')}</div>
-  ${a.dibujo === 'bastones' ? `<label class="taller-campo taller-aro-cantidad"><span>Bastones: <b>${a.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${a.cantidad}" data-aro-cantidad></label>` : ''}` : ''}`;
+  ${a.dibujo === 'banda' ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Hacia dónde va la banda"><button type="button" class="chip${a.sentido !== 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido !== 'sube'}" data-aro-sentido="baja">↘ Baja</button><button type="button" class="chip${a.sentido === 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido === 'sube'}" data-aro-sentido="sube">↗ Sube</button></div>` : ''}
+  ${['bastones', 'salvavidas'].includes(a.dibujo) ? `<label class="taller-campo taller-aro-cantidad"><span>${a.dibujo === 'bastones' ? 'Bastones' : 'Pedazos de cada color'}: <b>${a.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${a.cantidad}" data-aro-cantidad></label>` : ''}` : ''}`;
 }
 function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
     // La muestra: la gráfica chica y, alrededor, el aro bien grueso (en la gráfica es finito y no se llegan a ver los
@@ -1168,10 +1244,11 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
         const px = Math.round(grueso.clientWidth * (window.devicePixelRatio || 1));
         if (!px) return;
         grueso.width = grueso.height = px;
-        coloresDelJugador(x, 360).then((lista) => {
-            const c = grueso.getContext('2d');
-            c.clearRect(0, 0, px, px);
-            const ancho = px * 0.085;
+        const c = grueso.getContext('2d');
+        c.clearRect(0, 0, px, px);
+        if (x.aro) pintarDibujoAro(c, x.aro, px / 2, px / 2, px / 2 - px * 0.09, px / 2);
+        else coloresDe(x.pais, 360).then((lista) => {
+            const ancho = px * 0.09;
             c.lineWidth = ancho;
             lista.forEach((color, i) => {
                 c.strokeStyle = color;
@@ -1197,6 +1274,7 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
             else if (t.closest('[data-aro-mas]')) b.aro.colores.push(b.aro.colores.length === 1 ? '#FFFFFF' : '#0B0B0B');
             else if (t.closest('[data-aro-menos]')) b.aro.colores.pop();
             else if (t.closest('[data-aro-dibujo]')) b.aro.dibujo = t.closest('[data-aro-dibujo]').dataset.aroDibujo;
+            else if (t.closest('[data-aro-sentido]')) b.aro.sentido = t.closest('[data-aro-sentido]').dataset.aroSentido;
             else if (t.closest('[data-guardar]')) return guardar();
             else if (t.closest('[data-borrar]')) {
                 cerrarHoja();
@@ -1226,7 +1304,7 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
     fondo?.addEventListener('change', leer);
     requestAnimationFrame(muestra);
 }
-const borradorDe = (j) => ({ nombre: j.nombre, pais: j.pais, colores: Boolean(j.aro), aro: j.aro ? { ...j.aro, colores: [...j.aro.colores] } : { colores: ['#75AADB', '#FFFFFF'], dibujo: 'mitades', cantidad: 8, nombre: '' } });
+const borradorDe = (j) => ({ nombre: j.nombre, pais: j.pais, colores: Boolean(j.aro), aro: j.aro ? { ...j.aro, colores: [...j.aro.colores] } : { colores: ['#75AADB', '#FFFFFF'], dibujo: 'mitades', cantidad: 8, sentido: 'baja', nombre: '' } });
 // Cambiar el nombre, el país o el aro, o borrarlo de la biblioteca.
 function cambiarDatos(j, despues) {
     const b = borradorDe(j);
@@ -1303,21 +1381,22 @@ function pantallaTanda() {
   <p class="bajada">${listos} de ${tanda.length} ${tanda.length === 1 ? 'listo' : 'listos'}. Así se ven juntos: tocá uno para volver a ajustarlo.</p>
   <div class="taller-grilla" id="taller-tanda">${htmlMinis(tanda, { hechas: true })}</div>
   <div class="taller-guardar">
-  <h2 class="rotulo">El aro</h2>
-  <p class="taller-ayuda">${tanda.some((j) => j.aro) ? `${tanda.filter((j) => j.aro).length} de ${tanda.length} con los colores del equipo; los demás, con su bandera.` : 'Cada uno con la bandera de su país.'} Para una tanda del mismo club, ponele los colores del equipo a todos de una vez.</p>
-  <button type="button" class="boton gris taller-usar" id="taller-aro-todos">Cambiar el aro de todos</button>
-  <h2 class="rotulo">Usar en un juego</h2>
-  <p class="taller-ayuda">Van directo al paso 1 del juego que elijas, sin guardar ni volver a subir nada.</p>
-  <button type="button" class="boton gris taller-usar" id="taller-usar">Usar en un juego</button>
-  <h2 class="rotulo">Guardar los PNG</h2>
-  <p class="taller-ayuda">Con el fondo transparente, como los de Canva, y el nombre del jugador como nombre del archivo. En el iPhone, elegí «Guardar en Archivos» en el menú que se abre.</p>
-  <div class="taller-botones taller-lado" role="group" aria-label="Tamaño">
-    <button type="button" data-lado="3375" class="${(armados?.lado ?? ladoElegido) === 3375 ? 'activo' : ''}">3375 · como Canva</button>
-    <button type="button" data-lado="1200" class="${(armados?.lado ?? ladoElegido) === 1200 ? 'activo' : ''}">1200 · liviana</button>
-  </div>
-  <button type="button" class="boton taller-guardar-png" id="taller-png">${armados ? `Guardar ${armados.archivos.length === 1 ? 'el PNG' : `los ${armados.archivos.length}`} (${tamano(armados.archivos.reduce((t, f) => t + f.size, 0))})` : `Armar ${tanda.length === 1 ? 'el PNG' : `los ${tanda.length} PNG`}`}</button>
-  <p class="nota" id="taller-nota" hidden></p>
-  <a class="boton gris" href="#/taller">Volver a la biblioteca</a>
+  <section class="taller-caja">
+    <div class="taller-caja-cabeza"><div><h2>El aro</h2><p>${tanda.some((j) => j.aro) ? `${tanda.filter((j) => j.aro).length} de ${tanda.length} con los colores del equipo` : 'Cada uno con la bandera de su país'}</p></div><button type="button" class="taller-caja-boton" id="taller-aro-todos">Cambiar el de todos</button></div>
+  </section>
+  <section class="taller-caja">
+    <div class="taller-caja-cabeza"><div><h2>Usar en un juego</h2><p>Directo al paso 1, sin guardar ni subir nada</p></div><button type="button" class="taller-caja-boton" id="taller-usar">Elegir el juego</button></div>
+  </section>
+  <section class="taller-caja">
+    <div class="taller-caja-cabeza"><div><h2>Guardar los PNG</h2><p>Fondo transparente y el nombre de cada jugador. En el iPhone, «Guardar en Archivos».</p></div></div>
+    <div class="taller-botones taller-lado" role="group" aria-label="Tamaño">
+      <button type="button" data-lado="3375" class="${(armados?.lado ?? ladoElegido) === 3375 ? 'activo' : ''}">3375 · como Canva</button>
+      <button type="button" data-lado="1200" class="${(armados?.lado ?? ladoElegido) === 1200 ? 'activo' : ''}">1200 · liviana</button>
+    </div>
+    <button type="button" class="boton taller-guardar-png" id="taller-png">${armados ? `Guardar ${armados.archivos.length === 1 ? 'el PNG' : `los ${armados.archivos.length}`} (${tamano(armados.archivos.reduce((t, f) => t + f.size, 0))})` : `Armar ${tanda.length === 1 ? 'el PNG' : `los ${tanda.length} PNG`}`}</button>
+    <p class="nota" id="taller-nota" hidden></p>
+  </section>
+  <a class="taller-volver" href="#/taller">${flecha} Volver a la biblioteca</a>
   </div>
 </section>`;
     pintarMinis(document.getElementById('taller-tanda'), tanda);
@@ -1411,7 +1490,7 @@ async function mandarAlJuego(juego, tanda, boton, decir) {
         }
     } catch (err) {
         boton.disabled = false;
-        boton.textContent = 'Usar en un juego';
+        boton.textContent = 'Elegir el juego';
         return decir(err?.message || 'No se pudieron armar las gráficas.', true);
     }
     recibirDelTaller(archivos);
