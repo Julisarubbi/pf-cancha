@@ -120,10 +120,10 @@ function leerLista(clave) {
 }
 const jugadorValido = (j) =>
     j && typeof j.id === 'string' && typeof j.nombre === 'string' && Number(j.w) > 0 && Number(j.h) > 0 && esMatriz(j.A) && esMatriz(j.A0);
-const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '' }));
+const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '', aro: aroLimpio(j.aro) }));
 function guardarJugadores(lista) {
     try {
-        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto }))));
+        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
         return true;
     } catch {
         alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
@@ -184,6 +184,37 @@ async function vistaDe(j) {
     return pedido;
 }
 
+// ---------- El aro con los colores del equipo (PF, 19/12/2026) ----------
+// En lugar de la bandera del país, el aro puede ir con colores elegidos a mano (j.aro: { colores: 1 a 3, dibujo,
+// cantidad, nombre }). El país queda igual (para la bandera de la ficha y los nombres de «El mejor, por país»).
+// Los dibujos, como si el aro fuera el borde de una bandera redonda (al 90 % del radio, como las de banderas/):
+// un color; mitades (izquierda y derecha); franjas (de arriba abajo, en el orden de los colores); bastones (rayas
+// verticales que alternan los colores); banda (en diagonal, de arriba a la izquierda a abajo a la derecha).
+export const DIBUJOS_ARO = [['uno', 'Un color'], ['mitades', 'Mitades'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda']];
+const HEX_ARO = /^#[0-9a-f]{6}$/i;
+function aroLimpio(a) {
+    if (!a || typeof a !== 'object') return null;
+    const colores = (Array.isArray(a.colores) ? a.colores : []).filter((c) => HEX_ARO.test(c ?? '')).slice(0, 3).map((c) => c.toUpperCase());
+    if (!colores.length) return null;
+    const dibujo = DIBUJOS_ARO.some(([k]) => k === a.dibujo) ? a.dibujo : 'uno';
+    const n = Math.round(Number(a.cantidad));
+    return { colores, dibujo, cantidad: Number.isFinite(n) ? Math.max(4, Math.min(24, n)) : 8, nombre: typeof a.nombre === 'string' ? a.nombre.trim().slice(0, 40) : '' };
+}
+function colorDeAro(aro, th) {
+    const c = aro.colores;
+    const x = 0.9 * Math.cos(th), y = 0.9 * Math.sin(th);
+    const entre = (i, n) => Math.max(0, Math.min(n - 1, i));
+    if (aro.dibujo === 'mitades') return x < 0 ? c[0] : c[1] ?? c[0];
+    if (aro.dibujo === 'franjas') return c[entre(Math.floor(((y + 1) / 2) * c.length), c.length)];
+    if (aro.dibujo === 'bastones') return c[entre(Math.floor(((x + 1) / 2) * aro.cantidad), aro.cantidad) % c.length];
+    if (aro.dibujo === 'banda') return Math.abs((x - y) / Math.SQRT2) < 0.27 ? c[1] ?? c[0] : c[0];
+    return c[0];
+}
+const coloresDeAro = (aro, k) => Array.from({ length: k }, (_, i) => colorDeAro(aro, ((i + 0.5) / k) * 2 * Math.PI));
+// Los colores del aro de un jugador: los suyos, si tiene, o los de la bandera de su país.
+const claveAro = (j) => (j.aro ? `aro:${JSON.stringify(j.aro)}` : j.pais);
+const coloresDelJugador = (j, k) => (j.aro ? Promise.resolve(coloresDeAro(j.aro, k)) : coloresDe(j.pais, k));
+
 // Los colores del aro de una bandera, por ángulo (k pedazos), sacados de su bandera redonda al 90 % del radio.
 const colores = new Map();
 function coloresDe(pais, k) {
@@ -234,18 +265,18 @@ function dibujarAro(ctx, u, lista) {
 }
 // El aro ya dibujado, por país y tamaño, para no rehacerlo en cada movimiento.
 const aros = new Map();
-async function aroListo(pais, lado) {
-    const clave = `${pais}:${lado}`;
+async function aroListo(j, lado) {
+    const clave = `${claveAro(j)}:${lado}`;
     if (aros.has(clave)) return aros.get(clave);
-    const lista = await coloresDe(pais, 720);
+    const lista = await coloresDelJugador(j, 720);
     const cv = document.createElement('canvas');
     cv.width = cv.height = lado;
     dibujarAro(cv.getContext('2d'), lado / N, lista);
     aros.set(clave, cv);
     return cv;
 }
-const aroSiEsta = (pais, lado) => {
-    const a = aros.get(`${pais}:${lado}`);
+const aroSiEsta = (j, lado) => {
+    const a = aros.get(`${claveAro(j)}:${lado}`);
     return a instanceof HTMLCanvasElement ? a : null;
 };
 
@@ -312,9 +343,9 @@ function dibujar(cv, j, vista, guias) {
         }
     }
     ctx.restore();
-    const aro = aroSiEsta(j.pais, px);
+    const aro = aroSiEsta(j, px);
     if (aro) ctx.drawImage(aro, 0, 0);
-    else aroListo(j.pais, px).then(() => dibujar(cv, j, vista, guias));
+    else aroListo(j, px).then(() => dibujar(cv, j, vista, guias));
 }
 
 // ---------- El PNG ----------
@@ -336,7 +367,7 @@ async function armarPNG(j, lado) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0);
     ctx.restore();
-    dibujarAro(ctx, u, await coloresDe(j.pais, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3))));
+    dibujarAro(ctx, u, await coloresDelJugador(j, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3))));
     const png = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     cv.width = cv.height = 1; // libera la memoria enseguida (el iPhone tiene poca para canvas)
     if (!png) throw new Error(`No se pudo armar la gráfica de ${j.nombre}.`);
@@ -707,6 +738,7 @@ function guardarCambio(j) {
 const icono = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONO_EDITAR = icono('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>');
 const ICONO_FOTO = icono('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>');
+const ICONO_DUPLICAR = icono('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3"/>');
 const ICONO_BORRAR = icono('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>');
 function pantallaAjustar() {
     const tanda = tandaActual();
@@ -723,10 +755,11 @@ function pantallaAjustar() {
 <section class="pagina taller taller-ajustar">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
-  <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><span id="taller-pais"></span></p>
+  <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><span class="taller-bandera taller-colores" id="taller-colores" hidden></span><span id="taller-pais"></span></p>
   <div class="taller-acciones" role="group" aria-label="El jugador">
-    <button type="button" data-datos>${ICONO_EDITAR}Nombre y país</button>
-    <label>${ICONO_FOTO}Cambiar foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label>
+    <button type="button" data-datos title="Nombre, país y aro">${ICONO_EDITAR}Editar</button>
+    <label title="Otra foto del mismo jugador, con el mismo ajuste">${ICONO_FOTO}Otra foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label>
+    <button type="button" data-duplicar title="Una copia, para hacerla con otro aro">${ICONO_DUPLICAR}Duplicar</button>
     <button type="button" class="peligro" data-borrar-aca>${ICONO_BORRAR}Borrar</button>
   </div>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
@@ -813,14 +846,17 @@ function pantallaAjustar() {
             if (!grande.isConnected) return;
             const j = jug();
             document.getElementById('taller-titulo').textContent = `Ajustá a ${j.nombre}`;
-            document.getElementById('taller-pais').textContent = j.pais || 'Sin bandera';
+            document.getElementById('taller-pais').textContent = j.aro ? j.aro.nombre || 'Colores del equipo' : j.pais || 'Sin bandera';
             const bandera = document.getElementById('taller-bandera');
-            const src = j.pais ? encodeURI(`banderas/${j.pais}.webp`) : '';
+            const colores = document.getElementById('taller-colores');
+            const src = j.pais && !j.aro ? encodeURI(`banderas/${j.pais}.webp`) : '';
             if (bandera.getAttribute('src') !== src) {
                 bandera.hidden = !src;
                 if (src) bandera.src = src;
                 else bandera.removeAttribute('src');
             }
+            colores.hidden = !j.aro;
+            if (j.aro) colores.style.background = `conic-gradient(from 90deg, ${coloresDeAro(j.aro, 72).map((c, i) => `${c} ${i * 5}deg ${(i + 1) * 5}deg`).join(', ')})`;
             dibujar(grande, j, vistaActual, conGuias);
             const mini = contTanda.querySelector(`[data-jugador="${CSS.escape(j.id)}"] canvas`);
             if (mini) dibujar(mini, j, vistaActual, false);
@@ -1049,6 +1085,16 @@ function pantallaAjustar() {
         }
         if (e.target.closest('[data-datos]')) cambiarDatos(jug(), () => pantallaAjustar());
         // Borrar el que está abierto (PF, 19/12/2026: «si quiero borrar una gráfica, ¿cómo hago?»): a la papelera.
+        if (e.target.closest('[data-duplicar]')) {
+            duplicarJugador(jug())
+                .then((copia) => {
+                    actual = Math.max(0, tandaActual().findIndex((x) => x.id === copia.id));
+                    pantallaAjustar();
+                    cambiarDatos(tandaActual()[actual], () => pantallaAjustar());
+                })
+                .catch((err) => alert(err?.message || 'No se pudo duplicar.'));
+            return;
+        }
         if (e.target.closest('[data-borrar-aca]') && confirm(`¿Borrar «${jug().nombre}» de la biblioteca? Va a la papelera: lo podés recuperar.`)) borrarConAviso(jug());
     };
     pintarAjustar = pintar;
@@ -1093,34 +1139,154 @@ function borrarConAviso(j) {
         else location.hash = '#/taller';
     });
 }
-// Cambiar el nombre o el país, o borrarlo de la biblioteca.
-function cambiarDatos(j, despues) {
+// ---------- Editar: el nombre, el país y el aro ----------
+// El borrador de la hoja (se guarda con «Guardar»): `todos` es para «El aro de todos» de la tanda (sin nombre ni país).
+const aroDeBorrador = (b) => (b.colores ? aroLimpio(b.aro) : null);
+function htmlAro(b, todos) {
+    const a = b.aro;
+    return `<div class="taller-aro-modo" role="radiogroup" aria-label="El aro">
+    <button type="button" class="chip${b.colores ? '' : ' activo'}" role="radio" aria-checked="${!b.colores}" data-modo="pais">${todos ? 'La bandera de cada uno' : 'Bandera del país'}</button>
+    <button type="button" class="chip${b.colores ? ' activo' : ''}" role="radio" aria-checked="${b.colores}" data-modo="colores">Colores del equipo</button>
+  </div>
+  <div class="taller-aro-vista"><span class="taller-aro-muestra"><canvas id="taller-aro-grueso" aria-hidden="true"></canvas><canvas id="taller-aro-muestra" aria-label="Cómo queda"></canvas></span>${b.colores ? `<div class="taller-aro-campos">
+    <label class="taller-campo"><span>Equipo (si querés)</span><input type="text" id="taller-aro-nombre" value="${esc(a.nombre)}" placeholder="Racing" maxlength="40" autocomplete="off"></label>
+    <div class="taller-aro-colores">${a.colores.map((c, i) => `<input type="color" data-aro-color="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1}">`).join('')}${a.colores.length > 1 ? '<button type="button" class="chip" data-aro-menos aria-label="Un color menos">−</button>' : ''}${a.colores.length < 3 ? '<button type="button" class="chip" data-aro-mas>+ Color</button>' : ''}</div>
+  </div>` : ''}</div>
+  ${b.colores ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${a.dibujo === k}" data-aro-dibujo="${k}">${t}</button>`).join('')}</div>
+  ${a.dibujo === 'bastones' ? `<label class="taller-campo taller-aro-cantidad"><span>Bastones: <b>${a.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${a.cantidad}" data-aro-cantidad></label>` : ''}` : ''}`;
+}
+function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
+    // La muestra: la gráfica chica y, alrededor, el aro bien grueso (en la gráfica es finito y no se llegan a ver los
+    // colores en chiquito).
+    const muestra = () => {
+        const cv = document.getElementById('taller-aro-muestra');
+        const grueso = document.getElementById('taller-aro-grueso');
+        if (!cv || !grueso) return;
+        const x = { ...j, pais: b.pais, aro: aroDeBorrador(b) };
+        dibujar(cv, x, null, false);
+        vistaDe(j).then((v) => cv.isConnected && dibujar(cv, { ...j, pais: b.pais, aro: aroDeBorrador(b) }, v, false));
+        const px = Math.round(grueso.clientWidth * (window.devicePixelRatio || 1));
+        if (!px) return;
+        grueso.width = grueso.height = px;
+        coloresDelJugador(x, 360).then((lista) => {
+            const c = grueso.getContext('2d');
+            c.clearRect(0, 0, px, px);
+            const ancho = px * 0.085;
+            c.lineWidth = ancho;
+            lista.forEach((color, i) => {
+                c.strokeStyle = color;
+                c.beginPath();
+                c.arc(px / 2, px / 2, px / 2 - ancho / 2, (i / lista.length) * 2 * Math.PI, ((i + 2) / lista.length) * 2 * Math.PI);
+                c.stroke();
+            });
+        });
+    };
     abrirHoja(app, {
         armar: () => ({
-            titulo: j.nombre,
-            cuerpo: `<label class="taller-campo"><span>Nombre</span><input type="text" id="taller-nombre" value="${esc(j.nombre)}" maxlength="60" autocomplete="off"></label>
-  <label class="taller-campo"><span>País del aro</span><select id="taller-pais-elegir"><option value=""${j.pais ? '' : ' selected'}>Sin bandera</option>${BANDERAS.map((p) => `<option${p === j.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-  <button type="button" class="boton hoja-listo" data-guardar>Guardar</button>
-  <button type="button" class="ronda-texto rojo" data-borrar>Borrar de la biblioteca</button>`
+            titulo,
+            cuerpo: `${todos ? '' : `<label class="taller-campo"><span>Nombre</span><input type="text" id="taller-nombre" value="${esc(b.nombre)}" maxlength="60" autocomplete="off"></label>
+  <label class="taller-campo"><span>${b.colores ? 'País (para la ficha y «El mejor, por país»)' : 'País del aro'}</span><select id="taller-pais-elegir"><option value=""${b.pais ? '' : ' selected'}>Sin bandera</option>${BANDERAS.map((p) => `<option${p === b.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`}
+  ${htmlAro(b, todos)}
+  <button type="button" class="boton hoja-listo" data-guardar>${todos ? 'Poner en todos' : 'Guardar'}</button>
+  ${todos ? '' : '<button type="button" class="ronda-texto rojo" data-borrar>Borrar de la biblioteca</button>'}`
         }),
         tocar: (e) => {
-            if (e.target.closest('[data-guardar]')) {
-                const nombre = document.getElementById('taller-nombre').value.trim();
-                if (!nombre) return document.getElementById('taller-nombre').classList.add('falta');
-                j.nombre = nombre;
-                j.pais = document.getElementById('taller-pais-elegir').value;
-                clearTimeout(guardarLuego);
-                guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, nombre: j.nombre, pais: j.pais, A: j.A } : x)));
-                return 'cerrar';
-            }
-            if (e.target.closest('[data-borrar]')) {
+            const t = e.target;
+            const modo = t.closest('[data-modo]')?.dataset.modo;
+            if (modo) b.colores = modo === 'colores';
+            else if (t.closest('[data-aro-mas]')) b.aro.colores.push(b.aro.colores.length === 1 ? '#FFFFFF' : '#0B0B0B');
+            else if (t.closest('[data-aro-menos]')) b.aro.colores.pop();
+            else if (t.closest('[data-aro-dibujo]')) b.aro.dibujo = t.closest('[data-aro-dibujo]').dataset.aroDibujo;
+            else if (t.closest('[data-guardar]')) return guardar();
+            else if (t.closest('[data-borrar]')) {
                 cerrarHoja();
-                borrarConAviso(j);
-            }
+                return borrarConAviso(j);
+            } else return;
+            requestAnimationFrame(muestra);
+            return 'pintar';
         },
         alCerrar: despues
     });
+    // Lo que se escribe o se elige va al borrador, y la muestra cambia en el momento.
+    const fondo = document.querySelector('.hoja-fondo');
+    const leer = (e) => {
+        const t = e.target;
+        if (t.id === 'taller-nombre') b.nombre = t.value;
+        else if (t.id === 'taller-pais-elegir') b.pais = t.value;
+        else if (t.id === 'taller-aro-nombre') b.aro.nombre = t.value;
+        else if (t.dataset.aroColor !== undefined) b.aro.colores[+t.dataset.aroColor] = t.value.toUpperCase();
+        else if (t.dataset.aroCantidad !== undefined) {
+            b.aro.cantidad = +t.value;
+            const rotulo = t.previousElementSibling?.querySelector('b');
+            if (rotulo) rotulo.textContent = t.value;
+        } else return;
+        muestra();
+    };
+    fondo?.addEventListener('input', leer);
+    fondo?.addEventListener('change', leer);
+    requestAnimationFrame(muestra);
+}
+const borradorDe = (j) => ({ nombre: j.nombre, pais: j.pais, colores: Boolean(j.aro), aro: j.aro ? { ...j.aro, colores: [...j.aro.colores] } : { colores: ['#75AADB', '#FFFFFF'], dibujo: 'mitades', cantidad: 8, nombre: '' } });
+// Cambiar el nombre, el país o el aro, o borrarlo de la biblioteca.
+function cambiarDatos(j, despues) {
+    const b = borradorDe(j);
+    hojaDatos({
+        titulo: j.nombre,
+        j,
+        b,
+        despues,
+        guardar: () => {
+            const nombre = b.nombre.trim();
+            if (!nombre) return document.getElementById('taller-nombre')?.classList.add('falta');
+            j.nombre = nombre;
+            j.pais = b.pais;
+            j.aro = aroDeBorrador(b);
+            clearTimeout(guardarLuego);
+            guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, nombre: j.nombre, pais: j.pais, aro: j.aro, A: j.A } : x)));
+            return 'cerrar';
+        }
+    });
     setTimeout(() => document.getElementById('taller-nombre')?.focus(), 50);
+}
+// El aro de toda la tanda de una vez (PF, 19/12/2026: «una tanda de jugadores del mismo club»).
+function aroDeTodos(tanda, despues) {
+    const conAro = tanda.find((j) => j.aro);
+    const b = borradorDe(conAro ?? tanda[0]);
+    hojaDatos({
+        titulo: `El aro de ${tanda.length === 1 ? 'la tanda' : `los ${tanda.length}`}`,
+        j: tanda[0],
+        b,
+        todos: true,
+        despues,
+        guardar: () => {
+            const aro = aroDeBorrador(b);
+            const ids = new Set(tanda.map((j) => j.id));
+            for (const j of tanda) j.aro = aro;
+            guardarJugadores(leerJugadores().map((x) => (ids.has(x.id) ? { ...x, aro } : x)));
+            armados = null;
+            return 'cerrar';
+        }
+    });
+}
+// Duplicar un jugador (PF, 19/12/2026: el mismo con la bandera y con los colores de su club): la misma foto y el mismo
+// ajuste, con «2» en el nombre; queda al lado en la tanda y se abre para cambiarle el aro.
+async function duplicarJugador(j) {
+    const blob = await fotoComoImagen(claveFoto(j.id));
+    if (!blob) throw new Error('No está la foto.');
+    const lista = leerJugadores();
+    const base = j.nombre.replace(/\s+\d+$/, '');
+    let n = 2;
+    while (lista.some((x) => sinTildes(x.nombre) === sinTildes(`${base} ${n}`))) n++;
+    const copia = { ...j, id: nuevoId(), nombre: `${base} ${n}`, A: j.A.slice(), A0: j.A0.slice(), fecha: Date.now() };
+    await guardarFoto(claveFoto(copia.id), blob, { nombre: copia.nombre, fecha: Date.now() });
+    const pos = lista.findIndex((x) => x.id === j.id);
+    lista.splice(pos + 1, 0, copia);
+    guardarJugadores(lista);
+    const tanda = leerTanda();
+    const enTanda = tanda.indexOf(j.id);
+    tanda.splice(enTanda < 0 ? tanda.length : enTanda + 1, 0, copia.id);
+    guardarTanda(tanda);
+    return copia;
 }
 
 // ---------- La tanda y guardar los PNG ----------
@@ -1137,6 +1303,9 @@ function pantallaTanda() {
   <p class="bajada">${listos} de ${tanda.length} ${tanda.length === 1 ? 'listo' : 'listos'}. Así se ven juntos: tocá uno para volver a ajustarlo.</p>
   <div class="taller-grilla" id="taller-tanda">${htmlMinis(tanda, { hechas: true })}</div>
   <div class="taller-guardar">
+  <h2 class="rotulo">El aro</h2>
+  <p class="taller-ayuda">${tanda.some((j) => j.aro) ? `${tanda.filter((j) => j.aro).length} de ${tanda.length} con los colores del equipo; los demás, con su bandera.` : 'Cada uno con la bandera de su país.'} Para una tanda del mismo club, ponele los colores del equipo a todos de una vez.</p>
+  <button type="button" class="boton gris taller-usar" id="taller-aro-todos">Cambiar el aro de todos</button>
   <h2 class="rotulo">Usar en un juego</h2>
   <p class="taller-ayuda">Van directo al paso 1 del juego que elijas, sin guardar ni volver a subir nada.</p>
   <button type="button" class="boton gris taller-usar" id="taller-usar">Usar en un juego</button>
@@ -1167,6 +1336,7 @@ function pantallaTanda() {
             return pantallaTanda();
         }
         if (e.target.closest('#taller-usar')) return elegirJuego(tanda, e.target.closest('#taller-usar'), decir);
+        if (e.target.closest('#taller-aro-todos')) return aroDeTodos(tanda, () => pantallaTanda());
         const boton = e.target.closest('#taller-png');
         if (!boton || boton.disabled) return;
         if (armados) return guardarArmados(decir);
@@ -1298,8 +1468,8 @@ async function compartirBiblioteca(boton, decir) {
             boton.textContent = `Preparando ${i + 1} de ${todos.length}…`;
             const blob = await fotoComoImagen(claveFoto(todos[i].id));
             if (!blob) continue;
-            const { nombre, pais, w, h, A, A0, hecha, auto } = todos[i];
-            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, auto: !!auto, foto: await fotoComoTexto(blob) });
+            const { nombre, pais, w, h, A, A0, hecha, auto, aro } = todos[i];
+            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, auto: !!auto, ...(aro ? { aro } : {}), foto: await fotoComoTexto(blob) });
         }
         const dia = new Date().toISOString().slice(0, 10);
         preparada = new File([JSON.stringify({ formato: FORMATO, version: VERSION, fecha: Date.now(), jugadores })], `Taller de graficas ${dia} - PF Cancha.json`, { type: 'application/json' });
@@ -1329,7 +1499,7 @@ export function leerBiblioteca(texto) {
         const w = Math.round(Number(j?.w));
         const h = Math.round(Number(j?.h));
         if (!nombre || !(w > 0 && w <= 20000 && h > 0 && h <= 20000) || !esMatriz(j.A) || !esMatriz(j.A0) || typeof j.foto !== 'string' || !IMAGEN.test(j.foto)) continue;
-        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, auto: j.auto === true, foto: j.foto });
+        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, auto: j.auto === true, aro: aroLimpio(j.aro), foto: j.foto });
     }
     if (!jugadores.length) throw new Error('Este archivo no tiene ningún jugador.');
     return jugadores;
@@ -1364,7 +1534,7 @@ async function recibirBiblioteca(archivo, decir) {
             decir('No entró todo: el celular no tiene lugar.', true);
             break;
         }
-        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, fecha: Date.now() };
+        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, aro: n.aro, fecha: Date.now() };
         lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
         vistas.delete(id);
         if (viejo) cambiados++;

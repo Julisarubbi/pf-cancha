@@ -443,6 +443,11 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   círculo no salta. «Automática» vuelve a como la dejó la automática (o, si el jugador entró sin ella, la corre ahí).
 - **Borrar una gráfica** (PF, 19/12/2026): en Ajustar, «Borrar», al lado de «Cambiar nombre o país» (también está
   adentro de esa hoja). Va a la papelera y el aviso de abajo deja deshacerlo.
+- **El aro con los colores del equipo** (PF, 19/12/2026): en Ajustar, «Editar» (nombre, país y aro): «Bandera del país»
+  o «Colores del equipo», con 1 a 3 colores a mano y cómo se pintan: un color, mitades, franjas, bastones (con su
+  cantidad) o banda (`j.aro`, `DIBUJOS_ARO` en `js/taller.js`). El país queda para la ficha y «El mejor, por país».
+  «Duplicar» hace una copia con la misma foto y el mismo ajuste («Nombre 2»), para tener las dos versiones. En la tanda,
+  «Cambiar el aro de todos» lo pone a toda la tanda de una vez. El aro viaja en «Compartir biblioteca».
 - **Cambiar la foto** (PF, 19/12/2026: la misma foto mejorada con Gemini): en Ajustar, «Cambiar la foto» reemplaza la
   foto y deja el mismo ajuste (`conOtraFoto`, en `js/taller.js`): si tiene la misma forma, más grande o más chica, queda
   exactamente igual; si cambió la forma, se encima por la cara (la automática en las dos fotos) o, sin cara, por el centro.
