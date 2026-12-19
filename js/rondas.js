@@ -252,6 +252,12 @@ export async function pasarFotosViejas() {
     return pasadas;
 }
 export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
+// Una foto como imagen (Blob), sin pasarla a texto: el taller de gráficas guarda las fotos originales, que son grandes, y
+// las dibuja directo (js/taller.js). Si no está, null.
+export async function fotoComoImagen(clave) {
+    const f = await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).get(clave));
+    return f?.foto ? imagenDe(f.foto) : null;
+}
 // Le cambia la clave a una foto, tal como está (para la papelera: 'lic:…' ⇄ 'papelera:…'), en una sola operación.
 // Devuelve si estaba. Si ya hay una con la clave nueva, no la pisa: queda todo como estaba y devuelve false.
 export async function moverFoto(desde, hasta) {

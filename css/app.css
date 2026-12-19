@@ -1365,3 +1365,54 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .falta-jugador-cuerpo > .cat-bloques { grid-area: bloques; margin-top: 0; }
     .falta-vista-caja { grid-area: vista; position: sticky; top: 20px; margin: 0; }
 }
+
+/* Taller de gráficas (#/taller, js/taller.js): la biblioteca, subir fotos, ajustar en el círculo y guardar los PNG. */
+.inicio-puertas { display: grid; gap: 10px; margin: 18px 0 6px; }
+.inicio-puertas .inicio-editar { margin: 0; max-width: none; }
+@media (min-width: 960px) { .inicio-puertas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1100px; margin-top: 24px; } }
+.taller > .boton, .taller > label.boton, .taller > a.boton { flex: none; }
+.taller-subir { margin-top: 4px; }
+.taller-filtros { display: flex; gap: 8px; margin-top: 16px; }
+.taller-filtros input, .taller-filtros select { height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.taller-filtros input { flex: 1 1 auto; }
+.taller-filtros select { flex: 0 0 auto; max-width: 50%; }
+.taller-elegir { display: flex; justify-content: flex-end; }
+.taller-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin-top: 4px; }
+.taller-mini { position: relative; display: flex; flex-direction: column; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--suave); font: inherit; text-align: center; cursor: pointer; }
+.taller-mini[hidden] { display: none; }
+.taller-mini canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 50%; outline: 3px solid transparent; outline-offset: 2px; }
+.taller-mini.elegido canvas, .taller-mini.actual canvas { outline-color: var(--queda); }
+.taller-mini span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 6px; font-size: 12.5px; font-weight: 700; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; }
+.taller-mini.elegido span, .taller-mini.actual span { color: var(--texto); }
+.taller-tilde { position: absolute; top: -2px; right: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--queda); color: var(--fondo); font-size: 14px; line-height: 24px; display: none; }
+.taller-mini.elegido .taller-tilde, .taller-mini.hecha .taller-tilde { display: block; }
+.taller-pasar { display: flex; gap: 10px; }
+.taller-pasar .boton.gris { margin-top: 0; height: 48px; font-size: 14.5px; white-space: nowrap; }
+.taller-espacio { height: 110px; flex: none; }
+.taller .barra-abajo .boton.gris.taller-ver { flex: 0 0 auto; width: auto; margin-top: 0; padding: 0 16px; white-space: nowrap; }
+.taller-subidas { display: flex; flex-direction: column; gap: 10px; }
+.taller-subida { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.taller-subida img { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+.taller-subida-datos { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.taller-subida input, .taller-subida select, .taller-campo input, .taller-campo select { width: 100%; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.taller input.falta { border-color: var(--va); }
+.taller-quitar { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--borde); background: none; color: var(--suave); font-size: 22px; line-height: 1; cursor: pointer; }
+.taller-campo { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--apagado); }
+.taller-pais { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--suave); }
+.taller-pais .ronda-texto { padding: 4px 0; color: var(--queda); }
+.taller-ayuda { margin: 6px 0 12px; font-size: 14px; line-height: 1.4; color: var(--suave); }
+.taller-lienzo { position: relative; flex: none; width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; clip-path: circle(50%); }
+.taller-lienzo.agarrado { cursor: grabbing; }
+.taller-lienzo canvas { width: 100%; height: 100%; display: block; }
+.taller-estado { min-height: 20px; margin: 10px 0; text-align: center; font-size: 14px; font-weight: 700; color: var(--suave); }
+.taller-estado.tocada { color: var(--queda); }
+.taller-aviso { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #6b5420; border-radius: 10px; background: #2a2210; color: #ffd27a; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; }
+.taller-aviso[hidden] { display: none; }
+.taller-botones { display: flex; gap: 8px; }
+.taller-botones + .taller-botones { margin-top: 8px; }
+.taller-botones button { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.taller-botones button.activo { border-color: var(--queda); color: var(--queda); }
+.taller-botones button:disabled { opacity: 0.35; cursor: default; }
+.taller-gestos button { font: 400 22px system-ui, sans-serif; touch-action: manipulation; }
+.taller-lado button.activo { border-color: var(--queda); background: var(--queda); color: var(--fondo); }
+.taller-listo, .taller-guardar-png { margin-top: 10px; }

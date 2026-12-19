@@ -396,6 +396,35 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
 - **En Rondas**, como Grande, Mediano, Chico, y en Ajustes, «Colores de la barra». El video sale transparente o
   magenta en 4K.
 
+## Taller de gráficas
+
+`#/taller` (PF, 19/12/2026; la tarjeta está arriba en el inicio, al lado de «Editar un video»): en lugar de armar en
+Canva la gráfica de cada jugador, se sube la foto normal, se acomoda en el círculo con el aro de la bandera y sale el PNG
+de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/taller.js`.
+
+- **Biblioteca** (`#/taller`): los jugadores ya hechos, con buscador y filtro por país. Se tocan para elegirlos y abajo
+  aparecen «Ver juntos» y «Ajustar». «+ Subir fotos» elige una o varias fotos del celular.
+- **Subir** (`#/taller/subir`): el nombre (sale del nombre del archivo si no es «IMG_…»; si trae el país, el país va al
+  aro) y el país del aro, de las banderas de `banderas/` (o «Sin bandera», aro blanco). Si ya hay uno con el mismo
+  nombre, pregunta «Reemplazar» o «Dejar los dos».
+- **Ajustar** (`#/taller/ajustar`): un dedo mueve, dos agrandan y giran; en la compu, arrastrar, pellizcar el trackpad
+  sobre la foto, ↺ ↻ − + y las flechas del teclado (deslizar con dos dedos mueve la página). Guías de cabeza, ojos y
+  mentón (dónde quedan en las 14 gráficas de Canva de PF), «Deshacer», «Desde cero» y la tanda entera abajo. **La foto
+  nunca se sale de sus bordes** (PF, 19/12/2026): no deja achicar más de lo que da la foto ni correrla afuera, así
+  ninguna gráfica queda con huecos (`limitar`). Si la foto es chica (agrandada más de 4 veces), avisa que puede verse
+  borrosa. Todavía entra sin la automática: llena el círculo con la parte de arriba de la foto arriba (`encuadreInicial`).
+- **La tanda** (`#/taller/tanda`): los elegidos juntos y «Armar los PNG» (3375, como Canva, o 1200, liviana) y después
+  «Guardar»: en el celular, el menú de compartir con todos juntos («Guardar en Archivos»; el iPhone pide un toque, por
+  eso primero se arman); en la compu, a Descargas. El nombre del archivo es el del jugador, sin tildes.
+
+Medidas, las de las gráficas de PF: la foto en un círculo de 1567 de radio y el aro de 1567 a 1600 (entra 2 px debajo de
+la foto para que no quede una raya), sacado de cada bandera redonda al 90 % del radio en cada ángulo; afuera,
+transparente. Se guarda en el celular: la foto original en el almacén `fotos` con la clave `taller:<id>` (hasta 4000 px
+de lado), los datos en `pfc:taller:jugadores` (nombre, país, medidas y el encuadre `A`, como `setTransform`, con `A0` el
+de entrada) y la tanda en `pfc:taller:tanda`. Entra solo en el respaldo general. «Compartir biblioteca» y «Recibir
+biblioteca» pasan todos los jugadores en un .json (`pf-cancha-taller`): recibir suma y, si llega uno que ya está,
+pregunta «Reemplazar» o «Dejar las mías». Borrar un jugador lo manda a la papelera.
+
 ## En la compu
 
 Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
@@ -523,7 +552,7 @@ calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 ## Papelera
 
 Lo que se borra (una ronda, una pista de efectos, una foto de Leyenda, Ídolo, Crack o una gráfica de la grilla, de
-«Mejor o peor» o de la pirámide, una edición de «¿Qué equipo falta?» o uno de sus jugadores) va a la papelera
+«Mejor o peor» o de la pirámide, una edición de «¿Qué equipo falta?» o uno de sus jugadores, un jugador del taller de gráficas) va a la papelera
 (`#/papelera`, `js/papelera.js`, PF 17/12/2026): queda 30 días, se puede recuperar y después se borra solo al abrir la
 app. Al borrar aparece «Deshacer» unos segundos. Las rondas quedan en su almacén con `borrada` (la fecha) y su pista de
 efectos viaja con ellas (`pistaEnPapelera`); lo demás se anota en `pfc:papelera`, y cada formato dice cómo se recupera

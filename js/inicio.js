@@ -1,7 +1,8 @@
 // El inicio, por club, como MapaFut: se elige el club y ahí aparecen sus juegos. Abajo, lo que no es de un club
 // (Fútbol argentino: Los últimos 7 campeones), los formatos de Punto Fútbol (Grande, Mediano, Chico) y lo de la
 // edición (Rondas guardadas y Pistas de efectos).
-// Arriba de todo, la puerta de «Editar un video» (#/editar): los formatos, para un video que ya está grabado.
+// Arriba de todo, la puerta de «Editar un video» (#/editar): los formatos, para un video que ya está grabado. Al lado, la
+// del taller de gráficas (#/taller, js/taller.js).
 // Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club) · #/editar (los formatos, para editar) ·
 // #/editar/<formato> (su paso 1, en modo edición). Las de cada juego no cambian: #/svsq/<club>, #/carrera/<club>,
 // #/top/<club>.
@@ -14,6 +15,7 @@ import { estiloDe } from './estilos.js';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const pelicula = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>';
+const grafica = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.4 3.4-3.6 5.8-3.6s4.5 1.2 5.8 3.6"/></svg>';
 const seguir = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 // Los clubes, en este orden, con su escudo y sus colores. Los escudos van en img/inicio/ (300 × 300), aparte de
@@ -87,7 +89,10 @@ export function htmlInicio() {
   <h1 class="titulo">¿A qué jugamos?</h1>
   <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
   <div class="recordar-respaldo" id="recordar-respaldo" hidden></div>
+  <div class="inicio-puertas">
   <a class="inicio-editar" href="#/editar"><span class="inicio-editar-icono">${pelicula}</span><span class="inicio-editar-texto"><b>Editar un video</b><small>¿Ya lo grabaste? Elegís el formato, cargás el video y marcás todo mirándolo.</small></span>${seguir}</a>
+  <a class="inicio-editar" href="#/taller"><span class="inicio-editar-icono">${grafica}</span><span class="inicio-editar-texto"><b>Taller de gráficas</b><small>Subís la foto del jugador, la acomodás en el círculo con la bandera y sale el PNG como el de Canva.</small></span>${seguir}</a>
+  </div>
   <div class="inicio-cuerpo"><div class="inicio-bloque bloque-clubes">
   <h2 class="rotulo">Clubes</h2>
   <div class="inicio-clubes">${clubes}</div>

@@ -7,6 +7,7 @@
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
 //   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio)
+//   Taller de gráficas: #/taller (la biblioteca) · #/taller/subir · #/taller/ajustar · #/taller/tanda (ver js/taller.js)
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
@@ -14,6 +15,7 @@ import { carreraClubes, carreraTanda, carreraJugar, carreraVideo, salirDeCarrera
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
+import { pantallaTaller } from './taller.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
@@ -560,6 +562,10 @@ function ir() {
         if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
         if (partes[2] === 'video') return carreraVideo(app, partes[1]); // cargar un video ya grabado
         return carreraTanda(app, partes[1]);
+    }
+    if (partes[0] === 'taller') {
+        salirDelJuego();
+        return pantallaTaller(app, partes);
     }
     if (partes[0] === 'respaldo') {
         salirDelJuego();

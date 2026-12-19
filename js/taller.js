@@ -1,0 +1,1224 @@
+// El taller de gráficas (PF, 19/12/2026): en lugar de armar en Canva la gráfica de cada jugador, se sube la foto normal,
+// se acomoda en el círculo con el aro de la bandera y sale el PNG de 3375 × 3375 con el fondo transparente, igual a las
+// de Canva. El plan, con las pantallas y lo decidido: el documento «Taller de gráficas en PF Cancha: el plan».
+//
+// Direcciones: #/taller (la biblioteca) · #/taller/subir (nombre y país de las fotos elegidas) · #/taller/ajustar (el
+// círculo para mover, agrandar y girar, con la tanda abajo) · #/taller/tanda (la tanda junta y guardar los PNG).
+//
+// Lo guardado, todo en el celular:
+//   la foto original de cada jugador, en el almacén `fotos` con la clave 'taller:<id>' (como imagen, sin achicar salvo
+//   que pase de 4000 px de lado);
+//   los datos, en localStorage 'pfc:taller:jugadores': [{ id, nombre, pais, w, h, A, A0, hecha, fecha }], donde A es el
+//   encuadre (cómo va la foto original en la gráfica de 3375: [a, b, c, d, e, f], como setTransform del canvas) y A0
+//   el de entrada, al que vuelve «Desde cero»;
+//   la tanda que se está ajustando (los ids), en 'pfc:taller:tanda'.
+// El respaldo general ya lleva todo esto (el almacén de fotos entero y todo lo de localStorage que empieza con «pfc:»).
+//
+// Las medidas son las de las gráficas de PF: la foto en un círculo de 1567 de radio, el aro de la bandera de 1567 a 1600
+// (sacado de cada bandera redonda de banderas/, al 90 % del radio en cada ángulo) y afuera, transparente.
+// Las guías (cabeza, ojos, mentón) son dónde quedan en sus 14 gráficas de Canva (la mediana), medidas el 19/12/2026.
+
+import { BANDERAS } from './banderas.js';
+import { guardarFoto, borrarFoto, moverFoto, fotoComoImagen, fotoComoTexto } from './rondas.js';
+import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem } from './papelera.js';
+import { entregar, notaEn, preguntar, tamano } from './compartir.js';
+import { abrirHoja, cerrarHoja } from './ajustes.js';
+import { puedeCompartir, bajarArchivo } from './sonidos.js';
+
+const N = 3375;
+const C = N / 2;
+const R_FOTO = 1567;
+const R_ARO = 1600;
+const GUIAS = [[394, 'cabeza'], [1331, 'ojos'], [2305, 'mentón']];
+const MAX_LADO = 4000; // la foto original se guarda así como mucho
+const LADO_VISTA = 1400; // para dibujar mientras se ajusta (la original se usa al guardar el PNG)
+const DATOS = 'pfc:taller:jugadores';
+const TANDA = 'pfc:taller:tanda';
+const ULTIMO_PAIS = 'pfc:taller:ultimo-pais';
+const FORMATO = 'pf-cancha-taller';
+const VERSION = 1;
+const MAX_RECIBIR = 300;
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+
+// ---------- Cuentas del encuadre ----------
+// Una matriz es [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f (como setTransform del canvas).
+const mul = (M, A) => [M[0] * A[0] + M[2] * A[1], M[1] * A[0] + M[3] * A[1], M[0] * A[2] + M[2] * A[3], M[1] * A[2] + M[3] * A[3], M[0] * A[4] + M[2] * A[5] + M[4], M[1] * A[4] + M[3] * A[5] + M[5]];
+// Agrandar `s`, girar `th` y correr (dx, dy), todo alrededor del punto p de la gráfica.
+const op = (p, s, th, dx, dy) => {
+    const a = s * Math.cos(th);
+    const b = s * Math.sin(th);
+    return [a, b, -b, a, p[0] + dx - (a * p[0] - b * p[1]), p[1] + dy - (b * p[0] + a * p[1])];
+};
+const inv = (A) => {
+    const det = A[0] * A[3] - A[1] * A[2];
+    return [A[3] / det, -A[1] / det, -A[2] / det, A[0] / det, (A[2] * A[5] - A[3] * A[4]) / det, (A[1] * A[4] - A[0] * A[5]) / det];
+};
+const ap = (A, p) => [A[0] * p[0] + A[2] * p[1] + A[4], A[1] * p[0] + A[3] * p[1] + A[5]];
+const esMatriz = (A) => Array.isArray(A) && A.length === 6 && A.every((v) => Number.isFinite(v)) && Math.abs(A[0] * A[3] - A[1] * A[2]) > 1e-9;
+
+// Cómo entra una foto nueva, sin la automática (llega en la próxima entrega): llena el círculo, centrada a lo ancho y
+// con la parte de arriba de la foto arriba del círculo, que es donde suele estar la cabeza. Las fotos acostadas, un poco
+// más cerca.
+export function encuadreInicial(w, h) {
+    const D = 2 * R_FOTO;
+    const k = h >= w ? D / w : (D / h) * 1.3;
+    return [k, 0, 0, k, C - (w * k) / 2, C - R_FOTO];
+}
+
+// La foto nunca se sale de sus bordes (PF, 19/12/2026): así ninguna gráfica queda con cuadritos, difuminado o negro.
+// Visto desde la foto, el círculo de la gráfica es un círculo de radio 1567 / k (k, cuánto se agrandó), y el giro no lo
+// cambia: alcanza con que no se achique más de lo que da la foto y con que ese círculo quede adentro del rectángulo de
+// la foto. Si se pasa, se agranda lo justo y se corre hasta el borde.
+export function limitar(A, w, h) {
+    let M = A.slice();
+    const k = Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2]));
+    const minimo = ((2 * R_FOTO) / Math.min(w, h)) * 1.000001;
+    if (k < minimo) M = mul(op([C, C], minimo / k, 0, 0, 0), M);
+    const r = R_FOTO / Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2]));
+    const centro = ap(inv(M), [C, C]);
+    const adentro = [Math.min(Math.max(centro[0], r), w - r), Math.min(Math.max(centro[1], r), h - r)];
+    if (adentro[0] === centro[0] && adentro[1] === centro[1]) return M;
+    const p = ap(M, adentro);
+    return mul([1, 0, 0, 1, C - p[0], C - p[1]], M);
+}
+const conLimite = (j) => (j.A = limitar(j.A, j.w, j.h));
+
+// Cuánto del círculo queda sin foto (de 0 a 100), y de qué lado.
+function faltaFoto(j) {
+    const B = inv(j.A);
+    const n = 40;
+    const lados = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 };
+    let total = 0;
+    let sin = 0;
+    for (let a = 0; a < n; a++) {
+        for (let b = 0; b < n; b++) {
+            const p = [((a + 0.5) / n) * N, ((b + 0.5) / n) * N];
+            if (Math.hypot(p[0] - C, p[1] - C) > R_FOTO) continue;
+            total++;
+            const q = ap(B, p);
+            if (q[0] >= 0 && q[1] >= 0 && q[0] <= j.w && q[1] <= j.h) continue;
+            sin++;
+            if (p[1] < C - 0.35 * R_FOTO) lados.arriba++;
+            if (p[1] > C + 0.35 * R_FOTO) lados.abajo++;
+            if (p[0] < C - 0.35 * R_FOTO) lados.izquierda++;
+            if (p[0] > C + 0.35 * R_FOTO) lados.derecha++;
+        }
+    }
+    return { pct: total ? (sin / total) * 100 : 0, donde: Object.keys(lados).filter((k) => lados[k] > sin * 0.25) };
+}
+
+// Qué se le corrigió desde como entró, en palabras.
+function corregido(j) {
+    const s = Math.sqrt((j.A[0] * j.A[3] - j.A[1] * j.A[2]) / (j.A0[0] * j.A0[3] - j.A0[1] * j.A0[2]));
+    const giro = ((Math.atan2(j.A[1], j.A[0]) - Math.atan2(j.A0[1], j.A0[0])) * 180) / Math.PI;
+    const ref = [C, 1350];
+    const d = ap(j.A, ap(inv(j.A0), ref));
+    const dx = d[0] - ref[0];
+    const dy = d[1] - ref[1];
+    const partes = [];
+    const pct = Math.round((s - 1) * 100);
+    if (Math.abs(pct) >= 1) partes.push(`${Math.abs(pct)}% más ${pct > 0 ? 'grande' : 'chica'}`);
+    const lado = (v, mas, menos) => (Math.abs(v) < 20 ? null : (Math.abs(v) < 90 ? 'un poco ' : '') + (v > 0 ? mas : menos));
+    const v = lado(dy, 'más abajo', 'más arriba');
+    const h = lado(dx, 'a la derecha', 'a la izquierda');
+    if (v) partes.push(v);
+    if (h) partes.push(h);
+    const g = Math.round(((giro + 540) % 360) - 180);
+    if (Math.abs(g) >= 1) partes.push(`girada ${Math.abs(g)}°`);
+    return partes.length ? `Corregida: ${partes.join(', ')}` : '';
+}
+
+// ---------- Lo guardado ----------
+function leerLista(clave) {
+    try {
+        const v = JSON.parse(localStorage.getItem(clave) || '[]');
+        return Array.isArray(v) ? v : [];
+    } catch {
+        return [];
+    }
+}
+const jugadorValido = (j) =>
+    j && typeof j.id === 'string' && typeof j.nombre === 'string' && Number(j.w) > 0 && Number(j.h) > 0 && esMatriz(j.A) && esMatriz(j.A0);
+const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '' }));
+function guardarJugadores(lista) {
+    try {
+        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha }))));
+        return true;
+    } catch {
+        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        return false;
+    }
+}
+const leerTanda = () => leerLista(TANDA).filter((x) => typeof x === 'string');
+function guardarTanda(ids) {
+    try {
+        localStorage.setItem(TANDA, JSON.stringify(ids));
+    } catch {
+        /* sin lugar: la tanda queda solo mientras está abierta */
+    }
+}
+const nuevoId = () => `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const claveFoto = (id) => `taller:${id}`;
+
+// ---------- Las imágenes ----------
+// La foto de un jugador lista para dibujar: { vista (canvas de hasta 1400 de lado), f (vista / original) }.
+const vistas = new Map();
+function cargarImagen(blob) {
+    return new Promise((ok, mal) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            ok(img);
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            mal(new Error('No se pudo abrir la imagen.'));
+        };
+        img.src = url;
+    });
+}
+function achicada(img, lado) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const f = Math.min(1, lado / Math.max(w, h));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * f));
+    cv.height = Math.max(1, Math.round(h * f));
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return { cv, f: cv.width / w };
+}
+async function vistaDe(j) {
+    if (vistas.has(j.id)) return vistas.get(j.id);
+    const pedido = (async () => {
+        const blob = await fotoComoImagen(claveFoto(j.id));
+        if (!blob) return null;
+        const img = await cargarImagen(blob);
+        const { cv, f } = achicada(img, LADO_VISTA);
+        return { vista: cv, f };
+    })().catch(() => null);
+    vistas.set(j.id, pedido);
+    return pedido;
+}
+
+// Los colores del aro de una bandera, por ángulo (k pedazos), sacados de su bandera redonda al 90 % del radio.
+const colores = new Map();
+function coloresDe(pais, k) {
+    const clave = `${pais}:${k}`;
+    if (colores.has(clave)) return colores.get(clave);
+    const pedido = new Promise((ok) => {
+        if (!pais) return ok(new Array(k).fill('#ffffff'));
+        const img = new Image();
+        img.onload = () => {
+            const lado = img.naturalWidth;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = lado;
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const px = ctx.getImageData(0, 0, lado, lado).data;
+            const fc = lado / 2;
+            const lista = [];
+            for (let i = 0; i < k; i++) {
+                const th = ((i + 0.5) / k) * 2 * Math.PI;
+                const x = Math.min(lado - 1, Math.floor(fc + fc * 0.9 * Math.cos(th)));
+                const y = Math.min(lado - 1, Math.floor(fc + fc * 0.9 * Math.sin(th)));
+                const o = (y * lado + x) * 4;
+                lista.push(`rgb(${px[o]},${px[o + 1]},${px[o + 2]})`);
+            }
+            ok(lista);
+        };
+        img.onerror = () => ok(new Array(k).fill('#ffffff'));
+        img.src = `banderas/${encodeURIComponent(pais)}.webp`;
+    });
+    colores.set(clave, pedido);
+    return pedido;
+}
+// El aro, en un canvas que ya tiene la gráfica a escala `u` (lado / 3375). Cada pedazo pisa el siguiente y el aro entra 2
+// px debajo de la foto: así no quedan rayitas transparentes entre los pedazos ni entre la foto y el aro.
+const R_ADENTRO = R_FOTO - 2;
+function dibujarAro(ctx, u, lista) {
+    const k = lista.length;
+    ctx.save();
+    ctx.lineWidth = (R_ARO - R_ADENTRO) * u;
+    ctx.lineCap = 'butt';
+    for (let i = 0; i < k; i++) {
+        ctx.strokeStyle = lista[i];
+        ctx.beginPath();
+        ctx.arc(C * u, C * u, ((R_ADENTRO + R_ARO) / 2) * u, (i / k) * 2 * Math.PI, ((i + 2) / k) * 2 * Math.PI);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+// El aro ya dibujado, por país y tamaño, para no rehacerlo en cada movimiento.
+const aros = new Map();
+async function aroListo(pais, lado) {
+    const clave = `${pais}:${lado}`;
+    if (aros.has(clave)) return aros.get(clave);
+    const lista = await coloresDe(pais, 720);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = lado;
+    dibujarAro(cv.getContext('2d'), lado / N, lista);
+    aros.set(clave, cv);
+    return cv;
+}
+const aroSiEsta = (pais, lado) => {
+    const a = aros.get(`${pais}:${lado}`);
+    return a instanceof HTMLCanvasElement ? a : null;
+};
+
+// Los cuadritos donde a la foto le falta imagen.
+const tiles = new Map();
+function cuadros(ctx, ancho) {
+    const t = Math.max(5, Math.round(ancho / 28));
+    if (!tiles.has(t)) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 2 * t;
+        const x = c.getContext('2d');
+        x.fillStyle = '#3a3f3b';
+        x.fillRect(0, 0, 2 * t, 2 * t);
+        x.fillStyle = '#545a55';
+        x.fillRect(0, 0, t, t);
+        x.fillRect(t, t, t, t);
+        tiles.set(t, c);
+    }
+    return ctx.createPattern(tiles.get(t), 'repeat');
+}
+
+// La gráfica en un canvas de la pantalla (del tamaño en que se ve), con o sin guías.
+function dibujar(cv, j, vista, guias) {
+    const px = Math.round(cv.clientWidth * (window.devicePixelRatio || 1));
+    if (!px) return;
+    if (cv.width !== px) cv.width = cv.height = px;
+    const ctx = cv.getContext('2d');
+    const u = px / N;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, px, px);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(C * u, C * u, R_FOTO * u, 0, 2 * Math.PI);
+    ctx.clip();
+    ctx.fillStyle = cuadros(ctx, px);
+    ctx.fillRect(0, 0, px, px);
+    if (vista) {
+        const A = mul(j.A, [1 / vista.f, 0, 0, 1 / vista.f, 0, 0]);
+        ctx.setTransform(A[0] * u, A[1] * u, A[2] * u, A[3] * u, A[4] * u, A[5] * u);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(vista.vista, 0, 0);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    if (guias) {
+        ctx.lineWidth = Math.max(1, px / 300);
+        ctx.setLineDash([px / 60, px / 90]);
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.shadowColor = 'rgba(0,0,0,.6)';
+        ctx.shadowBlur = 3;
+        ctx.beginPath();
+        ctx.moveTo(C * u, 0);
+        ctx.lineTo(C * u, px);
+        ctx.stroke();
+        ctx.font = `700 ${Math.round(px / 26)}px 'Plus Jakarta Sans', sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.textBaseline = 'bottom';
+        for (const [y, nombre] of GUIAS) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * u);
+            ctx.lineTo(px, y * u);
+            ctx.stroke();
+            const x = C * u - Math.sqrt(Math.max(0, (R_FOTO * u) ** 2 - (y * u - C * u) ** 2)) + px / 30 + (y < 700 ? px / 14 : 0);
+            ctx.fillText(nombre, x, y * u - px / 120);
+        }
+    }
+    ctx.restore();
+    const aro = aroSiEsta(j.pais, px);
+    if (aro) ctx.drawImage(aro, 0, 0);
+    else aroListo(j.pais, px).then(() => dibujar(cv, j, vista, guias));
+}
+
+// ---------- El PNG ----------
+// La gráfica entera, de `lado` × `lado` (3375 como las de Canva), con la foto original: transparente afuera del aro.
+async function armarPNG(j, lado) {
+    const blob = await fotoComoImagen(claveFoto(j.id));
+    if (!blob) throw new Error(`No está la foto de ${j.nombre}.`);
+    const img = await cargarImagen(blob);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = lado;
+    const ctx = cv.getContext('2d');
+    const u = lado / N;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(C * u, C * u, R_FOTO * u, 0, 2 * Math.PI);
+    ctx.clip();
+    const A = limitar(j.A, j.w, j.h);
+    ctx.setTransform(A[0] * u, A[1] * u, A[2] * u, A[3] * u, A[4] * u, A[5] * u);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+    dibujarAro(ctx, u, await coloresDe(j.pais, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3))));
+    const png = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    cv.width = cv.height = 1; // libera la memoria enseguida (el iPhone tiene poca para canvas)
+    if (!png) throw new Error(`No se pudo armar la gráfica de ${j.nombre}.`);
+    return png;
+}
+// El nombre del archivo: el del jugador, sin tildes (con tildes, Chrome lo bajaba como «download»), como los demás de
+// PF Cancha.
+const nombrePNG = (nombre) => `${String(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Jugador'}.png`;
+
+// ---------- La papelera ----------
+// Al borrar un jugador, su foto queda en el almacén con la clave 'papelera:taller:…' y sus datos van en la papelera.
+registrarEnPapelera('taller', {
+    rotulo: () => 'Jugador del taller de gráficas',
+    recuperar: async (it) => {
+        const lista = leerJugadores();
+        if (!jugadorValido(it.jugador)) return 'No se pudo recuperar.';
+        if (lista.some((j) => sinTildes(j.nombre) === sinTildes(it.jugador.nombre)))
+            return `Ya hay un «${it.jugador.nombre}» en el taller. Si querés recuperar este, primero borrá el otro.`;
+        if (!(await moverFoto(it.guardada, claveFoto(it.jugador.id)))) return 'No se pudo recuperar: ya no está guardada.';
+        guardarJugadores([...lista, it.jugador]);
+        return '';
+    },
+    borrar: (it) => borrarFoto(it.guardada)
+});
+async function borrarJugador(j) {
+    const guardada = `papelera:taller:${j.id}:${Date.now()}`;
+    if (!(await moverFoto(claveFoto(j.id), guardada))) await borrarFoto(claveFoto(j.id)).catch(() => {});
+    const item = aLaPapelera({ tipo: 'taller', nombre: j.nombre, jugador: j, guardada });
+    guardarJugadores(leerJugadores().filter((x) => x.id !== j.id));
+    guardarTanda(leerTanda().filter((x) => x !== j.id));
+    vistas.delete(j.id);
+    return item;
+}
+
+// ---------- Las pantallas ----------
+let app = null;
+let elegidos = new Set(); // en la biblioteca
+let porSubir = []; // las fotos elegidas, con su nombre y país, antes de guardarlas
+let buscar = '';
+let filtroPais = '';
+
+export function pantallaTaller(raiz, partes) {
+    app = raiz;
+    app.onclick = null;
+    pintarAjustar = null;
+    if (partes[1] === 'subir') return pantallaSubir();
+    if (partes[1] === 'ajustar') return pantallaAjustar();
+    if (partes[1] === 'tanda') return pantallaTanda();
+    return pantallaBiblioteca();
+}
+
+// Una lista de círculos chiquitos que se dibujan cuando llega cada foto.
+function htmlMinis(lista, { marcados, actual, hechas } = {}) {
+    return lista
+        .map(
+            (j) => `<button type="button" class="taller-mini${marcados?.has(j.id) ? ' elegido' : ''}${actual === j.id ? ' actual' : ''}${hechas && j.hecha ? ' hecha' : ''}" data-jugador="${esc(j.id)}" aria-pressed="${marcados ? marcados.has(j.id) : actual === j.id}">
+  <canvas aria-hidden="true"></canvas><span>${esc(j.nombre)}</span><b class="taller-tilde" aria-hidden="true">✓</b>
+</button>`
+        )
+        .join('');
+}
+function pintarMinis(contenedor, lista) {
+    for (const b of contenedor.querySelectorAll('[data-jugador]')) {
+        const j = lista.find((x) => x.id === b.dataset.jugador);
+        const cv = b.querySelector('canvas');
+        if (!j || !cv) continue;
+        dibujar(cv, j, null, false);
+        vistaDe(j).then((v) => b.isConnected && dibujar(cv, j, v, false));
+    }
+}
+
+// ---------- La biblioteca ----------
+function pantallaBiblioteca() {
+    const todos = leerJugadores();
+    elegidos = new Set([...elegidos].filter((id) => todos.some((j) => j.id === id)));
+    const paises = [...new Set(todos.map((j) => j.pais).filter(Boolean))].sort((a, b) => sinTildes(a).localeCompare(sinTildes(b)));
+    if (filtroPais && !paises.includes(filtroPais)) filtroPais = '';
+    const orden = todos.slice().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+    const pasa = (j) => (!filtroPais || j.pais === filtroPais) && (!buscar || sinTildes(j.nombre).includes(sinTildes(buscar)));
+    const visibles = () => orden.filter(pasa);
+    const textoTodos = () => {
+        const v = visibles();
+        return v.length && v.every((j) => elegidos.has(j.id)) ? 'No elegir ninguno' : `Elegir ${v.length === todos.length ? 'todos' : `los ${v.length} que se ven`}`;
+    };
+    app.innerHTML = `
+<section class="pagina taller">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo">Taller de gráficas</h1>
+  <p class="bajada">${todos.length ? `${todos.length} ${todos.length === 1 ? 'jugador' : 'jugadores'} en la biblioteca. ` : ''}Subís la foto del jugador, la acomodás en el círculo con la bandera y sale el PNG como el de Canva. Tocá los jugadores para elegirlos y ajustarlos o guardarlos.</p>
+  <label class="boton taller-subir">+ Subir fotos<input id="taller-archivos" type="file" accept="image/*" multiple hidden></label>
+  ${todos.length ? `<div class="taller-filtros">
+    <input id="taller-buscar" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value="${esc(buscar)}" autocomplete="off">
+    <select id="taller-filtro" aria-label="Filtrar por país"><option value="">Todos</option>${paises.map((p) => `<option${p === filtroPais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+  </div>
+  <div class="taller-elegir"><button type="button" class="ronda-texto" data-todos>${textoTodos()}</button></div>
+  <div class="taller-grilla" id="taller-grilla">${htmlMinis(orden, { marcados: elegidos })}</div>
+  <p class="nota" id="taller-ninguno" hidden>No hay jugadores con ese nombre o ese país.</p>` : '<p class="nota">Todavía no hay jugadores. Empezá subiendo las fotos.</p>'}
+  <h2 class="rotulo">Pasar la biblioteca</h2>
+  <div class="taller-pasar">
+    ${todos.length ? '<button type="button" class="boton gris" id="taller-compartir">Compartir biblioteca</button>' : ''}
+    <label class="boton gris">Recibir biblioteca<input id="taller-recibir" type="file" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="nota" id="taller-nota" hidden></p>
+  <div class="taller-espacio"></div>
+  <div class="barra-abajo" id="taller-barra"${elegidos.size ? '' : ' hidden'}><div>
+    <p class="contador"><b>${elegidos.size}</b><br>${elegidos.size === 1 ? 'elegido' : 'elegidos'}</p>
+    <button type="button" class="boton gris taller-ver" data-ir="tanda">Ver juntos</button>
+    <button type="button" class="boton" data-ir="ajustar">Ajustar</button>
+  </div></div>
+</section>`;
+    const grilla = document.getElementById('taller-grilla');
+    const filtrar = () => {
+        if (!grilla) return;
+        for (const b of grilla.querySelectorAll('[data-jugador]')) b.hidden = !pasa(orden.find((j) => j.id === b.dataset.jugador) ?? {});
+        const ninguno = document.getElementById('taller-ninguno');
+        if (ninguno) ninguno.hidden = visibles().length > 0;
+        const bt = app.querySelector('[data-todos]');
+        if (bt) bt.textContent = textoTodos();
+    };
+    if (grilla) {
+        pintarMinis(grilla, orden);
+        filtrar();
+    }
+    document.getElementById('taller-archivos').onchange = (e) => elegirFotos([...e.target.files]);
+    const campoBuscar = document.getElementById('taller-buscar');
+    if (campoBuscar) {
+        campoBuscar.oninput = () => {
+            buscar = campoBuscar.value;
+            filtrar();
+        };
+    }
+    const filtro = document.getElementById('taller-filtro');
+    if (filtro) filtro.onchange = () => {
+        filtroPais = filtro.value;
+        filtrar();
+    };
+    const decir = notaEn('taller-nota');
+    document.getElementById('taller-recibir').onchange = (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) recibirBiblioteca(archivo, decir);
+    };
+    const compartir = document.getElementById('taller-compartir');
+    if (compartir) compartir.onclick = () => compartirBiblioteca(compartir, decir);
+    app.onclick = (e) => {
+        const b = e.target.closest('[data-jugador]');
+        if (b) {
+            const id = b.dataset.jugador;
+            if (elegidos.has(id)) elegidos.delete(id);
+            else elegidos.add(id);
+            b.classList.toggle('elegido', elegidos.has(id));
+            b.setAttribute('aria-pressed', String(elegidos.has(id)));
+            return actualizarBarra(textoTodos());
+        }
+        if (e.target.closest('[data-todos]')) {
+            const v = visibles();
+            const todosVisibles = v.length && v.every((j) => elegidos.has(j.id));
+            for (const j of v) {
+                if (todosVisibles) elegidos.delete(j.id);
+                else elegidos.add(j.id);
+            }
+            for (const b of grilla.querySelectorAll('[data-jugador]')) {
+                b.classList.toggle('elegido', elegidos.has(b.dataset.jugador));
+                b.setAttribute('aria-pressed', String(elegidos.has(b.dataset.jugador)));
+            }
+            return actualizarBarra(textoTodos());
+        }
+        const ir = e.target.closest('[data-ir]')?.dataset.ir;
+        if (ir && elegidos.size) {
+            const orden = leerJugadores().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+            guardarTanda(orden.filter((j) => elegidos.has(j.id)).map((j) => j.id));
+            location.hash = `#/taller/${ir}`;
+        }
+    };
+}
+function actualizarBarra(textoTodos) {
+    const barra = document.getElementById('taller-barra');
+    if (!barra) return;
+    barra.hidden = !elegidos.size;
+    const c = barra.querySelector('.contador');
+    if (c) c.innerHTML = `<b>${elegidos.size}</b><br>${elegidos.size === 1 ? 'elegido' : 'elegidos'}`;
+    const todosB = app.querySelector('[data-todos]');
+    if (todosB) todosB.textContent = textoTodos;
+}
+
+// ---------- Subir fotos ----------
+// El nombre que sale del archivo, si tiene uno de verdad (no «IMG_2889» ni «image»): sin la extensión, sin «-si» y con
+// espacios en lugar de guiones.
+export function nombreDesdeArchivo(nombre) {
+    const base = String(nombre ?? '').replace(/\.[^.]+$/, '').replace(/-si\d*$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!base || /^(img|image|imagen|photo|foto|dsc|pxl|screenshot|captura|whatsapp)\b/i.test(base) || /^[\d\s]+$/.test(base)) return '';
+    // Si trae el país («Enzo Fernández Argentina»), el país va al aro y no al nombre.
+    const pais = paisDesdeNombre(base);
+    const sinPais = pais ? base.split(' ').filter((w) => sinTildes(w) !== sinTildes(pais)).join(' ').trim() : base;
+    return (pais && !/\s/.test(pais) ? sinPais : base).slice(0, 60);
+}
+function paisDesdeNombre(nombre) {
+    const s = sinTildes(nombre);
+    return BANDERAS.find((p) => s.includes(sinTildes(p))) ?? '';
+}
+function ultimoPais() {
+    try {
+        const p = localStorage.getItem(ULTIMO_PAIS);
+        return BANDERAS.includes(p) ? p : '';
+    } catch {
+        return '';
+    }
+}
+function elegirFotos(archivos) {
+    const imagenes = archivos.filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
+    if (!imagenes.length) return;
+    const pais = ultimoPais();
+    porSubir = imagenes.map((archivo) => ({ archivo, nombre: nombreDesdeArchivo(archivo.name), pais: paisDesdeNombre(archivo.name) || pais, url: URL.createObjectURL(archivo) }));
+    location.hash = '#/taller/subir';
+}
+function pantallaSubir() {
+    if (!porSubir.length) return (location.hash = '#/taller');
+    const opcionesPais = (actual) => `<option value=""${actual ? '' : ' selected'}>Sin bandera</option>${BANDERAS.map((p) => `<option${p === actual ? ' selected' : ''}>${esc(p)}</option>`).join('')}`;
+    app.innerHTML = `
+<section class="pagina taller">
+  <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo">Subir fotos</h1>
+  <p class="bajada">${porSubir.length} ${porSubir.length === 1 ? 'foto elegida' : 'fotos elegidas'}. Revisá el nombre y el país de cada una: el país es el del aro.</p>
+  <div class="taller-subidas">${porSubir
+      .map(
+          (s, i) => `<div class="taller-subida">
+    <img src="${s.url}" alt="">
+    <div class="taller-subida-datos">
+      <input type="text" data-nombre="${i}" value="${esc(s.nombre)}" placeholder="Nombre del jugador" aria-label="Nombre del jugador" maxlength="60" autocomplete="off">
+      <select data-pais="${i}" aria-label="País del aro">${opcionesPais(s.pais)}</select>
+    </div>
+    <button type="button" class="taller-quitar" data-quitar="${i}" aria-label="Quitar esta foto">×</button>
+  </div>`
+      )
+      .join('')}</div>
+  <p class="nota" id="taller-nota" hidden></p>
+  <div class="taller-espacio"></div>
+  <div class="barra-abajo"><div><button type="button" class="boton" id="taller-guardar">Guardar y ajustar</button></div></div>
+</section>`;
+    for (const campo of app.querySelectorAll('[data-nombre]')) campo.oninput = () => (porSubir[+campo.dataset.nombre].nombre = campo.value);
+    for (const campo of app.querySelectorAll('[data-pais]')) campo.onchange = () => (porSubir[+campo.dataset.pais].pais = campo.value);
+    const decir = notaEn('taller-nota');
+    app.onclick = (e) => {
+        const quitar = e.target.closest('[data-quitar]');
+        if (quitar) {
+            const [s] = porSubir.splice(+quitar.dataset.quitar, 1);
+            if (s) URL.revokeObjectURL(s.url);
+            return porSubir.length ? pantallaSubir() : (location.hash = '#/taller');
+        }
+        if (e.target.closest('#taller-guardar')) guardarSubidas(e.target.closest('#taller-guardar'), decir);
+    };
+}
+// La foto como se guarda: tal cual, salvo que pase de 4000 px de lado o no sea JPEG, PNG o WebP (entonces, JPEG al 92 %).
+async function fotoParaGuardar(archivo) {
+    const img = await cargarImagen(archivo);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) throw new Error('La imagen está vacía.');
+    if (Math.max(w, h) <= MAX_LADO && /^image\/(jpeg|png|webp)$/.test(archivo.type)) return { blob: archivo, w, h, img };
+    const { cv } = achicada(img, MAX_LADO);
+    const conTransparencia = archivo.type === 'image/png' || archivo.type === 'image/webp';
+    const blob = await new Promise((ok) => cv.toBlob(ok, conTransparencia ? 'image/png' : 'image/jpeg', 0.92));
+    if (!blob) throw new Error('No se pudo guardar la imagen.');
+    return { blob, w: cv.width, h: cv.height, img: cv };
+}
+async function guardarSubidas(boton, decir) {
+    const vacios = porSubir.filter((s) => !s.nombre.trim());
+    if (vacios.length) {
+        for (const campo of app.querySelectorAll('[data-nombre]')) campo.classList.toggle('falta', !porSubir[+campo.dataset.nombre].nombre.trim());
+        return decir(vacios.length === 1 ? 'Falta el nombre de una foto.' : `Faltan los nombres de ${vacios.length} fotos.`, true);
+    }
+    let lista = leerJugadores();
+    const repetidos = porSubir.filter((s) => lista.some((j) => sinTildes(j.nombre) === sinTildes(s.nombre)));
+    let reemplazar = false;
+    if (repetidos.length) {
+        const que = await preguntar(app, repetidos.length === 1 ? `Ya hay un «${repetidos[0].nombre.trim()}»` : `Ya hay ${repetidos.length} de estos jugadores`, [
+            ['reemplazar', 'Reemplazar', 'Queda la foto nueva, en lugar de la que estaba.'],
+            ['dejar', 'Dejar los dos', 'Queda el que estaba y se suma el nuevo con el mismo nombre.']
+        ]);
+        if (que === 'cancelar') return;
+        reemplazar = que === 'reemplazar';
+    }
+    boton.disabled = true;
+    const ids = [];
+    let fallaron = 0;
+    for (let i = 0; i < porSubir.length; i++) {
+        const s = porSubir[i];
+        boton.textContent = `Guardando ${i + 1} de ${porSubir.length}…`;
+        try {
+            const { blob, w, h, img } = await fotoParaGuardar(s.archivo);
+            const nombre = s.nombre.trim();
+            const viejo = reemplazar ? lista.find((j) => sinTildes(j.nombre) === sinTildes(nombre)) : null;
+            const id = viejo?.id ?? nuevoId();
+            await guardarFoto(claveFoto(id), blob, { nombre, fecha: Date.now() });
+            const A0 = encuadreInicial(w, h);
+            const j = { id, nombre, pais: s.pais, w, h, A: A0.slice(), A0, hecha: false, fecha: Date.now() };
+            lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
+            if (!guardarJugadores(lista)) break;
+            const vista = achicada(img, LADO_VISTA);
+            vistas.set(id, Promise.resolve({ vista: vista.cv, f: vista.f }));
+            ids.push(id);
+        } catch {
+            fallaron++;
+        }
+    }
+    try {
+        if (porSubir.at(-1)?.pais !== undefined) localStorage.setItem(ULTIMO_PAIS, porSubir.at(-1).pais);
+    } catch {
+        /* no pasa nada */
+    }
+    for (const s of porSubir) URL.revokeObjectURL(s.url);
+    porSubir = [];
+    if (!ids.length) {
+        boton.disabled = false;
+        boton.textContent = 'Guardar y ajustar';
+        return decir('No se pudo guardar ninguna foto. Probá con otras (JPEG o PNG).', true);
+    }
+    if (fallaron) alert(`${fallaron === 1 ? 'Una foto no se pudo abrir' : `${fallaron} fotos no se pudieron abrir`}: las demás quedaron guardadas.`);
+    guardarTanda(ids);
+    elegidos = new Set(ids);
+    location.hash = '#/taller/ajustar';
+}
+
+// ---------- Ajustar ----------
+let actual = 0; // en la tanda
+let conGuias = true;
+const pilas = new Map(); // lo que se puede deshacer, por jugador
+let guardarLuego = 0;
+
+function tandaActual() {
+    const todos = leerJugadores();
+    const ids = leerTanda();
+    return ids.map((id) => todos.find((j) => j.id === id)).filter(Boolean);
+}
+function guardarCambio(j) {
+    clearTimeout(guardarLuego);
+    guardarLuego = setTimeout(() => guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x))), 250);
+}
+
+function pantallaAjustar() {
+    const tanda = tandaActual();
+    if (!tanda.length) return (location.hash = '#/taller');
+    if (actual >= tanda.length) actual = 0;
+    for (const j of tanda) {
+        const antes = j.A.join();
+        conLimite(j);
+        j.A0 = limitar(j.A0, j.w, j.h);
+        if (j.A.join() !== antes) guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, A0: j.A0 } : x)));
+    }
+    const toque = matchMedia('(pointer: coarse)').matches;
+    app.innerHTML = `
+<section class="pagina taller taller-ajustar">
+  <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo" id="taller-titulo"></h1>
+  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button></p>
+  <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
+  <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
+  <p class="taller-estado" id="taller-estado"></p>
+  <p class="taller-aviso" id="taller-aviso" hidden></p>
+  <div class="taller-botones">
+    <button type="button" id="taller-guias">Sin guías</button>
+    <button type="button" id="taller-deshacer">Deshacer</button>
+    <button type="button" id="taller-cero">Desde cero</button>
+  </div>
+  <div class="taller-botones taller-gestos">
+    <button type="button" data-gesto="izq" aria-label="Girar a la izquierda">↺</button>
+    <button type="button" data-gesto="der" aria-label="Girar a la derecha">↻</button>
+    <button type="button" data-gesto="menos" aria-label="Achicar">−</button>
+    <button type="button" data-gesto="mas" aria-label="Agrandar">+</button>
+  </div>
+  <button type="button" class="boton taller-listo" id="taller-listo">Listo, el siguiente</button>
+  <h2 class="rotulo">La tanda</h2>
+  <p class="taller-ayuda">Así se ven juntos. El que estás ajustando cambia acá mientras lo movés. Tocá cualquiera para ajustarlo.</p>
+  <div class="taller-grilla taller-grilla-tanda" id="taller-tanda">${htmlMinis(tanda, { actual: tanda[actual].id, hechas: true })}</div>
+  <button type="button" class="boton gris" data-ir-tanda>Ver la tanda y guardar los PNG</button>
+</section>`;
+    const lienzo = document.getElementById('taller-lienzo');
+    const grande = document.getElementById('taller-grande');
+    const contTanda = document.getElementById('taller-tanda');
+    pintarMinis(contTanda, tanda);
+    const jug = () => tanda[actual];
+    const pilaDe = (j) => (pilas.has(j.id) ? pilas.get(j.id) : pilas.set(j.id, []).get(j.id));
+    let vistaActual = null;
+    const cargarActual = () => {
+        const j = jug();
+        vistaActual = null;
+        vistaDe(j).then((v) => {
+            if (jug() !== j) return;
+            vistaActual = v;
+            pintar();
+        });
+    };
+    let pedido = false;
+    function pintar() {
+        if (pedido) return;
+        pedido = true;
+        requestAnimationFrame(() => {
+            pedido = false;
+            if (!grande.isConnected) return;
+            const j = jug();
+            document.getElementById('taller-titulo').textContent = `Ajustá a ${j.nombre}`;
+            document.getElementById('taller-pais').textContent = j.pais || 'Sin bandera';
+            dibujar(grande, j, vistaActual, conGuias);
+            const mini = contTanda.querySelector(`[data-jugador="${CSS.escape(j.id)}"] canvas`);
+            if (mini) dibujar(mini, j, vistaActual, false);
+            for (const b of contTanda.querySelectorAll('[data-jugador]')) {
+                b.classList.toggle('actual', b.dataset.jugador === j.id);
+                b.classList.toggle('hecha', !!tanda.find((x) => x.id === b.dataset.jugador)?.hecha);
+            }
+            const t = corregido(j);
+            const estado = document.getElementById('taller-estado');
+            estado.textContent = t || 'Como entró';
+            estado.classList.toggle('tocada', !!t);
+            const f = faltaFoto(j);
+            const aviso = document.getElementById('taller-aviso');
+            // Una foto chica, agrandada más de 4 veces, en la gráfica de 3375 se ve borrosa: se avisa.
+            const k = Math.sqrt(Math.abs(j.A[0] * j.A[3] - j.A[1] * j.A[2]));
+            aviso.hidden = f.pct < 0.3 && k <= 4;
+            if (f.pct >= 0.3) aviso.textContent = `A la foto le falta ${f.donde.length ? f.donde.join(' y ') : 'en un borde'}. Corrila o agrandala.`;
+            else if (k > 4) aviso.textContent = `La foto es chica (${j.w} × ${j.h}): en la gráfica grande puede verse borrosa. Si conseguís una más grande, mejor.`;
+            document.getElementById('taller-deshacer').disabled = !pilaDe(j).length;
+            document.getElementById('taller-cero').disabled = !t;
+            const bGuias = document.getElementById('taller-guias');
+            bGuias.textContent = conGuias ? 'Sin guías' : 'Con guías';
+            bGuias.classList.toggle('activo', conGuias);
+            const quedan = tanda.filter((x) => !x.hecha && x !== j).length;
+            document.getElementById('taller-listo').textContent = quedan ? 'Listo, el siguiente' : 'Listo, ver la tanda';
+        });
+    }
+    const cambio = () => {
+        conLimite(jug());
+        guardarCambio(jug());
+        pintar();
+    };
+    const recordar = () => {
+        const p = pilaDe(jug());
+        p.push(jug().A.slice());
+        if (p.length > 50) p.shift();
+    };
+
+    // Gestos: un dedo mueve; dos dedos agrandan y giran. Solo cuenta lo que se hace sobre el círculo (el lienzo está
+    // recortado en círculo: afuera, la página se mueve normal).
+    const punteros = new Map();
+    let previo = null;
+    const aGrafica = (e) => {
+        const r = lienzo.getBoundingClientRect();
+        return [((e.clientX - r.left) / r.width) * N, ((e.clientY - r.top) / r.height) * N];
+    };
+    const sobreCirculo = (e) => {
+        const p = aGrafica(e);
+        return Math.hypot(p[0] - C, p[1] - C) <= R_ARO;
+    };
+    const resumen = () => {
+        const ps = [...punteros.values()];
+        if (ps.length === 1) return { c: ps[0], d: 1, a: 0, n: 1 };
+        const [p, q] = ps;
+        return { c: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d: Math.hypot(q[0] - p[0], q[1] - p[1]), a: Math.atan2(q[1] - p[1], q[0] - p[0]), n: 2 };
+    };
+    lienzo.addEventListener('pointerdown', (e) => {
+        if (punteros.size >= 2 || !sobreCirculo(e)) return;
+        lienzo.setPointerCapture(e.pointerId);
+        if (!punteros.size) recordar();
+        punteros.set(e.pointerId, aGrafica(e));
+        previo = resumen();
+        lienzo.classList.add('agarrado');
+    });
+    lienzo.addEventListener('pointermove', (e) => {
+        if (!punteros.has(e.pointerId)) return;
+        punteros.set(e.pointerId, aGrafica(e));
+        const ahora = resumen();
+        if (previo && previo.n === ahora.n) {
+            const s = ahora.n === 2 && previo.d > 0 ? ahora.d / previo.d : 1;
+            const th = ahora.n === 2 ? ahora.a - previo.a : 0;
+            jug().A = mul(op(previo.c, s, th, ahora.c[0] - previo.c[0], ahora.c[1] - previo.c[1]), jug().A);
+            cambio();
+        }
+        previo = ahora;
+    });
+    const soltar = (e) => {
+        punteros.delete(e.pointerId);
+        previo = punteros.size ? resumen() : null;
+        if (!punteros.size) lienzo.classList.remove('agarrado');
+    };
+    lienzo.addEventListener('pointerup', soltar);
+    lienzo.addEventListener('pointercancel', soltar);
+    // Pellizcar el trackpad (Chrome y Firefox lo mandan como rueda con Ctrl): agranda. Deslizar con dos dedos mueve la página.
+    let ruedaQuieta = 0;
+    lienzo.addEventListener(
+        'wheel',
+        (e) => {
+            if (!e.ctrlKey || !sobreCirculo(e)) return;
+            e.preventDefault();
+            if (Date.now() - ruedaQuieta > 400) recordar();
+            ruedaQuieta = Date.now();
+            jug().A = mul(op(aGrafica(e), Math.exp(-e.deltaY * 0.01), 0, 0, 0), jug().A);
+            cambio();
+        },
+        { passive: false }
+    );
+    // Safari en la Mac: pellizcar y girar con dos dedos en el trackpad.
+    let gesto = null;
+    lienzo.addEventListener('gesturestart', (e) => {
+        if (punteros.size || !sobreCirculo(e)) return;
+        e.preventDefault();
+        recordar();
+        gesto = { s: 1, r: 0 };
+    });
+    lienzo.addEventListener('gesturechange', (e) => {
+        if (!gesto || punteros.size) return;
+        e.preventDefault();
+        jug().A = mul(op(aGrafica(e), e.scale / gesto.s, ((e.rotation - gesto.r) * Math.PI) / 180, 0, 0), jug().A);
+        gesto = { s: e.scale, r: e.rotation };
+        cambio();
+    });
+    lienzo.addEventListener('gestureend', () => (gesto = null));
+
+    // Los botones ↺ ↻ − +: de a medio grado y de a 1 %; apretados, siguen solos.
+    const CENTRO = [C, 1350];
+    const PASO_GIRO = (0.5 * Math.PI) / 180;
+    const PASO_TAM = 1.01;
+    ajustarConTecla = (s, th, dx = 0, dy = 0) => {
+        jug().A = mul(op(CENTRO, s, th, dx, dy), jug().A);
+        cambio();
+    };
+    recordarConTecla = recordar;
+    const HACER = { izq: [1, -PASO_GIRO], der: [1, PASO_GIRO], menos: [1 / PASO_TAM, 0], mas: [PASO_TAM, 0] };
+    for (const b of app.querySelectorAll('[data-gesto]')) {
+        const [s, th] = HACER[b.dataset.gesto];
+        let espera = 0;
+        let rep = 0;
+        const parar = () => {
+            clearTimeout(espera);
+            clearInterval(rep);
+            espera = rep = 0;
+        };
+        b.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            parar();
+            recordar();
+            ajustarConTecla(s, th);
+            espera = setTimeout(() => (rep = setInterval(() => (b.isConnected ? ajustarConTecla(s, th) : parar()), 50)), 350);
+        });
+        for (const x of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(x, parar);
+        b.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            recordar();
+            ajustarConTecla(s, th);
+        });
+    }
+
+    document.getElementById('taller-guias').onclick = () => {
+        conGuias = !conGuias;
+        pintar();
+    };
+    document.getElementById('taller-deshacer').onclick = () => {
+        const p = pilaDe(jug());
+        if (!p.length) return;
+        jug().A = p.pop();
+        cambio();
+    };
+    document.getElementById('taller-cero').onclick = () => {
+        recordar();
+        jug().A = jug().A0.slice();
+        cambio();
+    };
+    document.getElementById('taller-listo').onclick = () => {
+        jug().hecha = true;
+        guardarCambio(jug());
+        const sig = tanda.findIndex((x, i) => i > actual && !x.hecha);
+        const otro = tanda.findIndex((x) => !x.hecha);
+        if (sig < 0 && otro < 0) {
+            clearTimeout(guardarLuego);
+            guardarJugadores(leerJugadores().map((x) => (x.id === jug().id ? { ...x, A: jug().A, hecha: true } : x)));
+            location.hash = '#/taller/tanda';
+            return;
+        }
+        actual = sig >= 0 ? sig : otro;
+        cargarActual();
+        pintar();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    app.onclick = (e) => {
+        const b = e.target.closest('[data-jugador]');
+        if (b) {
+            const i = tanda.findIndex((x) => x.id === b.dataset.jugador);
+            if (i >= 0 && i !== actual) {
+                actual = i;
+                cargarActual();
+                pintar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            return;
+        }
+        if (e.target.closest('[data-ir-tanda]')) {
+            clearTimeout(guardarLuego);
+            guardarJugadores(leerJugadores().map((x) => (x.id === jug().id ? { ...x, A: jug().A, hecha: jug().hecha } : x)));
+            location.hash = '#/taller/tanda';
+            return;
+        }
+        if (e.target.closest('[data-datos]')) cambiarDatos(jug(), () => pantallaAjustar());
+    };
+    pintarAjustar = pintar;
+    cargarActual();
+    pintar();
+}
+let pintarAjustar = null;
+addEventListener('resize', () => pintarAjustar?.());
+// Las flechas del teclado mueven, [ y ] giran, + y − agrandan (solo en Ajustar y fuera de los campos de texto).
+let ajustarConTecla = null;
+let recordarConTecla = null;
+let teclaQuieta = 0;
+addEventListener('keydown', (e) => {
+    if (!location.hash.startsWith('#/taller/ajustar') || !ajustarConTecla || document.querySelector('.hoja-fondo')) return;
+    if (e.target.closest?.('input, select, textarea')) return;
+    const m = e.shiftKey ? 40 : 8;
+    const mover = { ArrowLeft: [-m, 0], ArrowRight: [m, 0], ArrowUp: [0, -m], ArrowDown: [0, m] }[e.key];
+    const g = (0.5 * Math.PI) / 180;
+    const otra = { '[': [1, -g], ']': [1, g], '-': [1 / 1.01, 0], '+': [1.01, 0], '=': [1.01, 0] }[e.key];
+    if (!mover && !otra) return;
+    e.preventDefault();
+    if (Date.now() - teclaQuieta > 500) recordarConTecla?.();
+    teclaQuieta = Date.now();
+    if (mover) ajustarConTecla(1, 0, mover[0], mover[1]);
+    else ajustarConTecla(otra[0], otra[1]);
+});
+
+// Cambiar el nombre o el país, o borrarlo de la biblioteca.
+function cambiarDatos(j, despues) {
+    abrirHoja(app, {
+        armar: () => ({
+            titulo: j.nombre,
+            cuerpo: `<label class="taller-campo"><span>Nombre</span><input type="text" id="taller-nombre" value="${esc(j.nombre)}" maxlength="60" autocomplete="off"></label>
+  <label class="taller-campo"><span>País del aro</span><select id="taller-pais-elegir"><option value=""${j.pais ? '' : ' selected'}>Sin bandera</option>${BANDERAS.map((p) => `<option${p === j.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+  <button type="button" class="boton hoja-listo" data-guardar>Guardar</button>
+  <button type="button" class="ronda-texto rojo" data-borrar>Borrar de la biblioteca</button>`
+        }),
+        tocar: (e) => {
+            if (e.target.closest('[data-guardar]')) {
+                const nombre = document.getElementById('taller-nombre').value.trim();
+                if (!nombre) return document.getElementById('taller-nombre').classList.add('falta');
+                j.nombre = nombre;
+                j.pais = document.getElementById('taller-pais-elegir').value;
+                clearTimeout(guardarLuego);
+                guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, nombre: j.nombre, pais: j.pais, A: j.A } : x)));
+                return 'cerrar';
+            }
+            if (e.target.closest('[data-borrar]')) {
+                cerrarHoja();
+                borrarJugador(j).then((item) => {
+                    avisarBorrado(`Se borró «${j.nombre}»`, async () => {
+                        const porque = await recuperarItem(item.id);
+                        if (!porque) {
+                            guardarTanda([...leerTanda(), j.id]);
+                            if (location.hash.startsWith('#/taller')) pantallaTaller(app, location.hash.replace(/^#\/?/, '').split('/'));
+                        }
+                        return porque;
+                    });
+                    actual = 0;
+                    if (tandaActual().length) pantallaAjustar();
+                    else location.hash = '#/taller';
+                });
+            }
+        },
+        alCerrar: despues
+    });
+    setTimeout(() => document.getElementById('taller-nombre')?.focus(), 50);
+}
+
+// ---------- La tanda y guardar los PNG ----------
+let armados = null; // { archivos, lado, ids }: los PNG ya armados, esperando el toque para guardarlos
+function pantallaTanda() {
+    const tanda = tandaActual();
+    if (!tanda.length) return (location.hash = '#/taller');
+    const listos = tanda.filter((j) => j.hecha).length;
+    const conFalta = tanda.filter((j) => faltaFoto(j).pct >= 0.3);
+    if (armados && armados.ids.join() !== tanda.map((j) => j.id).join()) armados = null;
+    app.innerHTML = `
+<section class="pagina taller">
+  <div class="arriba"><a class="volver" href="#/taller/ajustar">${flecha} Ajustar</a><p class="marca">PF CANCHA</p></div>
+  <h1 class="titulo">La tanda</h1>
+  <p class="bajada">${listos} de ${tanda.length} ${tanda.length === 1 ? 'listo' : 'listos'}. Así se ven juntos: tocá uno para volver a ajustarlo.</p>
+  <div class="taller-grilla" id="taller-tanda">${htmlMinis(tanda, { hechas: true })}</div>
+  ${conFalta.length ? `<p class="taller-aviso">A ${conFalta.length === 1 ? `${esc(conFalta[0].nombre)} le` : `${conFalta.map((j) => esc(j.nombre)).join(', ')} les`} falta foto en un borde: en el PNG esa parte queda transparente.</p>` : ''}
+  <h2 class="rotulo">Guardar los PNG</h2>
+  <p class="taller-ayuda">Con el fondo transparente, como los de Canva, y el nombre del jugador como nombre del archivo. En el iPhone, elegí «Guardar en Archivos» en el menú que se abre.</p>
+  <div class="taller-botones taller-lado" role="group" aria-label="Tamaño">
+    <button type="button" data-lado="3375" class="${(armados?.lado ?? ladoElegido) === 3375 ? 'activo' : ''}">3375 · como Canva</button>
+    <button type="button" data-lado="1200" class="${(armados?.lado ?? ladoElegido) === 1200 ? 'activo' : ''}">1200 · liviana</button>
+  </div>
+  <button type="button" class="boton taller-guardar-png" id="taller-png">${armados ? `Guardar ${armados.archivos.length === 1 ? 'el PNG' : `los ${armados.archivos.length}`} (${tamano(armados.archivos.reduce((t, f) => t + f.size, 0))})` : `Armar ${tanda.length === 1 ? 'el PNG' : `los ${tanda.length} PNG`}`}</button>
+  <p class="nota" id="taller-nota" hidden></p>
+  <a class="boton gris" href="#/taller">Volver a la biblioteca</a>
+</section>`;
+    pintarMinis(document.getElementById('taller-tanda'), tanda);
+    const decir = notaEn('taller-nota');
+    app.onclick = async (e) => {
+        const b = e.target.closest('[data-jugador]');
+        if (b) {
+            actual = Math.max(0, tanda.findIndex((x) => x.id === b.dataset.jugador));
+            location.hash = '#/taller/ajustar';
+            return;
+        }
+        const lado = e.target.closest('[data-lado]')?.dataset.lado;
+        if (lado) {
+            ladoElegido = +lado;
+            armados = null;
+            return pantallaTanda();
+        }
+        const boton = e.target.closest('#taller-png');
+        if (!boton || boton.disabled) return;
+        if (armados) return guardarArmados(decir);
+        boton.disabled = true;
+        const archivos = [];
+        try {
+            for (let i = 0; i < tanda.length; i++) {
+                boton.textContent = `Armando ${i + 1} de ${tanda.length}…`;
+                const png = await armarPNG(tanda[i], ladoElegido);
+                archivos.push(new File([png], nombrePNG(tanda[i].nombre), { type: 'image/png' }));
+            }
+        } catch (err) {
+            boton.disabled = false;
+            boton.textContent = 'Armar los PNG';
+            return decir(err?.message || 'No se pudieron armar los PNG.', true);
+        }
+        armados = { archivos, lado: ladoElegido, ids: tanda.map((j) => j.id) };
+        if (!location.hash.startsWith('#/taller/tanda')) return;
+        pantallaTanda();
+        decir(`Listos. Tocá «Guardar» para ${matchMedia('(pointer: fine)').matches ? 'bajarlos a Descargas' : 'abrir el menú de compartir'}.`);
+    };
+}
+let ladoElegido = 3375;
+// En el celular, el menú de compartir con todos juntos (el iPhone pide que sea enseguida de un toque: por eso primero se
+// arman y después se toca «Guardar»); en la compu, a Descargas, uno atrás de otro.
+function guardarArmados(decir) {
+    const { archivos } = armados;
+    const enCompu = matchMedia('(pointer: fine)').matches;
+    const peso = tamano(archivos.reduce((t, f) => t + f.size, 0));
+    if (!enCompu && puedeCompartirVarios(archivos)) {
+        navigator.share({ files: archivos }).then(
+            () => decir(`Listo: ${archivos.length === 1 ? 'el PNG' : `los ${archivos.length} PNG`} (${peso}).`),
+            (e) => {
+                if (e?.name === 'AbortError') return;
+                bajarTodos(archivos);
+                decir(`Quedaron en Archivos › Descargas (${peso}).`);
+            }
+        );
+        return;
+    }
+    bajarTodos(archivos);
+    decir(`Listo: ${archivos.length === 1 ? 'quedó' : `quedaron los ${archivos.length}`} en Descargas (${peso}).${enCompu && archivos.length > 1 ? ' Si el navegador pregunta si dejás bajar varios archivos, decile que sí.' : ''}`);
+}
+function puedeCompartirVarios(archivos) {
+    try {
+        return !!navigator.canShare?.({ files: archivos });
+    } catch {
+        return archivos.length === 1 && puedeCompartir(archivos[0]);
+    }
+}
+function bajarTodos(archivos) {
+    archivos.forEach((f, i) => setTimeout(() => bajarArchivo(f), i * 400));
+}
+
+// ---------- Compartir y recibir la biblioteca ----------
+// Un archivo .json con todos los jugadores: { formato, version, fecha, jugadores: [{ nombre, pais, w, h, A, A0, hecha, foto }] },
+// con la foto original como data:image/…. Recibir suma: no borra ninguno, y si llega uno que ya está (el mismo nombre),
+// pregunta una vez «Reemplazar» o «Dejar las mías».
+let preparada = null; // el archivo armado, esperando el toque (el iPhone solo deja compartir enseguida de un toque)
+async function compartirBiblioteca(boton, decir) {
+    if (preparada) {
+        const archivo = preparada;
+        preparada = null;
+        boton.textContent = 'Compartir biblioteca';
+        return entregar(archivo, decir, { que: 'la biblioteca', donde: 'Taller de gráficas › «Recibir biblioteca»' });
+    }
+    const todos = leerJugadores();
+    boton.disabled = true;
+    try {
+        const jugadores = [];
+        for (let i = 0; i < todos.length; i++) {
+            boton.textContent = `Preparando ${i + 1} de ${todos.length}…`;
+            const blob = await fotoComoImagen(claveFoto(todos[i].id));
+            if (!blob) continue;
+            const { nombre, pais, w, h, A, A0, hecha } = todos[i];
+            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, foto: await fotoComoTexto(blob) });
+        }
+        const dia = new Date().toISOString().slice(0, 10);
+        preparada = new File([JSON.stringify({ formato: FORMATO, version: VERSION, fecha: Date.now(), jugadores })], `Taller de graficas ${dia} - PF Cancha.json`, { type: 'application/json' });
+        boton.textContent = `Enviar la biblioteca (${tamano(preparada.size)})`;
+        decir(`Lista: ${jugadores.length} ${jugadores.length === 1 ? 'jugador' : 'jugadores'}. Tocá «Enviar la biblioteca».`);
+    } catch {
+        boton.textContent = 'Compartir biblioteca';
+        decir('No se pudo armar el archivo. Probá de nuevo.', true);
+    } finally {
+        boton.disabled = false;
+    }
+}
+const IMAGEN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+// Lo que llega lo pudo armar cualquiera: se revisa campo por campo y se deja solo lo que tiene la forma de un jugador.
+export function leerBiblioteca(texto) {
+    let datos;
+    try {
+        datos = JSON.parse(texto);
+    } catch {
+        throw new Error('Este archivo no es una biblioteca del taller de gráficas.');
+    }
+    if (datos?.formato !== FORMATO || !Array.isArray(datos.jugadores)) throw new Error('Este archivo no es una biblioteca del taller de gráficas.');
+    if (!(datos.version <= VERSION)) throw new Error('Este archivo es de una versión más nueva de PF Cancha: abrí PF Cancha con señal para que se actualice y probá de nuevo.');
+    const jugadores = [];
+    for (const j of datos.jugadores.slice(0, MAX_RECIBIR)) {
+        const nombre = typeof j?.nombre === 'string' ? j.nombre.trim().slice(0, 60) : '';
+        const w = Math.round(Number(j?.w));
+        const h = Math.round(Number(j?.h));
+        if (!nombre || !(w > 0 && w <= 20000 && h > 0 && h <= 20000) || !esMatriz(j.A) || !esMatriz(j.A0) || typeof j.foto !== 'string' || !IMAGEN.test(j.foto)) continue;
+        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, foto: j.foto });
+    }
+    if (!jugadores.length) throw new Error('Este archivo no tiene ningún jugador.');
+    return jugadores;
+}
+async function recibirBiblioteca(archivo, decir) {
+    let llegan;
+    try {
+        llegan = leerBiblioteca(await archivo.text());
+    } catch (err) {
+        return decir(err?.message || 'No se pudo leer el archivo.', true);
+    }
+    let lista = leerJugadores();
+    const repetidos = llegan.filter((n) => lista.some((j) => sinTildes(j.nombre) === sinTildes(n.nombre)));
+    let reemplazar = false;
+    if (repetidos.length) {
+        const que = await preguntar(app, repetidos.length === 1 ? `Ya tenés a «${repetidos[0].nombre}»` : `Ya tenés ${repetidos.length} de estos jugadores`, [
+            ['reemplazar', 'Reemplazar', 'Quedan los que llegan, en lugar de los tuyos.'],
+            ['dejar', 'Dejar las mías', 'Quedan los tuyos; se suman solo los que no tenías.']
+        ]);
+        if (que === 'cancelar') return;
+        reemplazar = que === 'reemplazar';
+    }
+    let sumados = 0;
+    let cambiados = 0;
+    for (const n of llegan) {
+        const viejo = lista.find((j) => sinTildes(j.nombre) === sinTildes(n.nombre));
+        if (viejo && !reemplazar) continue;
+        const id = viejo?.id ?? nuevoId();
+        try {
+            await guardarFoto(claveFoto(id), n.foto, { nombre: n.nombre, fecha: Date.now() });
+        } catch {
+            decir('No entró todo: el celular no tiene lugar.', true);
+            break;
+        }
+        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, fecha: Date.now() };
+        lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
+        vistas.delete(id);
+        if (viejo) cambiados++;
+        else sumados++;
+    }
+    guardarJugadores(lista);
+    pantallaBiblioteca();
+    notaEn('taller-nota')(
+        sumados || cambiados
+            ? `Listo: ${sumados ? `${sumados} ${sumados === 1 ? 'jugador nuevo' : 'jugadores nuevos'}` : ''}${sumados && cambiados ? ' y ' : ''}${cambiados ? `${cambiados} ${cambiados === 1 ? 'reemplazado' : 'reemplazados'}` : ''}.`
+            : 'No había jugadores nuevos: quedaron los tuyos.'
+    );
+}
