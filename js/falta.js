@@ -26,13 +26,14 @@ import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, arch
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { encajarRotulos } from './pantalla.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, textoMonto } from './pase-video.js';
-import { tonosDe, estiloDe, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX } from './falta-video.js';
+import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -183,6 +184,28 @@ function banderaDe(ed, imgs) {
     return imgs.get(claveBandera(ed.id)) ?? null;
 }
 const claveFoto = (ed, j) => `falta:${ed}:foto:${j}`;
+// El fondo del ACERTÓ (de la edición y propio de un jugador) y la bandera del marco propio de un jugador (PF, 19/12/2026).
+const claveFondoAcerto = (ed) => `falta:${ed}:fondo-acerto`;
+const claveFondoAcertoJugador = (ed, j) => `falta:${ed}:fondo-acerto-jugador:${j}`;
+const claveBanderaJugador = (ed, j) => `falta:${ed}:bandera-jugador:${j}`;
+// El marco y los colores propios de un jugador, como van a la ronda (ver deCarrera en js/falta-video.js): copiados de
+// otra edición (j.estilo: { tonos, marco, pais?, desde }); la bandera, la del país o la que se copió.
+function estiloDeJugador(ed, j, imgs) {
+    const e = j?.estilo;
+    if (!e) return null;
+    const pais = e.marco?.pais;
+    const bandera = pais && BANDERAS_H.includes(pais) ? encodeURI(`banderas-h/${pais}.webp`) : imgs.get(claveBanderaJugador(ed.id, j.id)) ?? null;
+    return { tonos: e.tonos ?? null, marco: e.marco ?? null, bandera };
+}
+// Lo de cada jugador que va a la ronda además de lo de siempre: su estilo y su fondo del ACERTÓ, si tiene.
+const extrasDe = (ed, j, imgs) => {
+    const x = {};
+    const estilo = estiloDeJugador(ed, j, imgs);
+    if (estilo) x.estilo = estilo;
+    const fa = imgs.get(claveFondoAcertoJugador(ed.id, j.id));
+    if (fa) x.fondoAcerto = fa;
+    return x;
+};
 const claveFondoJugador = (ed, j) => `falta:${ed}:fondo-jugador:${j}`;
 const claveEscudo = (ed, n) => `falta:${ed}:escudo:${n}`;
 async function imagenesDe(ed) {
@@ -365,8 +388,7 @@ registrarEnPapelera('falta-jugador', {
     borrar: (it) => {
         const ed = edicionDe(it.edicion);
         if (ed?.jugadores?.some((j) => j.id === it.jugador.id)) return;
-        borrarFoto(claveFoto(it.edicion, it.jugador.id)).catch(() => {});
-        borrarFoto(claveFondoJugador(it.edicion, it.jugador.id)).catch(() => {});
+        for (const f of [claveFoto, claveFondoJugador, claveFondoAcertoJugador, claveBanderaJugador]) borrarFoto(f(it.edicion, it.jugador.id)).catch(() => {});
     }
 });
 
@@ -561,6 +583,11 @@ export async function faltaEdicion(app, id) {
             });
             return pintar();
         }
+        if (e.target.closest('[data-sacar-fondo-acerto]')) {
+            await borrarFoto(claveFondoAcerto(ed.id)).catch(() => {});
+            imgs.delete(claveFondoAcerto(ed.id));
+            return pintar();
+        }
         if (e.target.closest('[data-sacar-fondo]')) {
             await borrarFoto(claveFondo(ed.id)).catch(() => {});
             imgs.delete(claveFondo(ed.id));
@@ -634,6 +661,19 @@ export async function faltaEdicion(app, id) {
                 imgs.set(claveFondo(ed.id), foto);
                 delete ed.encuadre; // un fondo nuevo arranca como entra
                 guardarEdicion(ed);
+            } catch (err) {
+                alert(err.message || 'No se pudo subir esa imagen.');
+            }
+            return pintar();
+        }
+        if (e.target.id === 'falta-fondo-acerto-archivo') {
+            const archivo = e.target.files?.[0];
+            e.target.value = '';
+            if (!archivo) return;
+            try {
+                const foto = await achicar(archivo, { lado: 1920, jpeg: true });
+                await guardarFoto(claveFondoAcerto(ed.id), foto, { fecha: Date.now() });
+                imgs.set(claveFondoAcerto(ed.id), foto);
             } catch (err) {
                 alert(err.message || 'No se pudo subir esa imagen.');
             }
@@ -745,6 +785,7 @@ function pintarEdicion(app, ed, imgs) {
       </div>
       ${fondo ? htmlEncuadre('edicion') : ''}
       ${fondo ? controlOpacidad('edicion', opacidadDe(ed)) : ''}
+      ${htmlFondoAcerto(imgs.get(claveFondoAcerto(ed.id)), 'falta-fondo-acerto-archivo', 'data-sacar-fondo-acerto', 'Va en lugar del fondo cuando acierta (en todos los jugadores que no tengan uno propio), al mismo porcentaje. Si no subís uno, queda el mismo.')}
       <p class="cat-bloque-nota">Lo armás en Canva, en 1920 × 1080 («Presentación 16:9»). Va en todos los jugadores que no tengan un fondo propio (se lo ponés en cada jugador). Va aclarado: un blanco atrás y la foto encima al porcentaje que elijas (20 %, como en tus gráficas de Canva; en 100 %, tal cual, si ya viene aclarado). El marco tapa un borde finito: no pongas nada importante pegado a los bordes.</p>
     </section>
     <section class="cat-bloque">
@@ -865,6 +906,7 @@ function rondaDeVista(ed, j, imgs) {
     return {
         edicion: ed.id,
         fondo: imgs.get(claveFondo(ed.id)) ?? null,
+        fondoAcerto: imgs.get(claveFondoAcerto(ed.id)) ?? null,
         opacidad: opacidadDe(ed),
         encuadre: ed.encuadre ?? null,
         tonos: tonosCompletos(ed),
@@ -879,6 +921,7 @@ function rondaDeVista(ed, j, imgs) {
             foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
             ...M.datos(j),
             ...(M.tapar ? { falta: Number.isInteger(j.falta) ? j.falta : -1 } : {}),
+            ...extrasDe(ed, j, imgs),
             fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
             opacidad: opacidadDe(j),
             encuadre: j.encuadre ?? null,
@@ -1114,7 +1157,7 @@ export async function faltaJugador(app, id, jid) {
             const copia = { ...JSON.parse(JSON.stringify(e2.jugadores[pos])), id: nuevoId('j') };
             (async () => {
                 try {
-                    for (const [desde, hasta] of [[claveFoto(id, jid), claveFoto(id, copia.id)], [claveFondoJugador(id, jid), claveFondoJugador(id, copia.id)]]) {
+                    for (const [desde, hasta] of [claveFoto, claveFondoJugador, claveFondoAcertoJugador, claveBanderaJugador].map((f) => [f(id, jid), f(id, copia.id)])) {
                         if (imgs.has(desde)) await guardarFoto(hasta, imgs.get(desde), { fecha: Date.now() });
                     }
                     const e3 = edicionDe(id);
@@ -1131,6 +1174,11 @@ export async function faltaJugador(app, id, jid) {
             borrarFoto(claveFoto(id, jid)).catch(() => {});
             imgs.delete(claveFoto(id, jid));
             cambiar((j) => delete j.mover);
+            return pintar();
+        }
+        if (d.sacarFondoAcertoJugador !== undefined) {
+            borrarFoto(claveFondoAcertoJugador(id, jid)).catch(() => {});
+            imgs.delete(claveFondoAcertoJugador(id, jid));
             return pintar();
         }
         if (d.sacarFondoJugador !== undefined) {
@@ -1223,6 +1271,40 @@ export async function faltaJugador(app, id, jid) {
             cambiar((j) => {
                 j.opacidad = Number(t.value);
                 delete j.aclarar;
+            });
+            return pintar();
+        }
+        if (t.id === 'falta-j-fondo-acerto') {
+            const archivo = t.files?.[0];
+            t.value = '';
+            if (!archivo) return;
+            try {
+                const foto = await achicar(archivo, { lado: 1920, jpeg: true });
+                await guardarFoto(claveFondoAcertoJugador(id, jid), foto, { fecha: Date.now() });
+                imgs.set(claveFondoAcertoJugador(id, jid), foto);
+            } catch (err) {
+                alert(err.message || 'No se pudo subir esa imagen.');
+            }
+            return pintar();
+        }
+        if (t.id === 'falta-j-estilo') {
+            // Se copian el marco y los colores de otra edición (y su bandera subida, si la tiene) solo para él.
+            const otra = t.value ? edicionDe(t.value) : null;
+            await borrarFoto(claveBanderaJugador(id, jid)).catch(() => {});
+            imgs.delete(claveBanderaJugador(id, jid));
+            if (otra) {
+                const pais = otra.marco?.pais;
+                if (marcoDe(otra).forma === 'bandera' && !(pais && BANDERAS_H.includes(pais))) {
+                    const subida = (await fotosQueEmpiezan(claveBandera(otra.id))).find((f) => f.clave === claveBandera(otra.id));
+                    if (subida) {
+                        await guardarFoto(claveBanderaJugador(id, jid), subida.foto, { fecha: Date.now() }).catch(() => {});
+                        imgs.set(claveBanderaJugador(id, jid), subida.foto);
+                    }
+                }
+            }
+            cambiar((j) => {
+                if (otra) j.estilo = { tonos: tonosCompletos(otra), marco: otra.marco ?? null, desde: otra.id, nombre: otra.nombre };
+                else if (!t.value) delete j.estilo;
             });
             return pintar();
         }
@@ -1347,6 +1429,7 @@ function pintarJugador(app, ed, j, imgs) {
     const foto = imgs.get(claveFoto(ed.id, j.id));
     const fondoPropio = imgs.get(claveFondoJugador(ed.id, j.id));
     const fondoEdicion = imgs.get(claveFondo(ed.id));
+    const otras = ediciones().filter((o) => o.id !== ed.id && (o.tonos || o.marco)); // las que tienen marco o colores propios
     const lleno = j.esc.length >= M.maxEquipos;
     const equipos = j.esc.map((e, k) => {
         const falta = k === j.falta;
@@ -1420,7 +1503,17 @@ function pintarJugador(app, ed, j, imgs) {
       </div>
       ${fondoPropio ? htmlEncuadre('jugador') : ''}
       ${fondoPropio ? controlOpacidad('jugador', opacidadDe(j)) : ''}
+      ${htmlFondoAcerto(imgs.get(claveFondoAcertoJugador(ed.id, j.id)), 'falta-j-fondo-acerto', 'data-sacar-fondo-acerto-jugador', imgs.has(claveFondoAcerto(ed.id)) ? 'Uno para él, en lugar del de ACERTÓ de la edición (una foto con la camiseta, por ejemplo).' : 'Va en lugar de su fondo cuando acierta (una foto con la camiseta, por ejemplo). Si no subís uno, queda el mismo.')}
       <p class="cat-bloque-nota">${fondoPropio ? 'Tiene su fondo propio: va en lugar del de la edición, aclarado al porcentaje que elijas (100 %, tal cual). Con «Sacar» vuelve al de la edición.' : 'Si no subís uno, va el de la edición. Si subís uno (una foto de él, por ejemplo), va solo en este jugador.'} En 1920 × 1080, como el de la edición.</p>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>4</span>Su marco y colores</h2></div>
+      <label class="cat-campo falta-estilo-campo"><span>El marco y los colores</span><select id="falta-j-estilo">
+        <option value="">Los de la edición («${esc(ed.nombre)}»)</option>
+        ${otras.map((o) => `<option value="${esc(o.id)}"${j.estilo?.desde === o.id ? ' selected' : ''}>Como «${esc(o.nombre)}»</option>`).join('')}
+        ${j.estilo && !otras.some((o) => o.id === j.estilo.desde) ? `<option value="${esc(j.estilo.desde ?? 'propio')}" selected>Como «${esc(j.estilo.nombre ?? 'otra edición')}»</option>` : ''}
+      </select></label>
+      <p class="cat-bloque-nota">Si este jugador va con otro marco y otros colores (por ejemplo, un boliviano en una edición de colombianos), elegí otra edición tuya que los tenga: se copian solo para él.${otras.length ? '' : ' Todavía no tenés otra edición.'}</p>
     </section>
   </div>
   </div>
@@ -1488,7 +1581,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;
@@ -1499,7 +1592,7 @@ function guardarLaRonda(g) {
         if (!juego || juego.anota === a) terminarRondaMicrofono();
         guardando -= 1;
         apagarSiSeFue();
-        const ronda = { id: `${g.motor.id}-${fecha}`, juego: g.motor.id, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, opacidad: g.opacidad, encuadre: g.encuadre ?? null, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
+        const ronda = { id: `${g.motor.id}-${fecha}`, juego: g.motor.id, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, ...(g.fondoAcerto ? { fondoAcerto: g.fondoAcerto } : {}), opacidad: g.opacidad, encuadre: g.encuadre ?? null, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
         try {
             await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
@@ -1518,6 +1611,7 @@ const listaDeJuego = (ed, imgs) => (ed.jugadores ?? []).filter(listo).map((j) =>
     esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: srcDe(e.src, imgs) })),
     foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
     ...M.datos(j),
+    ...extrasDe(ed, j, imgs),
     fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
     opacidad: opacidadDe(j),
     encuadre: j.encuadre ?? null,
@@ -1538,6 +1632,7 @@ export async function faltaJugar(app, id) {
         esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: srcDe(e.src, imgs) })),
         foto: imgs.get(claveFoto(ed.id, j.id)) ?? null,
         ...M.datos(j),
+        ...extrasDe(ed, j, imgs),
         fondo: imgs.get(claveFondoJugador(ed.id, j.id)) ?? null,
         opacidad: opacidadDe(j),
         encuadre: j.encuadre ?? null,
@@ -1550,7 +1645,7 @@ export async function faltaJugar(app, id) {
     }
     const estilo = { ...estiloDe(ed), corto: (ed.nombre || '').toUpperCase() };
     const fondo = imgs.get(claveFondo(ed.id)) ?? null;
-    juego = { ed, lista, estilo, fondo, bandera: banderaDe(ed, imgs), encuadre: ed.encuadre ?? null, opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva(), motor: M, t0: performance.now(), hasta: 0 };
+    juego = { ed, lista, estilo, fondo, fondoAcerto: imgs.get(claveFondoAcerto(ed.id)) ?? null, bandera: banderaDe(ed, imgs), encuadre: ed.encuadre ?? null, opacidad: opacidadDe(ed), seg: leer(CLAVE_RELOJ, 0), i: 0, res: {}, rev: false, t: 0, intervalo: 0, efectos: null, anota: anotacionNueva(), motor: M, t0: performance.now(), hasta: 0 };
     if (conMicrofono()) {
         prenderMicrofono();
         empezarRondaMicrofono();
@@ -1678,7 +1773,7 @@ function rondaViva(g) {
     };
 }
 function empezarVivo(g) {
-    g.viva = { edicion: g.ed.id, fondo: g.fondo, opacidad: g.opacidad, encuadre: g.encuadre, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera, seg: 0, carreras: g.lista, pasos: [0], final: 1e9, aciertos: [] };
+    g.viva = { edicion: g.ed.id, fondo: g.fondo, fondoAcerto: g.fondoAcerto, opacidad: g.opacidad, encuadre: g.encuadre, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera, seg: 0, carreras: g.lista, pasos: [0], final: 1e9, aciertos: [] };
     g.listo = false;
     g.motor.preparar(g.viva).catch(() => {}).then(() => {
         if (juego !== g) return;
@@ -1716,6 +1811,7 @@ function pintarCarrera() {
     }
     const cur = g.lista[g.i];
     ponerFondo(tablero, cur.fondo || g.fondo, cur.fondo ? cur.opacidad : g.opacidad, cur.fondo ? cur.encuadre : g.encuadre);
+    tablero.parentElement.style.backgroundColor = estiloCarrera(g, cur).marco; // su marco propio, si tiene
     const escudos = cur.esc.map((e, j) => `
 <div class="paso-carrera" style="animation-delay:${(0.1 + j * 0.12).toFixed(2)}s">
   <div class="escudo${j === cur.falta ? ' falta-hueco' : ''}"${j === cur.falta ? ' id="falta-hueco"' : ''}>${j === cur.falta ? '<b class="falta-signo" aria-hidden="true">?</b>' : ''}<img src="${e.src}" alt="${j === cur.falta ? '' : esc(e.club)}"><svg class="anios" width="104" height="22" viewBox="0 0 104 22" role="img" aria-label="${esc(e.anios)}"><text x="52" y="17" text-anchor="middle">${esc(e.anios)}</text></svg></div>
@@ -1778,6 +1874,12 @@ function imagenChica(src) {
     }));
     return imagenesChicas.get(src);
 }
+// El fondo del ACERTÓ: una miniatura, subir o cambiar, y sacar.
+const htmlFondoAcerto = (src, idArchivo, sacar, nota) => `<div class="falta-acerto-fila">
+  <span class="falta-acerto-mini">${src ? `<img src="${src}" alt="">` : 'Igual'}</span>
+  <div class="falta-acerto-textos"><b>Fondo del ACERTÓ</b><small>${esc(nota)}</small></div>
+  <span class="falta-acerto-botones"><label class="boton falta-subir">${src ? 'Cambiar' : '+ Subir'}<input id="${idArchivo}" type="file" accept="image/*" hidden></label>${src ? `<button class="ronda-texto" ${sacar}>Sacar</button>` : ''}</span>
+</div>`;
 const lienzoFondo = (cual, extra = '') => `<canvas class="falta-fondo falta-fondo-lienzo${extra}" id="falta-fondo-vista-${cual}" width="674" height="370" aria-label="El fondo"></canvas>`;
 function dibujarFondoChico(lienzo, src, opacidad, encuadre, marcado = false) {
     if (!lienzo) return;
@@ -1888,11 +1990,13 @@ function prepararEncuadre({ cual, src, opacidad, leer, guardar, alCambiar }) {
 }
 
 // Lo que cambia dentro de una carrera: el escudo que falta, la placa, el sello, el reloj y los botones.
+// Los colores de un jugador en la cancha: los propios, si tiene (ver deCarrera en js/falta-video.js), o los de la edición.
+const estiloCarrera = (g, cur) => (cur.estilo ? estiloDe(deCarrera(g.ed, cur)) : g.estilo);
 function pintarRespuesta() {
     const g = juego;
     if (!g || g.i >= g.lista.length) return;
-    const k = g.estilo;
     const cur = g.lista[g.i];
+    const k = estiloCarrera(g, cur);
     const r = g.res[cur.id];
     const acerto = g.rev && r === 'si';
     if (g.motor.enLienzo) {
@@ -1905,6 +2009,13 @@ function pintarRespuesta() {
     figura.innerHTML = cur.foto ? `<img src="${cur.foto}" alt="">` : '';
     figura.style.transform = cur.mover ? `translate(${Number(cur.mover.x) || 0}px, ${Number(cur.mover.y) || 0}px)` : ''; // como en el video
     document.getElementById('falta-hueco')?.classList.toggle('revelado', acerto);
+    // El fondo del ACERTÓ (el suyo o el de la edición), si hay; con VOLVER, el de antes.
+    const fondoAcerto = cur.fondoAcerto || g.fondoAcerto;
+    if (fondoAcerto) {
+        const tablero = document.getElementById('tablero');
+        if (acerto) ponerFondo(tablero, fondoAcerto, cur.fondoAcerto && cur.fondo ? cur.opacidad : g.opacidad, null);
+        else ponerFondo(tablero, cur.fondo || g.fondo, cur.fondo ? cur.opacidad : g.opacidad, cur.fondo ? cur.encuadre : g.encuadre);
+    }
 
     const z = g.rev && !acerto
         ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true }
@@ -1960,6 +2071,7 @@ function pintarCostados() {
     document.getElementById('der').innerHTML = `
 <p class="cuadrado">${Math.min(g.i + 1, g.lista.length)}/${g.lista.length}</p>
 <p class="club-corto" style="color:${g.estilo.acento}">${esc(g.estilo.corto)}</p>${der}`;
+    encajarRotulos(document.getElementById('lienzo-h') ?? document);
 }
 
 // El resultado: «ACERTÓ 2 DE 3» y una tarjeta por carrera, con sus escudos y el nombre (acá el nombre va siempre:
@@ -2060,6 +2172,7 @@ export async function faltaVideo(app, id) {
             edicion: ed.id,
             nombreEdicion: ed.nombre,
             fondo,
+            fondoAcerto: imgs.get(claveFondoAcerto(ed.id)) ?? null,
             opacidad: opacidadDe(ed),
             encuadre: ed.encuadre ?? null,
             tonos: tonosCompletos(ed),

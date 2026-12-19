@@ -27,3 +27,22 @@ export function medidas() {
 addEventListener('resize', acomodarGiro);
 addEventListener('orientationchange', () => setTimeout(acomodarGiro, 50));
 celularAcostado.addEventListener?.('change', acomodarGiro);
+
+// Los rótulos de las columnas de los costados del juego acostado (el nombre corto de la edición o del club, «EFECTOS»):
+// nunca pasan el ancho de su columna, que se metería en la gráfica (PF, 19/12/2026: «COLOMBIANOS» se salía). Se achica
+// la letra hasta 7 px y, si una palabra igual no entra, se corta en dos renglones.
+export function encajarRotulos(raiz = document) {
+    for (const r of raiz.querySelectorAll('.costado .club-corto')) {
+        r.style.fontSize = '';
+        r.style.letterSpacing = '';
+        r.style.overflowWrap = '';
+        let tam = parseFloat(getComputedStyle(r).fontSize) || 10;
+        const sePasa = () => r.scrollWidth > r.clientWidth + 0.5; // en px del lienzo, sin la escala de la pantalla
+        if (sePasa()) r.style.letterSpacing = '0.3px';
+        while (sePasa() && tam > 7) {
+            tam -= 0.5;
+            r.style.fontSize = `${tam}px`;
+        }
+        if (sePasa()) r.style.overflowWrap = 'anywhere';
+    }
+}

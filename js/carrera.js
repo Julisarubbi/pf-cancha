@@ -14,6 +14,7 @@ import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezar
 import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, ICONOS, opcion, abrirHoja, abrirAjusteComun } from './ajustes.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { encajarRotulos } from './pantalla.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -539,6 +540,7 @@ function pintarCostados() {
     document.getElementById('der').innerHTML = `
 <p class="cuadrado">${Math.min(g.i + 1, g.lista.length)}/${g.lista.length}</p>
 <p class="club-corto" style="color:${g.estilo.acento}">${esc(g.estilo.corto)}</p>${der}`;
+    encajarRotulos(document.getElementById('lienzo-h') ?? document);
 }
 
 // El resultado: «ACERTÓ 2 DE 3» en la placa negra y una tarjeta por carrera, con sus escudos y el nombre

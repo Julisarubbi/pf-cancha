@@ -203,6 +203,12 @@ const encuadreDeTexto = (t) => {
 // veces).
 const fondoDe = (r, cc) => (cc?.fondo ? `${opacidadDe(cc)}|${textoEncuadre(cc.encuadre)}|${cc.fondo}` : `${opacidadDe(r)}|${textoEncuadre(r.encuadre)}|${r.fondo || ''}`);
 const fondoFinal = (r) => (r.fondo ? fondoDe(r, null) : fondoDe(r, r.carreras.at(-1)));
+// El fondo del ACERTÓ (PF, 19/12/2026: «el estadio antes y, al acertar, otra imagen»): el propio del jugador
+// (cc.fondoAcerto) o el de la edición (r.fondoAcerto), al mismo porcentaje que el fondo de antes. Sin ninguno, null.
+const fondoAcertoDe = (r, cc) => (cc?.fondoAcerto ? `${opacidadDe(cc.fondo ? cc : r)}||${cc.fondoAcerto}` : r.fondoAcerto ? `${opacidadDe(r)}||${r.fondoAcerto}` : null);
+// El marco y los colores propios de un jugador (cc.estilo: { tonos, marco, bandera }, copiados de otra edición: PF,
+// 19/12/2026, «5 colombianos con el marco de Colombia y un boliviano con el de Bolivia»). Sin estilo, los de la edición.
+export const deCarrera = (r, cc) => (cc?.estilo ? { ...r, tonos: cc.estilo.tonos ?? null, marco: cc.estilo.marco ?? null, bandera: cc.estilo.bandera ?? null } : r);
 
 async function imagen(src) {
     if (!src) return null;
@@ -223,18 +229,27 @@ export async function prepararFalta(r) {
     r.carreras.forEach((cc) => cc.esc.forEach((e) => srcs.add(e.src)));
     await Promise.all([...srcs].map((s) => imagen(s)));
     await Promise.all(r.carreras.map((cc) => imagen(cc.foto)));
-    const fondos = [...new Set([...r.carreras.map((cc) => fondoDe(r, cc)), fondoFinal(r)])];
-    const bandera = marcoDe(r).forma === 'bandera' ? (await imagen(r.bandera))?.im ?? null : null;
+    // Cada marco (el de la edición, o el propio del jugador) con cada fondo que va con él (el de antes, el del ACERTÓ y
+    // el del resultado).
+    const pares = [];
+    for (const cc of r.carreras) {
+        const rc = deCarrera(r, cc);
+        pares.push([rc, fondoDe(r, cc)]);
+        const fa = fondoAcertoDe(r, cc);
+        if (fa) pares.push([rc, fa]);
+    }
+    pares.push([r, fondoFinal(r)]);
     // Lo que no cambia: el marco con el color de la edición y cada fondo (sin el velo blanco del estadio de la carrera).
-    for (const f of fondos) {
-        const clave = claveBase(r, f);
+    for (const [rc, f] of pares) {
+        const clave = claveBase(rc, f);
         if (bases.has(clave)) continue;
+        const bandera = marcoDe(rc).forma === 'bandera' ? (await imagen(rc.bandera))?.im ?? null : null;
         const base = document.createElement('canvas');
         base.width = 1920;
         base.height = 1080;
         const c = base.getContext('2d');
         c.setTransform(EX, 0, 0, EY, 0, 0);
-        pintarMarco(c, marcoDe(r), W, H, bandera);
+        pintarMarco(c, marcoDe(rc), W, H, bandera);
         const c1 = f.indexOf('|'), c2 = f.indexOf('|', c1 + 1);
         const opacidad = Number(f.slice(0, c1));
         const est = (await imagen(f.slice(c2 + 1)))?.im;
@@ -748,7 +763,7 @@ function capaVieja(t, r, k, j, marcas, conFondo, cual = 0, piezas = FALTA) {
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, 1920, 1080);
     if (conFondo) {
-        const b = bases.get(claveBase(r, fondoDe(r, r.carreras[j])));
+        const b = baseDe(r, j, t, marcas);
         if (b) x.drawImage(b, 0, 0);
     }
     x.setTransform(EX, 0, 0, EY, 0, 0);
@@ -756,7 +771,7 @@ function capaVieja(t, r, k, j, marcas, conFondo, cual = 0, piezas = FALTA) {
     x.beginPath();
     x.rect(TX, TY, TW, TH);
     x.clip();
-    piezas.tarjeta(x, t, r, k, j, marcas);
+    piezas.tarjeta(x, t, r, kDe(r, j, k), j, marcas);
     x.restore();
     return capa;
 }
@@ -778,6 +793,38 @@ export const dibujarFalta = (c, t, r, marcas = r.aciertos) => dibujarTablero(c, 
 // por su carrera», «Adivinar la transferencia») dibujan con lo mismo (fondo, marco, transiciones, placa, reloj) pero
 // con sus propias piezas: dibujarTablero(c, t, r, marcas, { tarjeta, final }), en js/quien-video.js y js/pase-video.js.
 const FALTA = { tarjeta: (...a) => tarjeta(...a), final: (...a) => final(...a) };
+// Los colores de la carrera j: los propios del jugador, si tiene, o los de la edición (k).
+const kDe = (r, j, k) => (r.carreras[j]?.estilo ? estiloDe(deCarrera(r, r.carreras[j])) : k);
+// El fondo ya pintado de la carrera j (con j < 0, el del resultado) en el segundo t: si acertó y tiene fondo del ACERTÓ,
+// ese, que entra fundiéndose en 0,35 s. `parte`: cuánto del de ACERTÓ (0 a 1), para el fundido.
+const ACERTO_FUNDE = 0.35;
+function baseDe(r, j, t, marcas, conParte = false) {
+    if (j < 0) return conParte ? [bases.get(claveBase(r, fondoFinal(r))), null, 0] : bases.get(claveBase(r, fondoFinal(r)));
+    const cc = r.carreras[j];
+    const rc = deCarrera(r, cc);
+    const antes = bases.get(claveBase(rc, fondoDe(r, cc)));
+    const fa = fondoAcertoDe(r, cc);
+    const si = fa ? marcas.find((a) => a.k === j && a.tipo === 'si' && t >= a.momento) : null;
+    if (!si) return conParte ? [antes, null, 0] : antes;
+    const despues = bases.get(claveBase(rc, fa));
+    const parte = easeOut((t - si.momento) / ACERTO_FUNDE);
+    if (conParte) return [antes, despues, parte];
+    return parte >= 1 ? despues : antes;
+}
+// Pinta el fondo de la carrera j: el de antes y, encima, el del ACERTÓ a su parte.
+function pintarBase(c, r, j, t, marcas, alfa = 1) {
+    const [antes, despues, parte] = baseDe(r, j, t, marcas, true);
+    if (antes && parte < 1) {
+        c.globalAlpha = alfa;
+        c.drawImage(antes, 0, 0);
+    }
+    if (despues && parte > 0) {
+        c.globalAlpha = alfa * (antes ? parte : 1);
+        c.drawImage(despues, 0, 0);
+    }
+    c.globalAlpha = 1;
+    return Boolean(antes || despues);
+}
 export function dibujarTablero(c, t, r, marcas, piezas) {
     const P = pasosDe(r);
     let i = 0;
@@ -787,7 +834,7 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
     // Cuánto va del cambio: desde que aparece esta carrera (si no es la primera) o desde el final.
     const cambio = fin ? t - r.final : i > 0 ? t - P[i] : Infinity;
     const enCambio = cambio < T.dura;
-    const fondo = (j) => bases.get(claveBase(r, j < 0 ? fondoFinal(r) : fondoDe(r, r.carreras[j])));
+    const fondo = (j) => baseDe(r, j, t, marcas);
     const ahora = fin ? -1 : i;
     const antes = fin ? r.carreras.length - 1 : i - 1;
     // 1. Lo nuevo: el fondo (en «sale y entra», fundiéndose desde el de antes) y su carrera (o el final).
@@ -801,7 +848,7 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
             c.drawImage(b1, 0, 0);
             c.globalAlpha = 1;
         }
-    } else if (b1) c.drawImage(b1, 0, 0);
+    } else pintarBase(c, r, ahora, t, marcas);
     c.setTransform(EX, 0, 0, EY, 0, 0);
     const k = estiloDe(r);
     c.save();
@@ -822,7 +869,7 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
             c.globalAlpha *= q;
             c.drawImage(v, CORRE * (1 - q) * EX, 0);
             c.restore();
-        } else piezas.tarjeta(c, t, r, k, i, marcas);
+        } else piezas.tarjeta(c, t, r, kDe(r, i, k), i, marcas);
     }
     c.restore();
     // 2. Lo de antes, encima, en el barrido y el fundido.

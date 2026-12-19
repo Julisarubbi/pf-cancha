@@ -166,6 +166,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   salió, una flecha negra gruesa y el escudo adonde fue; encima de la flecha, el monto (`j.monto`, «€45.000.000» o
   «LIBRE») y debajo el año, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
+- **Los rótulos de los costados** del juego acostado (el nombre corto de la edición o del club): nunca pasan el ancho de
+  su columna (`encajarRotulos`, en `js/pantalla.js`): se achica la letra hasta 7 px y, si no entra, se corta.
+- **En los tres juegos de ediciones** (PF, 19/12/2026): un **fondo del ACERTÓ**, que entra fundiéndose cuando acierta, en
+  la edición (clave `falta:<edición>:fondo-acerto`) o propio de un jugador (`…:fondo-acerto-jugador:<jugador>`), al
+  mismo porcentaje que el fondo de antes (en la ronda, `r.fondoAcerto` y `cc.fondoAcerto`). Y el **marco y los colores
+  propios de un jugador**, copiados de otra edición (`j.estilo`: `{ tonos, marco, desde, nombre }`; si esa edición tenía
+  una bandera subida, se copia a `…:bandera-jugador:<jugador>`); en la ronda, `cc.estilo` con su bandera, y lo dibuja
+  `deCarrera` (`js/falta-video.js`). En la cancha de falta, el marco es el color liso, como siempre.
 - **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
@@ -433,6 +441,8 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   ninguna gráfica queda con huecos (`limitar`). Si la foto es chica (agrandada más de 4 veces), avisa que puede verse
   borrosa, con una línea debajo de «Listo» (sin cartel). Lo corregido ocupa siempre el lugar de dos líneas, así el
   círculo no salta. «Automática» vuelve a como la dejó la automática (o, si el jugador entró sin ella, la corre ahí).
+- **Borrar una gráfica** (PF, 19/12/2026): en Ajustar, «Borrar», al lado de «Cambiar nombre o país» (también está
+  adentro de esa hoja). Va a la papelera y el aviso de abajo deja deshacerlo.
 - **La automática** (`js/automatica.js`, PF 19/12/2026): al subir, cada foto se acomoda sola («Acomodando 3 de 8…»),
   con la regla de la «fila 1» de las pruebas: la cabeza del tamaño de las 14 gráficas de Canva de PF y centrada, sin
   contar el pelo suelto. Usa dos modelos en el navegador, sin señal, con onnxruntime-web (`js/vendor/ort/`, 11 MB que se

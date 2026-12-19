@@ -274,6 +274,16 @@ a { color: inherit; }
 .falta-de-a { grid-area: anios; align-self: center; font-size: 13px; font-weight: 700; color: var(--suave); }
 .falta-pase-datos { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: end; gap: 10px; }
 .falta-pase-datos .chip { grid-column: 1 / -1; justify-self: start; }
+.taller-pais .ronda-texto.rojo { color: #ff7b86; }
+.falta-acerto-fila { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: 'mini textos' 'mini botones'; align-items: center; gap: 6px 12px; padding: 10px; border-radius: 12px; background: #0d1410; }
+.falta-acerto-mini { grid-area: mini; display: flex; align-items: center; justify-content: center; width: 96px; height: 54px; overflow: hidden; border-radius: 8px; background: #d9d9d9; color: #555; font-size: 12px; font-weight: 700; }
+.falta-acerto-mini img { width: 100%; height: 100%; object-fit: cover; }
+.falta-acerto-textos { grid-area: textos; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.falta-acerto-textos b { font-size: 14px; }
+.falta-acerto-textos small { font-size: 12px; line-height: 1.35; color: var(--suave); }
+.falta-acerto-botones { grid-area: botones; display: flex; align-items: center; gap: 12px; }
+.falta-acerto-botones .falta-subir { height: 38px; font-size: 14px; }
+.falta-estilo-campo select { width: 100%; height: 46px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 600 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-pase-datos input { width: 100%; height: 46px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .placa-video .tira.izq { left: 0; top: 0; bottom: 0; width: 10px; }
 .placa-video .tira.der { right: 0; top: 0; bottom: 0; width: 10px; }
@@ -334,7 +344,7 @@ a { color: inherit; }
 .costado .tanteo { margin: 0; font-size: 12px; font-weight: 800; }
 .tanteo.bien { color: #5cf09a; }
 .tanteo.mal { color: #ff8a94; }
-.club-corto { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-align: center; line-height: 1.2; }
+.club-corto { margin: 0; max-width: 100%; box-sizing: border-box; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-align: center; line-height: 1.2; }
 .costado .grande {
   flex: 1; width: 59px; border: 0; border-radius: 14px; color: #0a0f0c; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center;

@@ -700,7 +700,7 @@ function pantallaAjustar() {
 <section class="pagina taller taller-ajustar">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
-  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button></p>
+  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button> · <button type="button" class="ronda-texto rojo" data-borrar-aca>Borrar</button></p>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
   <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
   <p class="taller-estado" id="taller-estado" aria-live="polite"></p>
@@ -977,6 +977,8 @@ function pantallaAjustar() {
             return;
         }
         if (e.target.closest('[data-datos]')) cambiarDatos(jug(), () => pantallaAjustar());
+        // Borrar el que está abierto (PF, 19/12/2026: «si quiero borrar una gráfica, ¿cómo hago?»): a la papelera.
+        if (e.target.closest('[data-borrar-aca]') && confirm(`¿Borrar «${jug().nombre}» de la biblioteca? Va a la papelera: lo podés recuperar.`)) borrarConAviso(jug());
     };
     pintarAjustar = pintar;
     cargarActual();
@@ -1004,6 +1006,22 @@ addEventListener('keydown', (e) => {
     else ajustarConTecla(otra[0], otra[1]);
 });
 
+// Borrar un jugador de la biblioteca (va a la papelera, y el aviso deja deshacerlo).
+function borrarConAviso(j) {
+    borrarJugador(j).then((item) => {
+        avisarBorrado(`Se borró «${j.nombre}»`, async () => {
+            const porque = await recuperarItem(item.id);
+            if (!porque) {
+                guardarTanda([...leerTanda(), j.id]);
+                if (location.hash.startsWith('#/taller')) pantallaTaller(app, location.hash.replace(/^#\/?/, '').split('/'));
+            }
+            return porque;
+        });
+        actual = 0;
+        if (tandaActual().length) pantallaAjustar();
+        else location.hash = '#/taller';
+    });
+}
 // Cambiar el nombre o el país, o borrarlo de la biblioteca.
 function cambiarDatos(j, despues) {
     abrirHoja(app, {
@@ -1026,19 +1044,7 @@ function cambiarDatos(j, despues) {
             }
             if (e.target.closest('[data-borrar]')) {
                 cerrarHoja();
-                borrarJugador(j).then((item) => {
-                    avisarBorrado(`Se borró «${j.nombre}»`, async () => {
-                        const porque = await recuperarItem(item.id);
-                        if (!porque) {
-                            guardarTanda([...leerTanda(), j.id]);
-                            if (location.hash.startsWith('#/taller')) pantallaTaller(app, location.hash.replace(/^#\/?/, '').split('/'));
-                        }
-                        return porque;
-                    });
-                    actual = 0;
-                    if (tandaActual().length) pantallaAjustar();
-                    else location.hash = '#/taller';
-                });
+                borrarConAviso(j);
             }
         },
         alCerrar: despues
