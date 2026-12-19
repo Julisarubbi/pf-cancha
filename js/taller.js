@@ -591,6 +591,24 @@ function pantallaSubir() {
         if (e.target.closest('#taller-guardar')) guardarSubidas(e.target.closest('#taller-guardar'), decir);
     };
 }
+// El ajuste de una foto llevado a otra foto del mismo jugador (w2 × h2): la misma, más grande o más chica (la de Gemini),
+// queda exactamente igual; si cambió un poco la forma, con el mismo tamaño y los centros encimados. A lleva los píxeles
+// de la foto a la gráfica: x de la vieja = x de la nueva × (w / w2).
+export function conOtraFoto(A, w, h, w2, h2) {
+    const sx = w / w2, sy = h / h2;
+    if (Math.abs(sx / sy - 1) < 0.02) return [A[0] * sx, A[1] * sx, A[2] * sy, A[3] * sy, A[4], A[5]];
+    const k = Math.sqrt(sx * sy);
+    const dx = w / 2 - (k * w2) / 2, dy = h / 2 - (k * h2) / 2;
+    return [A[0] * k, A[1] * k, A[2] * k, A[3] * k, A[0] * dx + A[2] * dy + A[4], A[1] * dx + A[3] * dy + A[5]];
+}
+// Dos ajustes uno después del otro (primero B, después A) y el ajuste al revés.
+function componer(A, B) {
+    return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+}
+function invertir(A) {
+    const d = A[0] * A[3] - A[1] * A[2];
+    return [A[3] / d, -A[1] / d, -A[2] / d, A[0] / d, (A[2] * A[5] - A[3] * A[4]) / d, (A[1] * A[4] - A[0] * A[5]) / d];
+}
 // La foto como se guarda: tal cual, salvo que pase de 4000 px de lado o no sea JPEG, PNG o WebP (entonces, JPEG al 92 %).
 async function fotoParaGuardar(archivo) {
     const img = await cargarImagen(archivo);
@@ -700,7 +718,7 @@ function pantallaAjustar() {
 <section class="pagina taller taller-ajustar">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
-  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button> · <button type="button" class="ronda-texto rojo" data-borrar-aca>Borrar</button></p>
+  <p class="taller-pais"><span id="taller-pais"></span> · <button type="button" class="ronda-texto" data-datos>Cambiar nombre o país</button> · <label class="ronda-texto taller-otra">Cambiar la foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label> · <button type="button" class="ronda-texto rojo" data-borrar-aca>Borrar</button></p>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
   <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
   <p class="taller-estado" id="taller-estado" aria-live="polite"></p>
@@ -729,6 +747,42 @@ function pantallaAjustar() {
     const contTanda = document.getElementById('taller-tanda');
     pintarMinis(contTanda, tanda);
     const jug = () => tanda[actual];
+    // Cambiar la foto y que quede el mismo ajuste (PF, 19/12/2026: la misma foto mejorada con Gemini, más grande): ver
+    // conOtraFoto.
+    app.onchange = async (e) => {
+        if (e.target.id !== 'taller-otra-foto') return;
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (!archivo) return;
+        const j = jug();
+        const estado = document.getElementById('taller-estado');
+        try {
+            const { blob, w, h, img } = await fotoParaGuardar(archivo);
+            // Con la misma forma, la cuenta alcanza. Si cambió la forma (la recortaron, o Gemini la devolvió de otra
+            // medida), se encima por la cara: la automática en las dos dice cómo se corresponden (si no hay cara, por
+            // el centro).
+            let paso = null;
+            if (Math.abs((j.w / w) / (j.h / h) - 1) >= 0.02) {
+                if (estado) estado.textContent = 'Encimando la foto nueva por la cara…';
+                const vieja = await fotoComoImagen(claveFoto(j.id)).then((b) => (b ? cargarImagen(b) : null)).catch(() => null);
+                await prepararAutomatica().catch(() => {});
+                const a1 = vieja ? await encuadreAutomatico(vieja, j.w, j.h).catch(() => null) : null;
+                const a2 = a1 ? await encuadreAutomatico(img, w, h).catch(() => null) : null;
+                if (a1 && a2) paso = componer(invertir(a1), a2); // de la nueva a la vieja
+            }
+            const llevar = (A) => (paso ? componer(A, paso) : conOtraFoto(A, j.w, j.h, w, h));
+            await guardarFoto(claveFoto(j.id), blob, { nombre: j.nombre, fecha: Date.now() });
+            const nuevo = { w, h, A: limitar(llevar(j.A), w, h), A0: limitar(llevar(j.A0 ?? j.A), w, h) };
+            Object.assign(j, nuevo);
+            guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, ...nuevo } : x)));
+            pilas.delete(j.id); // lo de antes de deshacer era de la otra foto
+            const vista = achicada(img, LADO_VISTA);
+            vistas.set(j.id, Promise.resolve({ vista: vista.cv, f: vista.f }));
+            cargarActual();
+        } catch (err) {
+            alert(err?.message || 'No se pudo usar esa imagen.');
+        }
+    };
     const pilaDe = (j) => (pilas.has(j.id) ? pilas.get(j.id) : pilas.set(j.id, []).get(j.id));
     let vistaActual = null;
     const cargarActual = () => {

@@ -443,6 +443,9 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   círculo no salta. «Automática» vuelve a como la dejó la automática (o, si el jugador entró sin ella, la corre ahí).
 - **Borrar una gráfica** (PF, 19/12/2026): en Ajustar, «Borrar», al lado de «Cambiar nombre o país» (también está
   adentro de esa hoja). Va a la papelera y el aviso de abajo deja deshacerlo.
+- **Cambiar la foto** (PF, 19/12/2026: la misma foto mejorada con Gemini): en Ajustar, «Cambiar la foto» reemplaza la
+  foto y deja el mismo ajuste (`conOtraFoto`, en `js/taller.js`): si tiene la misma forma, más grande o más chica, queda
+  exactamente igual; si cambió la forma, se encima por la cara (la automática en las dos fotos) o, sin cara, por el centro.
 - **La automática** (`js/automatica.js`, PF 19/12/2026): al subir, cada foto se acomoda sola («Acomodando 3 de 8…»),
   con la regla de la «fila 1» de las pruebas: la cabeza del tamaño de las 14 gráficas de Canva de PF y centrada, sin
   contar el pelo suelto. Usa dos modelos en el navegador, sin señal, con onnxruntime-web (`js/vendor/ort/`, 11 MB que se
