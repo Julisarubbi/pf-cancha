@@ -163,8 +163,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   negra (su PNG sin fondo pintado de negro) con la placa sin el nombre («———»); con ACERTÓ, la silueta se vuelve la foto y
   la placa dice el nombre; si no sabe, queda la silueta y «DEJALO EN LOS COMENTARIOS». En «¿Quién es?», abajo va la
   carrera entera con sus años (hasta 5 escudos, también pegada de Wikipedia). En la transferencia, el escudo de donde
-  salió, una flecha negra gruesa y el escudo adonde fue; encima de la flecha, el monto (`j.monto`, «€45.000.000» o
-  «LIBRE») y debajo el año, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ. En la cancha se ve el mismo
+  salió, un cartel con forma de flecha con el monto adentro (`j.monto`, «€45.000.000» o «LIBRE») y el escudo adonde
+  fue; debajo del cartel, el año en su etiqueta, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ. Lo que
+  más se ve es el pase: escudos grandes, y la foto y la placa más chicas y arriba. Los colores del cartel (fondo,
+  sombra y letra) se eligen en la edición: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
 - **Los rótulos de los costados** del juego acostado (el nombre corto de la edición o del club): nunca pasan el ancho de
   su columna (`encajarRotulos`, en `js/pantalla.js`): se achica la letra hasta 7 px y, si no entra, se corta.

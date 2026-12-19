@@ -1,31 +1,32 @@
 // El tablero de «Adivinar la transferencia» (PF, 19/12/2026), dibujado para el video limpio (1920 × 1080) y para la
 // cancha. Es un juego de ediciones como «¿Qué equipo falta?» (mismo fondo, marco, colores, transiciones, placa y reloj:
 // ver dibujarTablero en js/falta-video.js), con su motor propio: el jugador va como silueta negra con la placa sin el
-// nombre («———», como en «Adivinar el jugador por su carrera», js/quien-video.js), y abajo el pase: el escudo del club
-// de donde salió, una flecha negra gruesa y el escudo del club al que fue. Encima de la flecha, lo que se pagó
-// («€45.000.000») o «LIBRE»; debajo, el año (si se escribió), que sigue en la gráfica del ACERTÓ. Con ACERTÓ, la silueta
-// se vuelve la foto y la placa dice el nombre; si no sabe, «DEJALO EN LOS COMENTARIOS».
+// nombre («———», como en «Adivinar el jugador por su carrera», js/quien-video.js), y abajo el pase, que es lo que más
+// se ve: el escudo del club de donde salió, un cartel con forma de flecha con lo que se pagó («€45.000.000») o «LIBRE»
+// adentro, y el escudo del club al que fue; debajo del cartel, el año (si se escribió) en su etiqueta, que sigue en la
+// gráfica del ACERTÓ. Con ACERTÓ, la silueta se vuelve la foto y la placa dice el nombre; si no sabe, «DEJALO EN LOS
+// COMENTARIOS».
 //
 // La ronda es la de falta con juego: 'pase'; cada carrera trae esc: [de dónde salió, adónde fue], monto y anio.
 
-import { prepararFalta, dibujarTablero, pasosDe, cajaDeFoto, piezas as P } from './falta-video.js';
+import { prepararFalta, dibujarTablero, pasosDe, cajaDeFoto, tonosDe, deCarrera, piezas as P } from './falta-video.js';
 import { figuraOculta, placaOculta, selloYReloj } from './quien-video.js';
 
 export const prepararPase = (r) => prepararFalta(r);
 
 // ---------- Medidas (en el tablero de 694 × 390) ----------
-const ESCUDO = 112; // el lado de cada escudo
-const SEPARA = 178; // del centro del tablero al centro de cada escudo
-const FLECHA = 92; // media flecha
+// Lo que importa es el pase (PF, 19/12/2026: «la gente se va a basar en los escudos, el monto, el año y la flecha para
+// adivinar»): escudos grandes y la foto más chica, arriba.
+const ESCUDO = 136; // el lado de cada escudo
+const SEPARA = 205; // del centro del tablero al centro de cada escudo
 // La fila del pase, con el mismo aire arriba (hasta la placa del nombre, con su sombra) que abajo (hasta el borde de la
 // gráfica): PF, 19/12/2026. La placa (alto 44, sombra 5) termina en TY + 190 − SUBE_PLACA + 22 + 5.
-const SUBE_PLACA = 18; // cuánto más arriba va la placa del nombre
+const SUBE_PLACA = 46; // cuánto más arriba va la placa del nombre
 const ACHICA = (190 - SUBE_PLACA) / 190; // la foto, para que siga apoyada en la placa
 const FIN_PLACA = 190 - SUBE_PLACA + 22 + 5;
 const FILA = P.TY + FIN_PLACA + (P.TH - FIN_PLACA - ESCUDO) / 2; // arriba de los escudos (y del monto)
 const MEDIO = FILA + ESCUDO / 2; // la altura de la flecha
 const CX = P.TX + P.TW / 2;
-export const MONTO_MAX = 236; // lo más ancho que puede ser el monto (se achica si no entra)
 
 // El monto como va escrito: «LIBRE», o el número con sus puntos y el signo que haya puesto PF («€45.000.000»).
 export function textoMonto(m) {
@@ -54,90 +55,123 @@ function escudo(c, t, src, cx, desde, brillo = 0) {
     c.drawImage(im, -dw / 2, -dh / 2, dw, dh);
     c.restore();
 }
-// La flecha negra gruesa, que crece de izquierda a derecha: un trazo con las puntas redondeadas y la punta abierta,
-// como en las gráficas de Canva de PF (19/12/2026).
-function flecha(c, t, desde) {
-    const p = P.easeOut((t - desde) / 0.35);
-    if (p <= 0) return;
-    const x0 = CX - FLECHA + 5, largo = (2 * FLECHA - 10) * p;
-    const punta = Math.min(18, largo * 0.5);
-    c.save();
-    c.strokeStyle = '#0b0b0b';
-    c.lineWidth = 9;
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(x0, MEDIO);
-    c.lineTo(x0 + largo, MEDIO);
-    c.moveTo(x0 + largo - punta, MEDIO - punta);
-    c.lineTo(x0 + largo, MEDIO);
-    c.lineTo(x0 + largo - punta, MEDIO + punta);
-    c.stroke();
-    c.restore();
+// ---------- El cartel que es la flecha (PF, 19/12/2026: «la etiqueta que es la flecha me pareció extraordinaria») ----------
+// Un cartel inclinado como la placa del nombre, con la punta de flecha a la derecha y el monto adentro (Anton), con su
+// sombra; abajo, el año en una etiqueta chica con los mismos colores, para que se note sobre cualquier fondo. Los tres
+// colores se eligen en la edición (tonos.flecha, tonos.flechaSombra y tonos.flechaLetra); si no, negro, la sombra de
+// la placa y blanco.
+const HEX = /^#[0-9a-f]{6}$/i;
+export function coloresFlecha(r) {
+    const t = r?.tonos ?? {};
+    return {
+        flecha: HEX.test(t.flecha ?? '') ? t.flecha.toUpperCase() : '#0B0B0B',
+        flechaSombra: HEX.test(t.flechaSombra ?? '') ? t.flechaSombra.toUpperCase() : tonosDe(r).sombra,
+        flechaLetra: HEX.test(t.flechaLetra ?? '') ? t.flechaLetra.toUpperCase() : '#FFFFFF'
+    };
 }
-// El texto del monto y del año: blanco, bien grueso, con un brillo oscuro y suave alrededor (no un contorno duro), como
-// en Canva; el signo de la moneda, más finito. `partes`: [texto, peso] en orden. Centrado en cx, con las mayúsculas
-// centradas en cy; entra creciendo un poco.
-function brillante(c, partes, cx, cy, tam, p) {
-    if (p <= 0 || !partes.some(([t]) => t)) return;
-    const fuente = (peso) => `${peso} ${tam}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    const anchos = partes.map(([t, peso]) => {
-        c.font = fuente(peso);
-        return c.measureText(t).width;
-    });
-    const total = anchos.reduce((a, b) => a + b, 0);
-    c.save();
-    c.globalAlpha *= p;
-    c.translate(cx, cy);
-    const s = 1.2 - 0.2 * p;
-    c.scale(s, s);
-    c.font = fuente(800);
-    const y = c.measureText('H').actualBoundingBoxAscent / 2;
-    c.textAlign = 'left';
-    c.textBaseline = 'alphabetic';
-    c.fillStyle = '#ffffff';
-    // El brillo, en dos pasadas (una ancha y otra más pegada) para que se note sobre los fondos claros.
-    for (const [blur, alfa] of [[14, 0.55], [5, 0.7]]) {
-        c.shadowColor = `rgba(0,0,0,${alfa})`;
-        c.shadowBlur = blur * P.EY;
-        let x = -total / 2;
-        partes.forEach(([t, peso], k) => {
-            c.font = fuente(peso);
-            c.fillText(t, x, y);
-            x += anchos[k];
-        });
-    }
-    c.restore();
-}
-// El monto en partes: el signo de la moneda (€, US$, $…) finito y el número grueso. «LIBRE», todo grueso.
+const ALTO_CARTEL = 50, PUNTA_CARTEL = 26, ALTO_ANIO = 34, ENTRE = 10;
+const ANCHO_MAX = 2 * (SEPARA - ESCUDO / 2) - 24; // entre los dos escudos, con aire
+const inclina = (h) => Math.tan((10 * Math.PI) / 180) * (h / 2);
+// El monto en partes: el signo de la moneda (€, US$, $…) más chico y el número. «LIBRE», entero.
 function partesMonto(texto) {
     const m = texto.match(/^([^\d]*?)\s*(\d[\d.,]*\s*\S*)$/);
-    return m && m[1] ? [[m[1], 400], [m[2], 800]] : [[texto, 800]];
+    return m && m[1] ? [[m[1], 0.82], [m[2], 1]] : [[texto, 1]];
 }
-// La letra del monto: 36 (el número, como en Canva), más chica si no entra entre los escudos.
-function tamMonto(c, partes) {
-    let ancho = 0;
-    for (const [t, peso] of partes) {
-        c.font = `${peso} 36px "Plus Jakarta Sans", system-ui, sans-serif`;
-        ancho += c.measureText(t).width;
-    }
-    return ancho > MONTO_MAX ? Math.max(18, Math.floor((36 * MONTO_MAX) / ancho)) : 36;
+function medirPartes(c, partes, tam) {
+    return partes.map(([t, k]) => {
+        c.font = `${tam * k}px Anton, Impact, sans-serif`;
+        return c.measureText(t).width;
+    });
+}
+function escribirPartes(c, partes, tam, x, cy, color) {
+    const anchos = medirPartes(c, partes, tam);
+    c.font = `${tam}px Anton, Impact, sans-serif`;
+    const y = cy + c.measureText('0').actualBoundingBoxAscent / 2;
+    c.fillStyle = color;
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    partes.forEach(([t, k], i) => {
+        c.font = `${tam * k}px Anton, Impact, sans-serif`;
+        c.fillText(t, x, y);
+        x += anchos[i];
+    });
+}
+// La forma del cartel: el lado izquierdo inclinado (como la placa) y la punta a la derecha.
+function formaCartel(c, x0, y0, w, h, color) {
+    const d = inclina(h);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x0 + d, y0);
+    c.lineTo(x0 + w - PUNTA_CARTEL, y0);
+    c.lineTo(x0 + w, y0 + h / 2);
+    c.lineTo(x0 + w - PUNTA_CARTEL, y0 + h);
+    c.lineTo(x0 - d, y0 + h);
+    c.closePath();
+    c.fill();
+}
+// cy: el centro del cartel. Entra creciendo de izquierda a derecha (desde `desde`) y el monto aparece en `montoDesde`.
+function cartel(c, t, monto, cy, col, desde, montoDesde) {
+    const p = P.easeOut((t - desde) / 0.4);
+    if (p <= 0) return;
+    // El cartel es siempre el mismo (PF, 19/12/2026: «la flecha no varía»): del tamaño de un signo y 9 cifras
+    // («€999.999.999»), con la misma letra; 3 millones, 200 millones o «LIBRE» van centrados adentro.
+    const partes = partesMonto(monto);
+    const sobra = 26 + 18 + PUNTA_CARTEL; // aire a la izquierda, a la derecha y la punta
+    const medir = (ps, tam) => medirPartes(c, ps, tam).reduce((a, b) => a + b, 0);
+    const modelo = medir(partesMonto('€999.999.999'), 36);
+    const tam = modelo + sobra > ANCHO_MAX ? Math.floor((36 * (ANCHO_MAX - sobra)) / modelo) : 36;
+    const w = Math.min(ANCHO_MAX, medir(partesMonto('€999.999.999'), tam) + sobra), h = ALTO_CARTEL;
+    // Solo si alguien escribe algo más largo que eso, la letra se achica para entrar.
+    const largo = medir(partes, tam);
+    const tamTexto = largo > w - sobra ? Math.max(16, Math.floor((tam * (w - sobra)) / largo)) : tam;
+    const anchoTexto = medir(partes, tamTexto);
+    const x0 = CX - w / 2, y0 = cy - h / 2;
+    c.save();
+    c.beginPath();
+    c.rect(x0 - 30, y0 - 10, (w + 50) * p, h + 30);
+    c.clip();
+    formaCartel(c, x0 + 5, y0 + 5, w, h, col.flechaSombra);
+    formaCartel(c, x0, y0, w, h, col.flecha);
+    c.restore();
+    const q = P.avance(t, montoDesde, 0.3);
+    if (q <= 0) return;
+    c.save();
+    c.globalAlpha *= q;
+    escribirPartes(c, partes, tamTexto, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2 + 4 * (1 - q), cy, col.flechaLetra);
+    c.restore();
+}
+// El año en su etiqueta (inclinada, con la sombra), centrada en cy.
+function etiquetaAnio(c, t, anio, cy, col, desde) {
+    const p = P.avance(t, desde, 0.35);
+    if (p <= 0 || !anio) return;
+    const tam = 26;
+    c.font = `${tam}px Anton, Impact, sans-serif`;
+    const w = Math.max(c.measureText('0000').width, c.measureText(anio).width) + 32; // siempre del ancho de un año
+    c.save();
+    c.globalAlpha *= p;
+    c.translate(CX, cy + 8 * (1 - p));
+    P.inclinado(c, 4, 4, w, ALTO_ANIO, col.flechaSombra);
+    P.inclinado(c, 0, 0, w, ALTO_ANIO, col.flecha);
+    P.textoCentrado(c, anio, 0, 0, `${tam}px Anton, Impact, sans-serif`, col.flechaLetra, 0.5);
+    c.restore();
 }
 // El pase: los dos escudos, la flecha, el monto y el año. `comienzos`: cuándo entra cada pieza (en el barrido, cuando
 // la franja le pasa por encima); si no, de a una desde que aparece.
-function fila(c, t, cc, desde, comienzos) {
+function fila(c, t, cc, desde, comienzos, col) {
     const [de, a] = cc.esc;
     const cuando = comienzos ?? [desde + 0.1, desde + 0.25, desde + 0.4, desde + 0.55];
     if (de) escudo(c, t, de.src, CX - SEPARA, cuando[0]);
-    flecha(c, t, cuando[1]);
     if (a) escudo(c, t, a.src, CX + SEPARA, cuando[2]);
-    const partes = partesMonto(textoMonto(cc.monto));
-    brillante(c, partes, CX, MEDIO - 43, tamMonto(c, partes), P.avance(t, cuando[3], 0.35));
-    brillante(c, [[String(cc.anio ?? '').trim(), 800]], CX, MEDIO + 41, 28, P.avance(t, cuando[1] + 0.2, 0.35));
+    // El cartel y el año, juntos y centrados a la altura del medio de los escudos (sin año, el cartel solo, al medio).
+    const anio = String(cc.anio ?? '').trim();
+    const alto = anio ? ALTO_CARTEL + ENTRE + ALTO_ANIO : ALTO_CARTEL;
+    const arriba = MEDIO - alto / 2;
+    cartel(c, t, textoMonto(cc.monto), arriba + ALTO_CARTEL / 2, col, cuando[1], cuando[3]);
+    etiquetaAnio(c, t, anio, arriba + ALTO_CARTEL + ENTRE + ALTO_ANIO / 2, col, cuando[1] + 0.3);
 }
 function comienzos(r, i) {
     const p = pasosDe(r)[i];
-    return [CX - SEPARA - ESCUDO / 2, CX - FLECHA, CX + SEPARA - ESCUDO / 2, CX - 60].map((x) => p + P.pasaBarrido(x + 8, MEDIO));
+    return [CX - SEPARA - ESCUDO / 2, CX - ANCHO_MAX / 2, CX + SEPARA - ESCUDO / 2, CX - 60].map((x) => p + P.pasaBarrido(x + 8, MEDIO));
 }
 function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
@@ -155,7 +189,7 @@ function tarjeta(c, t, r, k, i, marcas) {
     c.translate(0, -SUBE_PLACA);
     placaOculta(c, t, cc, k, resp);
     c.restore();
-    fila(c, t, cc, desde, P.transicionDe(r) === 'barrido' && i > 0 ? comienzos(r, i) : null);
+    fila(c, t, cc, desde, P.transicionDe(r) === 'barrido' && i > 0 ? comienzos(r, i) : null, coloresFlecha(deCarrera(r, cc)));
     selloYReloj(c, t, r, k, i, resp, desde, pasosDe(r));
 }
 // En el resultado, cada tarjeta: los dos escudos con una flechita, y el nombre si lo sacó (si no, «?»).
