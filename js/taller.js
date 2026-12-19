@@ -22,7 +22,8 @@ import { BANDERAS } from './banderas.js';
 import { guardarFoto, borrarFoto, moverFoto, fotoComoImagen, fotoComoTexto } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem } from './papelera.js';
 import { entregar, notaEn, preguntar, tamano } from './compartir.js';
-import { abrirHoja, cerrarHoja } from './ajustes.js';
+import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
+import { recibirDelTaller } from './categorias.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 
 const N = 3375;
@@ -1021,6 +1022,9 @@ function pantallaTanda() {
   <p class="bajada">${listos} de ${tanda.length} ${tanda.length === 1 ? 'listo' : 'listos'}. Así se ven juntos: tocá uno para volver a ajustarlo.</p>
   <div class="taller-grilla" id="taller-tanda">${htmlMinis(tanda, { hechas: true })}</div>
   <div class="taller-guardar">
+  <h2 class="rotulo">Usar en un juego</h2>
+  <p class="taller-ayuda">Van directo al paso 1 del juego que elijas, sin guardar ni volver a subir nada.</p>
+  <button type="button" class="boton gris taller-usar" id="taller-usar">Usar en un juego</button>
   <h2 class="rotulo">Guardar los PNG</h2>
   <p class="taller-ayuda">Con el fondo transparente, como los de Canva, y el nombre del jugador como nombre del archivo. En el iPhone, elegí «Guardar en Archivos» en el menú que se abre.</p>
   <div class="taller-botones taller-lado" role="group" aria-label="Tamaño">
@@ -1047,6 +1051,7 @@ function pantallaTanda() {
             armados = null;
             return pantallaTanda();
         }
+        if (e.target.closest('#taller-usar')) return elegirJuego(tanda, e.target.closest('#taller-usar'), decir);
         const boton = e.target.closest('#taller-png');
         if (!boton || boton.disabled) return;
         if (armados) return guardarArmados(decir);
@@ -1070,6 +1075,63 @@ function pantallaTanda() {
     };
 }
 let ladoElegido = 3375;
+
+// ---------- Usar en un juego ----------
+// Los juegos que usan este círculo. Las gráficas entran por el «+ Subir» de su paso 1 (recibirDelTaller, en
+// js/categorias.js), con el nombre que espera cada uno: el del jugador, o en «El mejor, por país», el país y «-si»
+// (Brasil-si.png; si hay dos del mismo país, Brasil-si2.png, hasta 4). Van en 1400, que es lo que guardan.
+const JUEGOS = [
+    { id: 'lic', nombre: 'Leyenda, Ídolo, Crack', href: '#/categorias/jugadores', detalle: 'Con el nombre del jugador.' },
+    { id: 'pais', nombre: 'Grilla · El mejor, por país', href: '#/grilla/pais', detalle: 'Como el jugador que nombró para su país (Brasil-si).' },
+    { id: 'mejor', nombre: 'Mejor o peor', href: '#/escala/mejor', detalle: 'Con el nombre del jugador.' },
+    { id: 'piramide', nombre: 'Pirámide', href: '#/piramide', detalle: 'Con el nombre del jugador.' }
+];
+export function nombresParaJuego(id, tanda) {
+    if (id !== 'pais') return { van: tanda.map((j) => ({ j, nombre: j.nombre })), quedan: [] };
+    const van = [];
+    const quedan = [];
+    const cuantos = {};
+    for (const j of tanda) {
+        if (!j.pais) {
+            quedan.push(`${j.nombre} (sin país)`);
+            continue;
+        }
+        const n = (cuantos[j.pais] = (cuantos[j.pais] ?? 0) + 1);
+        if (n > 4) quedan.push(`${j.nombre} (ya hay 4 de ${j.pais})`);
+        else van.push({ j, nombre: `${j.pais}-si${n > 1 ? n : ''}` });
+    }
+    return { van, quedan };
+}
+function elegirJuego(tanda, boton, decir) {
+    abrirHoja(app, {
+        armar: () => ({ titulo: 'Usar en un juego', cuerpo: JUEGOS.map((x) => opcion(`data-juego="${x.id}"`, x.nombre, x.detalle, false)).join('') }),
+        tocar: (e) => {
+            const id = e.target.closest('[data-juego]')?.dataset.juego;
+            if (!id) return;
+            cerrarHoja();
+            mandarAlJuego(JUEGOS.find((x) => x.id === id), tanda, boton, decir);
+        }
+    });
+}
+async function mandarAlJuego(juego, tanda, boton, decir) {
+    const { van, quedan } = nombresParaJuego(juego.id, tanda);
+    if (!van.length) return decir(`Ninguno tiene país: en «El mejor, por país» van con el nombre del país. Elegilo en Ajustar › «Cambiar nombre o país».`, true);
+    if (quedan.length && !confirm(`No van: ${quedan.join(', ')}. ¿Sigo con los otros ${van.length}?`)) return;
+    boton.disabled = true;
+    const archivos = [];
+    try {
+        for (let i = 0; i < van.length; i++) {
+            boton.textContent = `Armando ${i + 1} de ${van.length}…`;
+            archivos.push(new File([await armarPNG(van[i].j, 1400)], `${van[i].nombre}.png`, { type: 'image/png' }));
+        }
+    } catch (err) {
+        boton.disabled = false;
+        boton.textContent = 'Usar en un juego';
+        return decir(err?.message || 'No se pudieron armar las gráficas.', true);
+    }
+    recibirDelTaller(archivos);
+    location.hash = juego.href;
+}
 // En el celular, el menú de compartir con todos juntos (el iPhone pide que sea enseguida de un toque: por eso primero se
 // arman y después se toca «Guardar»); en la compu, a Descargas, uno atrás de otro.
 function guardarArmados(decir) {

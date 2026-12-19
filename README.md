@@ -421,6 +421,11 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
 - **La tanda** (`#/taller/tanda`): los elegidos juntos y «Armar los PNG» (3375, como Canva, o 1200, liviana) y después
   «Guardar»: en el celular, el menú de compartir con todos juntos («Guardar en Archivos»; el iPhone pide un toque, por
   eso primero se arman); en la compu, a Descargas. El nombre del archivo es el del jugador, sin tildes.
+- **Usar en un juego** (en la tanda, PF 19/12/2026): manda la tanda al paso 1 de Leyenda, Ídolo, Crack, de la grilla «El
+  mejor, por país», de «Mejor o peor» o de la pirámide, sin guardar ni volver a subir nada. Entran por el mismo camino que
+  «+ Subir» de ese paso (`recibirDelTaller` en `js/categorias.js`), así cada formato las toma con sus reglas: con el
+  nombre del jugador, o en «El mejor, por país» con el del país y «-si» (`Brasil-si`, `Brasil-si2`… hasta 4; los que no
+  tienen país no van). Si en ese juego ya hay uno con el mismo nombre, se le cambia la gráfica en vez de sumar otro.
 
 Medidas, las de las gráficas de PF: la foto en un círculo de 1567 de radio y el aro de 1567 a 1600 (entra 2 px debajo de
 la foto para que no quede una raya), sacado de cada bandera redonda al 90 % del radio en cada ángulo; afuera,

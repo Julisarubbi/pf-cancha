@@ -697,6 +697,7 @@ export function salirDeCategorias() {
 export function pantallaCategorias(a, tipo, como = {}) {
     salirDeCategorias();
     app = a;
+    avisoTaller = '';
     editar = como.editar === true;
     s = tipo === 'grilla' ? { ...leerGrilla(como.estilo), modo: 'juego' } : tipo === 'escala' ? { ...leerEscala(como.estilo), modo: 'juego' } : { ...leer(), modo: 'juego' };
     if ((tipo === 'jugadores') !== esJugadores() && (tipo === 'jugadores' || tipo === 'clubes')) {
@@ -704,7 +705,7 @@ export function pantallaCategorias(a, tipo, como = {}) {
         if (tipo === 'clubes' && s.carpeta === 'Selecciones') s.carpeta = 'Bolivia';
     }
     app.innerHTML = '<section class="pagina cat-pagina"></section>';
-    cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
+    cargarFotos().then(completarConCatalogo).catch(() => {}).then(entrarDelTaller).then(() => {
         if (!s) return;
         if (conGraficas() && !fotos.has(s.propio)) s.propio = '';
         if (conFotos()) {
@@ -713,6 +714,40 @@ export function pantallaCategorias(a, tipo, como = {}) {
         }
         return calcularTonosAuto();
     }).then(() => s && pintarElegir());
+}
+
+// Lo que manda el taller de gráficas (js/taller.js, «Usar en un juego», PF 19/12/2026): los PNG, con el nombre que espera
+// este formato, entran por el mismo camino que «+ Subir» del paso 1 (subirFotos), así cada formato los toma con sus propias
+// reglas. Lo único aparte: en los que no son la grilla, si ya hay uno con ese nombre se le cambia la gráfica, en lugar de
+// sumar otro igual (en la grilla, subirFotos ya los empareja por nombre).
+let delTaller = null;
+let avisoTaller = ''; // «Llegaron 8 gráficas del taller…», en el paso 1, hasta que se cambia de pantalla
+export function recibirDelTaller(archivos) {
+    delTaller = archivos?.length ? [...archivos] : null;
+}
+async function entrarDelTaller() {
+    if (!s || !delTaller) return;
+    const archivos = delTaller;
+    delTaller = null;
+    const nuevos = [];
+    for (const archivo of archivos) {
+        const base = archivo.name.replace(/\.[^.]+$/, '').trim();
+        const ya = esGrilla() ? null : [...fotos.entries()].find(([, f]) => sinTildes(f.nombre ?? '') === sinTildes(base));
+        if (!ya) {
+            nuevos.push(archivo);
+            continue;
+        }
+        try {
+            const [clave, f] = ya;
+            const { foto: _vieja, sinFoto: _sin, ...resto } = (await fotosQueEmpiezan(clave)).find((x) => x.clave === clave) ?? {};
+            await guardarFoto(clave, await achicarFoto(archivo, conGraficas()), { ...resto, nombre: f.nombre });
+        } catch {
+            nuevos.push(archivo);
+        }
+    }
+    if (nuevos.length) await subirFotos(nuevos, { pintar: false });
+    else await cargarFotos();
+    avisoTaller = `Llegaron ${archivos.length === 1 ? 'una gráfica' : `${archivos.length} gráficas`} del taller de gráficas.`;
 }
 
 // ---------- Paso 1: los escudos (o los jugadores) ----------
@@ -825,7 +860,7 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
     <div class="cat-subir"><label class="boton gris">+ Subir ${esPiramide() ? 'los de arriba' : esGrilla() || conGraficas() ? 'PNG' : 'fotos'}<input type="file" id="cat-fotos" accept="image/*" multiple hidden></label></div>
     <form class="cat-nombre" id="cat-nombre"><input id="cat-nombre-texto" type="text" maxlength="${esPiramide() ? 80 : 40}" placeholder="${esPiramide() ? '100, 75, 50, 25…' : `O escribí el nombre del ${P.uno}`}" autocomplete="off" enterkeyhint="done"><button class="boton gris" type="submit">+ Agregar</button></form>
   </div>
-  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esPiramide() ? 'Los de arriba, en PNG sin fondo (Pelé.png): el nombre sale del nombre del archivo.' : esMejor() ? 'Los rivales, en PNG sin fondo: el nombre sale del nombre del archivo (Boca 2000.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}
+  <p class="cat-agregar-nota">${esGrilla() ? esc(estiloGrilla().subir) : esPiramide() ? 'Los de arriba, en PNG sin fondo (Pelé.png): el nombre sale del nombre del archivo.' : esMejor() ? 'Los rivales, en PNG sin fondo: el nombre sale del nombre del archivo (Boca 2000.png). Si todavía no tenés alguna, escribí el nombre: la gráfica se pone después, en la ronda.' : fotos.size ? `${fotos.size} ${fotos.size === 1 ? P.uno : P.varios} en este ${fino ? 'equipo' : 'celular'}. El nombre sale del nombre del archivo.` : 'Todavía no hay jugadores. Elegí tus PNG (podés subir varios a la vez) o escribí los nombres.'}</p>${s.aviso ? `<p class="ronda-nota rojo">${esc(s.aviso)}</p>` : ''}${avisoTaller ? `<p class="ronda-nota">${esc(avisoTaller)}</p>` : ''}
   <div class="fila-archivos">${fotos.size ? `<button class="boton gris" type="button" id="cat-compartir-fotos">Compartir ${queFotos()}</button>` : ''}<label class="boton gris">Recibir ${queFotos()}<input id="cat-recibir-fotos" type="file" accept=".json,application/json" hidden></label></div>
   <p class="ronda-nota fila-archivos-nota" id="cat-fotos-nota" role="status" hidden></p>`
         : '';
