@@ -114,6 +114,12 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   está (el mismo id), pregunta «Reemplazar» o «Guardar como copia». El archivo y su revisión, en `js/falta-archivo.js`.
   «Duplicar edición» y «Duplicar jugador» hacen una copia con sus imágenes (PF, 17/12/2026), y al buscar escudos de
   las carpetas aparecen arriba los usados hace poco (`pfc:falta:escudos-recientes`, hasta 12).
+  «Pegar de Wikipedia» (PF, 19/12/2026; `js/carrera-pegada.js`): se copia de Wikipedia la parte de los clubes (la ficha
+  de la derecha o la tabla de su carrera, en cualquier idioma) y salen los clubes en orden, con sus años y el escudo
+  de las carpetas que les va. Saltea las inferiores, la selección y lo que dirigió, y junta las temporadas seguidas en
+  el mismo club. Si hay más de 5, quedan tildados el primero, el último y los de más años (como en las carreras de
+  MapaFut); se destildan y se tildan a mano. Tocando un escudo de la lista, se cambia (si no hay, queda un «?» para
+  elegirlo). Lo que PF elige a mano para un club de Wikipedia se recuerda (`pfc:escudos:aprendidos`).
   El marco puede ser Liso, Franjas (horizontales), Bastones (verticales, con su cantidad), Banda (a 45°, en la esquina
   de arriba a la derecha y en la de abajo a la izquierda) o Bandera, con 2 o 3 colores (PF, 17/12/2026): `ed.marco`
   ({ forma, tres, cantidad, franjas }) y `tonos.marco2` y `tonos.marco3`; lo pinta `pintarMarco` (`js/falta-video.js`)

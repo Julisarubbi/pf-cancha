@@ -19,6 +19,7 @@
 // lista) arman un archivo .json con las imágenes adentro; «Recibir edición» lo abre. El archivo, en falta-archivo.js.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
+import { leerCarrera, buscarEscudo, cinco, clave as claveClub } from './carrera-pegada.js';
 import { BANDERAS, BANDERAS_H } from './banderas.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
@@ -53,6 +54,14 @@ const RELOJES = [0, 15, 30, 45, 60];
 const MAX_EQUIPOS = 5; // los que entran en la fila del tablero (como en la carrera)
 const CLAVE_RECIENTES = 'pfc:falta:escudos-recientes'; // los últimos escudos de las carpetas que se eligieron
 const MAX_RECIENTES = 12;
+// Los escudos que PF eligió a mano para un club pegado de Wikipedia (el nombre de Wikipedia → [carpeta, escudo]): la
+// próxima vez que aparezca ese club, sale ese (PF, 19/12/2026).
+const CLAVE_APRENDIDOS = 'pfc:escudos:aprendidos';
+const aprendidos = () => leer(CLAVE_APRENDIDOS, {});
+function aprender(club, carpeta, nombre) {
+    const k = claveClub(club);
+    if (k) guardar(CLAVE_APRENDIDOS, { ...aprendidos(), [k]: [carpeta, nombre] });
+}
 
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -830,7 +839,9 @@ function teclasFoto(e) {
 addEventListener('keydown', teclasFoto);
 
 // ---------- Un jugador: el nombre, la foto y los equipos ----------
-let buscador = { abierto: false, carpeta: 'Argentina', texto: '' };
+let buscador = { abierto: false, carpeta: 'Argentina', texto: '', para: null }; // para: el equipo al que se le cambia el escudo
+// La carrera pegada de Wikipedia: el texto y, ya leída, sus clubes con el escudo que les va (js/carrera-pegada.js).
+let pegado = { jid: null, abierto: false, texto: '', filas: null };
 
 export async function faltaJugador(app, id, jid) {
     const ed = edicionDe(id);
@@ -839,12 +850,16 @@ export async function faltaJugador(app, id, jid) {
         const j = { id: nuevoId('j'), nombre: '', esc: [], falta: null };
         ed.jugadores = [...(ed.jugadores ?? []), j];
         guardarEdicion(ed);
-        buscador = { ...buscador, abierto: false, texto: '' };
+        buscador = { ...buscador, abierto: false, texto: '', para: null };
         history.replaceState(null, '', `#/falta/${encodeURIComponent(id)}/jugador/${encodeURIComponent(j.id)}`);
         jid = j.id;
     }
     if (!ed.jugadores?.some((j) => j.id === jid)) return (location.hash = `#/falta/${encodeURIComponent(id)}`);
     const hash = location.hash;
+    if (pegado.jid !== jid) {
+        pegado = { jid, abierto: false, texto: '', filas: null };
+        buscador = { ...buscador, abierto: false, texto: '', para: null };
+    }
     const imgs = await imagenesDe(ed.id);
     if (location.hash !== hash) return;
     const jugador = () => edicionDe(id)?.jugadores?.find((j) => j.id === jid);
@@ -931,17 +946,72 @@ export async function faltaJugador(app, id, jid) {
             return pintar();
         }
         if (d.abrirBuscador !== undefined) {
-            buscador.abierto = !buscador.abierto;
+            buscador.abierto = buscador.para !== null ? true : !buscador.abierto;
+            buscador.para = null;
             return pintar(buscador.abierto ? 'falta-buscar' : null);
         }
         if (d.escudo !== undefined) {
             const [carpeta, nombre] = JSON.parse(d.escudo);
             anotarReciente(carpeta, nombre);
+            if (buscador.para !== null) {
+                // Cambiar el escudo de un equipo que ya está (tocando su escudo): queda en su lugar, con sus años.
+                const k = buscador.para;
+                cambiar((j) => {
+                    const x = j.esc[k];
+                    if (!x) return;
+                    if (x.src?.startsWith('idb:') && !j.esc.some((y, i) => i !== k && y.src === x.src)) borrarFoto(x.src.slice(4)).catch(() => {});
+                    if (x.wiki) aprender(x.wiki, carpeta, nombre);
+                    x.club = nombre;
+                    x.src = srcCarpeta(carpeta, nombre);
+                });
+                buscador = { ...buscador, abierto: false, texto: '', para: null };
+                return pintar();
+            }
             cambiar((j) => {
                 if (j.esc.length >= MAX_EQUIPOS) return;
                 j.esc.push({ club: nombre, anios: '', src: srcCarpeta(carpeta, nombre) });
                 if (j.esc.length >= MAX_EQUIPOS) buscador.abierto = false;
             });
+            return pintar();
+        }
+        if (d.cambiarEscudo !== undefined) {
+            const k = Number(d.cambiarEscudo);
+            buscador = buscador.para === k ? { ...buscador, abierto: false, para: null } : { ...buscador, abierto: true, texto: '', para: k };
+            return pintar(buscador.abierto ? 'falta-buscar' : null);
+        }
+        if (d.pegarWiki !== undefined) {
+            pegado.abierto = !pegado.abierto;
+            return pintar(pegado.abierto && !pegado.filas ? 'falta-wiki' : null);
+        }
+        if (d.leerWiki !== undefined) {
+            const texto = document.getElementById('falta-wiki')?.value ?? pegado.texto;
+            pegado.texto = texto;
+            const filas = leerCarrera(texto);
+            const ya = aprendidos();
+            const van = new Set(cinco(filas, MAX_EQUIPOS));
+            pegado.filas = filas.map((f, i) => ({ ...f, escudo: buscarEscudo(f.club, ya), va: van.has(i) }));
+            return pintar();
+        }
+        if (d.otraWiki !== undefined) {
+            pegado.filas = null;
+            return pintar('falta-wiki');
+        }
+        if (d.ponerWiki !== undefined) {
+            const elegidas = (pegado.filas ?? []).filter((f) => f.va);
+            if (!elegidas.length) return;
+            cambiar((j) => {
+                for (const x of j.esc) if (x.src?.startsWith('idb:')) borrarFoto(x.src.slice(4)).catch(() => {});
+                j.esc = elegidas.slice(0, MAX_EQUIPOS).map((f) => ({
+                    club: f.escudo?.nombre ?? f.club,
+                    anios: f.anios,
+                    src: f.escudo ? srcCarpeta(f.escudo.carpeta, f.escudo.nombre) : '',
+                    wiki: f.club
+                }));
+                j.falta = null;
+            });
+            for (const f of elegidas) if (f.escudo) anotarReciente(f.escudo.carpeta, f.escudo.nombre);
+            pegado = { ...pegado, abierto: false, texto: '', filas: null };
+            buscador = { ...buscador, abierto: false, para: null };
             return pintar();
         }
         if (d.duplicarJugador !== undefined) {
@@ -995,6 +1065,7 @@ export async function faltaJugador(app, id, jid) {
             else if (copia.esc[Number(t.dataset.anios)]) copia.esc[Number(t.dataset.anios)].anios = t.value;
             return pintarVista(edicionDe(id), copia, imgs);
         }
+        if (e.target.id === 'falta-wiki') pegado.texto = e.target.value;
         if (e.target.id === 'falta-buscar') {
             buscador.texto = e.target.value;
             const caja = document.getElementById('falta-resultados');
@@ -1008,6 +1079,18 @@ export async function faltaJugador(app, id, jid) {
             const h1 = document.querySelector('.falta-jugador-pagina .titulo');
             if (h1) h1.textContent = t.value.trim() || 'Jugador nuevo';
             return vista();
+        }
+        if (t.dataset?.wikiVa !== undefined) {
+            const f = pegado.filas?.[Number(t.dataset.wikiVa)];
+            if (!f) return;
+            const van = pegado.filas.filter((x) => x.va).length;
+            f.va = t.checked && (f.va || van < MAX_EQUIPOS);
+            return pintar();
+        }
+        if (t.dataset?.wikiAnios !== undefined) {
+            const f = pegado.filas?.[Number(t.dataset.wikiAnios)];
+            if (f) f.anios = t.value.trim();
+            return;
         }
         if (t.dataset?.anios !== undefined) {
             cambiar((j) => {
@@ -1059,6 +1142,26 @@ export async function faltaJugador(app, id, jid) {
         if (t.id === 'falta-escudo-archivo') {
             const archivos = [...(t.files ?? [])];
             t.value = '';
+            if (buscador.para !== null && archivos[0]) {
+                const k = buscador.para;
+                try {
+                    const foto = await achicar(archivos[0], { lado: 600, recortar: true });
+                    const clave = claveEscudo(id, nuevoId('s'));
+                    await guardarFoto(clave, foto, { fecha: Date.now() });
+                    imgs.set(clave, foto);
+                    cambiar((j) => {
+                        const x = j.esc[k];
+                        if (!x) return;
+                        if (x.src?.startsWith('idb:') && !j.esc.some((y, i) => i !== k && y.src === x.src)) borrarFoto(x.src.slice(4)).catch(() => {});
+                        x.src = `idb:${clave}`;
+                        if (!x.wiki) x.club = archivos[0].name.replace(/\.[^.]+$/, '').trim() || x.club;
+                    });
+                } catch (err) {
+                    alert(err.message || 'No se pudo subir esa imagen.');
+                }
+                buscador = { ...buscador, abierto: false, para: null };
+                return pintar();
+            }
             for (const archivo of archivos) {
                 if ((jugador()?.esc.length ?? MAX_EQUIPOS) >= MAX_EQUIPOS) break;
                 try {
@@ -1099,6 +1202,34 @@ function htmlResultados() {
         + lista.map((x) => botonEscudo(x, Boolean(q))).join('');
 }
 
+// El cuadro para pegar la carrera de Wikipedia y, ya leída, la lista para elegir los que van (PF, 19/12/2026).
+function htmlWiki(j) {
+    if (!pegado.filas) return `<div class="falta-wiki">
+  <p class="cat-bloque-nota">En Wikipedia, copiá la parte de los clubes de la ficha de la derecha (o la tabla de su carrera) y pegala acá. Las inferiores y la selección no se cuentan.</p>
+  <textarea id="falta-wiki" rows="6" placeholder="2019-2020  Birmingham City\n2020-2023  Borussia Dortmund\n2023-  Real Madrid" aria-label="La carrera, pegada de Wikipedia">${esc(pegado.texto)}</textarea>
+  <button class="boton falta-sumar" data-leer-wiki>Leer la carrera</button>
+</div>`;
+    if (!pegado.filas.length) return `<div class="falta-wiki">
+  <p class="falta-sin-escudo-nota">No encontré clubes con años en lo que pegaste. Copiá los renglones de los clubes, con sus años (por ejemplo «2015-2018 Racing Club»).</p>
+  <button class="boton gris falta-sumar" data-otra-wiki>Pegar de nuevo</button>
+</div>`;
+    const van = pegado.filas.filter((f) => f.va).length;
+    const filas = pegado.filas.map((f, i) => `<label class="falta-wiki-fila${f.va ? ' va' : ''}">
+  <input type="checkbox" data-wiki-va="${i}"${f.va ? ' checked' : ''}${!f.va && van >= MAX_EQUIPOS ? ' disabled' : ''} aria-label="Que vaya ${esc(f.club)}">
+  <span class="falta-wiki-escudo${f.escudo ? '' : ' sin'}">${f.escudo ? `<img src="${srcCarpeta(f.escudo.carpeta, f.escudo.nombre)}" alt="">` : '?'}</span>
+  <span class="falta-wiki-nombres"><b>${esc(f.escudo?.nombre ?? f.club)}</b><small>${f.escudo ? `${esc(f.club)}${f.escudo.seguro ? '' : ' · mirá si es este'}` : 'Sin escudo en las carpetas'}${f.cedido ? ' · a préstamo' : ''}</small></span>
+  <input class="falta-anios" type="text" data-wiki-anios="${i}" value="${esc(f.anios)}" aria-label="Años en ${esc(f.club)}" maxlength="14">
+</label>`).join('');
+    return `<div class="falta-wiki">
+  <p class="cat-bloque-nota">Encontré ${pegado.filas.length === 1 ? '1 club' : `${pegado.filas.length} clubes`}. Van los tildados (hasta ${MAX_EQUIPOS}): ${van} de ${MAX_EQUIPOS}. Si un escudo no es el que va, cambialo después tocándolo en la lista.</p>
+  <div class="falta-wiki-lista">${filas}</div>
+  <div class="falta-sumar-fila">
+    <button class="boton falta-sumar" data-poner-wiki${van ? '' : ' disabled'}>${j.esc.length ? `Reemplazar con ${van === 1 ? 'este' : `estos ${van}`}` : `Poner ${van === 1 ? 'este' : `estos ${van}`}`}</button>
+    <button class="boton gris falta-sumar" data-otra-wiki>Pegar otra</button>
+  </div>
+</div>`;
+}
+
 // Los botones para correr la foto (también en la pantalla de la ronda, js/rondas-pantalla.js).
 export function htmlMoverFoto(k = '') {
     const dato = (dx, dy) => `data-mover="${dx},${dy}"${k === '' ? '' : ` data-mover-k="${k}"`}`;
@@ -1120,7 +1251,7 @@ function pintarJugador(app, ed, j, imgs) {
         const falta = k === j.falta;
         return `<div class="falta-equipo${falta ? ' falta' : ''}">
   <span class="turno">${k + 1}</span>
-  <img src="${srcDe(e.src, imgs)}" alt="">
+  <button class="falta-equipo-escudo${e.src ? '' : ' sin'}${buscador.para === k ? ' activo' : ''}" data-cambiar-escudo="${k}" title="${e.src ? 'Cambiar el escudo' : 'Elegir el escudo'}" aria-label="${e.src ? `Cambiar el escudo de ${esc(e.club)}` : `Elegir el escudo de ${esc(e.club)}`}">${e.src ? `<img src="${srcDe(e.src, imgs)}" alt="">` : '<span>?</span>'}</button>
   <b class="falta-club">${esc(e.club)}</b>
   <input class="falta-anios" type="text" data-anios="${k}" value="${esc(e.anios)}" placeholder="Años (2011-2015)" aria-label="Años en ${esc(e.club)}" maxlength="14">
   <button class="falta-tapar${falta ? ' activo' : ''}" data-falta="${k}" aria-pressed="${falta}" title="${falta ? 'Tocalo de nuevo para destaparlo' : 'Que arranque con «?»'}">${falta ? '? Este se tapa' : 'Tapar este'}</button>
@@ -1131,11 +1262,15 @@ function pintarJugador(app, ed, j, imgs) {
   </span>
 </div>`;
     }).join('');
-    const buscadorHtml = buscador.abierto && !lleno ? `<div class="falta-buscador">
+    const cambiando = buscador.para !== null && j.esc[buscador.para] ? j.esc[buscador.para] : null;
+    if (!cambiando) buscador.para = null;
+    const sinEscudo = j.esc.filter((e) => !e.src).length;
+    const buscadorHtml = buscador.abierto && (!lleno || cambiando) ? `<div class="falta-buscador">
+  ${cambiando ? `<div class="falta-buscador-cabeza"><b>El escudo de ${esc(cambiando.wiki || cambiando.club)}</b><button class="ronda-texto" data-cambiar-escudo="${buscador.para}">Cancelar</button></div>` : ''}
   <div class="falta-buscador-fila">
     <select id="falta-carpeta" aria-label="Carpeta de escudos">${Object.keys(ESCUDOS_PF).map((c) => `<option${c === buscador.carpeta ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
     <input id="falta-buscar" type="search" placeholder="Buscar en todas las carpetas" value="${esc(buscador.texto)}" aria-label="Buscar un escudo">
-    <label class="boton falta-subir">+ Subir PNG<input id="falta-escudo-archivo" type="file" accept="image/png,image/webp,image/*" multiple hidden></label>
+    <label class="boton falta-subir">+ Subir PNG<input id="falta-escudo-archivo" type="file" accept="image/png,image/webp,image/*"${cambiando ? '' : ' multiple'} hidden></label>
   </div>
   <div class="falta-resultados" id="falta-resultados">${htmlResultados()}</div>
 </div>` : '';
@@ -1161,9 +1296,14 @@ function pintarJugador(app, ed, j, imgs) {
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>Su carrera</h2></div>
-      <p class="cat-bloque-nota">Los equipos en orden, del primero al último (hasta ${MAX_EQUIPOS}), con sus años. Tocá «Tapar este» en el que arranca con «?»; tocándolo de nuevo, se destapa.</p>
+      <p class="cat-bloque-nota">Los equipos en orden, del primero al último (hasta ${MAX_EQUIPOS}), con sus años. Tocá «Tapar este» en el que arranca con «?»; tocándolo de nuevo, se destapa. Tocando un escudo, se cambia.</p>
       <div class="falta-equipos">${equipos}</div>
-      ${lleno ? '' : `<button class="boton falta-sumar" data-abrir-buscador>${buscador.abierto ? 'Cerrar' : '+ Sumar equipo'}</button>`}
+      ${sinEscudo ? `<p class="falta-sin-escudo-nota">${sinEscudo === 1 ? 'A un equipo le falta el escudo' : `A ${sinEscudo} equipos les falta el escudo`}: tocá el «?» y elegilo de las carpetas o subí su PNG.</p>` : ''}
+      <div class="falta-sumar-fila">
+        ${lleno ? '' : `<button class="boton falta-sumar" data-abrir-buscador>${buscador.abierto && !cambiando ? 'Cerrar' : '+ Sumar equipo'}</button>`}
+        <button class="boton gris falta-sumar" data-pegar-wiki aria-expanded="${pegado.abierto}">${pegado.abierto ? 'Cerrar Wikipedia' : 'Pegar de Wikipedia'}</button>
+      </div>
+      ${pegado.abierto ? htmlWiki(j) : ''}
       ${buscadorHtml}
     </section>
     <section class="cat-bloque">

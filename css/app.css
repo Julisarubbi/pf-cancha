@@ -1265,7 +1265,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* Cada equipo en dos renglones: arriba el nombre y ↑ ↓ ×; abajo los años y «Tapar este». */
 .falta-equipo { display: grid; grid-template-columns: 26px 48px minmax(0, 1fr) auto; grid-template-areas: 'n esc club botones' 'n esc anios tapar'; gap: 6px 10px; padding: 8px 8px 8px 10px; }
 .falta-equipo .turno { grid-area: n; }
-.falta-equipo img { grid-area: esc; width: 48px; height: 48px; object-fit: contain; }
+.falta-equipo > img { grid-area: esc; width: 48px; height: 48px; object-fit: contain; }
 .falta-club { grid-area: club; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .falta-anios { grid-area: anios; width: 100%; max-width: 160px; height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .falta-equipo .falta-botones { grid-area: botones; justify-self: end; }
@@ -1274,6 +1274,30 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-tapar { flex: none; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .falta-tapar.activo { background: var(--queda); border-color: var(--queda); color: var(--fondo); }
 .falta-sumar { align-self: flex-start; flex: none; width: auto; height: 46px; padding: 0 20px; font-size: 15px; text-decoration: none; }
+.falta-sumar-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.falta-sumar-fila .falta-sumar, .falta-sumar-fila .boton.gris { width: auto; margin-top: 0; white-space: nowrap; }
+.falta-sumar-fila .falta-sumar:disabled { opacity: 0.35; cursor: default; }
+.falta-equipo-escudo { grid-area: esc; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+.falta-equipo-escudo img { width: 48px; height: 48px; object-fit: contain; }
+.falta-equipo-escudo.sin { border: 2px dashed var(--queda); background: var(--fondo); color: var(--queda); font-size: 24px; font-weight: 800; }
+.falta-equipo-escudo.activo { border-color: var(--queda); background: #13241a; }
+.falta-sin-escudo-nota { margin: 0; font-size: 13px; font-weight: 700; color: var(--queda); }
+.falta-buscador-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.falta-buscador-cabeza b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.falta-wiki { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); }
+.falta-wiki textarea { width: 100%; box-sizing: border-box; min-height: 130px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 500 14px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; resize: vertical; }
+.falta-wiki-lista { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; }
+.falta-wiki-fila { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) 112px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--fondo); border: 1px solid transparent; opacity: 0.6; cursor: pointer; }
+.falta-wiki-fila.va { opacity: 1; border-color: var(--borde); }
+.falta-wiki-fila input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--queda); }
+.falta-wiki-escudo { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.falta-wiki-escudo img { width: 44px; height: 44px; object-fit: contain; }
+.falta-wiki-escudo.sin { border: 2px dashed var(--queda); border-radius: 10px; box-sizing: border-box; color: var(--queda); font-size: 20px; font-weight: 800; }
+.falta-wiki-nombres { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.falta-wiki-nombres b, .falta-wiki-nombres small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.falta-wiki-nombres b { font-size: 14px; }
+.falta-wiki-nombres small { font-size: 12px; color: var(--suave); }
+.falta-wiki-fila .falta-anios { grid-area: auto; max-width: none; }
 .falta-borrar { align-self: flex-start; margin-top: 26px; color: var(--va); }
 /* Compartir y recibir ediciones: los dos botones de la lista en una fila; «Compartir edición», abajo de la edición. */
 .falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
