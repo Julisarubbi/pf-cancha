@@ -9,14 +9,13 @@ de GitHub, no la terminal. Explicá las cosas paso a paso, con los nombres de lo
 
 ## Quién sube los cambios
 
-Hay dos formas, y nunca se usan las dos a la vez sobre los mismos archivos:
+**Claude sube directo a `main`, siempre** (PF, 19/12/2026: «para mí siempre subilo vos»), desde una copia del repo en
+la nube. No escribe los cambios en la carpeta de la Mac de PF (`/Users/julisar/Documents/GitHub/pf-cancha`): la Mac
+se pone al día sola con «Fetch origin» y «Pull origin».
 
-- **PF, con GitHub Desktop.** Claude escribe los archivos en la carpeta de la Mac de PF
-  (`/Users/julisar/Documents/GitHub/pf-cancha`) y PF hace «Commit to main» y «Push origin». Es la forma de siempre
-  cuando PF está con la compu.
-- **Claude, directo a `main`.** Desde una copia del repo en la nube, solo cuando PF lo pide (por ejemplo, si está
-  de viaje sin la compu). Antes, fijarse que en la Mac no haya cambios sin commitear en esos archivos. Después,
-  avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
+- Antes de subir, fijarse que la Mac esté en el último commit de `main` y que no tenga cambios sin commitear en esos
+  archivos (comparar su md5 con el del commit). Si los tiene, frenar y preguntarle a PF.
+- Después de subir, avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
 
 En la Mac de PF nunca se corre git, ni siquiera `git status`: una vez quedó trabado un archivo de bloqueo. Para
 saber en qué commit está, se leen los archivos de `.git` con `cat` (`.git/HEAD`, `.git/logs/HEAD`).
@@ -78,11 +77,10 @@ Siempre, también en las correcciones chicas, para que no tenga que buscar nada 
 
 1. Un resumen corto de qué cambió.
 2. Una tabla con cada archivo, sus líneas antes → después y su md5.
-3. El título del commit en un bloque y la descripción en otro bloque, para copiar y pegar, avisando que el primer
-   bloque es el título. Título corto que dice qué cambia, sin punto final. Descripción en viñetas, con los números
-   de las pruebas.
-4. Los pasos: «Commit to main», «Push origin» y abrir PF Cancha en el iPhone con señal, volviendo al inicio para
-   que cargue la versión nueva. Si subió Claude: «Fetch origin» y «Pull origin» en GitHub Desktop.
+3. El commit que se subió: su código, el título y la descripción. Título corto que dice qué cambia, sin punto final.
+   Descripción en viñetas, con los números de las pruebas.
+4. Los pasos: «Fetch origin» y «Pull origin» en GitHub Desktop, y abrir PF Cancha en el iPhone con señal, volviendo
+   al inicio (o «Actualizar») para que cargue la versión nueva.
 
 ## Lo que está solo en la Mac
 
