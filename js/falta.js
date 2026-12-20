@@ -33,7 +33,7 @@ import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN
 import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, textoMonto, cajaDeFotoPase, marcarFotoPase, coloresFlecha, muestraCartel } from './pase-video.js';
-import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, coloresDeEscudo, recorteDe, cuadroNuevo, muestraJuntos } from './juntos-video.js';
+import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, coloresDeEscudo, recorteDe, cuadroNuevo, muestraJuntos, dibujarRecorte, ZOOM_CARTA, GIRO_CARTA } from './juntos-video.js';
 import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX, letraSobre, piezas as PZ } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -195,7 +195,7 @@ const MOTOR_JUNTOS = {
     listo: (j) => Boolean(j.nombre?.trim()) && Boolean(nombre2De(j)) && j.esc?.length === 1,
     aviso: (j) => (!j.nombre?.trim() || !nombre2De(j) ? 'Faltan los nombres' : (j.esc?.length ?? 0) < 1 ? 'Falta el club' : ''),
     resumen: (j) => j.esc?.[0]?.club ?? '',
-    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null }),
+    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null }),
     extra: (ed, j, imgs) => ({ foto2: imgs.get(claveFoto2(ed.id, j.id)) ?? null }),
     preparar: (r) => prepararJuntos(r),
     dibujar: (c, t, r, m) => dibujarJuntosCancha(c, t, r, m),
@@ -1200,19 +1200,32 @@ export async function faltaJugador(app, id, jid) {
             fotoMarcada = false;
             vista();
         }
+        // El campo al que va el color que se toma del escudo: el que se tocó último.
+        const destino = e.target.closest('label[data-destino]')?.dataset.destino;
+        if (destino) {
+            destinoPipeta = destino;
+            for (const l of document.querySelectorAll('label[data-destino]')) l.classList.toggle('apuntado', l.dataset.destino === destino);
+        }
         const b = e.target.closest('button, [data-escudo]');
         if (!b) return;
         const d = b.dataset;
         if (d.zoom) {
             const l = document.getElementById(`juntos-carta-${d.carta}`);
             if (d.zoom === 'centrar') l?.cuadro?.centrar();
-            else l?.cuadro?.mover({ k: d.zoom === 'mas' ? PASO_CARTA : 1 / PASO_CARTA });
+            else if (d.zoom === 'derecho') l?.cuadro?.mover({ r: 0 });
             return;
         }
         if (d.sacarFoto2 !== undefined) {
             borrarFoto(claveFoto2(id, jid)).catch(() => {});
             imgs.delete(claveFoto2(id, jid));
             cambiar((j) => delete j.cuadro2);
+            return pintar();
+        }
+        if (d.placaEdicion !== undefined) {
+            cambiar((j) => {
+                delete j.placaColor;
+                delete j.placaSombra;
+            });
             return pintar();
         }
         if (d.colorEscudo !== undefined) {
@@ -1376,7 +1389,11 @@ export async function faltaJugador(app, id, jid) {
         }
     };
     app.oninput = (e) => {
-        if (e.target.id === 'falta-j-color' || e.target.id === 'falta-j-color2') return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
+        if (/^falta-j-(color2?|placa|placa-sombra)$/.test(e.target.id)) return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
+        // El tamaño y el giro de la foto en su figurita, con las barras (de a poco).
+        const tamCarta = e.target.dataset?.tamCarta, giroCarta = e.target.dataset?.giroCarta;
+        if (tamCarta) return document.getElementById(`juntos-carta-${tamCarta}`)?.cuadro?.mover({ z: Number(e.target.value) });
+        if (giroCarta) return document.getElementById(`juntos-carta-${giroCarta}`)?.cuadro?.mover({ r: Number(e.target.value) });
         if (e.target.dataset?.opacidad === 'jugador') {
             // En vivo: la miniatura y la vista previa (se guarda al soltar).
             moverOpacidad(e.target, imgs.get(claveFondoJugador(id, jid)));
@@ -1441,6 +1458,16 @@ export async function faltaJugador(app, id, jid) {
             buscador.carpeta = t.value;
             buscador.texto = '';
             return pintar('falta-buscar');
+        }
+        if (t.id === 'falta-j-placa' || t.id === 'falta-j-placa-sombra') {
+            // La placa de la pareja: al elegir uno, el otro queda como se ve (el de la edición), así no cambia solo.
+            const otroId = t.id === 'falta-j-placa' ? 'falta-j-placa-sombra' : 'falta-j-placa';
+            const otro = document.getElementById(otroId)?.value?.toUpperCase();
+            cambiar((j) => {
+                j[CAMPOS_PAREJA[t.id]] = t.value.toUpperCase();
+                if (!HEX.test(j[CAMPOS_PAREJA[otroId]] ?? '') && HEX.test(otro ?? '')) j[CAMPOS_PAREJA[otroId]] = otro;
+            });
+            return pintar();
         }
         if (t.id === 'falta-j-color' || t.id === 'falta-j-color2') {
             const campo = t.id === 'falta-j-color' ? 'color' : 'color2';
@@ -1642,39 +1669,59 @@ export function htmlMoverFoto(k = '') {
 }
 
 // ---------- ¿Dónde jugaron juntos?: los dos jugadores de una pareja (PF, 20/12/2026) ----------
-// Cada uno con su nombre y su foto (cualquiera, no hace falta PNG), encuadrada en su figurita: se arrastra con el dedo
-// o con el mouse (en la compu, la ruedita acerca), con + y − se acerca o se aleja, y «Centrar» la vuelve al medio. Se
-// guarda en la pareja (cuadro y cuadro2: ver recorteDe en js/juntos-video.js).
-const PASO_CARTA = 1.15;
+// Cada uno con su nombre y su foto (cualquiera, no hace falta PNG), encuadrada en su figurita (PF, 20/12/2026: «más
+// movilidad, poder rotar, que el agrande no sea tan fuerte»): se arrastra con un dedo o con el mouse; con dos dedos se
+// agranda y se gira; en la compu, la ruedita agranda y con Mayúscula gira. Abajo, el tamaño y el giro en barras, de a
+// poco, «Enderezar» y «Como entró». Se guarda en la pareja (cuadro y cuadro2: ver recorteDe y dibujarRecorte en
+// js/juntos-video.js).
 function htmlPareja(ed, j, imgs) {
     const uno = (n) => {
         const f = imgs.get(n === 1 ? claveFoto(ed.id, j.id) : claveFoto2(ed.id, j.id));
         const sufijo = n === 1 ? '' : '2';
         return `<div class="juntos-jugador">
   <label class="cat-campo"><span>Jugador ${n}</span><input id="falta-j-nombre${sufijo}" type="text" value="${esc((n === 1 ? j.nombre : j.nombre2) ?? '')}" placeholder="${n === 1 ? 'Enzo Fernández' : 'Julián Álvarez'}" maxlength="30"></label>
-  <div class="juntos-carta">${f ? `<canvas id="juntos-carta-${n}" width="264" height="354" aria-label="La foto en su figurita: arrastrala para encuadrarla"></canvas>` : '<span class="juntos-sin">Sin foto</span>'}</div>
-  ${f ? `<div class="juntos-zoom" role="group" aria-label="Acercar o alejar la foto"><button class="ronda-chico" data-carta="${n}" data-zoom="menos" aria-label="Alejar">−</button><button class="ronda-chico" data-carta="${n}" data-zoom="mas" aria-label="Acercar">+</button><button class="ronda-texto" data-carta="${n}" data-zoom="centrar">Centrar</button></div>` : ''}
+  <div class="juntos-carta">${f ? `<canvas id="juntos-carta-${n}" width="352" height="472" aria-label="La foto en su figurita: arrastrala para encuadrarla; con dos dedos, agrandala o girala"></canvas>` : '<span class="juntos-sin">Sin foto</span>'}</div>
+  ${f ? (() => {
+        const q = (n === 1 ? j.cuadro : j.cuadro2) ?? {};
+        const z = Math.max(ZOOM_CARTA.min, Math.min(ZOOM_CARTA.max, Number(q.z) || 1)), r = Number(q.r) || 0;
+        return `<div class="juntos-ajuste">
+    <label class="juntos-barra"><span>Tamaño <b data-valor-tam="${n}">${Math.round(z * 100)} %</b></span><input type="range" data-tam-carta="${n}" min="${ZOOM_CARTA.min}" max="${ZOOM_CARTA.max}" step="0.01" value="${z}"></label>
+    <label class="juntos-barra"><span>Giro <b data-valor-giro="${n}">${String(r).replace('.', ',')}°</b></span><input type="range" data-giro-carta="${n}" min="-${GIRO_CARTA}" max="${GIRO_CARTA}" step="0.5" value="${r}"></label>
+    <div class="juntos-ajuste-botones"><button class="ronda-texto" data-carta="${n}" data-zoom="derecho">Enderezar</button><button class="ronda-texto" data-carta="${n}" data-zoom="centrar">Como entró</button></div>
+  </div>`;
+    })() : ''}
   <div class="juntos-foto-botones"><label class="boton falta-subir">${f ? 'Cambiar la foto' : '+ Subir su foto'}<input id="falta-j-foto${sufijo}" type="file" accept="image/*" hidden></label>${f ? `<button class="ronda-texto" data-sacar-foto${sufijo}>Sacar</button>` : ''}</div>
 </div>`;
     };
     return `<section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>Los dos jugadores</h2></div>
       <div class="juntos-jugadores">${uno(1)}${uno(2)}</div>
-      <p class="cat-bloque-nota">Cualquier foto (no hace falta PNG); mejor una que no dé pistas, como una con la selección. Arrastrala en su figurita para encuadrar la cara; con + y − la acercás o la alejás.</p>
+      <p class="cat-bloque-nota">Cualquier foto (no hace falta PNG); mejor una que no dé pistas, como una con la selección. Arrastrala en su figurita para encuadrar la cara; con dos dedos (o con las barras) la agrandás y la girás.</p>
     </section>`;
 }
-// Los colores del club (PF, 20/12/2026): salen solos del escudo y se pueden elegir a mano. Van cuando acierta: el
-// primero en el borde de las figuritas y en la placa del ¡ACERTÓ!, el segundo en su letra. Con la muestra al lado.
+// Los colores de la pareja (PF, 20/12/2026). Los del club salen solos del escudo y se pueden elegir a mano: van cuando
+// acierta, el primero en el borde de las figuritas y en la placa del ¡ACERTÓ!, el segundo en su letra. La placa del
+// nombre puede tener los suyos (si no, la de la edición). El escudo va al lado: tocándolo se toma el color, que va al
+// campo marcado (así la ventanita del color no lo tapa). Con la muestra arriba.
+const CAMPOS_PAREJA = { 'falta-j-color': 'color', 'falta-j-color2': 'color2', 'falta-j-placa': 'placaColor', 'falta-j-placa-sombra': 'placaSombra' };
+let destinoPipeta = 'falta-j-color';
 const htmlColorClub = (ed, j) => {
     const aMano = HEX.test(j.color ?? '') || HEX.test(j.color2 ?? '');
+    const t = tonosCompletos(ed);
+    const campo = (id, valor, rotulo) => `<label data-destino="${id}"${destinoPipeta === id ? ' class="apuntado"' : ''}><input type="color" id="${id}" value="${esc(valor.toLowerCase())}"> ${rotulo}</label>`;
     return `<div class="juntos-color">
   <canvas id="juntos-color-muestra" class="falta-muestra" width="560" height="180" aria-label="Cómo queda al acertar"></canvas>
-  <span class="falta-grupo-colores">
-    <label><input type="color" id="falta-j-color" value="${esc((j.color ?? '#808080').toLowerCase())}"> Color 1</label>
-    <label><input type="color" id="falta-j-color2" value="${esc((j.color2 ?? '#ffffff').toLowerCase())}"> Color 2</label>
-  </span>
-  <small id="juntos-color-nota">${aMano ? 'Elegidos a mano.' : 'Salen del escudo.'} ${ed.alAcertar === 'todas' ? 'Esta edición usa los mismos colores al acertar para todas (se cambia en la edición, en «Al acertar»): estos quedan guardados para cuando vuelvas a «Del club de cada pareja».' : 'Van cuando acierta: el color 1 en el borde de las figuritas y en el ¡ACERTÓ!, el color 2 en la letra.'}</small>
-  ${aMano ? '<button class="ronda-texto" data-color-escudo>Sacarlos del escudo</button>' : ''}
+  <div class="juntos-color-fila">
+    <div class="juntos-pipeta"><canvas id="juntos-escudo-pipeta" width="220" height="220" aria-label="El escudo: tocalo para tomar un color"></canvas><small>Tocá el escudo: el color va al marcado</small></div>
+    <div class="juntos-color-campos">
+      <span class="falta-grupo-titulo">Del club, al acertar</span>
+      <span class="falta-grupo-colores">${campo('falta-j-color', j.color ?? '#808080', 'Color 1')}${campo('falta-j-color2', j.color2 ?? '#ffffff', 'Color 2')}</span>
+      <span class="falta-grupo-titulo">Placa del nombre</span>
+      <span class="falta-grupo-colores">${campo('falta-j-placa', j.placaColor ?? t.placa, 'Placa')}${campo('falta-j-placa-sombra', j.placaSombra ?? t.sombra, 'Sombra')}</span>
+    </div>
+  </div>
+  <small id="juntos-color-nota">${aMano ? 'Los del club, elegidos a mano.' : 'Los del club salen del escudo.'} ${ed.alAcertar === 'todas' ? 'Esta edición usa los mismos colores al acertar para todas (se cambia en la edición, en «Al acertar»): los del club quedan guardados para cuando vuelvas a «Del club de cada pareja».' : 'El color 1 va en el borde de las figuritas y en el ¡ACERTÓ!, el color 2 en la letra.'} ${HEX.test(j.placaColor ?? '') || HEX.test(j.placaSombra ?? '') ? 'La placa del nombre tiene sus colores.' : 'La placa del nombre usa los de la edición.'}</small>
+  <span class="juntos-ajuste-botones">${aMano ? '<button class="ronda-texto" data-color-escudo>Los del club, del escudo</button>' : ''}${HEX.test(j.placaColor ?? '') || HEX.test(j.placaSombra ?? '') ? '<button class="ronda-texto" data-placa-edicion>Placa como la edición</button>' : ''}</span>
 </div>`;
 };
 // La muestra de la pareja al acertar, con los colores que están en los dos campos (cambia mientras se eligen).
@@ -1686,7 +1733,8 @@ function pintarMuestraPareja(ed) {
     const t = tonosCompletos(ed);
     const base = coloresJuntos({ tonos: t, marco: ed.marco }, {});
     const club = ed.alAcertar !== 'todas';
-    const col = { ...base, placaTxt: letraSobre(base.placa), bordeSi: club ? v('falta-j-color') : base.bordeSi, acerto: club ? v('falta-j-color') : base.acerto, acertoLetra: club ? v('falta-j-color2') : base.acertoLetra };
+    const placa = v('falta-j-placa') ?? base.placa;
+    const col = { ...base, placa, placaTxt: letraSobre(placa), placaSombra: v('falta-j-placa-sombra') ?? base.placaSombra, nombre: (document.getElementById('falta-j-nombre')?.value.trim() || 'Nombre y apellido').toUpperCase(), bordeSi: club ? v('falta-j-color') : base.bordeSi, acerto: club ? v('falta-j-color') : base.acerto, acertoLetra: club ? v('falta-j-color2') : base.acertoLetra };
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#DCDCDC';
     c.fillRect(0, 0, lienzo.width, lienzo.height);
@@ -1705,6 +1753,34 @@ function prepararPareja(ed, j, imgs) {
         if (campo2 && !HEX.test(j.color2 ?? '')) campo2.value = (dos ?? letraSobre(campo.value.toUpperCase())).toLowerCase();
         pintarMuestraPareja(ed);
     });
+    // El escudo para tomar colores: tocándolo, el color va al campo marcado y se pasa al siguiente.
+    const pip = document.getElementById('juntos-escudo-pipeta');
+    if (pip && e0?.src) imagenChica(srcDe(e0.src, imgs)).then((im) => {
+        if (!im || !pip.isConnected) return;
+        const c = pip.getContext('2d', { willReadFrequently: true });
+        const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+        const k = Math.min((pip.width - 20) / W, (pip.height - 20) / H);
+        c.clearRect(0, 0, pip.width, pip.height);
+        c.drawImage(im, (pip.width - W * k) / 2, (pip.height - H * k) / 2, W * k, H * k);
+        pip.onclick = (ev) => {
+            const r = pip.getBoundingClientRect();
+            const x = Math.floor(((ev.clientX - r.left) / r.width) * pip.width), y = Math.floor(((ev.clientY - r.top) / r.height) * pip.height);
+            let px;
+            try {
+                px = c.getImageData(x, y, 1, 1).data;
+            } catch {
+                return; // un escudo de otro origen no se deja leer
+            }
+            if (px[3] < 200) return; // afuera del escudo
+            const hex = `#${[px[0], px[1], px[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+            const campo = document.getElementById(destinoPipeta);
+            if (!campo) return;
+            const orden = Object.keys(CAMPOS_PAREJA);
+            campo.value = hex;
+            destinoPipeta = orden[(orden.indexOf(destinoPipeta) + 1) % orden.length];
+            campo.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+    });
     for (const n of [1, 2]) {
         const lienzo = document.getElementById(`juntos-carta-${n}`);
         const src = imgs.get(n === 1 ? claveFoto(ed.id, j.id) : claveFoto2(ed.id, j.id));
@@ -1713,10 +1789,19 @@ function prepararPareja(ed, j, imgs) {
         imagenChica(src).then((im) => {
             if (!im || !lienzo.isConnected) return;
             let actual = j[cual] ?? null;
+            const tam = document.querySelector(`[data-tam-carta="${n}"]`), giro = document.querySelector(`[data-giro-carta="${n}"]`);
             const dibujar = () => {
                 const c = lienzo.getContext('2d');
-                const k = recorteDe(im, actual);
-                c.drawImage(im, k.sx, k.sy, k.sw, k.sh, 0, 0, lienzo.width, lienzo.height);
+                c.fillStyle = '#2b2b2b';
+                c.fillRect(0, 0, lienzo.width, lienzo.height);
+                dibujarRecorte(c, im, actual, 0, 0, lienzo.width, lienzo.height);
+                // Las barras y sus números siguen a la foto (también al arrastrar o con dos dedos).
+                const z = recorteDe(im, actual).z, r = Number(actual?.r) || 0;
+                if (tam && document.activeElement !== tam) tam.value = z;
+                if (giro && document.activeElement !== giro) giro.value = r;
+                const vt = document.querySelector(`[data-valor-tam="${n}"]`), vg = document.querySelector(`[data-valor-giro="${n}"]`);
+                if (vt) vt.textContent = `${Math.round(z * 100)} %`;
+                if (vg) vg.textContent = `${String(r).replace('.', ',')}°`;
             };
             let reloj = 0;
             const poner = (nuevo) => {
@@ -1735,22 +1820,48 @@ function prepararPareja(ed, j, imgs) {
             };
             lienzo.cuadro = { mover: (o) => poner(cuadroNuevo(im, actual, o)), centrar: () => poner(null) };
             dibujar();
-            let arrastre = null;
+            // Un dedo corre la foto; dos dedos la agrandan (por la distancia entre ellos) y la giran (por el ángulo).
+            const dedos = new Map();
+            let antes = null;
+            const medida = () => {
+                const [a, b] = [...dedos.values()];
+                return { d: Math.hypot(b.x - a.x, b.y - a.y), ang: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            };
             lienzo.onpointerdown = (e) => {
-                arrastre = { x: e.clientX, y: e.clientY };
-                lienzo.setPointerCapture?.(e.pointerId);
+                dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                try {
+                    lienzo.setPointerCapture?.(e.pointerId);
+                } catch {
+                    /* sin captura: el arrastre sigue igual mientras el dedo esté encima */
+                }
+                antes = dedos.size === 2 ? medida() : { x: e.clientX, y: e.clientY };
             };
             lienzo.onpointermove = (e) => {
-                if (!arrastre) return;
+                if (!dedos.has(e.pointerId)) return;
+                dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 const r = lienzo.getBoundingClientRect();
-                const dx = -(e.clientX - arrastre.x) / r.width, dy = -(e.clientY - arrastre.y) / r.height;
-                arrastre = { x: e.clientX, y: e.clientY };
+                if (dedos.size === 2) {
+                    const m = medida();
+                    let dr = m.ang - antes.ang;
+                    if (dr > 180) dr -= 360;
+                    if (dr < -180) dr += 360;
+                    lienzo.cuadro.mover({ k: antes.d ? m.d / antes.d : 1, dr, dx: -(m.x - antes.x) / r.width, dy: -(m.y - antes.y) / r.height });
+                    antes = m;
+                    return;
+                }
+                const dx = -(e.clientX - antes.x) / r.width, dy = -(e.clientY - antes.y) / r.height;
+                antes = { x: e.clientX, y: e.clientY };
                 if (dx || dy) lienzo.cuadro.mover({ dx, dy });
             };
-            lienzo.onpointerup = lienzo.onpointercancel = () => (arrastre = null);
+            lienzo.onpointerup = lienzo.onpointercancel = (e) => {
+                dedos.delete(e.pointerId);
+                const [a] = [...dedos.values()];
+                antes = a ? { x: a.x, y: a.y } : null;
+            };
             lienzo.onwheel = (e) => {
                 e.preventDefault();
-                lienzo.cuadro.mover({ k: e.deltaY < 0 ? 1.06 : 1 / 1.06 });
+                if (e.shiftKey) lienzo.cuadro.mover({ dr: (e.deltaY || e.deltaX) < 0 ? 1 : -1 });
+                else lienzo.cuadro.mover({ k: e.deltaY < 0 ? 1.02 : 1 / 1.02 });
             };
         });
     }
@@ -1915,7 +2026,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;

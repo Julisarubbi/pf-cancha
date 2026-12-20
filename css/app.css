@@ -1397,10 +1397,25 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .juntos-jugadores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .juntos-jugador { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border-radius: 12px; background: #0d1410; }
 .juntos-jugador .cat-campo input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; }
-.juntos-carta { align-self: center; width: 132px; aspect-ratio: 440 / 590; border-radius: 12px; border: 4px solid #fff; overflow: hidden; background: #2b2b2b; display: flex; align-items: center; justify-content: center; }
+.juntos-carta { align-self: center; width: 176px; aspect-ratio: 440 / 590; border-radius: 12px; border: 4px solid #fff; overflow: hidden; background: #2b2b2b; display: flex; align-items: center; justify-content: center; }
 .juntos-carta canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .juntos-sin { color: #8a8a8a; font-size: 13px; font-weight: 700; }
 .juntos-zoom { display: flex; justify-content: center; gap: 6px; }
+/* El ajuste de la foto en su figurita: el tamaño y el giro en barras, y los botones. */
+.juntos-ajuste { display: flex; flex-direction: column; gap: 8px; }
+.juntos-barra { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); }
+.juntos-barra span { display: flex; justify-content: space-between; }
+.juntos-barra b { color: var(--texto); font-weight: 700; }
+.juntos-barra input[type='range'] { width: 100%; accent-color: var(--queda); }
+.juntos-ajuste-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.juntos-ajuste-botones .ronda-texto { white-space: nowrap; }
+/* Los colores de la pareja: el escudo para tomar colores al lado de los campos. */
+.juntos-color-fila { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.juntos-pipeta { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; }
+.juntos-pipeta canvas { width: 110px; height: 110px; border-radius: 10px; background: #1a221d; cursor: crosshair; }
+.juntos-pipeta small { text-align: center; }
+.juntos-color-campos { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+.juntos-color label.apuntado input[type='color'] { outline: 2px solid var(--queda); outline-offset: 2px; }
 .juntos-zoom .ronda-chico { flex: none; width: 46px; min-height: 40px; padding: 0; font-size: 17px; }
 .juntos-zoom .ronda-texto { flex: none; padding: 0 6px; white-space: nowrap; }
 .juntos-foto-botones { display: flex; align-items: center; justify-content: center; gap: 4px 8px; flex-wrap: wrap; }

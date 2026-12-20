@@ -104,10 +104,11 @@ function limpiarEdicion(x) {
         if (texto(j.nombre2, 60).trim()) jug.nombre2 = texto(j.nombre2, 60);
         for (const k of ['cuadro', 'cuadro2']) {
             const q = j[k];
-            if (q && [q.x, q.y, q.z].every((v) => numero(v) !== undefined)) jug[k] = { x: Math.max(0, Math.min(1, q.x)), y: Math.max(0, Math.min(1, q.y)), z: Math.max(1, Math.min(4, q.z)) };
+            if (q && [q.x, q.y, q.z].every((v) => numero(v) !== undefined)) jug[k] = { x: Math.max(0, Math.min(1, q.x)), y: Math.max(0, Math.min(1, q.y)), z: Math.max(1, Math.min(4, q.z)), ...(numero(q.r) ? { r: Math.max(-45, Math.min(45, q.r)) } : {}) }; // r: el giro, en grados
         }
         if (HEX.test(j.color ?? '')) jug.color = j.color.toUpperCase();
         if (HEX.test(j.color2 ?? '')) jug.color2 = j.color2.toUpperCase(); // el segundo color del club (la letra del ¡ACERTÓ!)
+        for (const k of ['placaColor', 'placaSombra']) if (HEX.test(j[k] ?? '')) jug[k] = j[k].toUpperCase(); // la placa del nombre de la pareja
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);

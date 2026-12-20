@@ -88,12 +88,32 @@ export function recorteDe(im, cuadro) {
 }
 // El cuadro después de correr la foto (dx, dy en fracciones del recorte) o de acercarla (por k), ya dentro de sus
 // límites y redondeado.
-export function cuadroNuevo(im, cuadro, { dx = 0, dy = 0, k = 1 } = {}) {
+// El giro (PF, 20/12/2026: «poder rotar a un jugador»): cuadro.r, en grados (−45 a 45); dx, dy van en el sentido de la
+// pantalla aunque la foto esté girada. `z` y `r` ponen el tamaño o el giro directo; `dr` lo suma.
+export const GIRO_CARTA = 45;
+const giroDe = (cuadro) => Math.max(-GIRO_CARTA, Math.min(GIRO_CARTA, Number(cuadro?.r) || 0));
+export function cuadroNuevo(im, cuadro, { dx = 0, dy = 0, k = 1, z, r, dr = 0 } = {}) {
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     const a = recorteDe(im, cuadro);
-    const b = recorteDe(im, { x: a.x + (dx * a.sw) / W, y: a.y + (dy * a.sh) / H, z: a.z * k });
+    const giro = Math.max(-GIRO_CARTA, Math.min(GIRO_CARTA, (r ?? giroDe(cuadro)) + dr));
+    const g = (-giroDe(cuadro) * Math.PI) / 180;
+    const ix = dx * Math.cos(g) - dy * Math.sin(g), iy = dx * Math.sin(g) + dy * Math.cos(g);
+    const b = recorteDe(im, { x: a.x + (ix * a.sw) / W, y: a.y + (iy * a.sh) / H, z: z ?? a.z * k });
     const r3 = (v) => Math.round(v * 1000) / 1000;
-    return { x: r3(b.x), y: r3(b.y), z: r3(b.z) };
+    return { x: r3(b.x), y: r3(b.y), z: r3(b.z), ...(Math.abs(giro) >= 0.05 ? { r: Math.round(giro * 10) / 10 } : {}) };
+}
+// La foto en un rectángulo (x, y, w, h) con su cuadro: sin giro, el recorte tal cual; con giro, la foto girada alrededor
+// del medio del recorte (lo que quede afuera de la foto se ve del color de atrás). Quien llama recorta al rectángulo.
+export function dibujarRecorte(c, im, cuadro, x, y, w, h) {
+    const k = recorteDe(im, cuadro);
+    const giro = giroDe(cuadro);
+    if (!giro) return c.drawImage(im, k.sx, k.sy, k.sw, k.sh, x, y, w, h);
+    const s = w / k.sw;
+    c.save();
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate((giro * Math.PI) / 180);
+    c.drawImage(im, -(k.sx + k.sw / 2) * s, -(k.sy + k.sh / 2) * s, (im.naturalWidth || im.width) * s, (im.naturalHeight || im.height) * s);
+    c.restore();
 }
 
 // ---------- Los colores ----------
@@ -183,9 +203,10 @@ export function coloresJuntos(r, cc) {
             : { bordeSi: de('bordeSi', colorClub(cc) ?? borde), acerto: de('acerto', '#19E065'), acertoLetra: de('acertoLetra', '#0B0B0B') }),
         incognita: de('incognita', '#0B0B0B'),
         incognitaBorde: de('incognitaBorde', '#FFFFFF'),
-        placa: k.placa,
-        placaTxt: k.placaTxt,
-        placaSombra: k.placaSombra,
+        // La placa del nombre: la de la pareja, si se eligió (PF, 20/12/2026), o la de la edición.
+        placa: HEX.test(cc?.placaColor ?? '') ? cc.placaColor.toUpperCase() : k.placa,
+        placaTxt: HEX.test(cc?.placaColor ?? '') ? letraSobre(cc.placaColor.toUpperCase()) : k.placaTxt,
+        placaSombra: HEX.test(cc?.placaSombra ?? '') ? cc.placaSombra.toUpperCase() : k.placaSombra,
         acento: k.acento
     };
 }
@@ -277,8 +298,11 @@ function figurita(c, t, cc, cual, { cara = 'frente', borde, col, placaP = 1, bri
     c.clip();
     const im = fotoDe(cual === 2 ? cc.foto2 : cc.foto);
     if (im) {
-        const k = recorteDe(im, cual === 2 ? cc.cuadro2 : cc.cuadro);
-        c.drawImage(im, k.sx, k.sy, k.sw, k.sh, -w / 2, -h / 2, w, h);
+        if (giroDe(cual === 2 ? cc.cuadro2 : cc.cuadro)) {
+            c.fillStyle = '#2b2b2b';
+            c.fillRect(-w / 2, -h / 2, w, h);
+        }
+        dibujarRecorte(c, im, cual === 2 ? cc.cuadro2 : cc.cuadro, -w / 2, -h / 2, w, h);
     } else {
         c.fillStyle = '#2b2b2b';
         c.fillRect(-w / 2, -h / 2, w, h);
@@ -357,7 +381,7 @@ export function muestraJuntos(c, cual, col) {
         c.save();
         c.translate(-260, 0);
         c.scale(0.55, 0.55);
-        figurita(c, 0, { placa: 'AL ACERTAR' }, 1, { borde: col.bordeSi, col });
+        figurita(c, 0, { placa: col.nombre ?? 'AL ACERTAR' }, 1, { borde: col.bordeSi, col });
         c.restore();
         c.save();
         c.translate(170, 0);
