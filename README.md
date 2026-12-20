@@ -168,6 +168,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   más se ve es el pase: escudos grandes, y la foto y la placa más chicas y arriba. Los colores del cartel (fondo,
   sombra y letra) se eligen en la edición: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
+- **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
+  donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
+  `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y
+  `j.cuadro2`: `{ x, y, z }`, ver `recorteDe`) y un solo club, el que hay que adivinar, con su color (`j.color`; si no
+  se elige, sale del escudo). El dibujo, en `js/juntos-video.js`: dos figuritas inclinadas una hacia la otra y un
+  escudo negro con «?»; con ACERTÓ se acercan, el escudo gira como una moneda y aparece el del club, los bordes se
+  pintan del color del club y salta «¡ACERTÓ!»; si no sabe, «DEJALO EN LOS COMENTARIOS». De una pareja a la otra, el
+  escudo se va para arriba y las figuritas se dan vuelta (se ve el dorso). En la cancha (`dibujarJuntosCancha`) va
+  sobre un tablero genérico, siempre igual (el gris de siempre y el marco liso del color del borde: la edición no
+  tiene fondo ni marco para elegir); el video (`dibujarJuntosVideo`, ronda `juntos` en
+  `js/juegos-ronda.js`) sale sin fondo, transparente o con fondo magenta en 4K, para encima de la grabación, con su
+  escala y su altura como Grande, Mediano, Chico. Sus colores, en la edición: `tonos.borde`, `tonos.bordeSi` (si no
+  está, el del club), `tonos.incognita`, `tonos.incognitaBorde`, `tonos.acerto` y `tonos.acertoLetra`.
 - **Los rótulos de los costados** del juego acostado (el nombre corto de la edición o del club): nunca pasan el ancho de
   su columna (`encajarRotulos`, en `js/pantalla.js`): se achica la letra hasta 7 px y, si no entra, se corta.
 - **En los tres juegos de ediciones** (PF, 19/12/2026): un **fondo del ACERTÓ**, que entra fundiéndose cuando acierta, en

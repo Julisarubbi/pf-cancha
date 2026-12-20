@@ -15,7 +15,7 @@ const VERSION = 1;
 const ID = /^[a-z0-9]{1,40}$/i;
 const HEX = /^#[0-9A-F]{6}$/i;
 const IMAGEN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const CLAVE_IMAGEN = /^(fondo|bandera|fondo-acerto|foto:[a-z0-9]{1,40}|fondo-jugador:[a-z0-9]{1,40}|fondo-acerto-jugador:[a-z0-9]{1,40}|bandera-jugador:[a-z0-9]{1,40}|escudo:[a-z0-9]{1,40})$/i;
+const CLAVE_IMAGEN = /^(fondo|bandera|fondo-acerto|foto:[a-z0-9]{1,40}|foto2:[a-z0-9]{1,40}|fondo-jugador:[a-z0-9]{1,40}|fondo-acerto-jugador:[a-z0-9]{1,40}|bandera-jugador:[a-z0-9]{1,40}|escudo:[a-z0-9]{1,40})$/i;
 const texto = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
 const numero = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
 // El encuadre del fondo (PF, 17/12/2026): tres números chicos; los límites los pone el dibujo (cajaFondo).
@@ -69,10 +69,10 @@ function limpiarEdicion(x) {
     const e = x?.edicion;
     if (!e || typeof e !== 'object' || !ID.test(e.id ?? '')) return null;
     const ed = { id: e.id, nombre: texto(e.nombre, 40).trim() || 'Sin nombre', tonos: null, jugadores: [] };
-    if (['quien', 'pase'].includes(e.juego)) ed.juego = e.juego; // el juego de la edición (sin juego, falta: PF, 19/12/2026)
+    if (['quien', 'pase', 'juntos'].includes(e.juego)) ed.juego = e.juego; // el juego de la edición (sin juego, falta: PF, 19/12/2026)
     if (e.tonos && typeof e.tonos === 'object' && ['marco', 'placa', 'sombra'].every((k) => HEX.test(e.tonos[k] ?? ''))) {
         ed.tonos = { marco: e.tonos.marco.toUpperCase(), placa: e.tonos.placa.toUpperCase(), sombra: e.tonos.sombra.toUpperCase() };
-        for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
+        for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', 'borde', 'bordeSi', 'incognita', 'incognitaBorde', 'acerto', 'acertoLetra']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
     }
     // La forma del marco (PF, 17/12/2026): solo las que existen, y la cantidad de bastones, un número.
     if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda', 'bandera'].includes(e.marco.forma)) {
@@ -99,6 +99,13 @@ function limpiarEdicion(x) {
         if (est && (est.tonos || est.marco)) jug.estilo = { tonos: est.tonos, marco: est.marco ?? null, desde: texto(j.estilo.desde, 40), nombre: texto(j.estilo.nombre, 40) }; // su marco y colores
         if (texto(j.monto, 24).trim()) jug.monto = texto(j.monto, 24).trim(); // el pase: lo que se pagó y el año
         if (texto(j.anio, 9).trim()) jug.anio = texto(j.anio, 9).trim();
+        // ¿Dónde jugaron juntos? (PF, 20/12/2026): el segundo nombre, el encuadre de cada foto y el color del club.
+        if (texto(j.nombre2, 60).trim()) jug.nombre2 = texto(j.nombre2, 60);
+        for (const k of ['cuadro', 'cuadro2']) {
+            const q = j[k];
+            if (q && [q.x, q.y, q.z].every((v) => numero(v) !== undefined)) jug[k] = { x: Math.max(0, Math.min(1, q.x)), y: Math.max(0, Math.min(1, q.y)), z: Math.max(1, Math.min(4, q.z)) };
+        }
+        if (HEX.test(j.color ?? '')) jug.color = j.color.toUpperCase();
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);

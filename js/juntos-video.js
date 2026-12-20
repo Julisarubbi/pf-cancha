@@ -1,0 +1,512 @@
+// «¿Dónde jugaron juntos?» (PF, 20/12/2026): dos jugadores en dos figuritas y el hincha dice en qué club jugaron
+// juntos. Las fotos no dan pistas a propósito (pueden ser de la selección, para confundir). Es un juego de ediciones
+// como «¿Qué equipo falta?» (las mismas pantallas, con su motor propio en js/falta.js), con dos dibujos del mismo motor:
+//
+// - La cancha (dibujarJuntosCancha): el tablero de 1920 × 1080 (dibujarTablero, en js/falta-video.js), siempre con el
+//   mismo fondo gris y el marco del color del borde, para jugar con el celular acostado, en la vista previa de la
+//   edición y en «Cargar video».
+// - El video (dibujarJuntosVideo): solo las figuritas, el escudo y las placas, sin fondo (transparente o con fondo
+//   magenta), en 1080 × 1920, para ponerlo encima de la grabación (como Grande, Mediano, Chico).
+//
+// Cada pareja: dos figuritas redondeadas con borde blanco y el borde del color de la edición, inclinadas una hacia la
+// otra, con el nombre en su placa; arriba de las dos, un escudo negro con «?». Entran desde los costados con un rebote y
+// un brillo que las cruza; el escudo cae de arriba y flota. Con ACERTÓ las figuritas se acercan, el escudo gira como una
+// moneda y del otro lado está el del club (con un destello), los bordes se pintan del color del club y abajo salta
+// «¡ACERTÓ!». Si no sabe, queda el «?» y sale «DEJALO EN LOS COMENTARIOS». Entre una pareja y la otra, el escudo se va
+// para arriba y las figuritas se dan vuelta (se ve el dorso) y del otro lado ya están los nuevos (PF, 20/12/2026).
+//
+// La ronda es la de falta con juego: 'juntos'; cada carrera trae nombre y placa (el primero), nombre2 y placa2 (el
+// segundo), foto y foto2 (fotos comunes, no hace falta PNG), cuadro y cuadro2 (el encuadre de cada foto en su figurita:
+// { x, y, z }), esc: [el club] y color (el del club, si se eligió a mano; si no, sale del escudo).
+
+import { prepararFalta, dibujarTablero, pasosDe, estiloDe, deCarrera, tonosDe, piezas as P } from './falta-video.js';
+import { MAGENTA } from './motor-magenta.js';
+
+// ---------- Las fotos (en su propia memoria: son fotos comunes, sin recortar) ----------
+const fotos = new Map();
+function cargar(src) {
+    if (!src) return Promise.resolve(null);
+    if (fotos.has(src)) return Promise.resolve(fotos.get(src));
+    return new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => {
+            fotos.set(src, im);
+            while (fotos.size > 80) fotos.delete(fotos.keys().next().value);
+            ok(im);
+        };
+        im.onerror = () => ok(null);
+        im.src = src;
+    });
+}
+export const fotoDe = (src) => fotos.get(src) ?? null;
+
+// La cancha va siempre igual (PF, 20/12/2026: «que pongamos uno genérico para siempre»): sin foto de fondo (el gris
+// de siempre) y el marco liso del color del borde de las figuritas. En el video no sale.
+function deCancha(r) {
+    const borde = coloresJuntos(r, {}).borde;
+    return {
+        ...r,
+        fondo: null,
+        fondoAcerto: null,
+        bandera: null,
+        marco: null,
+        encuadre: null,
+        tonos: { ...(r.tonos ?? {}), marco: borde },
+        carreras: r.carreras.map((cc) => ({ ...cc, fondo: null, fondoAcerto: null, estilo: null }))
+    };
+}
+
+export async function prepararJuntos(r) {
+    await prepararFalta(deCancha(r));
+    await Promise.all(r.carreras.flatMap((cc) => [cargar(cc.foto), cargar(cc.foto2)]));
+}
+
+// ---------- Medidas (en las de la figurita del video, 1080 × 1920) ----------
+export const CARTA = { w: 440, h: 590 }; // la foto adentro de la figurita
+const ASPECTO = CARTA.w / CARTA.h;
+const ESCUDO = { w: 210, h: 250, dy: -60 }; // el escudo del «?», arriba del medio de las figuritas
+const RESULTADO_DY = 190; // la placa del resultado, debajo del escudo
+// El video: las figuritas a la altura de la cara del que contesta, más abajo del medio (se acomoda con el encuadre).
+export const ANCHO = 1080, ALTO = 1920;
+const VIDEO = { cx: ANCHO / 2, cy: 1140, sep: 240, rot: 7, vuelo: 760 };
+// La cancha: más grandes y más separadas, en las medidas del tablero (694 × 390).
+const ESC_CANCHA = 0.4916;
+const CANCHA = { cx: 0, cy: 0, sep: 323, rot: 6, vuelo: 900 };
+
+// ---------- El encuadre de una foto en su figurita ----------
+// cuadro: { x, y } el centro (en fracciones de la foto, 0 a 1) y z el acercamiento (1: la foto entera de alto o de
+// ancho, lo que entre; hasta 4). Devuelve el pedazo de la foto que va (sx, sy, sw, sh), sin salirse de ella.
+export const ZOOM_CARTA = { min: 1, max: 4 };
+export function recorteDe(im, cuadro) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    const z = Math.max(ZOOM_CARTA.min, Math.min(ZOOM_CARTA.max, Number(cuadro?.z) || 1));
+    const h0 = Math.min(H, W / ASPECTO);
+    const sh = h0 / z, sw = sh * ASPECTO;
+    const x = Number.isFinite(cuadro?.x) ? cuadro.x : 0.5, y = Number.isFinite(cuadro?.y) ? cuadro.y : 0.4;
+    const sx = Math.max(0, Math.min(W - sw, x * W - sw / 2)), sy = Math.max(0, Math.min(H - sh, y * H - sh / 2));
+    return { sx, sy, sw, sh, z, x: (sx + sw / 2) / W, y: (sy + sh / 2) / H };
+}
+// El cuadro después de correr la foto (dx, dy en fracciones del recorte) o de acercarla (por k), ya dentro de sus
+// límites y redondeado.
+export function cuadroNuevo(im, cuadro, { dx = 0, dy = 0, k = 1 } = {}) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    const a = recorteDe(im, cuadro);
+    const b = recorteDe(im, { x: a.x + (dx * a.sw) / W, y: a.y + (dy * a.sh) / H, z: a.z * k });
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    return { x: r3(b.x), y: r3(b.y), z: r3(b.z) };
+}
+
+// ---------- Los colores ----------
+const HEX = /^#[0-9a-f]{6}$/i;
+// El color del club, sacado del escudo: el tono más presente entre los colores vivos (sin blancos, negros ni grises).
+const deEscudo = new Map();
+export function colorDeEscudo(im) {
+    if (!im) return null;
+    if (deEscudo.has(im)) return deEscudo.get(im);
+    let color = null;
+    try {
+        const n = 48;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        const x = cv.getContext('2d', { willReadFrequently: true });
+        x.drawImage(im, 0, 0, n, n);
+        const d = x.getImageData(0, 0, n, n).data;
+        const cajas = Array.from({ length: 24 }, () => ({ peso: 0, r: 0, g: 0, b: 0 }));
+        for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 160) continue;
+            const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const l = (max + min) / 2;
+            const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+            if (s < 0.3 || l < 0.12 || l > 0.88) continue;
+            let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
+            h = ((h * 60) + 360) % 360;
+            const caja = cajas[Math.floor(h / 15) % 24];
+            caja.peso += s;
+            caja.r += d[i] * s;
+            caja.g += d[i + 1] * s;
+            caja.b += d[i + 2] * s;
+        }
+        const mejor = cajas.reduce((a, b) => (b.peso > a.peso ? b : a));
+        if (mejor.peso > 12) color = '#' + [mejor.r, mejor.g, mejor.b].map((v) => Math.round(v / mejor.peso).toString(16).padStart(2, '0')).join('').toUpperCase();
+    } catch {
+        color = null; // un escudo de otro origen no se deja leer: queda el de la edición
+    }
+    deEscudo.set(im, color);
+    return color;
+}
+// El color del club de una pareja: el elegido a mano o el del escudo.
+export function colorClub(cc) {
+    if (HEX.test(cc?.color ?? '')) return cc.color.toUpperCase();
+    return colorDeEscudo(P.imagenDe(cc?.esc?.[0]?.src));
+}
+// Los colores que se eligen en la edición (tonos): el borde de las figuritas antes y con ACERTÓ (si no, el del club),
+// el escudo del «?» y su borde, y la placa del ACERTÓ con su letra. La placa del nombre es la de la edición.
+export const LUGARES_JUNTOS = [['borde', 'Borde'], ['bordeSi', 'Borde al acertar'], ['incognita', 'Escudo «?»'], ['incognitaBorde', 'Su borde'], ['acerto', '¡ACERTÓ!'], ['acertoLetra', 'Su letra']];
+export const CLAVES_JUNTOS = LUGARES_JUNTOS.map(([k]) => k);
+export function coloresJuntos(r, cc) {
+    const rc = deCarrera(r, cc);
+    const t = rc?.tonos ?? {};
+    const k = estiloDe(rc);
+    const de = (clave, otro) => (HEX.test(t[clave] ?? '') ? t[clave].toUpperCase() : otro);
+    const marco = tonosDe(rc).marco;
+    const borde = de('borde', HEX.test(marco ?? '') ? marco : k.acento);
+    return {
+        borde,
+        bordeSi: de('bordeSi', colorClub(cc) ?? borde),
+        incognita: de('incognita', '#0B0B0B'),
+        incognitaBorde: de('incognitaBorde', '#FFFFFF'),
+        acerto: de('acerto', '#19E065'),
+        acertoLetra: de('acertoLetra', '#0B0B0B'),
+        placa: k.placa,
+        placaTxt: k.placaTxt,
+        placaSombra: k.placaSombra,
+        acento: k.acento
+    };
+}
+
+// ---------- Ayudas ----------
+const cl = (x) => Math.max(0, Math.min(1, x));
+const av = (t, a, d) => cl((t - a) / d);
+const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+const easeIn = (p) => p * p * p;
+const atras = (p) => {
+    const s = 1.70158;
+    return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2);
+};
+function mezcla(a, b, k) {
+    if (k <= 0) return a;
+    if (k >= 1) return b;
+    const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+    const A = h(a), B = h(b);
+    return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;
+}
+function texto(c, t, x, y, fuente, color) {
+    c.font = fuente;
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillText(t, x, y + c.measureText('H').actualBoundingBoxAscent / 2);
+}
+function inclinado(c, cx, cy, w, h, color) {
+    const d = Math.tan((10 * Math.PI) / 180) * (h / 2);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(cx - w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 - d, cy + h / 2);
+    c.lineTo(cx - w / 2 - d, cy + h / 2);
+    c.closePath();
+    c.fill();
+}
+// Una placa inclinada con su sombra, centrada en (0, 0); la letra se achica si no entra en `max` de ancho.
+function placa(c, t, tam, fondo, letra, sombra, max = Infinity) {
+    c.font = `${tam}px Anton, Impact, sans-serif`;
+    let w = c.measureText(t).width;
+    if (w + 56 > max) {
+        tam = Math.max(16, Math.floor((tam * (max - 56)) / w));
+        c.font = `${tam}px Anton, Impact, sans-serif`;
+        w = c.measureText(t).width;
+    }
+    const h = tam * 1.5;
+    inclinado(c, 10 * (tam / 40), 10 * (tam / 40), w + 56, h, sombra);
+    inclinado(c, 0, 0, w + 56, h, fondo);
+    texto(c, t, 0, 0, `${tam}px Anton, Impact, sans-serif`, letra);
+}
+function formaEscudo(c, w, h) {
+    c.beginPath();
+    c.moveTo(-w / 2, -h / 2);
+    c.lineTo(w / 2, -h / 2);
+    c.lineTo(w / 2, h * 0.05);
+    c.quadraticCurveTo(w / 2, h * 0.35, 0, h / 2);
+    c.quadraticCurveTo(-w / 2, h * 0.35, -w / 2, h * 0.05);
+    c.closePath();
+}
+
+// ---------- Una figurita ----------
+// Centrada en (0, 0), ya girada. cara: 'frente' (la foto con su borde y su placa) o 'dorso' (del color del borde).
+function figurita(c, t, cc, cual, { cara = 'frente', borde, col, placaP = 1, brillo = -1 }) {
+    const { w, h } = CARTA;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.45)';
+    c.shadowBlur = 30;
+    c.shadowOffsetY = 12;
+    c.beginPath();
+    c.roundRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28, 34);
+    c.fillStyle = '#ffffff';
+    c.fill();
+    c.restore();
+    if (cara === 'dorso') {
+        c.beginPath();
+        c.roundRect(-w / 2, -h / 2, w, h, 24);
+        c.fillStyle = borde;
+        c.fill();
+        c.save();
+        c.globalAlpha *= 0.35;
+        texto(c, '?', 0, 0, '300px Anton, Impact, sans-serif', '#ffffff');
+        c.restore();
+        return;
+    }
+    c.save();
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, 24);
+    c.clip();
+    const im = fotoDe(cual === 2 ? cc.foto2 : cc.foto);
+    if (im) {
+        const k = recorteDe(im, cual === 2 ? cc.cuadro2 : cc.cuadro);
+        c.drawImage(im, k.sx, k.sy, k.sw, k.sh, -w / 2, -h / 2, w, h);
+    } else {
+        c.fillStyle = '#2b2b2b';
+        c.fillRect(-w / 2, -h / 2, w, h);
+        texto(c, 'SIN FOTO', 0, -40, '44px Anton, Impact, sans-serif', 'rgba(255,255,255,0.4)');
+    }
+    // El brillo que cruza la figurita cuando llega.
+    if (brillo > 0 && brillo < 1) {
+        const bx = -w + brillo * 2 * w;
+        const g = c.createLinearGradient(bx - 80, 0, bx + 80, 0);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g;
+        c.fillRect(-w / 2, -h / 2, w, h);
+    }
+    c.restore();
+    c.lineWidth = 14;
+    c.strokeStyle = borde;
+    c.beginPath();
+    c.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 30);
+    c.stroke();
+    if (placaP > 0) {
+        c.save();
+        c.globalAlpha *= cl(placaP * 1.4);
+        c.translate(0, h / 2 - 20 + (1 - easeOut(placaP)) * 30);
+        placa(c, (cual === 2 ? cc.placa2 : cc.placa) || '', 40, col.placa, col.placaTxt, col.placaSombra, w + 40);
+        c.restore();
+    }
+}
+
+// El escudo: el «?» (con su borde, latiendo) o, del otro lado, el del club con un destello.
+function escudoIncognita(c, t, col, late) {
+    const { w, h } = ESCUDO;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.45)';
+    c.shadowBlur = 30;
+    c.shadowOffsetY = 10;
+    formaEscudo(c, w, h);
+    c.fillStyle = col.incognita;
+    c.fill();
+    c.restore();
+    formaEscudo(c, w, h);
+    c.lineWidth = 12;
+    c.strokeStyle = col.incognitaBorde;
+    c.stroke();
+    c.save();
+    c.scale(late, late);
+    texto(c, '?', 0, -10, '170px Anton, Impact, sans-serif', col.incognitaBorde);
+    c.restore();
+}
+function escudoClub(c, cc, destello) {
+    const im = P.imagenDe(cc.esc?.[0]?.src);
+    if (!im) return;
+    const w = ESCUDO.w * 1.18, h = ESCUDO.h * 1.18;
+    const s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    c.save();
+    c.shadowColor = `rgba(255,255,255,${0.5 + 0.5 * destello})`;
+    c.shadowBlur = 40 + 60 * destello;
+    c.drawImage(im, (-im.naturalWidth * s) / 2, (-im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+    c.restore();
+}
+// El resultado de la pareja k en el segundo t: la respuesta (si ya está), si acertó y desde cuándo.
+const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.momento) ?? null;
+
+// ---------- Una pareja ----------
+// L: dónde van (cx, cy, sep, rot, vuelo). sale: 0 a 1, cuánto se fueron (al final del video).
+const DURA_VUELTA = 0.6, ENTRE_VUELTAS = 0.12;
+function pareja(c, t, r, marcas, i, L, sale = 0) {
+    const pasos = pasosDe(r);
+    const desde = pasos[i] ?? 0;
+    const cc = r.carreras[i];
+    const col = coloresJuntos(r, cc);
+    const resp = respuestaDe(marcas, i, t);
+    const si = resp?.tipo === 'si';
+    const R = resp?.momento ?? Infinity;
+    const junta = si ? easeOut(av(t, R, 0.35)) : 0;
+    const tono = si ? av(t, R + 0.15, 0.4) : 0;
+    const vuelta = i > 0; // las que siguen a otra, se dan vuelta
+    const ant = vuelta ? r.carreras[i - 1] : null;
+    const colAnt = ant ? coloresJuntos(r, ant) : null;
+    const siAnt = ant ? respuestaDe(marcas, i - 1, t)?.tipo === 'si' : false;
+    const quieto = t - desde - (vuelta ? 1 : 1.2); // desde cuándo flotan
+    const salida = easeIn(sale);
+
+    for (const lado of [-1, 1]) {
+        const cual = lado < 0 ? 1 : 2;
+        const n = cual - 1;
+        let x = L.cx + lado * L.sep, rot = lado * L.rot, escala = 1, ancho = 1;
+        let cara = 'frente', quien = cc, borde = mezcla(col.borde, col.bordeSi, tono), placaP, brillo = -1, colDe = col;
+        if (!vuelta) {
+            const pe = av(t, desde + n * 0.22, 0.55);
+            if (pe <= 0) continue;
+            const q = atras(pe);
+            x += lado * (1 - q) * L.vuelo;
+            rot += lado * (1 - q) * 25;
+            placaP = av(t, desde + n * 0.22 + 0.45, 0.3);
+            brillo = av(t, desde + n * 0.22 + 0.35, 0.5);
+        } else {
+            const a0 = desde + 0.08 + n * ENTRE_VUELTAS;
+            const pf = av(t, a0, DURA_VUELTA);
+            placaP = av(t, a0 + DURA_VUELTA, 0.3);
+            brillo = av(t, a0 + DURA_VUELTA - 0.05, 0.5);
+            if (pf < 1) {
+                // Una vuelta entera: la de antes, el dorso y la nueva; se levanta un poco en el medio.
+                ancho = Math.abs(Math.cos(2 * Math.PI * pf));
+                escala = 1 + 0.07 * Math.sin(Math.PI * pf);
+                const juntaAnt = siAnt ? 1 - easeOut(pf * 2) : 0;
+                x -= lado * juntaAnt * 26;
+                rot *= 1 - juntaAnt * 0.5;
+                if (pf < 0.25) {
+                    quien = ant;
+                    colDe = colAnt;
+                    borde = siAnt ? colAnt.bordeSi : colAnt.borde;
+                    placaP = 1;
+                } else if (pf < 0.75) {
+                    cara = 'dorso';
+                    borde = col.borde;
+                } else placaP = 0;
+            }
+        }
+        x -= lado * junta * 26;
+        rot *= 1 - junta * 0.5;
+        const y = L.cy + (quieto > 0 ? Math.sin(quieto * 2.2 + lado) * 4 : 0);
+        if (salida > 0) {
+            x += lado * salida * L.vuelo;
+            rot += lado * salida * 20;
+        }
+        c.save();
+        c.translate(x, y);
+        c.rotate((rot * Math.PI) / 180);
+        c.scale(Math.max(0.02, ancho) * escala, escala);
+        figurita(c, t, quien, cual, { cara, borde, col: colDe, placaP, brillo });
+        c.restore();
+    }
+
+    // El escudo de antes se va para arriba achicándose (con su placa del resultado), mientras se dan vuelta.
+    if (vuelta) {
+        const e = av(t, desde, 0.3);
+        if (e < 1) {
+            const resAnt = respuestaDe(marcas, i - 1, t);
+            c.save();
+            c.globalAlpha *= 1 - e;
+            c.translate(L.cx, L.cy + ESCUDO.dy - 90 * easeOut(e));
+            const s = 1 - 0.5 * easeOut(e);
+            c.scale(s, s);
+            if (siAnt) escudoClub(c, ant, 0);
+            else escudoIncognita(c, t, colAnt, 1);
+            if (resAnt) {
+                c.translate(0, RESULTADO_DY);
+                if (siAnt) placa(c, '¡ACERTÓ!', 64, colAnt.acerto, colAnt.acertoLetra, '#0B0B0B');
+                else placa(c, 'DEJALO EN LOS COMENTARIOS', 40, '#0B0B0B', '#FFFFFF', colAnt.acento);
+            }
+            c.restore();
+        }
+    }
+    // El escudo con «?»: cae de arriba con un rebote y flota. Con ACERTÓ gira como una moneda y aparece el del club.
+    const cae = desde + (vuelta ? 0.85 : 0.75);
+    const ps = av(t, cae, 0.5);
+    if (ps <= 0) return;
+    const flota = t > cae + 0.55 && !resp ? Math.sin((t - cae - 0.55) * 3) * 5 : 0;
+    const sx = L.cx, sy = L.cy + ESCUDO.dy + (1 - atras(ps)) * -420 + flota - salida * 300;
+    const giro = si ? av(t, R + 0.05, 0.45) : 0;
+    const delOtroLado = giro > 0.5;
+    c.save();
+    c.globalAlpha *= 1 - salida;
+    c.translate(sx, sy);
+    c.save();
+    c.scale(Math.max(0.02, Math.abs(Math.cos(giro * Math.PI))), 1);
+    if (delOtroLado) escudoClub(c, cc, 1 - av(t, R + 0.3, 0.8));
+    else {
+        const late = resp ? 1 : 1 + 0.06 * Math.max(0, Math.sin((t - cae - 0.55) * 4)) * (t > cae + 0.55 ? 1 : 0);
+        escudoIncognita(c, t, col, late);
+    }
+    c.restore();
+    // Debajo del escudo, la placa del resultado: ¡ACERTÓ! o «DEJALO EN LOS COMENTARIOS».
+    const pr = resp ? av(t, R + (si ? 0.4 : 0.1), 0.35) : 0;
+    if (pr > 0) {
+        c.translate(0, RESULTADO_DY);
+        const s = 0.6 + 0.4 * atras(pr);
+        c.scale(s, s);
+        c.globalAlpha *= cl(pr * 1.5);
+        if (si) placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');
+        else placa(c, 'DEJALO EN LOS COMENTARIOS', 40, '#0B0B0B', '#FFFFFF', col.acento);
+    }
+    c.restore();
+}
+const parejaDe = (r, t) => {
+    const p = pasosDe(r);
+    let i = 0;
+    while (i + 1 < p.length && t >= p[i + 1]) i++;
+    return i;
+};
+
+// ---------- La cancha: el tablero de la edición (fondo y marco) con las figuritas ----------
+// Las figuritas se encargan solas del paso de una pareja a la otra (se dan vuelta): el tablero va siempre «en corte».
+function tarjeta(c, t, r, k, i, marcas) {
+    c.save();
+    c.translate(P.TX + P.TW / 2, P.TY + P.TH / 2 + 4);
+    c.scale(ESC_CANCHA, ESC_CANCHA);
+    pareja(c, t, r, marcas, i, CANCHA);
+    c.restore();
+    const resp = respuestaDe(marcas, i, t);
+    const desde = pasosDe(r)[i] ?? 0;
+    if (r.seg && !resp && t >= desde) P.reloj(c, Math.max(0, r.seg - Math.floor(t - desde)), r.seg, k.acento);
+}
+// En el resultado, cada pareja: el escudo del club si lo sacó (si no, «?») y los apellidos.
+function minis(c, cc, si, cx, y, mini) {
+    const im = P.imagenDe(cc.esc?.[0]?.src);
+    if (si && im) {
+        const rr = Math.min(mini / im.naturalWidth, mini / im.naturalHeight);
+        c.drawImage(im, cx - (im.naturalWidth * rr) / 2, y + 12 + (mini - im.naturalHeight * rr) / 2, im.naturalWidth * rr, im.naturalHeight * rr);
+        return;
+    }
+    c.font = `800 ${mini}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#0b0b0b';
+    c.fillText('?', cx, y + 12 + mini / 2 + 1);
+}
+const apellido = (placa) => String(placa ?? '').trim().split(/\s+/).pop() ?? '';
+const JUNTOS = {
+    tarjeta,
+    final: (c, t, r, k, marcas) => P.finalCon(c, t, r, k, marcas, { minis, texto: (cc) => `${apellido(cc.placa)} Y ${apellido(cc.placa2)}` })
+};
+export const dibujarJuntosCancha = (c, t, r, marcas = r.aciertos) => dibujarTablero(c, t, { ...deCancha(r), transicion: 'corte' }, marcas, JUNTOS);
+
+// ---------- El video: solo las figuritas, para encima de la grabación ----------
+// Tamaño y altura, con los números de «Escala» y «Posición Y» de CapCut en un proyecto 4K (como Grande, Mediano, Chico).
+export const ENCUADRE_JUNTOS = { escala: { min: 0.6, max: 1.2 }, posY: { min: -1600, max: 1600 } };
+function encuadreDe(r) {
+    const k = Math.max(ENCUADRE_JUNTOS.escala.min, Math.min(ENCUADRE_JUNTOS.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(ENCUADRE_JUNTOS.posY.min, Math.min(ENCUADRE_JUNTOS.posY.max, Number(r.posY) || 0)) / 2;
+    return { k, ox: (ANCHO / 2) * (1 - k), oy: (ALTO / 2) * (1 - k) + dy };
+}
+export const VISTA_JUNTOS = { ancho: ANCHO, alto: 1100 };
+export const SALIDA_JUNTOS = { ancho: ANCHO * 2, alto: ALTO * 2 };
+// El video termina 2,5 s después del final: ahí las figuritas se van por los costados.
+export const SALE_JUNTOS = 0.5;
+export function dibujarJuntosVideo(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
+    const S0 = c.canvas.width / ANCHO;
+    const vista = c.canvas.height < ALTO * S0 - 1; // la vista previa de Rondas: la parte de las figuritas
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (fondo && !recorte) {
+        c.fillStyle = MAGENTA;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    } else c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    const E = encuadreDe(r);
+    if (vista) c.translate(0, -Math.round((((VIDEO.cy - 550) * E.k + E.oy) * S0) / 2) * 2);
+    c.translate(E.ox * S0, E.oy * S0);
+    c.scale(S0 * E.k, S0 * E.k);
+    const sale = Number.isFinite(r.final) && t >= r.final ? av(t, r.final, SALE_JUNTOS) : 0;
+    if (sale < 1 && r.carreras.length) pareja(c, t, r, marcas, Math.min(parejaDe(r, t), r.carreras.length - 1), VIDEO, sale);
+    c.restore();
+}

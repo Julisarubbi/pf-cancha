@@ -25,6 +25,7 @@ import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesP
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
+import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -234,6 +235,36 @@ const pase = {
     preparar: (r) => prepararPase(r),
     dibujar: (c, t, r, marcas = r.aciertos) => dibujarPase(c, t, r, marcas),
     moverFoto: { ...quien.moverFoto, marcar: (c, r, k) => marcarFotoPase(c, r.carreras[k]) } // su foto va más chica
+};
+
+// ¿Dónde jugaron juntos? (PF, 20/12/2026): se marca como falta (cada respuesta entre que aparece su pareja y la
+// siguiente), pero el video es otro: solo las figuritas, sin fondo (transparente o con fondo magenta, en 4K), para
+// ponerlo encima de la grabación, con su escala y su altura como en Grande, Mediano, Chico (js/juntos-video.js). Las
+// figuritas pasan de una pareja a la otra dándose vuelta: no hay transiciones para elegir. Las fotos se ponen y se
+// encuadran en la edición.
+const apellido = (t) => String(t ?? '').trim().split(/\s+/).pop() ?? '';
+const juntos = {
+    ...falta,
+    titulo: '¿Dónde jugaron juntos?',
+    tituloDe: (r) => `¿Dónde jugaron juntos?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: VISTA_JUNTOS.ancho,
+    alto: VISTA_JUNTOS.alto,
+    salida: SALIDA_JUNTOS,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_JUNTOS,
+    preparar: (r) => prepararJuntos(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarJuntosVideo(c, t, r, marcas, opciones),
+    // Hasta que las figuritas se van (al final), o 2,5 s después de la última respuesta.
+    duracion: (r) => decima(Math.max(Number.isFinite(r.final) ? r.final + SALE_JUNTOS + 0.2 : 0, ...r.aciertos.map((a) => a.momento + 2.5))),
+    etiqueta: (r, a) => {
+        const cc = r.carreras[a.k];
+        const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
+        return { corto: `${apellido(cc.placa)} y ${apellido(cc.placa2)}`, detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo del club' : 'sale «dejalo en los comentarios»' };
+    },
+    transiciones: null,
+    fotos: false,
+    moverFoto: null
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
@@ -514,7 +545,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

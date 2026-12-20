@@ -142,6 +142,11 @@ export function htmlInicio() {
       <p>De qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador: con ACERTÓ aparece la foto y el nombre.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/juntos">
+      <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Dos jugadores en dos figuritas y un escudo con «?»: con ACERTÓ gira y aparece el club donde jugaron juntos. El video sale sin fondo, para encima de la grabación.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+    </a>
     <a class="juego-tarjeta" href="#/piramide">
       <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
       <p>«¿Entra en el top 100, 75, 50…?»: una pirámide con un escalón por número, que se pinta de verde con cada SÍ y de rojo con el NO. El jugador sube al costado.</p>
@@ -244,6 +249,14 @@ export const FORMATOS_EDITAR = [
         href: '#/pase',
         titulo: 'Adivinar la transferencia',
         desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada pase y si acertó o no sabe.',
+        etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
+        dato: 'Tus ediciones'
+    },
+    {
+        id: 'juntos',
+        href: '#/juntos',
+        titulo: '¿Dónde jugaron juntos?',
+        desc: 'Elegís la edición y tocás «Cargar video»: mirándolo, marcás cuándo aparece cada pareja y si acertó o no sabe.',
         etiquetas: [['ACERTÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#0b0b0b']],
         dato: 'Tus ediciones'
     },
