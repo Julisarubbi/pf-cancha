@@ -73,7 +73,7 @@ function limpiarEdicion(x) {
     if (['quien', 'pase', 'juntos'].includes(e.juego)) ed.juego = e.juego; // el juego de la edición (sin juego, falta: PF, 19/12/2026)
     if (e.tonos && typeof e.tonos === 'object' && ['marco', 'placa', 'sombra'].every((k) => HEX.test(e.tonos[k] ?? ''))) {
         ed.tonos = { marco: e.tonos.marco.toUpperCase(), placa: e.tonos.placa.toUpperCase(), sombra: e.tonos.sombra.toUpperCase() };
-        for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', 'borde', 'bordeSi', 'incognita', 'incognitaBorde', 'acerto', 'acertoLetra']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
+        for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', 'placaLetra', 'borde', 'bordeSi', 'incognita', 'incognitaBorde', 'acerto', 'acertoLetra']) if (HEX.test(e.tonos[k] ?? '')) ed.tonos[k] = e.tonos[k].toUpperCase();
     }
     // La forma del marco (PF, 17/12/2026): solo las que existen, y la cantidad de bastones, un número.
     if (e.marco && typeof e.marco === 'object' && ['liso', 'franja', 'franjas', 'bastones', 'banda', 'bandera'].includes(e.marco.forma)) {
@@ -108,7 +108,7 @@ function limpiarEdicion(x) {
         }
         if (HEX.test(j.color ?? '')) jug.color = j.color.toUpperCase();
         if (HEX.test(j.color2 ?? '')) jug.color2 = j.color2.toUpperCase(); // el segundo color del club (la letra del ¡ACERTÓ!)
-        for (const k of ['placaColor', 'placaSombra']) if (HEX.test(j[k] ?? '')) jug[k] = j[k].toUpperCase(); // la placa del nombre de la pareja
+        for (const k of ['placaColor', 'placaSombra', 'placaLetra']) if (HEX.test(j[k] ?? '')) jug[k] = j[k].toUpperCase(); // la placa del nombre de la pareja
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);

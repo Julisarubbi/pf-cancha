@@ -195,7 +195,7 @@ const MOTOR_JUNTOS = {
     listo: (j) => Boolean(j.nombre?.trim()) && Boolean(nombre2De(j)) && j.esc?.length === 1,
     aviso: (j) => (!j.nombre?.trim() || !nombre2De(j) ? 'Faltan los nombres' : (j.esc?.length ?? 0) < 1 ? 'Falta el club' : ''),
     resumen: (j) => j.esc?.[0]?.club ?? '',
-    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null }),
+    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null, placaLetra: j.placaLetra ?? null }),
     extra: (ed, j, imgs) => ({ foto2: imgs.get(claveFoto2(ed.id, j.id)) ?? null }),
     preparar: (r) => prepararJuntos(r),
     dibujar: (c, t, r, m) => dibujarJuntosCancha(c, t, r, m),
@@ -557,7 +557,7 @@ const LUGARES = [['marco', 'Marco'], ['placa', 'Placa'], ['sombra', 'Sombra']];
 const HEX = /^#[0-9A-F]{6}$/i;
 function tonosCompletos(ed) {
     const t = { ...tonosDe(ed) };
-    for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', ...CLAVES_JUNTOS]) if (HEX.test(ed?.tonos?.[k] ?? '')) t[k] = ed.tonos[k].toUpperCase();
+    for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', 'placaLetra', ...CLAVES_JUNTOS]) if (HEX.test(ed?.tonos?.[k] ?? '')) t[k] = ed.tonos[k].toUpperCase();
     if (['club', 'todas'].includes(ed?.alAcertar)) t.alAcertar = ed.alAcertar; // ¿Dónde jugaron juntos?: los colores al acertar
     return t;
 }
@@ -569,7 +569,7 @@ function lugaresDe(ed) {
     const flecha = motorDe(ed).id === 'pase' ? [['flecha', 'Flecha'], ['flechaSombra', 'Su sombra'], ['flechaLetra', 'Su letra']] : [];
     // En ¿Dónde jugaron juntos?, los de las figuritas, el escudo del «?» y la placa del ACERTÓ (PF, 20/12/2026).
     // (Sin marco: en la cancha va uno genérico, del color del borde, y en el video no sale: PF, 20/12/2026.)
-    if (motorDe(ed).id === 'juntos') return [['placa', 'Placa'], ['sombra', 'Sombra'], ...LUGARES_JUNTOS.filter(([k]) => ed?.alAcertar !== 'club' || !['bordeSi', 'acerto', 'acertoLetra'].includes(k))];
+    if (motorDe(ed).id === 'juntos') return [['placa', 'Placa'], ['sombra', 'Sombra'], ['placaLetra', 'Letra'], ...LUGARES_JUNTOS.filter(([k]) => ed?.alAcertar !== 'club' || !['bordeSi', 'acerto', 'acertoLetra'].includes(k))];
     return [...marco, ['placa', 'Placa'], ['sombra', 'Sombra'], ...flecha];
 }
 
@@ -586,15 +586,15 @@ const GRUPOS_COLORES = [
 // escudo); o los mismos para todas, elegidos acá.
 const GRUPOS_JUNTOS = [
     ['Figuritas al entrar', (k) => k === 'borde', 'figurita'],
-    ['Placa del nombre', (k) => k === 'placa' || k === 'sombra', 'placa'],
+    ['Placa del nombre', (k) => k === 'placa' || k === 'sombra' || k === 'placaLetra', 'placa'],
     ['Escudo «?»', (k) => k.startsWith('incognita'), 'escudo'],
     ['Al acertar', (k) => k === 'bordeSi' || k.startsWith('acerto'), 'alAcertar']
 ];
 const ALTO_MUESTRA = { placa: 110, flecha: 170, figurita: 200, escudo: 150, alAcertar: 180 };
-const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Borde', bordeSi: 'Borde', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: '¡ACERTÓ!', acertoLetra: 'Letra' };
+const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', placaLetra: 'Letra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Borde', bordeSi: 'Borde', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: '¡ACERTÓ!', acertoLetra: 'Letra' };
 function gruposDeColores(ed, t, m) {
     const juntos = motorDe(ed).id === 'juntos';
-    const valor = (k) => (t[k] ?? (juntos ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
+    const valor = (k) => (t[k] ?? (k === 'placaLetra' ? letraSobre(t.placa) : undefined) ?? (juntos ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
     const lugares = lugaresDe(ed);
     return `<span class="falta-grupos">${(juntos ? GRUPOS_JUNTOS : GRUPOS_COLORES).map(([titulo, es, muestra]) => {
         const suyos = lugares.filter(([k]) => es(k));
@@ -631,7 +631,7 @@ async function pintarMuestras() {
         const cual = lienzo.dataset.muestra;
         if (juntosAbierto()) {
             const placa = color('placa') ?? '#75AADB';
-            const col = { borde: color('borde'), bordeSi: color('bordeSi') ?? color('borde'), incognita: color('incognita'), incognitaBorde: color('incognitaBorde'), acerto: color('acerto'), acertoLetra: color('acertoLetra'), placa, placaTxt: letraSobre(placa), placaSombra: color('sombra') ?? '#FFFFFF' };
+            const col = { borde: color('borde'), bordeSi: color('bordeSi') ?? color('borde'), incognita: color('incognita'), incognitaBorde: color('incognitaBorde'), acerto: color('acerto'), acertoLetra: color('acertoLetra'), placa, placaTxt: color('placaLetra') ?? letraSobre(placa), placaSombra: color('sombra') ?? '#FFFFFF' };
             const k = { figurita: 0.3, placa: 1.2, escudo: 0.52, alAcertar: 0.5 }[cual];
             c.setTransform(k, 0, 0, k, lienzo.width / 2, lienzo.height / 2 + (cual === 'figurita' ? -6 : 0));
             muestraJuntos(c, cual, col);
@@ -1225,6 +1225,7 @@ export async function faltaJugador(app, id, jid) {
             cambiar((j) => {
                 delete j.placaColor;
                 delete j.placaSombra;
+                delete j.placaLetra;
             });
             return pintar();
         }
@@ -1389,7 +1390,7 @@ export async function faltaJugador(app, id, jid) {
         }
     };
     app.oninput = (e) => {
-        if (/^falta-j-(color2?|placa|placa-sombra)$/.test(e.target.id)) return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
+        if (/^falta-j-(color2?|placa|placa-sombra|placa-letra)$/.test(e.target.id)) return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
         // El tamaño y el giro de la foto en su figurita, con las barras (de a poco).
         const tamCarta = e.target.dataset?.tamCarta, giroCarta = e.target.dataset?.giroCarta;
         if (tamCarta) return document.getElementById(`juntos-carta-${tamCarta}`)?.cuadro?.mover({ z: Number(e.target.value) });
@@ -1459,13 +1460,11 @@ export async function faltaJugador(app, id, jid) {
             buscador.texto = '';
             return pintar('falta-buscar');
         }
-        if (t.id === 'falta-j-placa' || t.id === 'falta-j-placa-sombra') {
-            // La placa de la pareja: al elegir uno, el otro queda como se ve (el de la edición), así no cambia solo.
-            const otroId = t.id === 'falta-j-placa' ? 'falta-j-placa-sombra' : 'falta-j-placa';
-            const otro = document.getElementById(otroId)?.value?.toUpperCase();
+        if (CAMPOS_PLACA.includes(t.id)) {
+            // La placa de la pareja: al elegir uno, los otros quedan como se ven, así no cambian solos.
+            const vistos = Object.fromEntries(CAMPOS_PLACA.map((id) => [id, document.getElementById(id)?.value?.toUpperCase()]));
             cambiar((j) => {
-                j[CAMPOS_PAREJA[t.id]] = t.value.toUpperCase();
-                if (!HEX.test(j[CAMPOS_PAREJA[otroId]] ?? '') && HEX.test(otro ?? '')) j[CAMPOS_PAREJA[otroId]] = otro;
+                for (const id of CAMPOS_PLACA) if (id === t.id || (!HEX.test(j[CAMPOS_PAREJA[id]] ?? '') && HEX.test(vistos[id] ?? ''))) j[CAMPOS_PAREJA[id]] = id === t.id ? t.value.toUpperCase() : vistos[id];
             });
             return pintar();
         }
@@ -1703,7 +1702,9 @@ function htmlPareja(ed, j, imgs) {
 // acierta, el primero en el borde de las figuritas y en la placa del ¡ACERTÓ!, el segundo en su letra. La placa del
 // nombre puede tener los suyos (si no, la de la edición). El escudo va al lado: tocándolo se toma el color, que va al
 // campo marcado (así la ventanita del color no lo tapa). Con la muestra arriba.
-const CAMPOS_PAREJA = { 'falta-j-color': 'color', 'falta-j-color2': 'color2', 'falta-j-placa': 'placaColor', 'falta-j-placa-sombra': 'placaSombra' };
+const CAMPOS_PAREJA = { 'falta-j-color': 'color', 'falta-j-color2': 'color2', 'falta-j-placa': 'placaColor', 'falta-j-placa-sombra': 'placaSombra', 'falta-j-placa-letra': 'placaLetra' };
+const CAMPOS_PLACA = ['falta-j-placa', 'falta-j-placa-sombra', 'falta-j-placa-letra'];
+const placaPropia = (j) => ['placaColor', 'placaSombra', 'placaLetra'].some((k) => HEX.test(j[k] ?? ''));
 let destinoPipeta = 'falta-j-color';
 const htmlColorClub = (ed, j) => {
     const aMano = HEX.test(j.color ?? '') || HEX.test(j.color2 ?? '');
@@ -1715,13 +1716,13 @@ const htmlColorClub = (ed, j) => {
     <div class="juntos-pipeta"><canvas id="juntos-escudo-pipeta" width="220" height="220" aria-label="El escudo: tocalo para tomar un color"></canvas><small>Tocá el escudo: el color va al marcado</small></div>
     <div class="juntos-color-campos">
       <span class="falta-grupo-titulo">Del club, al acertar</span>
-      <span class="falta-grupo-colores">${campo('falta-j-color', j.color ?? '#808080', 'Color 1')}${campo('falta-j-color2', j.color2 ?? '#ffffff', 'Color 2')}</span>
-      <span class="falta-grupo-titulo">Placa del nombre</span>
-      <span class="falta-grupo-colores">${campo('falta-j-placa', j.placaColor ?? t.placa, 'Placa')}${campo('falta-j-placa-sombra', j.placaSombra ?? t.sombra, 'Sombra')}</span>
+      <span class="falta-grupo-colores">${campo('falta-j-color', j.color ?? '#808080', 'Borde y ¡ACERTÓ!')}${campo('falta-j-color2', j.color2 ?? '#ffffff', 'Letra del ¡ACERTÓ!')}</span>
+      <span class="falta-grupo-titulo">Placa del nombre, al acertar</span>
+      <span class="falta-grupo-colores">${campo('falta-j-placa', j.placaColor ?? t.placa, 'Placa')}${campo('falta-j-placa-sombra', j.placaSombra ?? t.sombra, 'Sombra')}${campo('falta-j-placa-letra', j.placaLetra ?? (HEX.test(j.placaColor ?? '') ? letraSobre(j.placaColor.toUpperCase()) : t.placaLetra ?? letraSobre(t.placa)), 'Letra')}</span>
     </div>
   </div>
-  <small id="juntos-color-nota">${aMano ? 'Los del club, elegidos a mano.' : 'Los del club salen del escudo.'} ${ed.alAcertar === 'todas' ? 'Esta edición usa los mismos colores al acertar para todas (se cambia en la edición, en «Al acertar»): los del club quedan guardados para cuando vuelvas a «Del club de cada pareja».' : 'El color 1 va en el borde de las figuritas y en el ¡ACERTÓ!, el color 2 en la letra.'} ${HEX.test(j.placaColor ?? '') || HEX.test(j.placaSombra ?? '') ? 'La placa del nombre tiene sus colores.' : 'La placa del nombre usa los de la edición.'}</small>
-  <span class="juntos-ajuste-botones">${aMano ? '<button class="ronda-texto" data-color-escudo>Los del club, del escudo</button>' : ''}${HEX.test(j.placaColor ?? '') || HEX.test(j.placaSombra ?? '') ? '<button class="ronda-texto" data-placa-edicion>Placa como la edición</button>' : ''}</span>
+  <small id="juntos-color-nota">${aMano ? 'Los del club, elegidos a mano.' : 'Los del club salen del escudo.'} ${ed.alAcertar === 'todas' ? 'Esta edición usa los mismos colores al acertar para todas (se cambia en la edición, en «Al acertar»): los del club quedan guardados para cuando vuelvas a «Del club de cada pareja».' : 'Al acertar: el borde de las figuritas y el ¡ACERTÓ! con el primero, la letra del ¡ACERTÓ! con el segundo.'} ${placaPropia(j) ? 'Al acertar, la placa del nombre pasa a sus colores; antes, la de la edición.' : 'La placa del nombre usa la de la edición (antes y al acertar).'}</small>
+  <span class="juntos-ajuste-botones">${aMano ? '<button class="ronda-texto" data-color-escudo>Los del club, del escudo</button>' : ''}${placaPropia(j) ? '<button class="ronda-texto" data-placa-edicion>Placa como la edición</button>' : ''}</span>
 </div>`;
 };
 // La muestra de la pareja al acertar, con los colores que están en los dos campos (cambia mientras se eligen).
@@ -1734,7 +1735,7 @@ function pintarMuestraPareja(ed) {
     const base = coloresJuntos({ tonos: t, marco: ed.marco }, {});
     const club = ed.alAcertar !== 'todas';
     const placa = v('falta-j-placa') ?? base.placa;
-    const col = { ...base, placa, placaTxt: letraSobre(placa), placaSombra: v('falta-j-placa-sombra') ?? base.placaSombra, nombre: (document.getElementById('falta-j-nombre')?.value.trim() || 'Nombre y apellido').toUpperCase(), bordeSi: club ? v('falta-j-color') : base.bordeSi, acerto: club ? v('falta-j-color') : base.acerto, acertoLetra: club ? v('falta-j-color2') : base.acertoLetra };
+    const col = { ...base, placaSi: placa, placaSiTxt: v('falta-j-placa-letra') ?? letraSobre(placa), placaSombraSi: v('falta-j-placa-sombra') ?? base.placaSombra, nombre: (document.getElementById('falta-j-nombre')?.value.trim() || 'Nombre y apellido').toUpperCase(), bordeSi: club ? v('falta-j-color') : base.bordeSi, acerto: club ? v('falta-j-color') : base.acerto, acertoLetra: club ? v('falta-j-color2') : base.acertoLetra };
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#DCDCDC';
     c.fillRect(0, 0, lienzo.width, lienzo.height);
@@ -2026,7 +2027,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null, placaColor: j.placaColor ?? null, placaSombra: j.placaSombra ?? null, placaLetra: j.placaLetra ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;

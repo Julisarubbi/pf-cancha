@@ -203,10 +203,15 @@ export function coloresJuntos(r, cc) {
             : { bordeSi: de('bordeSi', colorClub(cc) ?? borde), acerto: de('acerto', '#19E065'), acertoLetra: de('acertoLetra', '#0B0B0B') }),
         incognita: de('incognita', '#0B0B0B'),
         incognitaBorde: de('incognitaBorde', '#FFFFFF'),
-        // La placa del nombre: la de la pareja, si se eligió (PF, 20/12/2026), o la de la edición.
-        placa: HEX.test(cc?.placaColor ?? '') ? cc.placaColor.toUpperCase() : k.placa,
-        placaTxt: HEX.test(cc?.placaColor ?? '') ? letraSobre(cc.placaColor.toUpperCase()) : k.placaTxt,
-        placaSombra: HEX.test(cc?.placaSombra ?? '') ? cc.placaSombra.toUpperCase() : k.placaSombra,
+        // La placa del nombre: antes de acertar, la de la edición; al acertar (placaSi…), la de la pareja si se eligió
+        // (PF, 20/12/2026: «antes tiene que mantener el mismo color; con ACERTÓ, la sombra amarilla y la placa azul»).
+        // La letra: la elegida (en la edición, tonos.placaLetra; en la pareja, placaLetra) o la que se lee sola.
+        placa: k.placa,
+        placaTxt: de('placaLetra', k.placaTxt),
+        placaSombra: k.placaSombra,
+        placaSi: HEX.test(cc?.placaColor ?? '') ? cc.placaColor.toUpperCase() : k.placa,
+        placaSiTxt: HEX.test(cc?.placaLetra ?? '') ? cc.placaLetra.toUpperCase() : HEX.test(cc?.placaColor ?? '') ? letraSobre(cc.placaColor.toUpperCase()) : de('placaLetra', k.placaTxt),
+        placaSombraSi: HEX.test(cc?.placaSombra ?? '') ? cc.placaSombra.toUpperCase() : k.placaSombra,
         acento: k.acento
     };
 }
@@ -381,7 +386,7 @@ export function muestraJuntos(c, cual, col) {
         c.save();
         c.translate(-260, 0);
         c.scale(0.55, 0.55);
-        figurita(c, 0, { placa: col.nombre ?? 'AL ACERTAR' }, 1, { borde: col.bordeSi, col });
+        figurita(c, 0, { placa: col.nombre ?? 'AL ACERTAR' }, 1, { borde: col.bordeSi, col: col.placaSi ? conPlaca(col, 1) : col });
         c.restore();
         c.save();
         c.translate(170, 0);
@@ -390,6 +395,11 @@ export function muestraJuntos(c, cual, col) {
     } else if (cual === 'placa') placa(c, 'NOMBRE Y APELLIDO', 40, col.placa, col.placaTxt, col.placaSombra);
     else if (cual === 'escudo') escudoIncognita(c, 0, col, 1);
     else if (cual === 'acerto') placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');
+}
+// Los colores con la placa del nombre de antes (0) o la de al acertar (1), mezcladas en el medio.
+function conPlaca(col, k) {
+    if (k <= 0 || (col.placaSi === col.placa && col.placaSombraSi === col.placaSombra)) return col;
+    return { ...col, placa: mezcla(col.placa, col.placaSi, k), placaTxt: k < 0.5 ? col.placaTxt : col.placaSiTxt, placaSombra: mezcla(col.placaSombra, col.placaSombraSi, k) };
 }
 // El resultado de la pareja k en el segundo t: la respuesta (si ya está), si acertó y desde cuándo.
 const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.momento) ?? null;
@@ -426,7 +436,7 @@ function pareja(c, t, r, marcas, i, L) {
         const cual = lado < 0 ? 1 : 2;
         const n = cual - 1;
         let x = L.cx + lado * L.sep, rot = lado * L.rot, escala = 1, ancho = 1;
-        let cara = 'frente', quien = cc, borde = mezcla(col.borde, col.bordeSi, tono), placaP, brillo = -1, colDe = col;
+        let cara = 'frente', quien = cc, borde = mezcla(col.borde, col.bordeSi, tono), placaP, brillo = -1, colDe = conPlaca(col, tono);
         if (!vuelta) {
             const pe = av(t, desde + n * 0.22, 0.55);
             if (pe <= 0) continue;
@@ -449,7 +459,7 @@ function pareja(c, t, r, marcas, i, L) {
                 rot *= 1 - juntaAnt * 0.5;
                 if (pf < 0.25) {
                     quien = ant;
-                    colDe = colAnt;
+                    colDe = conPlaca(colAnt, siAnt ? 1 : 0);
                     borde = siAnt ? colAnt.bordeSi : colAnt.borde;
                     placaP = 1;
                 } else if (pf < 0.75) {
