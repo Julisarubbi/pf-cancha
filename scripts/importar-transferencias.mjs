@@ -50,7 +50,9 @@ const A_MANO = {
     'Betis': ['España', 'REAL BETIS'],
     'Oporto': ['Portugal', 'PORTO'],
     'Leipzig': ['Alemania', 'RB LEIPZIG'],
-    'Atlético Nacional': ['Colombia', 'Atlético Nacional']
+    'Atlético Nacional': ['Colombia', 'Atlético Nacional'],
+    // Los que PF va mandando (PF, 20/12/2026), con el nombre corto que usa MapaFut.
+    'Leeds': ['Inglaterra', 'LEEDS UNITED']
 };
 const SIN_ESCUDO_PF = new Set(['Ferro', 'Rangers', 'Central Córdoba (R)']);
 const srcCarpeta = (c, n) => encodeURI(`escudos-pf/${c}/${n}.webp`);

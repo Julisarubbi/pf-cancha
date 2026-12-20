@@ -9125,7 +9125,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Leeds",
-      "src": null
+      "src": "escudos-pf/Inglaterra/LEEDS%20UNITED.webp"
      },
      "monto": "€58.000.000",
      "anio": "2022/23"
