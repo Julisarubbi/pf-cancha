@@ -10,7 +10,7 @@
 //
 // Cada pareja: dos figuritas redondeadas con borde blanco y el borde del color de la edición, inclinadas una hacia la
 // otra, con el nombre en su placa; arriba de las dos, un escudo negro con «?». Entran desde los costados con un rebote y
-// un brillo que las cruza; el escudo cae de arriba y flota. Con ACERTÓ las figuritas se acercan, el escudo gira como una
+// un brillo que las cruza; el escudo baja apareciendo y flota. Con ACERTÓ las figuritas se acercan, el escudo gira como una
 // moneda y del otro lado está el del club (con un destello), los bordes se pintan del color del club y abajo salta
 // «¡ACERTÓ!». Si no sabe, queda el «?» y sale «DEJALO EN LOS COMENTARIOS». Entre una pareja y la otra, el escudo se va
 // para arriba y las figuritas se dan vuelta (se ve el dorso) y del otro lado ya están los nuevos (PF, 20/12/2026).
@@ -169,7 +169,6 @@ export function coloresJuntos(r, cc) {
 const cl = (x) => Math.max(0, Math.min(1, x));
 const av = (t, a, d) => cl((t - a) / d);
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
-const easeIn = (p) => p * p * p;
 const atras = (p) => {
     const s = 1.70158;
     return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2);
@@ -320,9 +319,18 @@ function escudoClub(c, cc, destello) {
 const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.momento) ?? null;
 
 // ---------- Una pareja ----------
-// L: dónde van (cx, cy, sep, rot, vuelo). sale: 0 a 1, cuánto se fueron (al final del video).
+// L: dónde van (cx, cy, sep, rot, vuelo).
 const DURA_VUELTA = 0.6, ENTRE_VUELTAS = 0.12;
-function pareja(c, t, r, marcas, i, L, sale = 0) {
+// El vaivén (flotar y latir) arranca de a poco, desde quieto, en 0,8 s: si arrancaba de golpe se veía un saltito cuando
+// las figuritas ya estaban en el medio (PF, 20/12/2026).
+const ARRANCA = 0.8;
+const ola = (q) => {
+    if (q <= 0) return 0;
+    if (q >= ARRANCA) return 1;
+    const x = q / ARRANCA;
+    return x * x * (3 - 2 * x);
+};
+function pareja(c, t, r, marcas, i, L) {
     const pasos = pasosDe(r);
     const desde = pasos[i] ?? 0;
     const cc = r.carreras[i];
@@ -336,8 +344,7 @@ function pareja(c, t, r, marcas, i, L, sale = 0) {
     const ant = vuelta ? r.carreras[i - 1] : null;
     const colAnt = ant ? coloresJuntos(r, ant) : null;
     const siAnt = ant ? respuestaDe(marcas, i - 1, t)?.tipo === 'si' : false;
-    const quieto = t - desde - (vuelta ? 1 : 1.2); // desde cuándo flotan
-    const salida = easeIn(sale);
+    const quieto = t - desde - 0.6; // desde cuándo flotan: apenas llegan (o terminan de darse vuelta)
 
     for (const lado of [-1, 1]) {
         const cual = lado < 0 ? 1 : 2;
@@ -377,11 +384,7 @@ function pareja(c, t, r, marcas, i, L, sale = 0) {
         }
         x -= lado * junta * 26;
         rot *= 1 - junta * 0.5;
-        const y = L.cy + (quieto > 0 ? Math.sin(quieto * 2.2 + lado) * 4 : 0);
-        if (salida > 0) {
-            x += lado * salida * L.vuelo;
-            rot += lado * salida * 20;
-        }
+        const y = L.cy + Math.sin(quieto * 2.2 + (lado > 0 ? 1.2 : 0)) * 4 * ola(quieto);
         c.save();
         c.translate(x, y);
         c.rotate((rot * Math.PI) / 180);
@@ -410,22 +413,26 @@ function pareja(c, t, r, marcas, i, L, sale = 0) {
             c.restore();
         }
     }
-    // El escudo con «?»: cae de arriba con un rebote y flota. Con ACERTÓ gira como una moneda y aparece el del club.
+    // El escudo con «?»: baja un poco apareciendo (con un fundido, no de la nada: PF, 20/12/2026), se acomoda con un
+    // rebote y flota. Con ACERTÓ deja de flotar de a poco, gira como una moneda y aparece el del club.
     const cae = desde + (vuelta ? 0.85 : 0.75);
-    const ps = av(t, cae, 0.5);
+    const ps = av(t, cae, 0.55);
     if (ps <= 0) return;
-    const flota = t > cae + 0.55 && !resp ? Math.sin((t - cae - 0.55) * 3) * 5 : 0;
-    const sx = L.cx, sy = L.cy + ESCUDO.dy + (1 - atras(ps)) * -420 + flota - salida * 300;
+    const qe = t - cae - 0.4;
+    const calma = resp ? 1 - av(t, R, 0.3) : 1;
+    const flota = Math.sin(qe * 3) * 5 * ola(qe) * calma;
+    const sx = L.cx, sy = L.cy + ESCUDO.dy + (1 - atras(ps)) * -140 + flota;
     const giro = si ? av(t, R + 0.05, 0.45) : 0;
     const delOtroLado = giro > 0.5;
     c.save();
-    c.globalAlpha *= 1 - salida;
     c.translate(sx, sy);
     c.save();
-    c.scale(Math.max(0.02, Math.abs(Math.cos(giro * Math.PI))), 1);
+    c.globalAlpha *= cl(ps * 1.8);
+    const entra = 0.8 + 0.2 * easeOut(ps);
+    c.scale(Math.max(0.02, Math.abs(Math.cos(giro * Math.PI))) * entra, entra);
     if (delOtroLado) escudoClub(c, cc, 1 - av(t, R + 0.3, 0.8));
     else {
-        const late = resp ? 1 : 1 + 0.06 * Math.max(0, Math.sin((t - cae - 0.55) * 4)) * (t > cae + 0.55 ? 1 : 0);
+        const late = 1 + 0.06 * Math.max(0, Math.sin(qe * 4)) * ola(qe) * (resp ? 1 - av(t, R, 0.2) : 1);
         escudoIncognita(c, t, col, late);
     }
     c.restore();
@@ -491,7 +498,8 @@ function encuadreDe(r) {
 }
 export const VISTA_JUNTOS = { ancho: ANCHO, alto: 1100 };
 export const SALIDA_JUNTOS = { ancho: ANCHO * 2, alto: ALTO * 2 };
-// El video termina 2,5 s después del final: ahí las figuritas se van por los costados.
+// La última pareja queda hasta el final del video, que termina apenas después del final de la ronda (PF, 20/12/2026: que
+// no desaparezca).
 export const SALE_JUNTOS = 0.5;
 export function dibujarJuntosVideo(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     const S0 = c.canvas.width / ANCHO;
@@ -506,7 +514,6 @@ export function dibujarJuntosVideo(c, t, r, marcas = r.aciertos, { fondo = true,
     if (vista) c.translate(0, -Math.round((((VIDEO.cy - 550) * E.k + E.oy) * S0) / 2) * 2);
     c.translate(E.ox * S0, E.oy * S0);
     c.scale(S0 * E.k, S0 * E.k);
-    const sale = Number.isFinite(r.final) && t >= r.final ? av(t, r.final, SALE_JUNTOS) : 0;
-    if (sale < 1 && r.carreras.length) pareja(c, t, r, marcas, Math.min(parejaDe(r, t), r.carreras.length - 1), VIDEO, sale);
+    if (r.carreras.length) pareja(c, t, r, marcas, Math.min(parejaDe(r, t), r.carreras.length - 1), VIDEO);
     c.restore();
 }

@@ -650,7 +650,7 @@ function pantallaSubir() {
       <input type="text" data-nombre="${i}" value="${esc(s.nombre)}" placeholder="Nombre del jugador" aria-label="Nombre del jugador" maxlength="60" autocomplete="off">
       <select data-pais="${i}" aria-label="País del aro">${opcionesPais(s.pais)}</select>
     </div>
-    <button type="button" class="taller-quitar" data-quitar="${i}" aria-label="Quitar esta foto">×</button>
+    <button type="button" class="taller-quitar" data-quitar="${i}" aria-label="Quitar esta foto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>`
       )
       .join('')}</div>

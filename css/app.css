@@ -1452,7 +1452,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .taller-subida-datos { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .taller-subida input, .taller-subida select, .taller-campo input, .taller-campo select { width: 100%; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
 .taller input.falta { border-color: var(--va); }
-.taller-quitar { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--borde); background: none; color: var(--suave); font-size: 22px; line-height: 1; cursor: pointer; }
+.taller-quitar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--borde); background: none; color: var(--suave); cursor: pointer; }
+.taller-quitar svg { display: block; }
+/* Los desplegables del taller con su flechita propia, a la misma distancia del borde que el texto (la del navegador
+   quedaba pegada a la derecha: PF, 20/12/2026). */
+.taller-subida select, .taller-campo select, .taller-filtros select { appearance: none; -webkit-appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9b5ad' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 14px 14px; }
 .taller-campo { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--apagado); }
 .taller-pais { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--suave); }
 .taller-pais .taller-bandera { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
