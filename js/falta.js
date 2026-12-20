@@ -33,7 +33,7 @@ import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN
 import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, textoMonto, cajaDeFotoPase, marcarFotoPase, coloresFlecha, muestraCartel } from './pase-video.js';
-import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, recorteDe, cuadroNuevo } from './juntos-video.js';
+import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, recorteDe, cuadroNuevo, muestraJuntos } from './juntos-video.js';
 import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX, letraSobre, piezas as PZ } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -580,19 +580,29 @@ const GRUPOS_COLORES = [
     ['Placa del nombre', (k) => k === 'placa' || k === 'sombra', 'placa'],
     ['Cartel del monto', (k) => k.startsWith('flecha'), 'flecha']
 ];
-const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra' };
+// En ¿Dónde jugaron juntos? (sin marco): las figuritas, la placa, el escudo del «?» y el ¡ACERTÓ!, cada uno con su muestra.
+const GRUPOS_JUNTOS = [
+    ['Figuritas', (k) => k === 'borde' || k === 'bordeSi', 'figuritas'],
+    ['Placa del nombre', (k) => k === 'placa' || k === 'sombra', 'placa'],
+    ['Escudo «?»', (k) => k.startsWith('incognita'), 'escudo'],
+    ['¡ACERTÓ!', (k) => k.startsWith('acerto'), 'acerto']
+];
+const ALTO_MUESTRA = { placa: 110, flecha: 170, figuritas: 220, escudo: 150, acerto: 130 };
+const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Al entrar', bordeSi: 'Al acertar', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: 'Placa', acertoLetra: 'Letra' };
 function gruposDeColores(ed, t, m) {
-    const valor = (k) => (t[k] ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
+    const juntos = motorDe(ed).id === 'juntos';
+    const valor = (k) => (t[k] ?? (juntos ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
     const lugares = lugaresDe(ed);
-    return `<span class="falta-grupos">${GRUPOS_COLORES.map(([titulo, es, muestra]) => {
+    return `<span class="falta-grupos">${(juntos ? GRUPOS_JUNTOS : GRUPOS_COLORES).map(([titulo, es, muestra]) => {
         const suyos = lugares.filter(([k]) => es(k));
         if (!suyos.length) return '';
-        const etiquetas = suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
-        return `<span class="falta-grupo"><b class="falta-grupo-titulo">${titulo}</b>${muestra ? `<canvas class="falta-muestra" data-muestra="${muestra}" width="560" height="${muestra === 'flecha' ? 170 : 110}" aria-label="Cómo queda: ${titulo.toLowerCase()}"></canvas>` : ''}<span class="falta-grupo-colores">${etiquetas}</span></span>`;
+        const etiquetas = suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(k === 'bordeSi' && !t.bordeSi ? 'Al acertar (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
+        return `<span class="falta-grupo"><b class="falta-grupo-titulo">${titulo}</b>${muestra ? `<canvas class="falta-muestra" data-muestra="${muestra}" width="560" height="${ALTO_MUESTRA[muestra]}" aria-label="Cómo queda: ${titulo.toLowerCase()}"></canvas>` : ''}<span class="falta-grupo-colores">${etiquetas}</span></span>`;
     }).join('')}</span>`;
 }
 // Las muestras de la placa y del cartel, con los colores que están puestos en los inputs (así cambian mientras se
 // elige), sobre un gris claro como el del tablero sin fondo.
+const juntosAbierto = () => M.id === 'juntos';
 async function pintarMuestras() {
     const lienzos = [...document.querySelectorAll('canvas[data-muestra]')];
     if (!lienzos.length) return;
@@ -607,7 +617,16 @@ async function pintarMuestras() {
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.fillStyle = '#DCDCDC';
         c.fillRect(0, 0, lienzo.width, lienzo.height);
-        if (lienzo.dataset.muestra === 'placa') {
+        const cual = lienzo.dataset.muestra;
+        if (juntosAbierto()) {
+            const placa = color('placa') ?? '#75AADB';
+            const col = { borde: color('borde'), bordeSi: color('bordeSi'), incognita: color('incognita'), incognitaBorde: color('incognitaBorde'), acerto: color('acerto'), acertoLetra: color('acertoLetra'), placa, placaTxt: letraSobre(placa), placaSombra: color('sombra') ?? '#FFFFFF' };
+            const k = { figuritas: 0.34, placa: 1.2, escudo: 0.52, acerto: 1 }[cual];
+            c.setTransform(k, 0, 0, k, lienzo.width / 2, lienzo.height / 2 + (cual === 'figuritas' ? -6 : 0));
+            muestraJuntos(c, cual, col);
+            continue;
+        }
+        if (cual === 'placa') {
             const bg = color('placa') ?? '#75AADB', sombra = color('sombra') ?? '#FFFFFF';
             c.setTransform(1.35, 0, 0, 1.35, lienzo.width / 2, lienzo.height / 2);
             PZ.inclinado(c, 5, 5, 340, 44, sombra);
@@ -907,8 +926,8 @@ function pintarEdicion(app, ed, imgs) {
       </div>
       ${m.forma === 'bandera' ? `<div class="falta-marco-opciones"><select id="falta-bandera-pais" class="falta-bandera-pais" aria-label="La bandera del marco"><option value="">${imgs.has(claveBandera(ed.id)) ? 'La que subiste' : 'Elegí el país…'}</option>${BANDERAS_H.map((n) => `<option${n === ed.marco?.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="boton gris falta-subir">${imgs.has(claveBandera(ed.id)) ? 'Subir otra' : '+ Subir una'}<input id="falta-bandera-archivo" type="file" accept="image/*" hidden></label></div>` : ''}
       ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" data-cuantos="cantidad" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="1" value="${m.cantidad}"></label>` : ''}${m.forma === 'franjas' ? `<label class="falta-opacidad"><span>Franjas: <b>${m.franjas}</b></span><input id="falta-franjas" data-cuantos="franjas" type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${m.franjas}"></label>` : ''}</div>` : ''}`}
-      <span class="cat-tonos-fila falta-tonos">${M.pareja ? lugaresDe(ed).map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${(t[k] ?? (M.pareja ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase()}"> ${k === 'bordeSi' && !t.bordeSi ? 'Borde al acertar (del club)' : rotulo}</label>`).join('') : gruposDeColores(ed, t, m)}${M.pareja && t.bordeSi ? '<button class="ronda-texto" data-borde-club>Borde al acertar: el del club</button>' : ''}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
-      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}${M.pareja ? 'Placa y Sombra: la placa del nombre de cada figurita. Borde: el de las figuritas cuando entran. Borde al acertar: si no elegís uno, el del club de cada pareja. Escudo «?»: su fondo y su borde (con el «?»). ¡ACERTÓ!: la placa y su letra. En el video van solo las figuritas, el escudo y las placas, sin fondo.' : `La forma y los colores del marco, la placa del nombre y su sombra.${M.id === 'pase' ? ' Flecha: el cartel del monto (con forma de flecha) y la etiqueta del año, con su sombra y su letra.' : ''}${M.pareja ? ' Borde: el de las figuritas cuando entran. Borde al acertar: si no elegís uno, el del club de cada pareja. Escudo «?»: su fondo y su borde (con el «?»). ¡ACERTÓ!: la placa y su letra. La placa del nombre es la de la edición.' : ''} Franjas: horizontales. Bastones: verticales. Banda: en diagonal, en dos esquinas. Bandera: elegís el país y su bandera llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola.`}</p>
+      <span class="cat-tonos-fila falta-tonos">${gruposDeColores(ed, t, m)}${M.pareja && t.bordeSi ? '<button class="ronda-texto" data-borde-club>Borde al acertar: el del club</button>' : ''}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
+      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}${M.pareja ? 'Cada muestra cambia mientras elegís el color. Figuritas: el borde cuando entran y cuando acierta (si no elegís uno, el del club de cada pareja). En el video van solo las figuritas, el escudo y las placas, sin fondo.' : `La forma y los colores del marco, la placa del nombre y su sombra.${M.id === 'pase' ? ' Flecha: el cartel del monto (con forma de flecha) y la etiqueta del año, con su sombra y su letra.' : ''}${M.pareja ? ' Borde: el de las figuritas cuando entran. Borde al acertar: si no elegís uno, el del club de cada pareja. Escudo «?»: su fondo y su borde (con el «?»). ¡ACERTÓ!: la placa y su letra. La placa del nombre es la de la edición.' : ''} Franjas: horizontales. Bastones: verticales. Banda: en diagonal, en dos esquinas. Bandera: elegís el país y su bandera llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola.`}</p>
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>${M.pareja ? 2 : 3}</span>${M.pareja ? 'Las parejas' : 'Los jugadores'}</h2></div>

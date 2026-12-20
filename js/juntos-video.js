@@ -315,6 +315,22 @@ function escudoClub(c, cc, destello) {
     c.drawImage(im, (-im.naturalWidth * s) / 2, (-im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
     c.restore();
 }
+// Las muestras de «Los colores» de la edición (PF, 20/12/2026: «nunca me aparece cómo se vería»): cada pieza con las
+// mismas funciones del video, centrada en (0, 0) y sin animación. `col`: los colores de coloresJuntos (con placaTxt).
+//   'figuritas': dos figuritas, con el borde de cuando entran y el de cuando acierta, con la placa del nombre
+//   'placa': la placa del nombre · 'escudo': el escudo del «?» · 'acerto': la placa del ¡ACERTÓ!
+export function muestraJuntos(c, cual, col) {
+    if (cual === 'figuritas') {
+        for (const [x, borde, nombre] of [[-260, col.borde, 'AL ENTRAR'], [260, col.bordeSi, 'AL ACERTAR']]) {
+            c.save();
+            c.translate(x, 0);
+            figurita(c, 0, { placa: nombre }, 1, { borde, col });
+            c.restore();
+        }
+    } else if (cual === 'placa') placa(c, 'NOMBRE Y APELLIDO', 40, col.placa, col.placaTxt, col.placaSombra);
+    else if (cual === 'escudo') escudoIncognita(c, 0, col, 1);
+    else if (cual === 'acerto') placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');
+}
 // El resultado de la pareja k en el segundo t: la respuesta (si ya está), si acertó y desde cuándo.
 const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.momento) ?? null;
 
