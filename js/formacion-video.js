@@ -12,8 +12,10 @@
 //   del medio, para ponerlo encima de la grabación, con su escala y su altura como Grande, Mediano, Chico.
 //
 // La ronda trae: club (clave), partido { titulo, tira, rival, local, gl, gr, titulares: [{ nombre, corto, l, u, v }] }
-// (u y v: el lugar de cada uno en la cancha, de −1 a 1 a lo ancho y de 0 (el arco propio) a 1 a lo largo), colores
-// (los de COLORES_FORMACION), escudos { club, rival }, aciertos [{ i, momento }], fin (cuándo terminó) y carteles.
+// (u y v: el lugar de cada uno en la cancha, de −1 a 1 a lo ancho y de 0 (el arco propio) a 1 a lo largo; visto: se
+// ve con su nombre desde el principio y no hay que adivinarlo), colores
+// (los de COLORES_FORMACION), escudos { club, rival }, aciertos [{ i, momento }], fin (cuándo terminó), entra (cuándo
+// aparece la cancha; si no está, en el 0) y carteles.
 
 import { MAGENTA } from './motor-magenta.js';
 
@@ -205,10 +207,13 @@ function escena(c, t, r, marcas, cajas) {
     const k = coloresDe(r);
     const p = r.partido;
     const ts = p.titulares;
-    // La cancha entra inclinándose, desde el pie.
-    const ent = atras(av(t, 0, 0.6));
+    // La cancha entra inclinándose, desde el pie, en r.entra (en los videos cargados, unos segundos antes de la primera
+    // respuesta; en vivo, al arrancar).
+    const e0 = Number.isFinite(r.entra) ? r.entra : 0;
+    if (t < e0) return;
+    const ent = atras(av(t, e0, 0.6));
     c.save();
-    c.globalAlpha *= cl(av(t, 0, 0.25));
+    c.globalAlpha *= cl(av(t, e0, 0.25));
     c.translate(0, ESC.yb);
     c.scale(1, 0.35 + 0.65 * ent);
     c.translate(0, -ESC.yb);
@@ -249,13 +254,13 @@ function escena(c, t, r, marcas, cajas) {
     const orden = ordenDe(ts);
     const dijo = new Map(marcas.filter((a) => t >= a.momento).map((a) => [a.i, a.momento]));
     const terminado = Number.isFinite(r.fin) && t >= r.fin;
-    const faltan = orden.filter((i) => !dijo.has(i));
+    const faltan = orden.filter((i) => !dijo.has(i) && !ts[i].visto);
     // Cuántos hay en cada línea, para el ancho que tiene cada placa.
     const porLinea = {};
     for (const x of ts) porLinea[x.l] = (porLinea[x.l] ?? 0) + 1;
     orden.forEach((i, j) => {
         const x = ts[i];
-        const aparece = av(t, 0.45 + j * 0.06, 0.3);
+        const aparece = av(t, e0 + 0.45 + j * 0.06, 0.3);
         if (aparece <= 0) return;
         const s = sv(x.v);
         const px = X(x.u, x.v), py = Y(x.v);
@@ -271,7 +276,8 @@ function escena(c, t, r, marcas, cajas) {
         camiseta(c, 0, -tam0 * 1.55, 30 * (0.8 + 0.2 * s), x.l === 'ARQ' ? k.arquero : k.camiseta);
         // ¿Cómo va su placa? Dicho: gira y aparece el nombre. Al terminar, los que no dijo, de a uno, en gris.
         let gira = 0, cara = 'incognita', brillo = 0;
-        if (dijo.has(i)) {
+        if (x.visto) cara = 'si'; // se ve desde el principio: no hay que adivinarlo
+        else if (dijo.has(i)) {
             const q = av(t, dijo.get(i), 0.42);
             gira = q;
             if (q >= 0.5) cara = 'si';
@@ -304,7 +310,7 @@ function escena(c, t, r, marcas, cajas) {
     cartel(c, t, r, k);
 
     // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira.
-    const pm = easeOut(av(t, 0.15, 0.45));
+    const pm = easeOut(av(t, e0 + 0.15, 0.45));
     if (pm > 0) {
         const y = ESC.marcador - 30 * (1 - pm);
         c.save();

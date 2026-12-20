@@ -8,7 +8,7 @@
 // escudos de escudos-pf/, que se guardan la primera vez que se ven: pasan a la versión nueva si no cambiaron, así no
 // se pierden al actualizar (y andan sin señal en la cancha). La línea de abajo la cambia scripts/preparar-imagenes.py
 // en cada versión, para que el celular note que hay una nueva aunque sw.js no cambie.
-// versión: pfc-20261220154147
+// versión: pfc-20261220155931
 
 importScripts('sw-archivos.js');
 

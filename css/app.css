@@ -1346,12 +1346,14 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .formacion-estilos { display: inline-flex; gap: 6px; margin-left: auto; }
 .formacion-tonos label { white-space: nowrap; }
 .formacion-jugadores { display: flex; flex-direction: column; gap: 6px; }
-.formacion-jugador { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 150px); align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 4px 12px; border-radius: 12px; background: #0d1410; }
+.formacion-jugador { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 150px) 92px; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 4px 12px; border-radius: 12px; background: #0d1410; }
 .formacion-linea { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
 .formacion-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .formacion-jugador input, .formacion-tira input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }
 .formacion-tira input { max-width: 420px; }
-@media (max-width: 480px) { .formacion-jugador { grid-template-columns: minmax(0, 1fr) 130px; } .formacion-linea { display: none; } }
+@media (max-width: 480px) { .formacion-jugador { grid-template-columns: minmax(0, 1fr) 112px 92px; } .formacion-linea { display: none; } }
+.formacion-visto { flex: none; width: 92px; justify-content: center; white-space: nowrap; padding-left: 0; padding-right: 0; }
+.formacion-punto.visto { background: #3a4140; border-color: #6b7472; opacity: 0.6; }
 /* El juego acostado: la cancha a la izquierda y, a la derecha, todo lo que se toca con una mano (la cancha chica con un
    punto por jugador, LE ERRÓ, VOLVER y TERMINAR). */
 .formacion-juego .placa-video { left: 75px; top: 35px; width: 569px; height: 320px; }

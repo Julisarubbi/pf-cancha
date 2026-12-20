@@ -272,6 +272,18 @@ const juntos = {
 // momento su placa gira y aparece el nombre. Al terminar (r.fin, la raya «Termina»), los que no dijo aparecen en gris.
 // Sale sin fondo (transparente o magenta en 4K), con escala y altura, y con el cartel LED de MAPAFUT.COM en los tramos
 // que se elijan (r.carteles: [{ desde, hasta }], en «Cartel de MapaFut»).
+// «Aparece» (Adivina la formación): cuándo entra la cancha, en r.entra. Se ve y se arrastra con la primera respuesta.
+const primeraDe = (r) => r.aciertos.reduce((u, a, k) => (u < 0 || a.momento < r.aciertos[u].momento ? k : u), -1);
+const APARECE_CANCHA = {
+    que: 'cancha',
+    campo: 'entra',
+    rotulo: 'Aparece',
+    tiene: (r, k) => k === primeraDe(r),
+    tiempo: (r) => r.entra ?? 0,
+    limites: (r) => [0, Math.max(0, Math.min(...r.aciertos.map((a) => a.momento)) - 0.8)],
+    elegido: () => true,
+    aca: 'Que aparezca en el cursor'
+};
 const formacion = {
     titulo: 'Adivina la formación',
     tituloDe: (r) => `Adivina la formación · ${r.nombreClub ?? ''} · ${r.partido?.titulo ?? ''}`,
@@ -286,7 +298,7 @@ const formacion = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarFormacionVideo(c, t, r, marcas, opciones),
     // Hasta 2 s después de que aparece el último que no dijo (o de la última marca, o del último cartel).
     duracion: (r) => {
-        const faltan = (r.partido?.titulares?.length ?? 11) - r.aciertos.length;
+        const faltan = (r.partido?.titulares ?? []).filter((x) => !x.visto).length - r.aciertos.length;
         return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + 2, ...r.aciertos.map((a) => a.momento + 2.5), ...(r.carteles ?? []).map((x) => x.hasta + 0.6)));
     },
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
@@ -294,10 +306,12 @@ const formacion = {
         const t = r.partido?.titulares?.[a.i];
         return { corto: String(t?.corto ?? t?.nombre ?? '?').toUpperCase(), detalle: 'LO DIJO', color: '#19e065', frase: 'aparece su nombre' };
     },
-    resumen: (r) => `${r.aciertos.length} de ${r.partido?.titulares?.length ?? 11}`,
+    resumen: (r) => `${r.aciertos.length} de ${(r.partido?.titulares ?? []).filter((x) => !x.visto).length}`,
     // Cada uno, después de que entró la cancha y antes de que termine.
-    limites: (r) => [0.8, Math.max(0.8, r.fin - 0.05)],
-    extras: [TERMINA]
+    limites: (r) => [(r.entra ?? 0) + 0.8, Math.max((r.entra ?? 0) + 0.8, r.fin - 0.05)],
+    // El video arranca justo antes de que aparezca la cancha.
+    inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
+    extras: [APARECE_CANCHA, TERMINA]
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.

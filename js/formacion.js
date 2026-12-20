@@ -7,7 +7,8 @@
 //
 // Direcciones: #/formacion (los clubes) · #/formacion/<club> (sus partidos y sus colores) ·
 // #/formacion/<club>/<partido> (la vista previa: mover a cada uno, el nombre corto y la tira) ·
-// #/formacion/<club>/<partido>/jugar (el juego, con el celular acostado).
+// #/formacion/<club>/<partido>/jugar (el juego, con el celular acostado) · #/formacion/<club>/<partido>/video (cargar un
+// video ya grabado: js/cargar-video.js, tocando a cada uno que nombra, en cualquier orden).
 //
 // Se guarda en este celular: los colores de cada club (pfc:formacion:colores:<club>) y los ajustes de cada partido
 // (pfc:formacion:ajustes:<club>:<partido>: { cortos, lugares, tira }). Cada hincha queda como ronda (juego
@@ -20,6 +21,7 @@ import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './aj
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
@@ -59,7 +61,7 @@ export function coloresDe(club) {
 }
 const ajustesDe = (club, id) => {
     const a = leer(claveAjustes(club, id), {});
-    return { cortos: a?.cortos ?? {}, lugares: a?.lugares ?? {}, tira: typeof a?.tira === 'string' ? a.tira : '' };
+    return { cortos: a?.cortos ?? {}, lugares: a?.lugares ?? {}, vistos: a?.vistos ?? {}, tira: typeof a?.tira === 'string' ? a.tira : '' };
 };
 // El partido como va a la ronda y al dibujo: los once con su nombre corto y su lugar en la cancha.
 function partidoParaDibujar(club, p) {
@@ -77,7 +79,7 @@ function partidoParaDibujar(club, p) {
         titulares: p.titulares.map(([nombre, ap, l], i) => {
             const lugar = a.lugares[i];
             const ok = lugar && Number.isFinite(lugar.u) && Number.isFinite(lugar.v);
-            return { nombre, corto: (a.cortos[i] || ap).trim(), l, u: ok ? lugar.u : solos[i].u, v: ok ? lugar.v : solos[i].v };
+            return { nombre, corto: (a.cortos[i] || ap).trim(), l, u: ok ? lugar.u : solos[i].u, v: ok ? lugar.v : solos[i].v, ...(a.vistos[i] ? { visto: true } : {}) };
         })
     };
 }
@@ -104,6 +106,7 @@ export function pantallaFormacion(app, partes) {
     const p = partidoDe(club, decodeURIComponent(id));
     if (!p) return (location.hash = `#/formacion/${club}`);
     if (que === 'jugar') return jugar(app, club, p);
+    if (que === 'video') return cargarVideo(app, club, p);
     return pantallaPartido(app, club, p);
 }
 
@@ -234,6 +237,7 @@ function pantallaPartido(app, club, p) {
   <span class="formacion-linea">${esc(LINEAS[l] ?? l)}</span>
   <span class="formacion-nombre"><b>${esc(nombre)}</b></span>
   <input type="text" data-corto="${i}" value="${esc(a.cortos[i] ?? '')}" placeholder="${esc(ap.toUpperCase())}" maxlength="22" aria-label="Nombre corto de ${esc(nombre)}">
+  <button class="chip formacion-visto${a.vistos[i] ? ' activo' : ''}" data-visto="${i}" aria-pressed="${Boolean(a.vistos[i])}" title="${a.vistos[i] ? 'Se ve desde el principio: tocalo para que haya que adivinarlo' : 'Hay que adivinarlo: tocalo para que se vea desde el principio'}">${a.vistos[i] ? '✓ Se ve' : 'Se ve'}</button>
 </div>`).join('');
         const movidos = Object.keys(a.lugares).length;
         app.innerHTML = `
@@ -252,7 +256,7 @@ function pantallaPartido(app, club, p) {
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>Los nombres</h2></div>
-      <p class="cat-bloque-nota">Así se leen en la cancha. Si uno es largo, escribí uno más corto (por ejemplo, «R. CARLOS»); si no, va el de MapaFut y se achica solo para entrar.</p>
+      <p class="cat-bloque-nota">Así se leen en la cancha. Si uno es largo, escribí uno más corto (por ejemplo, «R. CARLOS»); si no, va el de MapaFut y se achica solo para entrar. Con «Se ve», ese jugador aparece con su nombre desde el principio y no hay que adivinarlo (para que sea más fácil).</p>
       <div class="formacion-jugadores">${filas}</div>
     </section>
   </div>
@@ -260,7 +264,8 @@ function pantallaPartido(app, club, p) {
 <div class="barra-abajo"><div class="barra-tanda">
   ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
-    <p class="contador"><b>${dibujo.titulares.length}</b><br>titulares</p>
+    <p class="contador"><b>${dibujo.titulares.filter((x) => !x.visto).length}</b><br>para adivinar</p>
+    <a class="boton gris" href="#/formacion/${club}/${encodeURIComponent(p.id)}/video">Cargar video</a>
     <a class="boton" href="#/formacion/${club}/${encodeURIComponent(p.id)}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
@@ -271,9 +276,9 @@ function pantallaPartido(app, club, p) {
         const r = rondaDe(club, p);
         const ts = r.partido.titulares;
         if (estadoVista === 'nombres') {
-            r.aciertos = ts.map((_, i) => ({ i, momento: 1.5 }));
+            r.aciertos = ts.map((_, i) => ({ i, momento: 1.5 })).filter((a) => !ts[a.i].visto);
         } else if (estadoVista === 'final') {
-            r.aciertos = ts.map((_, i) => ({ i, momento: 1.5 })).filter((_, i) => i % 3 !== 1);
+            r.aciertos = ts.map((_, i) => ({ i, momento: 1.5 })).filter((a, i) => i % 3 !== 1 && !ts[a.i].visto);
             r.fin = 2;
         }
         return r;
@@ -373,6 +378,13 @@ function pantallaPartido(app, club, p) {
             for (const x of document.querySelectorAll('[data-estado]')) x.classList.toggle('activo', x === b);
             return pintarVistaPartido();
         }
+        if (b.dataset.visto !== undefined) {
+            const a = ajustesDe(club, p.id);
+            if (a.vistos[b.dataset.visto]) delete a.vistos[b.dataset.visto];
+            else a.vistos[b.dataset.visto] = true;
+            guardar(claveAjustes(club, p.id), a);
+            return pintar();
+        }
         if (b.dataset.acomodar !== undefined) {
             const a = ajustesDe(club, p.id);
             a.lugares = {};
@@ -404,6 +416,7 @@ function apagarSiSeFue() {
     if (!juego && !guardando) apagarMicrofono();
 }
 export function salirDeFormacion() {
+    salirDeCargarVideo();
     if (teclas) removeEventListener('keydown', teclas);
     teclas = null;
     if (!juego) return;
@@ -499,7 +512,7 @@ function tocar(e) {
     const punto = e.target.closest('[data-jugador]');
     if (punto && !fin) {
         const i = Number(punto.dataset.jugador);
-        if (g.anota.dichos.some((d) => d.i === i)) return;
+        if (g.anota.dichos.some((d) => d.i === i) || g.base.partido.titulares[i]?.visto) return;
         g.anota.dichos.push({ i, hora: performance.now() });
         sonar('si');
         moverVivo(g, 1.5);
@@ -512,7 +525,7 @@ function tocar(e) {
         const x = ((e.clientX - b.left) / b.width) * 1920, y = ((e.clientY - b.top) / b.height) * 1080;
         let mejor = null, dist = Infinity;
         for (const [i, c] of Object.entries(g.cajas)) {
-            if (g.anota.dichos.some((d) => d.i === Number(i))) continue;
+            if (g.anota.dichos.some((d) => d.i === Number(i)) || g.base.partido.titulares[i]?.visto) continue;
             const dx = Math.max(c.x - x, 0, x - (c.x + c.w)), dy = Math.max(c.y - y, 0, y - (c.y + c.h));
             const d = Math.hypot(dx, dy);
             if (d < dist) [mejor, dist] = [Number(i), d];
@@ -536,7 +549,7 @@ function tocar(e) {
     }
     if (accion === 'terminar' && !fin) {
         g.anota.fin = performance.now();
-        const n = g.base.partido.titulares.length;
+        const n = g.base.partido.titulares.filter((x) => !x.visto).length;
         moverVivo(g, 2 + n * 0.12);
         anotarResultado(`Dijo ${g.anota.dichos.length} de ${n}`);
         guardarLaRonda(g);
@@ -568,7 +581,7 @@ function tocar(e) {
 // al final, OTRO HINCHA.
 function pintarCostados() {
     const g = juego;
-    const n = g.base.partido.titulares.length;
+    const n = g.base.partido.titulares.filter((x) => !x.visto).length; // los que se ven desde el principio no cuentan
     const dichos = g.anota.dichos.length;
     const fin = Boolean(g.anota.fin);
     const ef = g.efectos;
@@ -583,7 +596,7 @@ function pintarCostados() {
     // La cancha chica: un punto por jugador, en su lugar; el que ya dijo, verde con su tilde. Sin nombres: el hincha
     // también ve la pantalla.
     const dicho = new Set(g.anota.dichos.map((d) => d.i));
-    const puntos = g.base.partido.titulares.map((x, i) => `<button class="formacion-punto${dicho.has(i) ? ' dicho' : ''}${x.l === 'ARQ' ? ' arquero' : ''}" data-jugador="${i}" style="left:${(50 + x.u * 41).toFixed(1)}%;top:${(7 + (1 - x.v) * 86).toFixed(1)}%" aria-label="${dicho.has(i) ? 'Ya lo dijo' : 'Lo dijo'}"${fin ? ' disabled' : ''}>${dicho.has(i) ? '✓' : ''}</button>`).join('');
+    const puntos = g.base.partido.titulares.map((x, i) => `<button class="formacion-punto${dicho.has(i) ? ' dicho' : ''}${x.visto ? ' visto' : ''}${x.l === 'ARQ' ? ' arquero' : ''}" data-jugador="${i}" style="left:${(50 + x.u * 41).toFixed(1)}%;top:${(7 + (1 - x.v) * 86).toFixed(1)}%" aria-label="${x.visto ? 'Se ve desde el principio' : dicho.has(i) ? 'Ya lo dijo' : 'Lo dijo'}"${fin || x.visto ? ' disabled' : ''}>${dicho.has(i) ? '✓' : ''}</button>`).join('');
     const botones = fin
         ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button>`
         : `<button class="grande no" data-accion="no">${iconoNo}LE ERRÓ</button><button class="grande volver" data-accion="volver"${dichos ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar">${iconoFin}TERMINAR</button>`;
@@ -640,4 +653,41 @@ function prepararPista(g) {
             g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
             pintarCostados();
         });
+}
+
+// ---------- Cargar un video ya grabado (PF, 20/12/2026: los del hincha del Real Madrid) ----------
+// La pantalla de js/cargar-video.js, con un botón por jugador (se toca el que nombra, en cualquier orden) y TERMINÓ.
+// La cancha aparece 4 s antes de la primera respuesta (en Rondas se corre con la raya «Aparece»).
+function cargarVideo(app, club, p) {
+    const base = rondaDe(club, p);
+    const ts = base.partido.titulares;
+    const orden = ts.map((x, i) => i).filter((i) => !ts[i].visto).sort((a, b) => ts[a].v - ts[b].v || ts[b].u - ts[a].u);
+    const lista = orden.map((i) => ({ ...ts[i], i, nombre: ts[i].nombre }));
+    const deVuelta = (k) => lista[k].i; // el botón k es el jugador i de la formación
+    return abrirCargarVideo(app, {
+        juego: 'formacion',
+        rotulo: 'ADIVINA LA FORMACIÓN',
+        volver: { texto: p.titulo, hash: `#/formacion/${club}/${encodeURIComponent(p.id)}`, confirmar: '¿Volver al partido? Se pierden las marcas de este video.' },
+        lista,
+        cara: () => base.escudos.club ?? '',
+        queAparece: null,
+        botones: [{ cat: 'si', texto: 'LO DIJO', color: '#16a34a' }],
+        elegir: { texto: (x) => String(x.corto || x.nombre).toUpperCase(), detalle: (x) => LINEAS[x.l] ?? x.l, color: (x) => (x.l === 'ARQ' ? base.colores.arquero : base.colores.borde) },
+        termina: true,
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado y, cada vez que el hincha nombra a uno de la formación, tocás su botón (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
+            nota: 'Son los once titulares, del arquero a los delanteros; el hincha los puede decir en cualquier orden.',
+            paso1: 'Cuando el hincha nombra a uno, tocá su botón; cuando termina, TERMINÓ',
+            sola: () => 'Los que no diga aparecen en gris con TERMINÓ (si no la marcás, 3 s después del último)',
+            tecla: 'el jugador que nombró'
+        },
+        tablero: { ancho: 1920, alto: 1080 },
+        ronda: ({ aciertos, final }) => {
+            const marcas = aciertos.map((a) => ({ i: deVuelta(a.k), toque: a.toque, momento: a.momento, movido: false }));
+            const primera = marcas.length ? Math.min(...marcas.map((a) => a.momento)) : 4;
+            return { ...base, entra: Math.max(0, Math.round((primera - 4) * 100) / 100), fin: final, aciertos: marcas };
+        },
+        preparar: (r) => prepararFormacion(r),
+        dibujar: (c, t, r) => dibujarFormacionCancha(c, t, r, r.aciertos)
+    });
 }
