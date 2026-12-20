@@ -19,7 +19,7 @@
 // segundo), foto y foto2 (fotos comunes, no hace falta PNG), cuadro y cuadro2 (el encuadre de cada foto en su figurita:
 // { x, y, z }), esc: [el club] y color (el del club, si se eligió a mano; si no, sale del escudo).
 
-import { prepararFalta, dibujarTablero, pasosDe, estiloDe, deCarrera, tonosDe, piezas as P } from './falta-video.js';
+import { prepararFalta, dibujarTablero, pasosDe, estiloDe, deCarrera, tonosDe, letraSobre, piezas as P } from './falta-video.js';
 import { MAGENTA } from './motor-magenta.js';
 
 // ---------- Las fotos (en su propia memoria: son fotos comunes, sin recortar) ----------
@@ -98,12 +98,14 @@ export function cuadroNuevo(im, cuadro, { dx = 0, dy = 0, k = 1 } = {}) {
 
 // ---------- Los colores ----------
 const HEX = /^#[0-9a-f]{6}$/i;
-// El color del club, sacado del escudo: el tono más presente entre los colores vivos (sin blancos, negros ni grises).
+// Los colores del club, sacados del escudo (PF, 20/12/2026: «cuando acertó, si es River, tiene que ser rojo; si es
+// Atlético de Madrid, blanco y rojo»): el primero, el tono vivo más presente; el segundo, otro tono vivo bien distinto
+// (a 60° o más) o el blanco o el negro, el que más pese de los tres.
 const deEscudo = new Map();
-export function colorDeEscudo(im) {
-    if (!im) return null;
+export function coloresDeEscudo(im) {
+    if (!im) return { uno: null, dos: null };
     if (deEscudo.has(im)) return deEscudo.get(im);
-    let color = null;
+    let uno = null, dos = null;
     try {
         const n = 48;
         const cv = document.createElement('canvas');
@@ -112,12 +114,15 @@ export function colorDeEscudo(im) {
         x.drawImage(im, 0, 0, n, n);
         const d = x.getImageData(0, 0, n, n).data;
         const cajas = Array.from({ length: 24 }, () => ({ peso: 0, r: 0, g: 0, b: 0 }));
+        let blanco = 0, negro = 0;
         for (let i = 0; i < d.length; i += 4) {
             if (d[i + 3] < 160) continue;
             const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
             const max = Math.max(r, g, b), min = Math.min(r, g, b);
             const l = (max + min) / 2;
             const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+            if (l > 0.88) blanco += 0.6;
+            else if (l < 0.12) negro += 0.6;
             if (s < 0.3 || l < 0.12 || l > 0.88) continue;
             let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
             h = ((h * 60) + 360) % 360;
@@ -127,18 +132,36 @@ export function colorDeEscudo(im) {
             caja.g += d[i + 1] * s;
             caja.b += d[i + 2] * s;
         }
-        const mejor = cajas.reduce((a, b) => (b.peso > a.peso ? b : a));
-        if (mejor.peso > 12) color = '#' + [mejor.r, mejor.g, mejor.b].map((v) => Math.round(v / mejor.peso).toString(16).padStart(2, '0')).join('').toUpperCase();
+        const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v / c.peso).toString(16).padStart(2, '0')).join('').toUpperCase();
+        const iMejor = cajas.reduce((m, c, i) => (c.peso > cajas[m].peso ? i : m), 0);
+        const mejor = cajas[iMejor];
+        if (mejor.peso > 12) {
+            uno = hex(mejor);
+            const lejos = cajas.map((c, i) => [c, i]).filter(([c, i]) => Math.min(Math.abs(i - iMejor), 24 - Math.abs(i - iMejor)) >= 4 && c.peso > 12).sort((a, b) => b[0].peso - a[0].peso)[0]?.[0];
+            const otro = [[lejos ? lejos.peso : 0, lejos ? hex(lejos) : null], [blanco, '#FFFFFF'], [negro, '#0B0B0B']].sort((a, b) => b[0] - a[0])[0];
+            dos = otro[0] > 6 ? otro[1] : null;
+        }
     } catch {
-        color = null; // un escudo de otro origen no se deja leer: queda el de la edición
+        uno = dos = null; // un escudo de otro origen no se deja leer: quedan los de la edición
     }
-    deEscudo.set(im, color);
-    return color;
+    const out = { uno, dos };
+    deEscudo.set(im, out);
+    return out;
 }
+export const colorDeEscudo = (im) => coloresDeEscudo(im).uno;
 // El color del club de una pareja: el elegido a mano o el del escudo.
 export function colorClub(cc) {
     if (HEX.test(cc?.color ?? '')) return cc.color.toUpperCase();
     return colorDeEscudo(P.imagenDe(cc?.esc?.[0]?.src));
+}
+// El segundo color del club (la letra del ¡ACERTÓ!): el elegido a mano, el segundo del escudo o, si no hay, el que
+// se lee sobre el primero.
+export function color2Club(cc) {
+    if (HEX.test(cc?.color2 ?? '')) return cc.color2.toUpperCase();
+    const dos = coloresDeEscudo(P.imagenDe(cc?.esc?.[0]?.src)).dos;
+    if (dos) return dos;
+    const uno = colorClub(cc);
+    return uno ? letraSobre(uno) : null;
 }
 // Los colores que se eligen en la edición (tonos): el borde de las figuritas antes y con ACERTÓ (si no, el del club),
 // el escudo del «?» y su borde, y la placa del ACERTÓ con su letra. La placa del nombre es la de la edición.
@@ -153,11 +176,13 @@ export function coloresJuntos(r, cc) {
     const borde = de('borde', HEX.test(marco ?? '') ? marco : k.acento);
     return {
         borde,
-        bordeSi: de('bordeSi', colorClub(cc) ?? borde),
+        ...(t.alAcertar === 'club'
+            // Al acertar, los colores del club de cada pareja (el borde y la placa del ¡ACERTÓ! con el primero, la
+            // letra con el segundo); si el escudo no se deja leer, los de la edición.
+            ? { bordeSi: colorClub(cc) ?? borde, acerto: colorClub(cc) ?? de('acerto', '#19E065'), acertoLetra: colorClub(cc) ? color2Club(cc) : de('acertoLetra', '#0B0B0B') }
+            : { bordeSi: de('bordeSi', colorClub(cc) ?? borde), acerto: de('acerto', '#19E065'), acertoLetra: de('acertoLetra', '#0B0B0B') }),
         incognita: de('incognita', '#0B0B0B'),
         incognitaBorde: de('incognitaBorde', '#FFFFFF'),
-        acerto: de('acerto', '#19E065'),
-        acertoLetra: de('acertoLetra', '#0B0B0B'),
         placa: k.placa,
         placaTxt: k.placaTxt,
         placaSombra: k.placaSombra,
@@ -327,6 +352,17 @@ export function muestraJuntos(c, cual, col) {
             figurita(c, 0, { placa: nombre }, 1, { borde, col });
             c.restore();
         }
+    } else if (cual === 'figurita') figurita(c, 0, { placa: 'AL ENTRAR' }, 1, { borde: col.borde, col });
+    else if (cual === 'alAcertar') {
+        c.save();
+        c.translate(-260, 0);
+        c.scale(0.55, 0.55);
+        figurita(c, 0, { placa: 'AL ACERTAR' }, 1, { borde: col.bordeSi, col });
+        c.restore();
+        c.save();
+        c.translate(170, 0);
+        placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');
+        c.restore();
     } else if (cual === 'placa') placa(c, 'NOMBRE Y APELLIDO', 40, col.placa, col.placaTxt, col.placaSombra);
     else if (cual === 'escudo') escudoIncognita(c, 0, col, 1);
     else if (cual === 'acerto') placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');

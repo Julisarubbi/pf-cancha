@@ -33,7 +33,7 @@ import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN
 import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, textoMonto, cajaDeFotoPase, marcarFotoPase, coloresFlecha, muestraCartel } from './pase-video.js';
-import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, recorteDe, cuadroNuevo, muestraJuntos } from './juntos-video.js';
+import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, coloresDeEscudo, recorteDe, cuadroNuevo, muestraJuntos } from './juntos-video.js';
 import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX, letraSobre, piezas as PZ } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -195,7 +195,7 @@ const MOTOR_JUNTOS = {
     listo: (j) => Boolean(j.nombre?.trim()) && Boolean(nombre2De(j)) && j.esc?.length === 1,
     aviso: (j) => (!j.nombre?.trim() || !nombre2De(j) ? 'Faltan los nombres' : (j.esc?.length ?? 0) < 1 ? 'Falta el club' : ''),
     resumen: (j) => j.esc?.[0]?.club ?? '',
-    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null }),
+    datos: (j) => ({ falta: null, nombre2: nombre2De(j), placa2: (nombre2De(j) || 'Nombre y apellido').toUpperCase(), cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null }),
     extra: (ed, j, imgs) => ({ foto2: imgs.get(claveFoto2(ed.id, j.id)) ?? null }),
     preparar: (r) => prepararJuntos(r),
     dibujar: (c, t, r, m) => dibujarJuntosCancha(c, t, r, m),
@@ -558,6 +558,7 @@ const HEX = /^#[0-9A-F]{6}$/i;
 function tonosCompletos(ed) {
     const t = { ...tonosDe(ed) };
     for (const k of ['marco2', 'marco3', 'flecha', 'flechaSombra', 'flechaLetra', ...CLAVES_JUNTOS]) if (HEX.test(ed?.tonos?.[k] ?? '')) t[k] = ed.tonos[k].toUpperCase();
+    if (['club', 'todas'].includes(ed?.alAcertar)) t.alAcertar = ed.alAcertar; // ¿Dónde jugaron juntos?: los colores al acertar
     return t;
 }
 // Los colores que se eligen en «El marco y los colores», según la forma: los del marco que usa, la placa y la sombra.
@@ -568,7 +569,7 @@ function lugaresDe(ed) {
     const flecha = motorDe(ed).id === 'pase' ? [['flecha', 'Flecha'], ['flechaSombra', 'Su sombra'], ['flechaLetra', 'Su letra']] : [];
     // En ¿Dónde jugaron juntos?, los de las figuritas, el escudo del «?» y la placa del ACERTÓ (PF, 20/12/2026).
     // (Sin marco: en la cancha va uno genérico, del color del borde, y en el video no sale: PF, 20/12/2026.)
-    if (motorDe(ed).id === 'juntos') return [['placa', 'Placa'], ['sombra', 'Sombra'], ...LUGARES_JUNTOS];
+    if (motorDe(ed).id === 'juntos') return [['placa', 'Placa'], ['sombra', 'Sombra'], ...LUGARES_JUNTOS.filter(([k]) => ed?.alAcertar !== 'club' || !['bordeSi', 'acerto', 'acertoLetra'].includes(k))];
     return [...marco, ['placa', 'Placa'], ['sombra', 'Sombra'], ...flecha];
 }
 
@@ -581,20 +582,30 @@ const GRUPOS_COLORES = [
     ['Cartel del monto', (k) => k.startsWith('flecha'), 'flecha']
 ];
 // En ¿Dónde jugaron juntos? (sin marco): las figuritas, la placa, el escudo del «?» y el ¡ACERTÓ!, cada uno con su muestra.
+// «Al acertar» (PF, 20/12/2026): de entrada, los colores del club de cada pareja (se eligen en cada pareja: salen del
+// escudo); o los mismos para todas, elegidos acá.
 const GRUPOS_JUNTOS = [
-    ['Figuritas', (k) => k === 'borde' || k === 'bordeSi', 'figuritas'],
+    ['Figuritas al entrar', (k) => k === 'borde', 'figurita'],
     ['Placa del nombre', (k) => k === 'placa' || k === 'sombra', 'placa'],
     ['Escudo «?»', (k) => k.startsWith('incognita'), 'escudo'],
-    ['¡ACERTÓ!', (k) => k.startsWith('acerto'), 'acerto']
+    ['Al acertar', (k) => k === 'bordeSi' || k.startsWith('acerto'), 'alAcertar']
 ];
-const ALTO_MUESTRA = { placa: 110, flecha: 170, figuritas: 220, escudo: 150, acerto: 130 };
-const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Al entrar', bordeSi: 'Al acertar', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: 'Placa', acertoLetra: 'Letra' };
+const ALTO_MUESTRA = { placa: 110, flecha: 170, figurita: 200, escudo: 150, alAcertar: 180 };
+const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Borde', bordeSi: 'Borde', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: '¡ACERTÓ!', acertoLetra: 'Letra' };
 function gruposDeColores(ed, t, m) {
     const juntos = motorDe(ed).id === 'juntos';
     const valor = (k) => (t[k] ?? (juntos ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
     const lugares = lugaresDe(ed);
     return `<span class="falta-grupos">${(juntos ? GRUPOS_JUNTOS : GRUPOS_COLORES).map(([titulo, es, muestra]) => {
         const suyos = lugares.filter(([k]) => es(k));
+        if (muestra === 'alAcertar') {
+            const club = t.alAcertar === 'club';
+            const modo = `<span class="falta-formas" role="radiogroup" aria-label="Al acertar">${[['club', 'Del club de cada pareja'], ['todas', 'Los mismos para todas']].map(([k, r]) => `<button class="chip${(club ? 'club' : 'todas') === k ? ' activo' : ''}" role="radio" aria-checked="${(club ? 'club' : 'todas') === k}" data-al-acertar="${k}">${r}</button>`).join('')}</span>`;
+            const parejas = (ed.jugadores ?? []).filter((j) => j.esc?.length);
+            const muestras = club ? (parejas.length ? `<span class="juntos-acertos">${parejas.map((j) => `<span class="juntos-acerto" data-pareja="${esc(j.id)}" style="background:${HEX.test(j.color ?? '') ? j.color : '#2b2b2b'};color:${HEX.test(j.color2 ?? '') ? j.color2 : '#ffffff'}">¡ACERTÓ! <small>${esc(j.esc[0].club)}</small></span>`).join('')}</span>` : '<small class="falta-grupo-nota">Cuando sumes parejas, acá vas a ver el ¡ACERTÓ! de cada una.</small>') : '';
+            const etiquetas = club ? '' : suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(k === 'bordeSi' && !t.bordeSi ? 'Borde (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
+            return `<span class="falta-grupo"><b class="falta-grupo-titulo">Al acertar</b>${modo}${club ? `<small class="falta-grupo-nota">Cada pareja usa los colores de su club: el primero en el borde y en el ¡ACERTÓ!, el segundo en la letra. Salen del escudo y se cambian en cada pareja.</small>${muestras}` : `<canvas class="falta-muestra" data-muestra="alAcertar" width="560" height="${ALTO_MUESTRA.alAcertar}" aria-label="Cómo queda al acertar"></canvas><span class="falta-grupo-colores">${etiquetas}</span>`}</span>`;
+        }
         if (!suyos.length) return '';
         const etiquetas = suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(k === 'bordeSi' && !t.bordeSi ? 'Al acertar (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
         return `<span class="falta-grupo"><b class="falta-grupo-titulo">${titulo}</b>${muestra ? `<canvas class="falta-muestra" data-muestra="${muestra}" width="560" height="${ALTO_MUESTRA[muestra]}" aria-label="Cómo queda: ${titulo.toLowerCase()}"></canvas>` : ''}<span class="falta-grupo-colores">${etiquetas}</span></span>`;
@@ -620,9 +631,9 @@ async function pintarMuestras() {
         const cual = lienzo.dataset.muestra;
         if (juntosAbierto()) {
             const placa = color('placa') ?? '#75AADB';
-            const col = { borde: color('borde'), bordeSi: color('bordeSi'), incognita: color('incognita'), incognitaBorde: color('incognitaBorde'), acerto: color('acerto'), acertoLetra: color('acertoLetra'), placa, placaTxt: letraSobre(placa), placaSombra: color('sombra') ?? '#FFFFFF' };
-            const k = { figuritas: 0.34, placa: 1.2, escudo: 0.52, acerto: 1 }[cual];
-            c.setTransform(k, 0, 0, k, lienzo.width / 2, lienzo.height / 2 + (cual === 'figuritas' ? -6 : 0));
+            const col = { borde: color('borde'), bordeSi: color('bordeSi') ?? color('borde'), incognita: color('incognita'), incognitaBorde: color('incognitaBorde'), acerto: color('acerto'), acertoLetra: color('acertoLetra'), placa, placaTxt: letraSobre(placa), placaSombra: color('sombra') ?? '#FFFFFF' };
+            const k = { figurita: 0.3, placa: 1.2, escudo: 0.52, alAcertar: 0.5 }[cual];
+            c.setTransform(k, 0, 0, k, lienzo.width / 2, lienzo.height / 2 + (cual === 'figurita' ? -6 : 0));
             muestraJuntos(c, cual, col);
             continue;
         }
@@ -643,6 +654,10 @@ export async function faltaEdicion(app, id) {
     let ed = edicionDe(id);
     if (!ed) return (location.hash = M.ruta);
     if (!enSuJuego(ed)) return;
+    if (motorDe(ed).id === 'juntos' && !['club', 'todas'].includes(ed.alAcertar)) {
+        ed.alAcertar = ['bordeSi', 'acerto', 'acertoLetra'].some((k) => HEX.test(ed.tonos?.[k] ?? '')) ? 'todas' : 'club';
+        guardarEdicion(ed);
+    }
     // Los jugadores que quedaron vacíos (se entró a «Sumar jugador» y no se puso nada) se van.
     const vacios = (ed.jugadores ?? []).filter((j) => !j.nombre?.trim() && !j.esc?.length);
     if (vacios.length) {
@@ -735,6 +750,12 @@ export async function faltaEdicion(app, id) {
                 return alert('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
             }
             return (location.hash = `${M.ruta}/${encodeURIComponent(nueva.id)}`);
+        }
+        const alAcertar = e.target.closest('[data-al-acertar]')?.dataset.alAcertar;
+        if (alAcertar) {
+            ed.alAcertar = alAcertar;
+            guardarEdicion(ed);
+            return pintar();
         }
         const forma = e.target.closest('[data-forma]')?.dataset.forma;
         if (forma) {
@@ -958,6 +979,18 @@ function pintarEdicion(app, ed, imgs) {
     });
     dibujarMarcoChico(ed, fondo, banderaDe(ed, imgs));
     pintarMuestras();
+    for (const chip of document.querySelectorAll('.juntos-acerto[data-pareja]')) {
+        const j = (ed.jugadores ?? []).find((x) => x.id === chip.dataset.pareja);
+        const e0 = j?.esc?.[0];
+        if (!e0?.src || (HEX.test(j.color ?? '') && HEX.test(j.color2 ?? ''))) continue;
+        imagenChica(srcDe(e0.src, imgs)).then((im) => {
+            const { uno, dos } = coloresDeEscudo(im);
+            const c1 = HEX.test(j.color ?? '') ? j.color : uno;
+            if (!c1 || !chip.isConnected) return;
+            chip.style.background = c1;
+            chip.style.color = HEX.test(j.color2 ?? '') ? j.color2 : dos ?? letraSobre(c1);
+        });
+    }
     if (fondo) prepararEncuadre({
         cual: 'edicion',
         src: fondo,
@@ -1183,7 +1216,10 @@ export async function faltaJugador(app, id, jid) {
             return pintar();
         }
         if (d.colorEscudo !== undefined) {
-            cambiar((j) => delete j.color);
+            cambiar((j) => {
+                delete j.color;
+                delete j.color2;
+            });
             return pintar();
         }
         if (d.mover) {
@@ -1340,6 +1376,7 @@ export async function faltaJugador(app, id, jid) {
         }
     };
     app.oninput = (e) => {
+        if (e.target.id === 'falta-j-color' || e.target.id === 'falta-j-color2') return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
         if (e.target.dataset?.opacidad === 'jugador') {
             // En vivo: la miniatura y la vista previa (se guarda al soltar).
             moverOpacidad(e.target, imgs.get(claveFondoJugador(id, jid)));
@@ -1405,8 +1442,15 @@ export async function faltaJugador(app, id, jid) {
             buscador.texto = '';
             return pintar('falta-buscar');
         }
-        if (t.id === 'falta-j-color') {
-            cambiar((j) => (j.color = t.value.toUpperCase()));
+        if (t.id === 'falta-j-color' || t.id === 'falta-j-color2') {
+            const campo = t.id === 'falta-j-color' ? 'color' : 'color2';
+            // Al elegir uno a mano, el otro queda como se ve (el del escudo), así no cambia solo.
+            const otro = document.getElementById(t.id === 'falta-j-color' ? 'falta-j-color2' : 'falta-j-color')?.value?.toUpperCase();
+            cambiar((j) => {
+                j[campo] = t.value.toUpperCase();
+                const k = campo === 'color' ? 'color2' : 'color';
+                if (!HEX.test(j[k] ?? '') && HEX.test(otro ?? '')) j[k] = otro;
+            });
             return pintar();
         }
         if (M.pareja && (t.id === 'falta-j-foto' || t.id === 'falta-j-foto2')) {
@@ -1619,19 +1663,47 @@ function htmlPareja(ed, j, imgs) {
       <p class="cat-bloque-nota">Cualquier foto (no hace falta PNG); mejor una que no dé pistas, como una con la selección. Arrastrala en su figurita para encuadrar la cara; con + y − la acercás o la alejás.</p>
     </section>`;
 }
-// El color del club: sale solo del escudo (el que más se ve, sin blancos ni negros) y se puede elegir a mano.
-const htmlColorClub = (j) => `<div class="juntos-color">
-  <label><input type="color" id="falta-j-color" value="${esc((j.color ?? '#808080').toLowerCase())}"> <b>Color del club</b></label>
-  <small id="juntos-color-nota">${j.color ? 'Elegido a mano.' : 'Sale del escudo.'} Va en los bordes de las figuritas cuando acierta.</small>
-  ${j.color ? '<button class="ronda-texto" data-color-escudo>Sacarlo del escudo</button>' : ''}
+// Los colores del club (PF, 20/12/2026): salen solos del escudo y se pueden elegir a mano. Van cuando acierta: el
+// primero en el borde de las figuritas y en la placa del ¡ACERTÓ!, el segundo en su letra. Con la muestra al lado.
+const htmlColorClub = (ed, j) => {
+    const aMano = HEX.test(j.color ?? '') || HEX.test(j.color2 ?? '');
+    return `<div class="juntos-color">
+  <canvas id="juntos-color-muestra" class="falta-muestra" width="560" height="180" aria-label="Cómo queda al acertar"></canvas>
+  <span class="falta-grupo-colores">
+    <label><input type="color" id="falta-j-color" value="${esc((j.color ?? '#808080').toLowerCase())}"> Color 1</label>
+    <label><input type="color" id="falta-j-color2" value="${esc((j.color2 ?? '#ffffff').toLowerCase())}"> Color 2</label>
+  </span>
+  <small id="juntos-color-nota">${aMano ? 'Elegidos a mano.' : 'Salen del escudo.'} ${ed.alAcertar === 'todas' ? 'Esta edición usa los mismos colores al acertar para todas (se cambia en la edición, en «Al acertar»): estos quedan guardados para cuando vuelvas a «Del club de cada pareja».' : 'Van cuando acierta: el color 1 en el borde de las figuritas y en el ¡ACERTÓ!, el color 2 en la letra.'}</small>
+  ${aMano ? '<button class="ronda-texto" data-color-escudo>Sacarlos del escudo</button>' : ''}
 </div>`;
+};
+// La muestra de la pareja al acertar, con los colores que están en los dos campos (cambia mientras se eligen).
+function pintarMuestraPareja(ed) {
+    const lienzo = document.getElementById('juntos-color-muestra');
+    if (!lienzo) return;
+    const c = lienzo.getContext('2d');
+    const v = (id) => document.getElementById(id)?.value?.toUpperCase();
+    const t = tonosCompletos(ed);
+    const base = coloresJuntos({ tonos: t, marco: ed.marco }, {});
+    const club = ed.alAcertar !== 'todas';
+    const col = { ...base, placaTxt: letraSobre(base.placa), bordeSi: club ? v('falta-j-color') : base.bordeSi, acerto: club ? v('falta-j-color') : base.acerto, acertoLetra: club ? v('falta-j-color2') : base.acertoLetra };
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#DCDCDC';
+    c.fillRect(0, 0, lienzo.width, lienzo.height);
+    c.setTransform(0.5, 0, 0, 0.5, lienzo.width / 2, lienzo.height / 2);
+    muestraJuntos(c, 'alAcertar', col);
+}
 function prepararPareja(ed, j, imgs) {
-    // El color del escudo, si no se eligió uno.
-    const campo = document.getElementById('falta-j-color');
+    // Los colores del escudo, si no se eligieron a mano; después, la muestra.
+    const campo = document.getElementById('falta-j-color'), campo2 = document.getElementById('falta-j-color2');
     const e0 = j.esc?.[0];
-    if (campo && !j.color && e0?.src) imagenChica(srcDe(e0.src, imgs)).then((im) => {
-        const c = colorDeEscudo(im);
-        if (c && campo.isConnected) campo.value = c.toLowerCase();
+    document.fonts.load('30px Anton').catch(() => {}).then(() => pintarMuestraPareja(ed));
+    if (campo && e0?.src && (!HEX.test(j.color ?? '') || !HEX.test(j.color2 ?? ''))) imagenChica(srcDe(e0.src, imgs)).then((im) => {
+        const { uno, dos } = coloresDeEscudo(im);
+        if (!campo.isConnected) return;
+        if (uno && !HEX.test(j.color ?? '')) campo.value = uno.toLowerCase();
+        if (campo2 && !HEX.test(j.color2 ?? '')) campo2.value = (dos ?? letraSobre(campo.value.toUpperCase())).toLowerCase();
+        pintarMuestraPareja(ed);
     });
     for (const n of [1, 2]) {
         const lienzo = document.getElementById(`juntos-carta-${n}`);
@@ -1749,7 +1821,7 @@ function pintarJugador(app, ed, j, imgs) {
       </div>
       ${M.wiki && pegado.abierto ? htmlWiki(j) : ''}
       ${buscadorHtml}
-      ${M.pareja && j.esc.length ? htmlColorClub(j) : ''}
+      ${M.pareja && j.esc.length ? htmlColorClub(ed, j) : ''}
       ${M.id === 'pase' ? `<div class="falta-pase-datos">
         <label class="cat-campo"><span>Cuánto se pagó</span><input id="falta-j-monto" type="text" value="${esc(j.monto ?? '')}" placeholder="€45.000.000 o LIBRE" maxlength="24"></label>
         <label class="cat-campo"><span>Año (si querés)</span><input id="falta-j-anio" type="text" inputmode="numeric" value="${esc(j.anio ?? '')}" placeholder="2025" maxlength="9"></label>
@@ -1843,7 +1915,7 @@ function guardarLaRonda(g) {
         const momento = x.tipo === 'tiempo' ? toque : Math.max(minimo, Math.min(toque, toque - ADELANTO));
         return { k: x.k, tipo: x.tipo, toque, momento: Math.round(momento * 1000) / 1000, movido: false };
     });
-    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
+    const carreras = g.lista.map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: j.foto, falta: j.falta, ...(j.monto !== undefined ? { monto: j.monto, anio: j.anio } : {}), ...(j.nombre2 !== undefined ? { nombre2: j.nombre2, placa2: j.placa2, foto2: j.foto2 ?? null, cuadro: j.cuadro ?? null, cuadro2: j.cuadro2 ?? null, color: j.color ?? null, color2: j.color2 ?? null } : {}), ...(j.estilo ? { estilo: j.estilo } : {}), ...(j.fondoAcerto ? { fondoAcerto: j.fondoAcerto } : {}), fondo: j.fondo, opacidad: j.opacidad, encuadre: j.encuadre ?? null, mover: j.mover ?? null }));
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
     const esta = { estado: 'guardando' };
     a.ronda = esta;

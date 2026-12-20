@@ -69,6 +69,7 @@ function limpiarEdicion(x) {
     const e = x?.edicion;
     if (!e || typeof e !== 'object' || !ID.test(e.id ?? '')) return null;
     const ed = { id: e.id, nombre: texto(e.nombre, 40).trim() || 'Sin nombre', tonos: null, jugadores: [] };
+    if (['club', 'todas'].includes(e.alAcertar)) ed.alAcertar = e.alAcertar; // ¿Dónde jugaron juntos?: los colores al acertar
     if (['quien', 'pase', 'juntos'].includes(e.juego)) ed.juego = e.juego; // el juego de la edición (sin juego, falta: PF, 19/12/2026)
     if (e.tonos && typeof e.tonos === 'object' && ['marco', 'placa', 'sombra'].every((k) => HEX.test(e.tonos[k] ?? ''))) {
         ed.tonos = { marco: e.tonos.marco.toUpperCase(), placa: e.tonos.placa.toUpperCase(), sombra: e.tonos.sombra.toUpperCase() };
@@ -106,6 +107,7 @@ function limpiarEdicion(x) {
             if (q && [q.x, q.y, q.z].every((v) => numero(v) !== undefined)) jug[k] = { x: Math.max(0, Math.min(1, q.x)), y: Math.max(0, Math.min(1, q.y)), z: Math.max(1, Math.min(4, q.z)) };
         }
         if (HEX.test(j.color ?? '')) jug.color = j.color.toUpperCase();
+        if (HEX.test(j.color2 ?? '')) jug.color2 = j.color2.toUpperCase(); // el segundo color del club (la letra del ¡ACERTÓ!)
         if (numero(j.opacidad) !== undefined) jug.opacidad = j.opacidad;
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);
