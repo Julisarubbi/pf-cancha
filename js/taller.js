@@ -762,8 +762,15 @@ async function guardarSubidas(boton, decir) {
     if (fallaron) alert(`${fallaron === 1 ? 'Una foto no se pudo abrir' : `${fallaron} fotos no se pudieron abrir`}: las demás quedaron guardadas.`);
     else if (sinCara) alert(`En ${sinCara === 1 ? 'una foto' : `${sinCara} fotos`} la automática no encontró la cara: ${sinCara === 1 ? 'entró' : 'entraron'} llenando el círculo. Acomodala${sinCara === 1 ? '' : 's'} a mano.`);
     else if (!conAutomatica) alert('La automática no pudo arrancar en este navegador: las fotos entraron llenando el círculo.');
-    guardarTanda(ids);
-    elegidos = new Set(ids);
+    // Los nuevos se suman a los que ya estaban elegidos, al final de la tanda (PF, 20/12/2026: que no haya que volver a
+    // elegirlos uno por uno para compararlos), y el ajuste abre en el primero nuevo.
+    const antes = leerJugadores()
+        .sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)))
+        .map((j) => j.id)
+        .filter((id) => elegidos.has(id) && !ids.includes(id));
+    guardarTanda([...antes, ...ids]);
+    elegidos = new Set([...antes, ...ids]);
+    actual = antes.length;
     location.hash = '#/taller/ajustar';
 }
 
