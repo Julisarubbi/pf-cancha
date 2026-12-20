@@ -168,6 +168,16 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   más se ve es el pase: escudos grandes, y la foto y la placa más chicas y arriba. Los colores del cartel (fondo,
   sombra y letra) se eligen en la edición: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
+  **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
+  MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
+  de la transferencia (`edicionDeClub`, en `js/falta.js`) con los dos escudos, el monto y el año: las fotos las pone PF
+  después. La edición recuerda de qué club y qué lista es (`ed.origen`, «el-merengue:ventas»); si ya existe, se le suman
+  los pases que no tenía (`j.deMapaFut`, el id de MapaFut). Lo elegido queda en `pfc:transferencias:<club>:<lista>`.
+  Los datos salen de `transferencias-clubes.ts` de MapaFut con `node --experimental-strip-types
+  scripts/importar-transferencias.mjs <carpeta de MapaFut>`, que escribe `js/transferencias.js`. Los escudos son solo
+  los de PF (`escudos-pf/`, para que todos tengan el mismo tamaño): un pase cuyo club no tiene escudo de PF se ve con
+  «Falta el escudo de …» y no se elige; el script lista los que faltan, y cuando PF los manda, van a `escudos-pf/` y se
+  vuelve a correr. Así entraron Real Madrid y Barcelona a los clubes del inicio.
 - **Adivina la formación** (`#/formacion`, PF, 20/12/2026): los once titulares de un partido recordado, en una cancha
   en perspectiva, como en la tele, con un «?» en cada puesto; el notero toca a cada uno que el hincha dice bien y su
   placa gira con el nombre; con TERMINAR aparecen los que no dijo, en gris. Las formaciones son las de «Partidos

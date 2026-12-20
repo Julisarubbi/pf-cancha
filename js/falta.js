@@ -89,6 +89,20 @@ function guardarEdicion(ed) {
     guardar(CLAVE, todas);
 }
 const nuevoId = (letra) => letra + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+// Una edición de «Adivinar la transferencia» armada desde la página de un club (js/transferencias-club.js, PF,
+// 20/12/2026): las ventas o las compras más caras, con los escudos, el monto y el año; la foto la pone PF después. Si ya
+// hay una de ese club y esa lista (`origen`), se le suman al final los pases que no tenía (`deMapaFut`: el id del pase en
+// MapaFut). Devuelve la edición y cuántos se sumaron.
+export function edicionDeClub(origen, nombre, pases) {
+    const ed = ediciones().find((e) => e.juego === 'pase' && e.origen === origen) ?? { id: nuevoId('e'), nombre, tonos: null, jugadores: [], juego: 'pase', origen };
+    const ya = new Set((ed.jugadores ?? []).map((j) => j.deMapaFut).filter(Boolean));
+    const nuevos = pases.filter((p) => !ya.has(p.id)).map((p) => ({
+        id: nuevoId('j'), nombre: p.jugador, esc: p.esc.map((e) => ({ club: e.club, anios: '', src: e.src })), falta: null, monto: p.monto, anio: p.anio, deMapaFut: p.id
+    }));
+    ed.jugadores = [...(ed.jugadores ?? []), ...nuevos];
+    guardarEdicion(ed);
+    return { ed, sumados: nuevos.length };
+}
 
 // ---------- Los juegos de ediciones (PF, 19/12/2026) ----------
 // Estas pantallas (las ediciones, la edición con su fondo, marco y colores, cada jugador, el juego acostado y «Cargar

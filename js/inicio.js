@@ -10,6 +10,7 @@
 import { PLANTELES } from './planteles.js';
 import { CARRERAS } from './carreras.js';
 import { LISTAS } from './listas.js';
+import { TRANSFERENCIAS } from './transferencias.js';
 import { estiloDe } from './estilos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,7 +28,10 @@ export const CLUBES = [
     { slug: 'el-ciclon', nombre: 'San Lorenzo', escudo: 'img/inicio/el-ciclon.webp', franjas: ['#1f4fc4', '#c4142f'] },
     { slug: 'el-rojo', nombre: 'Independiente', escudo: 'img/inicio/el-rojo.webp', franjas: ['#c8102e'] },
     { slug: 'seleccion', nombre: 'Selección', escudo: 'img/inicio/seleccion.webp', franjas: ['#75aadb', '#ffffff', '#75aadb'] },
-    { slug: 'el-canalla', nombre: 'Central', escudo: 'img/inicio/el-canalla.webp', franjas: ['#003d7d', '#ffd100'] }
+    { slug: 'el-canalla', nombre: 'Central', escudo: 'img/inicio/el-canalla.webp', franjas: ['#003d7d', '#ffd100'] },
+    // Desde el 20/12/2026, con las transferencias de MapaFut (el Merengue y el Culé).
+    { slug: 'el-merengue', nombre: 'Real Madrid', escudo: 'img/inicio/el-merengue.webp', franjas: ['#ffffff', '#febe10', '#ffffff'] },
+    { slug: 'el-cule', nombre: 'Barcelona', escudo: 'img/inicio/el-cule.webp', franjas: ['#a50044', '#004d98'] }
 ];
 
 // Los juegos de un club, con lo que hace falta para mostrarlos. Un club tiene un juego si hay datos para él.
@@ -49,6 +53,15 @@ const JUEGOS = [
         hay: (s) => Boolean(CARRERAS[s]?.jugadores?.length),
         dato: (s) => `${CARRERAS[s].jugadores.length} carreras`,
         href: (s) => `#/carrera/${s}`
+    },
+    {
+        id: 'transferencias',
+        titulo: 'Adivinar la transferencia',
+        desc: 'Las ventas y las compras más caras del club: de dónde salió, adónde fue y cuánto se pagó. El hincha dice quién es.',
+        etiquetas: [['VENTAS', 'var(--queda)'], ['COMPRAS', 'var(--queda)']],
+        hay: (s) => Boolean(TRANSFERENCIAS[s]),
+        dato: (s) => `${TRANSFERENCIAS[s].ventas.pases.length + TRANSFERENCIAS[s].compras.pases.length} pases`,
+        href: (s) => `#/transferencias/${s}`
     },
     {
         id: 'top',

@@ -4,6 +4,7 @@
 //   ¿De quién es esta carrera?: #/carrera (clubes) · #/carrera/<club> (la tanda) · #/carrera/<club>/jugar
 //   ¿Qué equipo falta?: #/falta (ediciones) · #/falta/<edición> · #/falta/<edición>/jugador/<jugador> · #/falta/<edición>/jugar
 //   ¿Quién es? Por su carrera (#/quien) y Adivinar la transferencia (#/pase): las mismas pantallas que falta
+//   Adivinar la transferencia desde un club: #/transferencias/<club> (ventas) · #/transferencias/<club>/compras
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
@@ -24,6 +25,7 @@ import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } fro
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
 import { htmlInicio, pantallaClub, pantallaEditar, FORMATOS_EDITAR } from './inicio.js';
+import { transferenciasClub } from './transferencias-club.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, inicioDePista } from './sonidos.js';
@@ -560,6 +562,11 @@ function ir() {
         if (partes[2] === 'video') return faltaVideo(app, ed); // cargar un video ya grabado
         if (partes[2] === 'jugador' && partes[3]) return faltaJugador(app, ed, decodeURIComponent(partes[3]));
         return faltaEdicion(app, ed);
+    }
+    // Adivinar la transferencia desde cada club (js/transferencias-club.js): arma una edición de #/pase.
+    if (partes[0] === 'transferencias') {
+        salirDelJuego();
+        return transferenciasClub(app, partes[1], partes[2] === 'compras' ? 'compras' : 'ventas');
     }
     if (partes[0] === 'carrera') {
         salirDelJuego();

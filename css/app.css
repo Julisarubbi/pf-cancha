@@ -258,6 +258,14 @@ a { color: inherit; }
 .fila-carrera .datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fila-carrera .datos b { font-size: 15px; font-weight: 600; }
 .fila-carrera .datos small { font-size: 12px; color: var(--apagado); }
+/* Adivinar la transferencia desde un club (js/transferencias-club.js): Ventas | Compras y los dos escudos del pase. */
+.pase-tipos { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: #0d1410; }
+.pase-tipo { flex: 1; padding: 10px 0; border-radius: 9px; color: var(--apagado); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
+.pase-tipo.activo { background: var(--queda); color: var(--fondo); font-weight: 800; }
+.fila-pase .pase-escudos { flex: none; display: flex; align-items: center; gap: 3px; color: var(--apagado); }
+.fila-pase .pase-escudos img, .fila-pase .pase-sin { width: 30px; height: 30px; object-fit: contain; }
+.fila-pase .pase-sin { box-sizing: border-box; border: 2px dashed #415f4b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+.fila-pase.sin-escudo { cursor: default; opacity: 0.55; }
 .barra-tanda { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
 .barra-fila { display: flex; align-items: center; gap: 12px; }
 .barra-fila .boton { flex: 1; }
