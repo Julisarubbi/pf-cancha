@@ -142,6 +142,11 @@ export function htmlInicio() {
       <p>De qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador: con ACERTÓ aparece la foto y el nombre.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/formacion">
+      <span class="juego-cabeza"><h2>Adivina la formación</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Los once de un partido recordado en la cancha, con un «?» en cada puesto: el hincha los va diciendo y aparecen. Las finales del Real Madrid y del Barcelona, los clásicos de River, Boca y más, de MapaFut.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span><span style="background:#5A6075">NO LO DIJO</span></span><small>Celular acostado</small></span>
+    </a>
     <a class="juego-tarjeta" href="#/juntos">
       <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>
       <p>Dos jugadores en dos figuritas y un escudo con «?»: con ACERTÓ gira y aparece el club donde jugaron juntos. El video sale sin fondo, para encima de la grabación.</p>

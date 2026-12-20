@@ -671,6 +671,23 @@ function tocar(e) {
         return ponerCampo('posY', 0);
     }
     if (cero === 'tonos') return ponerTono(null);
+    const cartel = e.target.closest('[data-cartel-aca],[data-cartel-sacar],[data-cartel-sumar]');
+    if (cartel && juegoDe(m.ronda).carteles) {
+        const lista = (m.ronda.carteles ?? []).map((x) => ({ ...x }));
+        const d = cartel.dataset;
+        if (d.cartelSumar !== undefined) {
+            lista.push({ desde: m.t, hasta: m.t + 4 });
+            return ponerCarteles(lista, m.t);
+        }
+        if (d.cartelSacar !== undefined) {
+            lista.splice(Number(d.cartelSacar), 1);
+            return ponerCarteles(lista);
+        }
+        const [i, cual] = d.cartelAca.split(':');
+        if (!lista[i]) return;
+        lista[i][cual] = m.t;
+        return ponerCarteles(lista, m.t);
+    }
     if (transicion !== undefined) return ponerTransicion(transicion);
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
@@ -1455,7 +1472,7 @@ ${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar
         html += '</section>';
     }
     // 2. Lo de toda la ronda, en cajas que se abren.
-    if (juego.encuadre || juego.woosh || juego.transiciones) html += `<h2 class="ronda-rotulo">${juego.presentacion ? '3 · ' : ''}Ajustes</h2>`;
+    if (juego.encuadre || juego.woosh || juego.transiciones || juego.carteles) html += `<h2 class="ronda-rotulo">${juego.presentacion ? '3 · ' : ''}Ajustes</h2>`;
     if (juego.transiciones) {
         // Cómo se pasa de una gráfica a la otra (falta): se elige y se ve en el tablero, en el próximo cambio.
         const ya = juego.transiciones.de(r), T = juego.transiciones.lista;
@@ -1475,6 +1492,21 @@ ${juego.filas ? (() => {
     return `<div class="ronda-fila"><label class="ronda-etq" for="campo-filas">Filas</label><input class="ronda-campo" id="campo-filas" type="number" step="1" min="0" max="6" value="${Number.isInteger(r.filas) ? r.filas : 0}" data-campo="filas"><span class="ronda-unidad">0 es automático · hoy: ${G.fila.join(' + ')}</span></div>`;
 })() : ''}
 ${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (100 % y 0)</button>' : ''}
+</details>`;
+    }
+    if (juego.carteles) {
+        // El cartel LED de MAPAFUT.COM (Adivina la formación, PF, 20/12/2026): los tramos en que aparece, los que se
+        // quiera. Cada uno se prende al principio y se apaga al final.
+        const tramos = r.carteles ?? [];
+        const seg = (x) => (Math.round(x * 10) / 10).toFixed(1);
+        html += `<details class="ronda-caja" data-caja="carteles"${abierta('carteles')}><summary><b>Cartel de MapaFut</b><small>${tramos.length ? `${tramos.length} ${tramos.length === 1 ? 'vez' : 'veces'}` : 'no aparece'}</small></summary>
+<p class="ronda-explica">El cartel LED de MAPAFUT.COM al pie de la cancha. Puede aparecer las veces que quieras: cada vez, desde y hasta qué segundo. Mové el cursor en la onda y tocá «Acá» para poner ahí el principio o el final.</p>
+${tramos.map((x, i) => `<div class="ronda-fila cartel-fila"><span class="ronda-etq">${i + 1}.ª vez</span>
+<input class="ronda-campo" type="number" step="0.1" min="0" value="${seg(x.desde)}" data-campo="cartel:${i}:desde" aria-label="Desde (segundos)"><button class="ronda-texto" data-cartel-aca="${i}:desde">Acá</button>
+<span class="ronda-unidad">a</span>
+<input class="ronda-campo" type="number" step="0.1" min="0" value="${seg(x.hasta)}" data-campo="cartel:${i}:hasta" aria-label="Hasta (segundos)"><button class="ronda-texto" data-cartel-aca="${i}:hasta">Acá</button>
+<button class="ronda-texto rojo" data-cartel-sacar="${i}">Sacar</button></div>`).join('')}
+<button class="ronda-texto" data-cartel-sumar>+ Cartel (desde el cursor)</button>
 </details>`;
     }
     if (juego.woosh) {
@@ -1606,6 +1638,14 @@ function tocarPresentacion(que, k, src) {
 
 // Un número escrito en una de las cajas (presentación, tamaño, woosh).
 function ponerCampo(campo, texto) {
+    if (campo?.startsWith('cartel:')) {
+        const [, i, cual] = campo.split(':');
+        const n = Number(String(texto).replace(',', '.'));
+        const lista = (m.ronda.carteles ?? []).map((x) => ({ ...x }));
+        if (!Number.isFinite(n) || !lista[i]) return pintarExtra();
+        lista[i][cual] = n;
+        return ponerCarteles(lista, n);
+    }
     if (campo === 'tonoBarra' || campo === 'tonoCirculo') return ponerTono(campo === 'tonoBarra' ? 'barra' : 'circulo', texto);
     if (campo?.startsWith('tono:')) return ponerTono(campo.slice(5), texto);
     const juego = juegoDe(m.ronda);
@@ -1639,6 +1679,35 @@ function ponerCampo(campo, texto) {
     pintarSalida();
     cambiarRonda(m.id, { desde: r.desde ?? null, escala: r.escala, posY: r.posY, woosh: r.woosh, filas: r.filas, wooshCrece: r.wooshCrece }).catch(() => {});
     if (campo === 'desde') m.t = juego.presentacion.desde(r) + 0.4;
+    pintarExtra();
+    dibujarTodo();
+}
+
+// Los tramos del cartel: ordenados, dentro del video, de al menos medio segundo, y los que se pisan, juntos (así el
+// cartel no se prende y se apaga de golpe). El cursor va un poco antes de `ver`, para mirarlo con Escuchar.
+function ponerCarteles(lista, ver = null) {
+    parar();
+    const r = m.ronda;
+    const largo = duracionDeRonda(r);
+    const limpios = lista
+        .map((x) => {
+            const desde = Math.max(0, Math.round(Math.min(x.desde, x.hasta) * 100) / 100);
+            return { desde, hasta: Math.max(desde + 0.5, Math.round(Math.max(x.desde, x.hasta) * 100) / 100) };
+        })
+        .sort((a, b) => a.desde - b.desde)
+        .reduce((v, x) => {
+            const u = v.at(-1);
+            if (u && x.desde <= u.hasta + 0.4) u.hasta = Math.max(u.hasta, x.hasta);
+            else v.push(x);
+            return v;
+        }, [])
+        .filter((x) => x.desde < Math.max(largo, x.desde + 1));
+    r.carteles = limpios;
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, { carteles: limpios }).catch(() => {});
+    if (ver !== null) m.t = Math.max(0, ver - 0.5);
     pintarExtra();
     dibujarTodo();
 }

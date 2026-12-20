@@ -26,6 +26,7 @@ import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFo
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
+import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -265,6 +266,38 @@ const juntos = {
     transiciones: null,
     fotos: false,
     moverFoto: null
+};
+
+// Adivina la formación (PF, 20/12/2026): cada marca es un jugador que dijo (a.i, el lugar en la formación); en su
+// momento su placa gira y aparece el nombre. Al terminar (r.fin, la raya «Termina»), los que no dijo aparecen en gris.
+// Sale sin fondo (transparente o magenta en 4K), con escala y altura, y con el cartel LED de MAPAFUT.COM en los tramos
+// que se elijan (r.carteles: [{ desde, hasta }], en «Cartel de MapaFut»).
+const formacion = {
+    titulo: 'Adivina la formación',
+    tituloDe: (r) => `Adivina la formación · ${r.nombreClub ?? ''} · ${r.partido?.titulo ?? ''}`,
+    ancho: VISTA_FORMACION.ancho,
+    alto: VISTA_FORMACION.alto,
+    salida: SALIDA_FORMACION,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_FORMACION,
+    carteles: CARTEL,
+    preparar: (r) => prepararFormacion(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarFormacionVideo(c, t, r, marcas, opciones),
+    // Hasta 2 s después de que aparece el último que no dijo (o de la última marca, o del último cartel).
+    duracion: (r) => {
+        const faltan = (r.partido?.titulares?.length ?? 11) - r.aciertos.length;
+        return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + 2, ...r.aciertos.map((a) => a.momento + 2.5), ...(r.carteles ?? []).map((x) => x.hasta + 0.6)));
+    },
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const t = r.partido?.titulares?.[a.i];
+        return { corto: String(t?.corto ?? t?.nombre ?? '?').toUpperCase(), detalle: 'LO DIJO', color: '#19e065', frase: 'aparece su nombre' };
+    },
+    resumen: (r) => `${r.aciertos.length} de ${r.partido?.titulares?.length ?? 11}`,
+    // Cada uno, después de que entró la cancha y antes de que termine.
+    limites: (r) => [0.8, Math.max(0.8, r.fin - 0.05)],
+    extras: [TERMINA]
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
@@ -545,7 +578,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

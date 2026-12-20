@@ -17,6 +17,7 @@ import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, sal
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { pantallaTaller } from './taller.js';
+import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
@@ -315,6 +316,7 @@ function jugar(slug) {
 function salirDelJuego() {
     salirDeCarrera();
     salirDeFalta();
+    salirDeFormacion();
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
@@ -460,7 +462,7 @@ function avisarSinSenal() {
 let versionNueva = false;
 const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 const enJuego = (p) =>
-    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
+    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && p[3] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
     ['categorias', 'grilla', 'escala', 'piramide'].includes(p[0]) || (p[0] === 'editar' && Boolean(p[1]));
 function avisarVersionNueva() {
     const ya = document.getElementById('version-nueva');
@@ -487,7 +489,7 @@ function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).
-    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'formacion' && partes[3] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
@@ -565,6 +567,11 @@ function ir() {
         if (partes[2] === 'jugar') return carreraJugar(app, partes[1]);
         if (partes[2] === 'video') return carreraVideo(app, partes[1]); // cargar un video ya grabado
         return carreraTanda(app, partes[1]);
+    }
+    // Adivina la formación (js/formacion.js): los clubes, sus partidos, cada partido y el juego.
+    if (partes[0] === 'formacion') {
+        salirDelJuego();
+        return pantallaFormacion(app, partes);
     }
     if (partes[0] === 'taller') {
         salirDelJuego();

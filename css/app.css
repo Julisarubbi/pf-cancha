@@ -1325,6 +1325,38 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-marco-opciones .falta-subir { flex: none; width: auto; margin-top: 0; }
 /* Correr la foto del jugador (en la edición y en la ronda): las cuatro flechas y «Centrar», en una fila. */
 .falta-mover { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* Adivina la formación (js/formacion.js): los clubes, los partidos, la vista previa y los nombres cortos. */
+.formacion-pagina { padding-bottom: 190px; }
+.formacion-lista, .formacion-partidos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.formacion-club, .formacion-partido { min-width: 0; box-sizing: border-box; }
+.formacion-grupos { display: flex; flex-direction: column; gap: 10px; }
+.formacion-grupo > b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
+@media (min-width: 900px) { .formacion-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.formacion-club, .formacion-partido { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); color: var(--texto); text-decoration: none; }
+.formacion-club img { flex: none; width: 46px; height: 46px; object-fit: contain; }
+.formacion-club span, .formacion-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.formacion-club b, .formacion-datos b { font-size: 16px; }
+.formacion-club small, .formacion-datos small { font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.formacion-resultado { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; background: #0d1410; }
+.formacion-resultado img { width: 30px; height: 30px; object-fit: contain; }
+.formacion-resultado b { font: 20px Anton, Impact, sans-serif; letter-spacing: 0.02em; white-space: nowrap; }
+.formacion-vista { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; border-radius: 14px; background: #070a08; touch-action: none; cursor: grab; margin: 10px 0 6px; }
+.formacion-vista.parada { aspect-ratio: 1080 / 1080; max-width: 480px; }
+.formacion-vista-modo { flex-wrap: wrap; }
+.formacion-estilos { display: inline-flex; gap: 6px; margin-left: auto; }
+.formacion-tonos label { white-space: nowrap; }
+.formacion-jugadores { display: flex; flex-direction: column; gap: 6px; }
+.formacion-jugador { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 150px); align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 4px 12px; border-radius: 12px; background: #0d1410; }
+.formacion-linea { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
+.formacion-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.formacion-jugador input, .formacion-tira input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }
+.formacion-tira input { max-width: 420px; }
+@media (max-width: 480px) { .formacion-jugador { grid-template-columns: minmax(0, 1fr) 130px; } .formacion-linea { display: none; } }
+/* Rondas: los tramos del cartel de MapaFut (js/rondas-pantalla.js). */
+.cartel-fila { flex-wrap: wrap; gap: 6px; }
+.cartel-fila .ronda-campo { width: 72px; }
+.cartel-fila .ronda-etq { min-width: 52px; }
+.cartel-fila .ronda-texto { padding: 0 6px; white-space: nowrap; }
 /* ¿Dónde jugaron juntos?: los dos jugadores de la pareja, cada uno con su figurita para encuadrar la foto (js/falta.js). */
 .juntos-jugadores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .juntos-jugador { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border-radius: 12px; background: #0d1410; }

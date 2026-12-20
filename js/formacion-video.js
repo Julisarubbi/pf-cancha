@@ -1,0 +1,437 @@
+// «Adivina la formación» (PF, 20/12/2026): la cancha en perspectiva, como en la tele, con los once titulares de un
+// partido en sus puestos. Arriba, el partido: los dos escudos con el resultado y la tira con el torneo. Cada jugador va
+// con su camiseta y su placa: «?» hasta que el hincha lo dice; ahí la placa gira como una moneda y aparece el nombre con
+// un destello. Al terminar, los que no dijo aparecen de a uno, en gris. Al pie de la cancha, un cartel LED de
+// MAPAFUT.COM, como los de los estadios, que se prende y se apaga en los tramos que se elijan en Rondas (los que se
+// quiera: r.carteles = [{ desde, hasta }]).
+//
+// El mismo dibujo va en dos lugares:
+// - La cancha (dibujarFormacionCancha): 1920 × 1080, sobre un fondo oscuro, para jugar con el celular acostado y en
+//   las vistas previas.
+// - El video (dibujarFormacionVideo): sin fondo (transparente o con fondo magenta, en 4K), en 1080 × 1920, más abajo
+//   del medio, para ponerlo encima de la grabación, con su escala y su altura como Grande, Mediano, Chico.
+//
+// La ronda trae: club (clave), partido { titulo, tira, rival, local, gl, gr, titulares: [{ nombre, corto, l, u, v }] }
+// (u y v: el lugar de cada uno en la cancha, de −1 a 1 a lo ancho y de 0 (el arco propio) a 1 a lo largo), colores
+// (los de COLORES_FORMACION), escudos { club, rival }, aciertos [{ i, momento }], fin (cuándo terminó) y carteles.
+
+import { MAGENTA } from './motor-magenta.js';
+
+// ---------- Las fotos y las letras ----------
+const imagenes = new Map();
+function cargar(src) {
+    if (!src) return Promise.resolve(null);
+    if (imagenes.has(src)) return Promise.resolve(imagenes.get(src));
+    return new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => {
+            imagenes.set(src, im);
+            ok(im);
+        };
+        im.onerror = () => ok(null);
+        im.src = src;
+    });
+}
+export async function prepararFormacion(r) {
+    try {
+        await Promise.all([document.fonts?.load('40px Anton'), document.fonts?.load('800 20px "Plus Jakarta Sans"')]);
+    } catch {
+        /* sigue con las del sistema */
+    }
+    await Promise.all([cargar(r.escudos?.club), cargar(r.escudos?.rival)]);
+}
+
+// ---------- Los colores (cada club arranca con los suyos y se cambian en «Los colores») ----------
+const HEX = /^#[0-9a-f]{6}$/i;
+const luz = (h) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export const LUGARES_FORMACION = [
+    ['cesped', 'Cancha'], ['lineas', 'Líneas'], ['borde', 'Borde'],
+    ['camiseta', 'Camiseta'], ['arquero', 'Arquero'],
+    ['placa', 'Placa'], ['letra', 'Su letra'], ['sombra', 'Su sombra'],
+    ['incognita', 'Placa «?»'], ['incognitaLetra', 'El «?»'], ['noDijo', 'Los que no dijo'],
+    ['marcador', 'Resultado'], ['marcadorLetra', 'Su letra'], ['tira', 'Tira del torneo'], ['tiraLetra', 'Su letra'],
+    ['cartel', 'Cartel'], ['cartelLetra', 'Su letra'], ['cartelBrillo', 'Su brillo']
+];
+// Los de arranque de un club ({ camiseta, acento }, de js/formaciones.js).
+export function coloresDeClub(club) {
+    const acento = HEX.test(club?.acento ?? '') ? club.acento.toUpperCase() : '#19E065';
+    const camiseta = HEX.test(club?.camiseta ?? '') ? club.camiseta.toUpperCase() : '#FFFFFF';
+    const oscuro = '#0B0B0B';
+    return {
+        cesped: '#1F6B3A',
+        lineas: '#FFFFFF',
+        borde: acento,
+        camiseta,
+        arquero: acento.toUpperCase() === camiseta ? '#F2C94C' : acento,
+        placa: '#FFFFFF',
+        letra: oscuro,
+        sombra: acento,
+        incognita: '#0A0E1C',
+        incognitaLetra: luz(acento) < 0.18 ? '#FFFFFF' : acento,
+        noDijo: '#5A6075',
+        marcador: oscuro,
+        marcadorLetra: '#FFFFFF',
+        tira: acento,
+        tiraLetra: luz(acento) > 0.55 ? oscuro : '#FFFFFF',
+        cartel: '#07090F',
+        cartelLetra: luz(acento) < 0.18 ? '#FFFFFF' : acento,
+        cartelBrillo: luz(acento) < 0.18 ? '#FFFFFF' : acento
+    };
+}
+// Los colores de la ronda, completos (los que falten, los de arranque).
+const coloresDe = (r) => ({ ...coloresDeClub(null), ...(r.coloresBase ?? {}), ...Object.fromEntries(Object.entries(r.colores ?? {}).filter(([, v]) => HEX.test(v))) });
+
+// ---------- Dónde va cada uno (lo arma solo; después se puede mover a mano) ----------
+const ALTURA = { ARQ: 0.1, DEF: 0.34, MED: 0.6, DEL: 0.86 };
+const ANCHOS = { 1: [0], 2: [0.3, -0.3], 3: [0.55, 0, -0.55], 4: [0.72, 0.25, -0.25, -0.72], 5: [0.8, 0.4, 0, -0.4, -0.8], 6: [0.85, 0.51, 0.17, -0.17, -0.51, -0.85] };
+// titulares: [[nombre, apellido, línea, orden], …] (js/formaciones.js) → el lugar de cada uno ({ u, v }). El orden va de
+// derecha a izquierda: el 1 de los defensores es el lateral derecho, que en la cancha va a la derecha.
+export function lugaresSolos(titulares) {
+    const porLinea = {};
+    for (const t of titulares) (porLinea[t[2]] ??= []).push(t);
+    return titulares.map((t) => {
+        const linea = porLinea[t[2]].slice().sort((a, b) => a[3] - b[3]);
+        const n = linea.length;
+        const us = ANCHOS[n] ?? Array.from({ length: n }, (_, k) => 0.9 - (1.8 * k) / (n - 1));
+        return { u: us[linea.indexOf(t)], v: ALTURA[t[2]] ?? 0.5 };
+    });
+}
+
+// ---------- La cancha (en medidas de la escena: 1080 de ancho) ----------
+const ESC = { cx: 540, yb: 1440, yt: 850, Wb: 1040, d: 0.5, marcador: 775 };
+const s1 = 1 / (1 + ESC.d);
+const sv = (v) => 1 / (1 + ESC.d * v);
+const Y = (v) => ESC.yb - ((ESC.yb - ESC.yt) * (1 - sv(v))) / (1 - s1);
+const X = (u, v) => ESC.cx + ((u * ESC.Wb) / 2) * sv(v);
+// El punto de la escena donde va un lugar de la cancha, y al revés (para mover a los jugadores con el dedo).
+export const escenaDe = (u, v) => ({ x: X(u, v), y: Y(v) });
+export function lugarDe(x, y) {
+    const f = Math.max(0, Math.min(1, (ESC.yb - y) / (ESC.yb - ESC.yt)));
+    const s = 1 - f * (1 - s1);
+    const v = (1 / s - 1) / ESC.d;
+    const u = (x - ESC.cx) / ((ESC.Wb / 2) * s);
+    return { u: Math.max(-0.95, Math.min(0.95, u)), v: Math.max(0.04, Math.min(0.96, v)) };
+}
+
+// ---------- Ayudas ----------
+const cl = (x) => Math.max(0, Math.min(1, x));
+const av = (t, a, d) => cl((t - a) / d);
+const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+const atras = (p) => {
+    const s = 1.70158;
+    return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2);
+};
+function texto(c, t, x, y, fuente, color) {
+    c.font = fuente;
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillText(t, x, y + c.measureText('H').actualBoundingBoxAscent / 2);
+}
+function inclinado(c, cx, cy, w, h, color) {
+    const d = Math.tan((10 * Math.PI) / 180) * (h / 2);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(cx - w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 + d, cy - h / 2);
+    c.lineTo(cx + w / 2 - d, cy + h / 2);
+    c.lineTo(cx - w / 2 - d, cy + h / 2);
+    c.closePath();
+    c.fill();
+}
+// La letra que entra en `max` de ancho (de `tam` para abajo, hasta 18).
+function tamQueEntra(c, t, tam, max) {
+    c.font = `${tam}px Anton, Impact, sans-serif`;
+    const w = c.measureText(t).width;
+    return w + tam * 1.1 > max ? Math.max(18, Math.floor((tam * (max - tam * 0.2)) / (w + tam * 0.9))) : tam;
+}
+// Una placa inclinada centrada en (0, 0), con su sombra (si hay) y un ancho mínimo.
+function placa(c, t, tam, fondo, letra, sombra, minW = 0) {
+    c.font = `${tam}px Anton, Impact, sans-serif`;
+    const w = Math.max(minW, c.measureText(t).width + tam * 1.1), h = tam * 1.45;
+    if (sombra) inclinado(c, tam * 0.16, tam * 0.16, w, h, sombra);
+    inclinado(c, 0, 0, w, h, fondo);
+    texto(c, t, 0, 0, `${tam}px Anton, Impact, sans-serif`, letra);
+    return w;
+}
+function camiseta(c, x, y, cs, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x - cs * 0.5, y - cs * 0.6);
+    c.lineTo(x - cs * 0.2, y - cs * 0.75);
+    c.lineTo(x + cs * 0.2, y - cs * 0.75);
+    c.lineTo(x + cs * 0.5, y - cs * 0.6);
+    c.lineTo(x + cs * 0.38, y - cs * 0.3);
+    c.lineTo(x + cs * 0.3, y - cs * 0.35);
+    c.lineTo(x + cs * 0.3, y + cs * 0.15);
+    c.lineTo(x - cs * 0.3, y + cs * 0.15);
+    c.lineTo(x - cs * 0.3, y - cs * 0.35);
+    c.lineTo(x - cs * 0.38, y - cs * 0.3);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.25)';
+    c.lineWidth = 1.5;
+    c.stroke();
+}
+function escudo(c, im, cx, cy, lado) {
+    if (!im) return;
+    const s = Math.min(lado / im.naturalWidth, lado / im.naturalHeight);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.45)';
+    c.shadowBlur = 14;
+    c.shadowOffsetY = 4;
+    c.drawImage(im, cx - (im.naturalWidth * s) / 2, cy - (im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+    c.restore();
+}
+const quad = (c, u0, v0, u1, v1) => {
+    c.beginPath();
+    c.moveTo(X(u0, v0), Y(v0));
+    c.lineTo(X(u1, v0), Y(v0));
+    c.lineTo(X(u1, v1), Y(v1));
+    c.lineTo(X(u0, v1), Y(v1));
+    c.closePath();
+};
+const conAlfa = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+
+// En qué orden entran y se destapan al final: del arquero a los delanteros, y en cada línea de derecha a izquierda.
+const ordenDe = (ts) => ts.map((t, i) => i).sort((a, b) => ts[a].v - ts[b].v || ts[b].u - ts[a].u);
+
+// ---------- La escena entera (en medidas de la escena) ----------
+// La placa de cada jugador: su caja (para tocarla en la cancha) se anota en `cajas`.
+function escena(c, t, r, marcas, cajas) {
+    const k = coloresDe(r);
+    const p = r.partido;
+    const ts = p.titulares;
+    // La cancha entra inclinándose, desde el pie.
+    const ent = atras(av(t, 0, 0.6));
+    c.save();
+    c.globalAlpha *= cl(av(t, 0, 0.25));
+    c.translate(0, ESC.yb);
+    c.scale(1, 0.35 + 0.65 * ent);
+    c.translate(0, -ESC.yb);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.55)';
+    c.shadowBlur = 40;
+    c.shadowOffsetY = 18;
+    quad(c, -1, 0, 1, 1);
+    c.fillStyle = k.cesped;
+    c.fill();
+    c.restore();
+    for (let f = 0; f < 8; f++) {
+        quad(c, -1, f / 8, 1, (f + 1) / 8);
+        c.fillStyle = f % 2 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.06)';
+        c.fill();
+    }
+    c.strokeStyle = conAlfa(k.lineas, 0.6);
+    c.lineWidth = 4;
+    quad(c, -0.96, 0.02, 0.96, 0.98);
+    c.stroke();
+    quad(c, -0.45, 0.02, 0.45, 0.2);
+    c.stroke();
+    quad(c, -0.2, 0.02, 0.2, 0.08);
+    c.stroke();
+    c.beginPath();
+    for (let a = 0; a <= 1.001; a += 0.02) {
+        const u = -0.22 + 0.44 * a, v = 0.98 - 0.12 * Math.sin(Math.PI * a);
+        a ? c.lineTo(X(u, v), Y(v)) : c.moveTo(X(u, v), Y(v));
+    }
+    c.stroke();
+    c.strokeStyle = k.borde;
+    c.lineWidth = 8;
+    quad(c, -1, 0, 1, 1);
+    c.stroke();
+    c.restore();
+
+    // Los jugadores.
+    const orden = ordenDe(ts);
+    const dijo = new Map(marcas.filter((a) => t >= a.momento).map((a) => [a.i, a.momento]));
+    const terminado = Number.isFinite(r.fin) && t >= r.fin;
+    const faltan = orden.filter((i) => !dijo.has(i));
+    // Cuántos hay en cada línea, para el ancho que tiene cada placa.
+    const porLinea = {};
+    for (const x of ts) porLinea[x.l] = (porLinea[x.l] ?? 0) + 1;
+    orden.forEach((i, j) => {
+        const x = ts[i];
+        const aparece = av(t, 0.45 + j * 0.06, 0.3);
+        if (aparece <= 0) return;
+        const s = sv(x.v);
+        const px = X(x.u, x.v), py = Y(x.v);
+        const nombre = String(x.corto || x.nombre || '').toUpperCase();
+        const max = Math.min(300, (ESC.Wb * s) / (porLinea[x.l] ?? 4) - 12);
+        const tam0 = Math.round(34 * (0.78 + 0.22 * s));
+        const tam = tamQueEntra(c, nombre, tam0, max);
+        c.save();
+        c.translate(px, py);
+        const pop = 0.6 + 0.4 * atras(aparece);
+        c.scale(pop, pop);
+        c.globalAlpha *= cl(aparece * 1.6);
+        camiseta(c, 0, -tam0 * 1.55, 30 * (0.8 + 0.2 * s), x.l === 'ARQ' ? k.arquero : k.camiseta);
+        // ¿Cómo va su placa? Dicho: gira y aparece el nombre. Al terminar, los que no dijo, de a uno, en gris.
+        let gira = 0, cara = 'incognita', brillo = 0;
+        if (dijo.has(i)) {
+            const q = av(t, dijo.get(i), 0.42);
+            gira = q;
+            if (q >= 0.5) cara = 'si';
+            brillo = Math.max(0, 1 - (t - dijo.get(i)) / 0.9);
+        } else if (terminado) {
+            const q = av(t, r.fin + 0.25 + faltan.indexOf(i) * 0.12, 0.42);
+            gira = q;
+            if (q >= 0.5) cara = 'no';
+        }
+        c.scale(Math.max(0.03, Math.abs(Math.cos(Math.PI * gira))), 1);
+        const minimo = 120 * (0.8 + 0.2 * s);
+        if (cara === 'incognita') placa(c, '?', tam0, k.incognita, k.incognitaLetra, null, minimo);
+        else if (cara === 'no') placa(c, nombre, tam, k.noDijo, '#FFFFFF', 'rgba(0,0,0,.45)');
+        else {
+            if (brillo > 0) {
+                c.shadowColor = `rgba(255,255,255,${0.95 * brillo})`;
+                c.shadowBlur = 40 * brillo;
+            }
+            placa(c, nombre, tam, k.placa, k.letra, k.sombra);
+        }
+        c.restore();
+        if (cajas) {
+            c.font = `${tam}px Anton, Impact, sans-serif`;
+            const w = Math.max(minimo, c.measureText(cara === 'incognita' ? '?' : nombre).width + tam * 1.1);
+            cajas[i] = { x: px - w / 2, y: py - tam0 * 2.2, w, h: tam0 * 3 };
+        }
+    });
+
+    // El cartel LED al pie de la cancha, en sus tramos.
+    cartel(c, t, r, k);
+
+    // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira.
+    const pm = easeOut(av(t, 0.15, 0.45));
+    if (pm > 0) {
+        const y = ESC.marcador - 30 * (1 - pm);
+        c.save();
+        c.globalAlpha *= pm;
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,.5)';
+        c.shadowBlur = 24;
+        c.shadowOffsetY = 8;
+        inclinado(c, ESC.cx, y, 560, 92, k.marcador);
+        c.restore();
+        const club = imagenes.get(r.escudos?.club) ?? null, rival = imagenes.get(r.escudos?.rival) ?? null;
+        const [izq, der] = p.local ? [club, rival] : [rival, club];
+        const [gi, gd] = p.local ? [p.gl, p.gr] : [p.gr, p.gl];
+        escudo(c, izq, ESC.cx - 205, y, 76);
+        escudo(c, der, ESC.cx + 205, y, 76);
+        texto(c, `${gi} - ${gd}`, ESC.cx, y - 6, '64px Anton, Impact, sans-serif', k.marcadorLetra);
+        const tira = String(p.tira || p.titulo || '').toUpperCase();
+        if (tira) {
+            c.translate(ESC.cx, y + 64);
+            placa(c, tira, tamQueEntra(c, tira, 30, 640), k.tira, k.tiraLetra, null);
+        }
+        c.restore();
+    }
+}
+
+// ---------- El cartel LED ----------
+// En cada tramo: se prende de izquierda a derecha como una pantalla, con un parpadeo corto, y el texto pasa; al
+// terminar, se apaga de derecha a izquierda.
+export const CARTEL = { prende: 0.35, apaga: 0.3, velocidad: 70 };
+function cartel(c, t, r, k) {
+    const tramos = r.verCartel ? [{ desde: -1, hasta: Infinity }] : r.carteles ?? [];
+    const tr = tramos.find((x) => t >= x.desde && t < x.hasta + CARTEL.apaga);
+    if (!tr) return;
+    const prendido = r.verCartel ? 1 : av(t, tr.desde, CARTEL.prende);
+    const apagado = r.verCartel ? 0 : av(t, tr.hasta, CARTEL.apaga);
+    const x0 = ESC.cx - ESC.Wb / 2, w = ESC.Wb, y0 = ESC.yb + 30, h = 54;
+    c.save();
+    c.globalAlpha *= cl(prendido * 4) * (1 - cl((apagado - 0.6) / 0.4));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)';
+    c.shadowBlur = 18;
+    c.shadowOffsetY = 6;
+    c.beginPath();
+    c.roundRect(x0, y0, w, h, 6);
+    c.fillStyle = k.cartel;
+    c.fill();
+    c.restore();
+    // La parte prendida: de la izquierda hasta donde llegó (al prenderse) o hasta donde todavía no se apagó.
+    const hasta = x0 + w * Math.min(easeOut(prendido), 1 - easeOut(apagado));
+    c.beginPath();
+    c.rect(x0 + 4, y0 + 4, Math.max(0, hasta - x0 - 8), h - 8);
+    c.clip();
+    if (prendido < 1) c.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 70); // el parpadeo de cuando se prende
+    c.font = '34px Anton, Impact, sans-serif';
+    const paso = c.measureText('MAPAFUT.COM').width + 90;
+    const corre = -((t * CARTEL.velocidad) % paso);
+    for (let x = x0 - paso + corre; x < x0 + w + paso; x += paso) {
+        c.save();
+        c.shadowColor = conAlfa(k.cartelBrillo, 0.85);
+        c.shadowBlur = 12;
+        texto(c, 'MAPAFUT.COM', x + paso / 2 - 45, y0 + h / 2, '34px Anton, Impact, sans-serif', k.cartelLetra);
+        c.restore();
+        c.fillStyle = conAlfa(k.cartelLetra, 0.55);
+        c.beginPath();
+        c.arc(x + paso - 45, y0 + h / 2, 5, 0, Math.PI * 2);
+        c.fill();
+    }
+    // La trama de los LED.
+    c.fillStyle = 'rgba(0,0,0,.28)';
+    for (let yy = y0; yy < y0 + h; yy += 4) c.fillRect(x0, yy, w, 1.4);
+    for (let xx = x0; xx < x0 + w; xx += 4) c.fillRect(xx, y0, 1.4, h);
+    c.restore();
+}
+
+// ---------- La cancha: 1920 × 1080, sobre un fondo oscuro ----------
+// La escena (de y 690 a 1540, con el cartel) entra a lo alto, centrada.
+const CANCHA = { s: 1.2, cx: 960, cy: 545, ex: 540, ey: 1118 };
+export function aEscena(x, y) {
+    return { x: (x - CANCHA.cx) / CANCHA.s + CANCHA.ex, y: (y - CANCHA.cy) / CANCHA.s + CANCHA.ey };
+}
+export function dibujarFormacionCancha(c, t, r, marcas = r.aciertos, cajas = null) {
+    const S = c.canvas.width / 1920;
+    c.save();
+    c.setTransform(S, 0, 0, S, 0, 0);
+    const g = c.createRadialGradient(960, 600, 100, 960, 540, 1150);
+    g.addColorStop(0, '#1c2a22');
+    g.addColorStop(1, '#070a08');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 1920, 1080);
+    c.translate(CANCHA.cx, CANCHA.cy);
+    c.scale(CANCHA.s, CANCHA.s);
+    c.translate(-CANCHA.ex, -CANCHA.ey);
+    const enEscena = cajas ? [] : null;
+    escena(c, t, r, marcas, enEscena);
+    c.restore();
+    // Las cajas, en medidas del lienzo de 1920 × 1080.
+    if (cajas) for (const [i, b] of Object.entries(enEscena)) cajas[i] = { x: (b.x - CANCHA.ex) * CANCHA.s + CANCHA.cx, y: (b.y - CANCHA.ey) * CANCHA.s + CANCHA.cy, w: b.w * CANCHA.s, h: b.h * CANCHA.s };
+}
+
+// ---------- El video: sin fondo, para encima de la grabación ----------
+export const ANCHO = 1080, ALTO = 1920;
+export const VISTA_FORMACION = { ancho: ANCHO, alto: 1100 };
+export const SALIDA_FORMACION = { ancho: ANCHO * 2, alto: ALTO * 2 };
+export const ENCUADRE_FORMACION = { escala: { min: 0.6, max: 1.2 }, posY: { min: -1600, max: 1600 } };
+// La escena va un poco más chica (86 %) y más abajo: el pie de la cancha a 1660 de 1920.
+const VIDEO = { s: 0.86, pie: 1660 };
+function encuadreDe(r) {
+    const k = Math.max(ENCUADRE_FORMACION.escala.min, Math.min(ENCUADRE_FORMACION.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(ENCUADRE_FORMACION.posY.min, Math.min(ENCUADRE_FORMACION.posY.max, Number(r.posY) || 0)) / 2;
+    return { k, ox: (ANCHO / 2) * (1 - k), oy: (ALTO / 2) * (1 - k) + dy };
+}
+export function dibujarFormacionVideo(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
+    const S0 = c.canvas.width / ANCHO;
+    const vista = c.canvas.height < ALTO * S0 - 1; // la vista previa de Rondas: la parte de la cancha
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (fondo && !recorte) {
+        c.fillStyle = MAGENTA;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    } else c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    const E = encuadreDe(r);
+    if (vista) c.translate(0, -Math.round((((VIDEO.pie - 840) * E.k + E.oy) * S0) / 2) * 2);
+    c.translate(E.ox * S0, E.oy * S0);
+    c.scale(S0 * E.k, S0 * E.k);
+    c.translate(ANCHO / 2, VIDEO.pie);
+    c.scale(VIDEO.s, VIDEO.s);
+    c.translate(-ESC.cx, -ESC.yb);
+    escena(c, t, r, marcas, null);
+    c.restore();
+}

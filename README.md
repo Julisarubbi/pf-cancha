@@ -168,6 +168,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   más se ve es el pase: escudos grandes, y la foto y la placa más chicas y arriba. Los colores del cartel (fondo,
   sombra y letra) se eligen en la edición: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
+- **Adivina la formación** (`#/formacion`, PF, 20/12/2026): los once titulares de un partido recordado, en una cancha
+  en perspectiva, como en la tele, con un «?» en cada puesto; el notero toca a cada uno que el hincha dice bien y su
+  placa gira con el nombre; con TERMINAR aparecen los que no dijo, en gris. Las formaciones son las de «Partidos
+  míticos» y «Formaciones históricas» de MapaFut (14 clubes, 71 partidos), traídas a `js/formaciones.js` con
+  `node scripts/importar-formaciones.mjs <carpeta de MapaFut>`, que también achica los escudos a `img/formaciones/`.
+  Pantallas en `js/formacion.js`: los clubes, cada club con sus partidos y sus colores (por partes: la cancha, los
+  jugadores, sin decir, el resultado y el cartel; con «Césped» y «Pizarra»; en `pfc:formacion:colores:<club>`) y cada
+  partido con la vista previa, donde se arrastra a cada jugador, los nombres cortos («R. CARLOS») y la tira (en
+  `pfc:formacion:ajustes:<club>:<partido>`). El dibujo, en `js/formacion-video.js`: en la cancha (1920 × 1080) y el
+  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El cartel LED de MAPAFUT.COM al pie
+  de la cancha aparece en los tramos que se elijan en Rondas, en «Cartel de MapaFut» (`r.carteles`: `[{ desde, hasta }]`,
+  los que se quiera); en cada uno se prende de izquierda a derecha y se apaga al revés. La ronda (juego `formacion`)
+  guarda la formación, los colores y los lugares de ese momento; cada marca es `{ i }`, el lugar del jugador.
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y
