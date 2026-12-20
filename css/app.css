@@ -1352,6 +1352,21 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .formacion-jugador input, .formacion-tira input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }
 .formacion-tira input { max-width: 420px; }
 @media (max-width: 480px) { .formacion-jugador { grid-template-columns: minmax(0, 1fr) 130px; } .formacion-linea { display: none; } }
+/* El juego acostado: la cancha a la izquierda y, a la derecha, todo lo que se toca con una mano (la cancha chica con un
+   punto por jugador, LE ERRÓ, VOLVER y TERMINAR). */
+.formacion-juego .placa-video { left: 75px; top: 35px; width: 569px; height: 320px; }
+.formacion-juego .placa-video .tablero-vivo { width: 569px; height: 320px; }
+.costado.der.formacion-control { width: 184px; align-items: stretch; gap: 6px; }
+.formacion-cuenta { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; }
+.formacion-cuenta b { font-size: 15px; }
+.formacion-mapa { position: relative; flex: 1; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: repeating-linear-gradient(180deg, #1f6b3a 0 22px, #23763f 22px 44px); overflow: hidden; }
+.formacion-area { position: absolute; left: 30%; right: 30%; bottom: -2px; height: 16%; border: 2px solid rgba(255,255,255,.35); border-bottom: 0; }
+.formacion-punto { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: 50%; border: 2px solid #0b0b0b; background: #fff; color: #0a0f0c; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.formacion-punto.arquero { background: #f2c94c; }
+.formacion-punto.dicho { background: #19e065; }
+.formacion-punto:disabled { cursor: default; }
+.formacion-botones { flex: none; height: 92px; display: flex; gap: 6px; }
+.formacion-control .grande { width: auto; flex: 1 1 0; min-width: 0; gap: 6px; font-size: 10px; letter-spacing: 0.2px; }
 /* Rondas: los tramos del cartel de MapaFut (js/rondas-pantalla.js). */
 .cartel-fila { flex-wrap: wrap; gap: 6px; }
 .cartel-fila .ronda-campo { width: 72px; }

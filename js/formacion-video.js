@@ -2,7 +2,7 @@
 // partido en sus puestos. Arriba, el partido: los dos escudos con el resultado y la tira con el torneo. Cada jugador va
 // con su camiseta y su placa: «?» hasta que el hincha lo dice; ahí la placa gira como una moneda y aparece el nombre con
 // un destello. Al terminar, los que no dijo aparecen de a uno, en gris. Al pie de la cancha, un cartel LED de
-// MAPAFUT.COM, como los de los estadios, que se prende y se apaga en los tramos que se elijan en Rondas (los que se
+// MAPAFUT.COM, como los de los estadios, que sale de abajo de la cancha y se vuelve a meter en los tramos que se elijan en Rondas (los que se
 // quiera: r.carteles = [{ desde, hasta }]).
 //
 // El mismo dibujo va en dos lugares:
@@ -331,18 +331,24 @@ function escena(c, t, r, marcas, cajas) {
 }
 
 // ---------- El cartel LED ----------
-// En cada tramo: se prende de izquierda a derecha como una pantalla, con un parpadeo corto, y el texto pasa; al
-// terminar, se apaga de derecha a izquierda.
-export const CARTEL = { prende: 0.35, apaga: 0.3, velocidad: 70 };
+// En cada tramo sale desde abajo de la cancha (como si estuviera guardado detrás del borde) y baja hasta su lugar con
+// un rebotito; al terminar, sube y se vuelve a meter (PF, 20/12/2026). Mientras está, el texto pasa.
+export const CARTEL = { prende: 0.5, apaga: 0.4, velocidad: 70 };
 function cartel(c, t, r, k) {
     const tramos = r.verCartel ? [{ desde: -1, hasta: Infinity }] : r.carteles ?? [];
     const tr = tramos.find((x) => t >= x.desde && t < x.hasta + CARTEL.apaga);
     if (!tr) return;
-    const prendido = r.verCartel ? 1 : av(t, tr.desde, CARTEL.prende);
-    const apagado = r.verCartel ? 0 : av(t, tr.hasta, CARTEL.apaga);
-    const x0 = ESC.cx - ESC.Wb / 2, w = ESC.Wb, y0 = ESC.yb + 30, h = 54;
+    const baja = r.verCartel ? 1 : atras(av(t, tr.desde, CARTEL.prende));
+    const sube = r.verCartel ? 0 : Math.pow(av(t, tr.hasta, CARTEL.apaga), 2);
+    const x0 = ESC.cx - ESC.Wb / 2, w = ESC.Wb, h = 54, y0 = ESC.yb + 30;
+    const corrido = (1 - baja + sube) * (h + 30); // cuánto está metido debajo de la cancha
+    if (corrido >= h + 30) return;
     c.save();
-    c.globalAlpha *= cl(prendido * 4) * (1 - cl((apagado - 0.6) / 0.4));
+    // Lo que queda arriba del pie de la cancha no se ve: el cartel sale de atrás del borde.
+    c.beginPath();
+    c.rect(x0 - 40, ESC.yb + 5, w + 80, h + 90);
+    c.clip();
+    c.translate(0, -corrido);
     c.save();
     c.shadowColor = 'rgba(0,0,0,.5)';
     c.shadowBlur = 18;
@@ -352,12 +358,9 @@ function cartel(c, t, r, k) {
     c.fillStyle = k.cartel;
     c.fill();
     c.restore();
-    // La parte prendida: de la izquierda hasta donde llegó (al prenderse) o hasta donde todavía no se apagó.
-    const hasta = x0 + w * Math.min(easeOut(prendido), 1 - easeOut(apagado));
     c.beginPath();
-    c.rect(x0 + 4, y0 + 4, Math.max(0, hasta - x0 - 8), h - 8);
+    c.rect(x0 + 4, y0 + 4, w - 8, h - 8);
     c.clip();
-    if (prendido < 1) c.globalAlpha *= 0.75 + 0.25 * Math.sin(t * 70); // el parpadeo de cuando se prende
     c.font = '34px Anton, Impact, sans-serif';
     const paso = c.measureText('MAPAFUT.COM').width + 90;
     const corre = -((t * CARTEL.velocidad) % paso);

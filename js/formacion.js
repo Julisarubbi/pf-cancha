@@ -1,6 +1,7 @@
 // «Adivina la formación» (PF, 20/12/2026): los once titulares de un partido recordado (las finales del Real Madrid,
 // los clásicos de River o de Boca…), en la cancha en perspectiva, como en la tele, con un «?» en cada puesto. El hincha
-// los va diciendo; el notero toca el lugar de cada uno que dice bien y aparece su nombre. Con TERMINAR aparecen los
+// los va diciendo; el notero toca a cada uno que dice bien (en la cancha chica de la derecha, con una mano) y aparece
+// su nombre. Con TERMINAR aparecen los
 // que no dijo, en gris. Las formaciones salen de MapaFut (js/formaciones.js, con scripts/importar-formaciones.mjs) y
 // el dibujo, de js/formacion-video.js (la cancha y el video sin fondo, para encima de la grabación).
 //
@@ -425,13 +426,13 @@ function jugar(app, club, p) {
     document.body.style.overflow = 'hidden';
     app.onchange = app.oninput = null;
     app.innerHTML = `
-<div class="escena-h">
+<div class="escena-h formacion-juego">
   <div class="lienzo-h" id="lienzo-h">
     <div class="placa-video" style="background-color:#070a08">
       <canvas class="tablero-vivo" id="tablero-vivo" width="1920" height="1080" aria-label="La cancha: tocá al jugador que dijo"></canvas>
     </div>
     <div class="costado izq" id="izq"></div>
-    <div class="costado der" id="der"></div>
+    <div class="costado der formacion-control" id="der"></div>
   </div>
   <div class="girar" id="girar">
     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 004 9M21 15a9 9 0 00-4-9"/></svg>
@@ -494,6 +495,16 @@ function tocar(e) {
     if (!g) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const fin = Boolean(g.anota.fin);
+    // El punto del jugador en la cancha chica de la derecha (todo de un lado, para tocar con una mano: PF, 20/12/2026).
+    const punto = e.target.closest('[data-jugador]');
+    if (punto && !fin) {
+        const i = Number(punto.dataset.jugador);
+        if (g.anota.dichos.some((d) => d.i === i)) return;
+        g.anota.dichos.push({ i, hora: performance.now() });
+        sonar('si');
+        moverVivo(g, 1.5);
+        return pintarCostados();
+    }
     if (!accion && e.target.id === 'tablero-vivo' && !fin) {
         // El jugador tocado: si todavía tiene el «?», aparece su nombre.
         const lienzo = e.target;
@@ -552,8 +563,9 @@ function tocar(e) {
     }
 }
 
-// A la izquierda: volver, el tanteo y, al final, MARCAR y la pista de efectos. A la derecha: NO (le erró), VOLVER y
-// TERMINAR; al final, OTRO HINCHA.
+// A la izquierda: volver, el tanteo y, al final, MARCAR y la pista de efectos. A la derecha, todo lo que se toca
+// mientras se juega: la cancha chica con un punto por jugador (se toca el que dijo) y LE ERRÓ, VOLVER y TERMINAR;
+// al final, OTRO HINCHA.
 function pintarCostados() {
     const g = juego;
     const n = g.base.partido.titulares.length;
@@ -568,15 +580,19 @@ function pintarCostados() {
             ? `<p class="club-corto">EFECTOS</p>${soloEnviar(ef.archivo) ? '' : `<button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>`}${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
             : '<span class="relleno"></span>')
         : '<span class="relleno"></span>';
-    const der = fin
-        ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
-        : `<button class="grande no" data-accion="no">${iconoNo}LE<br>ERRÓ</button><button class="grande volver" data-accion="volver"${dichos ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar">${iconoFin}TERMINAR</button>`;
+    // La cancha chica: un punto por jugador, en su lugar; el que ya dijo, verde con su tilde. Sin nombres: el hincha
+    // también ve la pantalla.
+    const dicho = new Set(g.anota.dichos.map((d) => d.i));
+    const puntos = g.base.partido.titulares.map((x, i) => `<button class="formacion-punto${dicho.has(i) ? ' dicho' : ''}${x.l === 'ARQ' ? ' arquero' : ''}" data-jugador="${i}" style="left:${(50 + x.u * 41).toFixed(1)}%;top:${(7 + (1 - x.v) * 86).toFixed(1)}%" aria-label="${dicho.has(i) ? 'Ya lo dijo' : 'Lo dijo'}"${fin ? ' disabled' : ''}>${dicho.has(i) ? '✓' : ''}</button>`).join('');
+    const botones = fin
+        ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button>`
+        : `<button class="grande no" data-accion="no">${iconoNo}LE ERRÓ</button><button class="grande volver" data-accion="volver"${dichos ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar">${iconoFin}TERMINAR</button>`;
+    const der = `<div class="formacion-mapa"><span class="formacion-area"></span>${puntos}</div><div class="formacion-botones">${botones}</div>`;
     document.getElementById('izq').innerHTML = `
 <a class="cuadrado" href="#/formacion/${g.club}/${encodeURIComponent(g.p.id)}" aria-label="Volver al partido">${flecha}</a>
 <p class="tanteo bien">✓ ${dichos}</p><p class="tanteo mal">✗ ${g.anota.malos.length}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
     document.getElementById('der').innerHTML = `
-<p class="cuadrado">${dichos}/${n}</p>
-<p class="club-corto" style="color:${g.base.colores.borde}">${esc(CLUBES_FORMACION[g.club]?.corto ?? '')}</p>${der}`;
+<p class="formacion-cuenta"><b>${dichos}/${n}</b> <span style="color:${g.base.colores.borde}">${esc(CLUBES_FORMACION[g.club]?.corto ?? '')}</span></p>${der}`;
 }
 
 function guardarLaRonda(g) {
