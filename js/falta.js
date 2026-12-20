@@ -142,8 +142,9 @@ const MOTOR_QUIEN = {
     tapar: false,
     anios: true,
     wiki: true,
-    listo: (j) => Boolean(j.nombre?.trim()) && j.esc?.length >= 2,
-    aviso: (j) => (!j.nombre?.trim() ? 'Falta el nombre' : (j.esc?.length ?? 0) < 2 ? 'Faltan los equipos (al menos 2)' : ''),
+    // Con un solo equipo alcanza (PF, 20/12/2026: «si es un solo equipo, que me deje colocarlo», como Giggs).
+    listo: (j) => Boolean(j.nombre?.trim()) && j.esc?.length >= 1,
+    aviso: (j) => (!j.nombre?.trim() ? 'Falta el nombre' : !j.esc?.length ? 'Falta al menos un equipo' : ''),
     resumen: (j) => (j.esc ?? []).map((e) => e.club).join(' → '),
     datos: () => ({ falta: null }),
     preparar: (r) => prepararQuien(r),
