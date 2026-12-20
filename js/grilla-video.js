@@ -4,7 +4,7 @@
 //
 // Cómo va (lo decidió PF el 14/12/2026, sobre el boceto «Grilla de gráficas»):
 // - La grilla está puesta desde el principio: los círculos, en filas lo más parejas posible (las que llevan uno más,
-//   abajo), del tamaño más grande que entre en la zona. `r.filas` fuerza cuántas filas (si no, automático).
+//   en el medio: ver reparto), del tamaño más grande que entre en la zona. `r.filas` fuerza cuántas filas (si no, automático).
 // - Presentación como Grande, Mediano, Chico: encima de la grilla pasan grandes, de derecha a izquierda, uno cada medio
 //   segundo, los que entren en el tiempo hasta que crece el primero.
 // - Cada uno, en orden: crece desde su lugar hasta el centro (medio segundo); grande, mide de alto lo mismo que la
@@ -51,9 +51,14 @@ const MINIMO = 0.25; // lo menos que se queda grande después de la respuesta
 // Zona de la grilla: 960 de ancho, hasta 700 de alto, centrada en y 1330 (en la gráfica de 1080 × 1920).
 export const ZONA = { w: 960, h: 700, cy: 1330 };
 const tamDe = (filas, cols) => Math.min(ZONA.w / (cols + (cols - 1) * 0.1), ZONA.h / (filas + (filas - 1) * 0.1), 300);
+// Las filas que llevan uno más van en el medio (PF, 20/12/2026: 13 → 4 + 5 + 4, así queda más parejo): primero la del
+// centro y después las más cercanas; entre dos igual de cerca, la de abajo.
 export function reparto(n, filas) {
     const base = Math.floor(n / filas), mas = n % filas;
-    return Array.from({ length: filas }, (_, i) => base + (i >= filas - mas ? 1 : 0));
+    const medio = (filas - 1) / 2;
+    const orden = Array.from({ length: filas }, (_, i) => i).sort((a, b) => Math.abs(a - medio) - Math.abs(b - medio) || b - a);
+    const conUnoMas = new Set(orden.slice(0, mas));
+    return Array.from({ length: filas }, (_, i) => base + (conUnoMas.has(i) ? 1 : 0));
 }
 // Cuántas filas van: las que dejan los círculos más grandes (o las elegidas).
 export function filasDe(n, elegidas) {

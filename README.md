@@ -405,7 +405,7 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   RESPONDIÓ (verde) y NO SABE (gris).
   **Cargar video**: la misma pantalla del video, con A (crece) y 1 / 2 (SÍ / NO).
 - **La gráfica** (`js/grilla-video.js`): la grilla está puesta desde el principio, con las filas que dejan los círculos
-  más grandes en una zona de 960 × 700 (8 → 4 + 4, 16 → 4 de 4, 21 → 5 + 5 + 5 + 6; las filas con uno más, abajo).
+  más grandes en una zona de 960 × 700 (8 → 4 + 4, 13 → 4 + 5 + 4, 16 → 4 de 4, 21 → 5 + 5 + 6 + 5; las filas con uno más, en el medio).
   Presentación como Grande, Mediano, Chico: encima de la grilla pasan grandes, de derecha a izquierda, los que entren
   en el tiempo. Después, cada uno crece desde su lugar hasta el centro en medio segundo (grande, mide de alto lo mismo
   que la grilla); con el SÍ cambia de golpe, con saltito, a la gráfica del SÍ (si no está, un círculo verde con el
