@@ -140,6 +140,26 @@ function cartel(c, t, monto, cy, col, desde, montoDesde) {
     escribirPartes(c, partes, tamTexto, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2 + 4 * (1 - q), cy, col.flechaLetra);
     c.restore();
 }
+// La muestra del cartel para «El marco y los colores» (PF, 20/12/2026: «que te muestre cómo quedaría la flecha, con su
+// sombra y el color de su letra»): el cartel y la etiqueta del año con las mismas piezas que en el video, centrados en
+// cx, sin animación. `col`: { flecha, flechaSombra, flechaLetra }.
+export function muestraCartel(c, cx, cy, col, monto = '€45.000.000', anio = '2025/26') {
+    const sobra = 26 + 18 + PUNTA_CARTEL;
+    const partes = partesMonto(monto);
+    const w = medirPartes(c, partesMonto('€999.999.999'), 36).reduce((a, b) => a + b, 0) + sobra, h = ALTO_CARTEL;
+    const arriba = cy - (ALTO_CARTEL + ENTRE + ALTO_ANIO) / 2;
+    const x0 = cx - w / 2, y0 = arriba;
+    formaCartel(c, x0 + 5, y0 + 5, w, h, col.flechaSombra);
+    formaCartel(c, x0, y0, w, h, col.flecha);
+    const anchoTexto = medirPartes(c, partes, 36).reduce((a, b) => a + b, 0);
+    escribirPartes(c, partes, 36, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2, y0 + h / 2, col.flechaLetra);
+    c.font = '26px Anton, Impact, sans-serif';
+    const wa = Math.max(c.measureText('0000').width, c.measureText(anio).width) + 32;
+    const ya = arriba + ALTO_CARTEL + ENTRE + ALTO_ANIO / 2;
+    P.inclinado(c, cx + 4, ya + 4, wa, ALTO_ANIO, col.flechaSombra);
+    P.inclinado(c, cx, ya, wa, ALTO_ANIO, col.flecha);
+    P.textoCentrado(c, anio, cx, ya, '26px Anton, Impact, sans-serif', col.flechaLetra, 0.5);
+}
 // El año en su etiqueta (inclinada, con la sombra), centrada en cy.
 function etiquetaAnio(c, t, anio, cy, col, desde) {
     const p = P.avance(t, desde, 0.35);

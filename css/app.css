@@ -1326,6 +1326,12 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
 .falta-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
 .falta-marco-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+/* Los colores en grupos, con la muestra de la placa y del cartel (js/falta.js, gruposDeColores). */
+.falta-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
+.falta-grupo { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; }
+.falta-grupo-titulo { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--apagado); }
+.falta-muestra { width: 100%; max-width: 280px; height: auto; border-radius: 8px; }
+.falta-grupo-colores { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 #falta-marco-vista { flex: none; width: 192px; aspect-ratio: 16 / 9; border-radius: 8px; }
 .falta-formas { display: flex; flex-wrap: wrap; gap: 6px; }
 .falta-marco-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
