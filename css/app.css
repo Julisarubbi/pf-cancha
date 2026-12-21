@@ -100,6 +100,13 @@ a { color: inherit; }
 .con-portada .juego-pie { margin-top: auto; padding: 8px 12px 12px; }
 .con-portada .etiquetas { flex-wrap: wrap; gap: 4px; }
 .con-portada .etiquetas span { padding: 3px 7px; font-size: 10px; letter-spacing: 0.2px; }
+/* En la página de cada club, en el celular: una por fila, la portada a la izquierda y el título a la derecha. */
+.juegos-club .juego-tarjeta.con-portada { display: grid; grid-template-columns: 188px minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.juegos-club .con-portada .juego-portada { grid-row: 1 / 3; align-self: center; border-bottom: 0; border-right: 1px solid var(--borde); }
+.juegos-club .con-portada .juego-cabeza, .juegos-club .con-portada .juego-pie { grid-column: 2; }
+.juegos-club .con-portada .juego-cabeza { padding-top: 9px; }
+.juegos-club .con-portada .juego-cabeza h2 { font-size: 17px; }
+.juegos-club .con-portada .juego-pie { padding-bottom: 9px; }
 @media (min-width: 1024px) and (pointer: fine) {
     .inicio-cuerpo .juegos-formatos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .bloque-argentino .juego-tarjeta.con-portada:only-child { grid-column: auto; }
@@ -1718,4 +1725,18 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .taller-ajustar > .taller-tanda-lado { grid-column: 1; grid-row: 2 / span 40; align-self: start; position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; padding: 2px 4px 8px; }
     .taller-tanda-lado .rotulo { margin-top: 8px; }
     .taller-ajustar .taller-grilla-tanda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* El inicio en la compu, con las portadas (PF, 21/12/2026: «no me gustó cómo quedó a la derecha lo de para la
+   edición»): fútbol argentino y la edición, cada uno en su fila; la tarjeta de los campeones, del ancho de las de
+   arriba, y los cuatro de la edición, uno al lado del otro. La página de cada club, con las portadas arriba. */
+@media (min-width: 1024px) and (pointer: fine) {
+    .inicio-cuerpo { grid-template-areas: 'clubes clubes' 'formatos formatos' 'argentino argentino' 'edicion edicion'; }
+    .bloque-argentino .juegos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .bloque-edicion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+    .bloque-edicion > .rotulo { grid-column: 1 / -1; }
+    .bloque-edicion .enlace-pistas { margin: 0; }
+    .juegos-club .juego-tarjeta.con-portada { display: flex; flex-direction: column; min-height: 0; }
+    .juegos-club .con-portada .juego-portada { align-self: stretch; border-right: 0; border-bottom: 1px solid var(--borde); }
+    .juegos-club .con-portada .juego-cabeza h2 { font-size: 22px; }
 }

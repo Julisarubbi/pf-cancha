@@ -23,6 +23,11 @@ muestra con caras de MapaFut (`img/<club>/`), escudos de `escudos-pf/` y bandera
 juego; Adivina la formación es la vista previa del 8-0 a Wilstermann. Los recortes de cada una (`[x, y, ancho]` en el
 lienzo del juego) están en `scripts/portadas/recortes.json`; con `--enteros` deja los cuadros enteros en
 `/tmp/portadas-enteros/`. Un juego nuevo suma su portada ahí y en `js/inicio.js` (`portada('<nombre>')`).
+En la página de cada club, cada juego tiene la suya con los datos de ese club (`<juego>-<club>.webp`: «¿Se va o se
+queda?» con su plantel, la carrera con su estadio y sus primeras carreras, la transferencia con su venta más cara y el
+top con su lista); en el celular van una por fila, con la portada a la izquierda. En la compu, «Fútbol argentino» y
+«Para la edición» van cada uno en su fila: la tarjeta de los campeones del ancho de las demás y los cuatro de la
+edición, uno al lado del otro.
 
 **Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
@@ -551,7 +556,7 @@ pregunta «Reemplazar» o «Dejar las mías». Borrar un jugador lo manda a la p
 Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
 
 - **El inicio**, a lo ancho: arriba los clubes en una fila; abajo los formatos de Punto Fútbol, cuatro en fila; al
-  final, fútbol argentino y la edición, uno al lado del otro. Las tarjetas se levantan y se marcan en verde al pasar
+  final, fútbol argentino y la edición, cada uno en su fila (los cuatro de la edición, uno al lado del otro). Las tarjetas se levantan y se marcan en verde al pasar
   el mouse. La página de cada club, con sus juegos en fila.
 - **Antes de jugar** (PF, 16/12/2026): elegir el club, los jugadores de «¿Se va o se queda?», la tanda de «¿De quién es
   esta carrera?», las listas del top y los campeones, a lo ancho y no en la columna del celular. Los jugadores y las

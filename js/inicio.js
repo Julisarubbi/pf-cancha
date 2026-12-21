@@ -80,10 +80,11 @@ const franjasDe = (c) => c.franjas.map((f) => `<span style="background:${f}"></s
 // El escudo en su círculo.
 const escudo = (c, clase) => `<span class="${clase}"><img src="${c.escudo}" alt=""></span>`;
 
-const tarjetaJuego = (j, slug) => `<a class="juego-tarjeta" href="${j.href(slug)}">
+// En la página del club, cada juego con su portada armada con los datos de ese club (img/portadas/<juego>-<club>.webp).
+const tarjetaJuego = (j, slug) => `<a class="juego-tarjeta con-portada" href="${j.href(slug)}">
+  ${portada(`${j.id}-${slug}`)}
   <span class="juego-cabeza"><h2>${esc(j.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
-  <p>${esc(j.desc)}</p>
-  <span class="juego-pie"><span class="etiquetas">${j.etiquetas.map(([t, c]) => `<span style="background:${c}">${esc(t)}</span>`).join('')}</span><small>${esc(j.dato(slug))}</small></span>
+  <span class="juego-pie"><span class="etiquetas">${j.etiquetas.map(([t, c]) => `<span style="background:${c}">${esc(t)}</span>`).join('')}</span></span>
 </a>`;
 
 export function htmlInicio() {
@@ -369,6 +370,6 @@ export function pantallaClub(app, slug) {
   </div>
   <span class="club-franja">${franjasDe(c)}</span>
   <p class="bajada">Elegí qué jugar con el hincha de ${esc(corto === 'SELECCIÓN' ? 'la Selección' : c.nombre)}.</p>
-  <div class="juegos">${juegos.map((j) => tarjetaJuego(j, slug)).join('')}</div>
+  <div class="juegos juegos-club">${juegos.map((j) => tarjetaJuego(j, slug)).join('')}</div>
 </section>`;
 }

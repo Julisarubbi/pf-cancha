@@ -171,6 +171,44 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: t + 1.2, cancha: (c, tt) => M.dibujarPanYQuesoCancha(c, tt, r, r.aciertos) };
     };
 
+    // Las de cada club (la página del club): cada juego con los datos de ese club, como los arma el juego.
+    const { CLUBES } = await import('/js/inicio.js');
+    const { CARRERAS } = await import('/js/carreras.js');
+    const { TRANSFERENCIAS } = await import('/js/transferencias.js');
+    const { LISTAS } = await import('/js/listas.js');
+    const { estiloDe } = await import('/js/estilos.js');
+    for (const { slug } of CLUBES) {
+        // ¿Se va o se queda?: seis del plantel, con tres ya elegidos.
+        if (PLANTELES[slug]?.jugadores?.length) portadas[`svsq-${slug}`] = async () => {
+            const club = PLANTELES[slug];
+            const jugadores = club.jugadores.slice(0, 6).map(({ id, nombre, apellido, foto }) => ({ id, nombre, apellido, foto }));
+            const aciertos = jugadores.slice(0, 3).map((j, k) => ({ id: j.id, zona: k === 1 ? 'v' : 'q', toque: 1.5 + k * 0.75, momento: 0.7 + k * 0.75, movido: false }));
+            return { r: ronda('svsq', { slug, estilo: estiloDe(slug, club), jugadores, aciertos, final: 30, fin: 30 }), t: 3.2 };
+        };
+        // ¿De quién es esta carrera?: las dos primeras del nivel 1.
+        if (CARRERAS[slug]?.jugadores?.length) portadas[`carrera-${slug}`] = async (P) => {
+            const datos = CARRERAS[slug];
+            const carreras = datos.jugadores.slice(0, 2).map((j) => ({ id: j.id, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto: null }));
+            const { pasos, final, aciertos } = P.falta;
+            return { r: ronda('carrera', { slug, seg: 0, estadio: datos.estadio, carreras, pasos, final, fin: final + 4, aciertos: structuredClone(aciertos) }), t: 0.4 };
+        };
+        // Adivinar la transferencia: la venta más cara, ya acertada.
+        if (TRANSFERENCIAS[slug]) portadas[`transferencias-${slug}`] = async (P) => {
+            const datos = TRANSFERENCIAS[slug];
+            const carreras = datos.ventas.pases.filter((p) => p.otro.src).slice(0, 2).map((p) => ({ id: p.id, nombre: p.jugador, placa: p.jugador.toUpperCase(), esc: [datos.club, p.otro].map((e) => ({ club: e.club, anios: '', src: e.src })), foto: null, falta: null, monto: p.monto, anio: p.anio }));
+            return { r: deEdicion(P, 'pase', carreras), t: 1.9 };
+        };
+        // El top: la primera lista, con dos dichos.
+        if (LISTAS[slug]?.listas?.length) portadas[`top-${slug}`] = async () => {
+            const g = LISTAS[slug];
+            const l = g.listas[0];
+            const club = { nombre: g.nombre, corto: g.corto, escudo: g.escudo, colores: { ...g.colores } };
+            const lista = { id: l.id, titulo: l.titulo, cabecera: l.cabecera, corta: l.corta, unidad: l.unidad };
+            const items = l.items.map(({ nombre, corto, valor }) => ({ nombre, corto, valor }));
+            return { r: ronda('top', { slug, club, lista, items, seg: 90, fin: 30, aciertos: [0, 1, 3].map((i, k) => ({ i, toque: 1.5 + k * 0.6, momento: 0.7 + k * 0.6, movido: false })) }), t: 3 };
+        };
+    }
+
     window.__portadas = portadas;
     window.__dibujar = async (nombre, plantillas, enteros, caja) => {
         const p = await portadas[nombre](plantillas);
@@ -212,7 +250,9 @@ const plantillas = { falta: JSON.parse(fs.readFileSync(path.join(repo, 'scripts'
 const CAJAS = JSON.parse(fs.readFileSync(path.join(repo, 'scripts', 'portadas', 'recortes.json'), 'utf8'));
 const guardar = (archivo, dataUrl) => fs.writeFileSync(archivo, Buffer.from(dataUrl.split(',')[1], 'base64'));
 for (const nombre of listas) {
-    const out = await pagina.evaluate(({ nombre, plantillas, enteros, caja }) => window.__dibujar(nombre, plantillas, enteros, caja), { nombre, plantillas, enteros, caja: CAJAS[nombre] ?? null });
+    // Las de los clubes usan el recorte de su juego (svsq, carrera, transferencias, top).
+    const caja = CAJAS[nombre] ?? CAJAS[nombre.split('-')[0]] ?? null;
+    const out = await pagina.evaluate(({ nombre, plantillas, enteros, caja }) => window.__dibujar(nombre, plantillas, enteros, caja), { nombre, plantillas, enteros, caja });
     if (out.entero) guardar(`/tmp/portadas-enteros/${nombre}.jpg`, out.entero);
     if (out.portada) guardar(path.join(salida, `${nombre}.webp`), out.portada);
     console.log(`${nombre.padEnd(24)} ${out.tam.join(' × ')}${out.portada ? ' · portada lista' : ' · sin recorte'}`);
