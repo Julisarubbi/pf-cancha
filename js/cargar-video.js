@@ -35,6 +35,7 @@
 // }
 
 import { guardarRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
+import { ReproductorSonido } from './reproductor-sonido.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
@@ -60,6 +61,7 @@ function salirDelVideo() {
     cancelAnimationFrame(fv.cuadro);
     clearTimeout(fv.dormido);
     fv.video?.pause();
+    fv.video?.cerrar?.();
     if (fv.url) URL.revokeObjectURL(fv.url);
     removeEventListener('keydown', teclasVideo);
     fv = null;
@@ -292,6 +294,7 @@ function teclasVideo(e) {
 function saltarV(d) {
     fv.video?.pause();
     irAV(ahoraV() + d);
+    fv.video?.oir?.(); // en «Solo el sonido», un pedacito del momento al que llegó
 }
 function alternarV() {
     const video = fv?.video;
@@ -574,6 +577,10 @@ async function elegirVideo(archivo) {
         if (fv !== yo) return;
         fv.audio = audio;
         fv.picos = { lejos: picosV(audio, 0.02), cerca: picosV(audio, 1 / 240) };
+        if (fv.soloSonido) {
+            fv.leyendo = false;
+            pintarPantallaVideo(); // ya está el sonido: arma su reproductor
+        }
     } catch {
         if (fv !== yo) return;
         fv.error = `No se pudo leer el audio de este archivo${archivo.size > PESADO_V ? ` (pesa ${pesoTexto(archivo.size)})` : ''}. Probá con una copia más liviana del mismo video (por ejemplo, exportada en 720p) o solo con su audio.`;
@@ -608,9 +615,10 @@ async function guardarVideoYAjustar() {
     salirDelVideo();
     location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
 }
-// «Solo el sonido» (PF, 21/12/2026: un .mov del iPhone en HDR iba a los saltos, unos 14 cuadros por segundo): en vez
-// del video, el mismo archivo en un <audio>, así el celular no decodifica la imagen y la onda, la raya y el sonido van
-// parejos. Se recuerda en este celular (pfc:cargar-video:solo-sonido).
+// «Solo el sonido» (PF, 21/12/2026: un .mov del iPhone en HDR iba a los saltos, unos 14 cuadros por segundo): sin el
+// video, suena el audio ya leído para la onda con js/reproductor-sonido.js (el <audio> del iPhone no salta bien de a un
+// cuadro), así el celular no decodifica la imagen, cada cuadro es exacto y al moverse suena un pedacito del momento.
+// Se recuerda en este celular (pfc:cargar-video:solo-sonido).
 const CLAVE_SONIDO = 'pfc:cargar-video:solo-sonido';
 const soloSonidoGuardado = () => {
     try {
@@ -631,6 +639,7 @@ function cambiarSoloSonido() {
     pintarPantallaVideo();
     // Al mismo segundo en que estaba.
     const m = fv.video;
+    if (!m) return;
     const volver = () => {
         m.currentTime = Math.min(t, Number.isFinite(m.duration) ? m.duration : t);
         fv.lineaDibujada = '';
@@ -671,7 +680,7 @@ function pintarPantallaVideo() {
   <div class="cat-cuerpo">
     <div class="cat-izq">
       ${fv.soloSonido
-          ? `<div class="cat-pantalla fv-solo-sonido" id="fv-pantalla"><audio id="fv-video" preload="auto"></audio><span>${iconoSonido}<b>Solo el sonido</b><small>Sin la imagen, va más fluido. Guiate con la onda.</small></span></div>`
+          ? `<div class="cat-pantalla fv-solo-sonido" id="fv-pantalla"><span>${iconoSonido}<b>${fv.audio ? 'Solo el sonido' : 'Leyendo el sonido…'}</b><small>${fv.audio ? 'Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.' : 'En un momento aparece la onda.'}</small></span></div>`
           : '<div class="cat-pantalla" id="fv-pantalla"><video id="fv-video" playsinline preload="auto"></video></div>'}
       <button class="ronda-texto fv-ver" data-accion="ver">${fv.soloSonido ? 'Ver el video' : 'Solo el sonido'}</button>
     </div>
@@ -717,15 +726,25 @@ function pintarPantallaVideo() {
     </div>
   </div>
 </section>`;
-    const video = document.getElementById('fv-video');
-    fv.video = video;
-    video.src = fv.url;
-    video.onloadedmetadata = () => (fv.lineaDibujada = '');
-    video.onerror = () => {
-        fv.errorVideo = true;
-        pintarEstadoV();
-    };
-    video.onplay = video.onpause = () => pintarPlayV();
+    if (fv.soloSonido) {
+        // El sonido ya leído, con su reproductor (se arma cuando termina de leerse: ver elegirVideo).
+        if (!(fv.video instanceof ReproductorSonido) || fv.video.muestras !== fv.audio?.muestras) {
+            fv.video?.cerrar?.();
+            fv.video = fv.audio ? new ReproductorSonido(fv.audio) : null;
+        }
+        if (fv.video) fv.video.onplay = fv.video.onpause = () => pintarPlayV();
+    } else {
+        fv.video?.cerrar?.();
+        const video = document.getElementById('fv-video');
+        fv.video = video;
+        video.src = fv.url;
+        video.onloadedmetadata = () => (fv.lineaDibujada = '');
+        video.onerror = () => {
+            fv.errorVideo = true;
+            pintarEstadoV();
+        };
+        video.onplay = video.onpause = () => pintarPlayV();
+    }
     document.getElementById('fv-archivo').onchange = (e) => {
         const archivo = e.target.files?.[0];
         e.target.value = '';
