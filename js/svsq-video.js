@@ -7,7 +7,8 @@
 // llegar, el color se va despacio («más amigable»). El que sigue entra desde la derecha.
 //
 // La ronda trae: slug, jugadores: [{ id, nombre, apellido, foto }] y las elecciones, en el orden en que se hicieron:
-// aciertos: [{ id, zona: 'q' | 'v', momento }]. Y, si se movió en Rondas, desde: cuándo arranca la presentación.
+// aciertos: [{ id, zona: 'q' | 'v', momento, aparece? }] (aparece: cuándo entra ese jugador, si se eligió en Rondas). Y,
+// si se eligió en Rondas: desde (cuándo arranca la presentación) y presentacion (los ids de los que pasan, en orden).
 
 import { estiloDe } from './estilos.js';
 import { cargarImagen } from './limpio.js';
@@ -203,8 +204,20 @@ const entraPrimero = (n) => (MOVER + QUIETO) * n - (MOVER + 5);
 const llegaCon = (n) => seg(Math.max(0, entraPrimero(n)) + MOVER);
 export const ESPERA = 0.6, SELLO = 0.22, VUELA = 0.4, DESVANECE = 0.8, ANTES_ENTRA = 0.45, ENTRA = 0.45, MINIMO = 0.5;
 const MAX_PRESENTACION = 6;
-// Los que pueden pasar en la presentación: los que se eligen después del primero, del último para atrás.
-const candidatos = (r) => r.aciertos.slice(1).map((a) => a.id).reverse().filter((id, i, l) => l.indexOf(id) === i).slice(0, MAX_PRESENTACION);
+// Los que pueden pasar en la presentación: todos menos el primero, que entra último y se queda.
+export function puedenPasarSvsq(r) {
+    const primero = r.aciertos[0]?.id;
+    const orden = [...r.aciertos.map((a) => a.id), ...(r.jugadores ?? []).map((j) => j.id)];
+    return orden.filter((id, i) => id !== primero && orden.indexOf(id) === i && (r.jugadores ?? []).some((j) => j.id === id));
+}
+// Los que pasan: los elegidos en Rondas (r.presentacion) o, si no se eligió, los que se eligen después del primero,
+// del último para atrás, 6 como mucho.
+function candidatos(r) {
+    const pueden = puedenPasarSvsq(r);
+    if (Array.isArray(r.presentacion)) return r.presentacion.filter((id, i, l) => pueden.includes(id) && l.indexOf(id) === i);
+    return r.aciertos.slice(1).map((a) => a.id).reverse().filter((id, i, l) => l.indexOf(id) === i).slice(0, MAX_PRESENTACION);
+}
+export const listaPresentacionSvsq = (r) => candidatos(r);
 // Cuándo arranca la presentación y cuántos pasan: los que entren antes de que el primero tenga que estar en el centro.
 function presentacion(r) {
     const total = candidatos(r).length;
@@ -229,6 +242,13 @@ export function tiemposSvsq(r, marcas = r.aciertos) {
         if (i === 0) {
             entra = desde + seg(Math.max(0, entraPrimero(n)));
             llega = entra + seg(MOVER);
+        } else if (Number.isFinite(a.aparece)) {
+            // Elegido en Rondas (PF, 21/12/2026: «poder elegir cuándo entraría cada jugador»): si entra más tarde, mientras
+            // tanto se ve la tabla entera.
+            const m = out[i - 1].m;
+            entra = Math.max(m + 0.15, a.aparece);
+            const dura = Math.max(0.3, Math.min(ENTRA, a.momento - entra - 0.05));
+            llega = entra + dura;
         } else {
             const m = out[i - 1].m;
             const dura = Math.max(0.3, Math.min(ENTRA, a.momento - m - 0.25));
@@ -473,9 +493,11 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
     }
     fila(c, t, r, k, 'q', zonas.q, pulso.q, prende.q, extra.q);
     fila(c, t, r, k, 'v', zonas.v, pulso.v, prende.v, extra.v);
-    // El velo oscuro mientras hay alguien en el medio (y en la presentación); al final, se va.
-    const fin = A.at(-1).aterriza;
-    const velo = 1 - tramo(t, fin - 0.2, fin + 0.2);
+    // El velo oscuro mientras hay alguien en el medio (y en la presentación). Cuando no hay nadie (al final, o si el que
+    // sigue entra más tarde), se va y se ve la tabla entera.
+    const tramos = A.map((a) => [a.entra, a.aterriza]);
+    tramos.unshift([-1, A[0].entra]); // desde el principio, con la presentación
+    const velo = Math.max(0, ...tramos.map(([a, b]) => Math.max(0, Math.min(1, (t - a + 0.25) / 0.25, (b + 0.2 - t) / 0.4))));
     if (velo > 0) {
         c.save();
         c.globalAlpha = velo;

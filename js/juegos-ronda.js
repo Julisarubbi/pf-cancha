@@ -29,7 +29,7 @@ import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUAD
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
-import { prepararSvsq, dibujarSvsq, tiemposSvsq, presentacionSvsq, eventosSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
+import { prepararSvsq, dibujarSvsq, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
 import * as PI from './piramide-video.js';
@@ -431,6 +431,23 @@ const APARECE_SVSQ = {
     elegido: () => true,
     aca: 'Que aparezca en el cursor'
 };
+// «Entra» de cada jugador (menos el primero, que entra con la presentación): cuándo llega al centro. Sin elegir, entra
+// cuando la cara anterior vuela a su fila; si se corre más tarde, mientras tanto se ve la tabla entera.
+const ENTRA_SVSQ = {
+    que: 'aparece',
+    rotulo: 'Entra',
+    tiene: (r, k) => k > 0,
+    tiempo: (r, k) => tiemposSvsq(r)[k]?.entra,
+    limites: (r, k) => [tiemposSvsq(r)[k - 1].m + 0.15, Math.max(tiemposSvsq(r)[k - 1].m + 0.15, r.aciertos[k].momento - 0.35)],
+    elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+    solo: () => 'solo, cuando la cara anterior vuela a su fila',
+    aca: 'Que entre en el cursor',
+    volver: 'Que entre solo'
+};
+const itemSvsq = (r, id) => {
+    const j = r.jugadores.find((x) => x.id === id);
+    return { src: id, img: j?.foto || '', nombre: j?.apellido ?? j?.nombre ?? id };
+};
 const svsq = {
     titulo: '¿Se va o se queda?',
     ancho: 1080,
@@ -455,11 +472,24 @@ const svsq = {
     limites: (r, a) => {
         const k = r.aciertos.indexOf(a);
         if (k <= 0) return [Math.max(0.3, tiemposSvsq({ ...r, aciertos: [{ ...a, momento: 0 }] })[0].llega + 0.05), Infinity];
-        return [tiemposSvsq(r)[k - 1].m + MINIMO_SVSQ, Infinity];
+        const antes = tiemposSvsq(r)[k - 1].m;
+        return [Math.max(antes + MINIMO_SVSQ, Number.isFinite(a.aparece) ? Math.max(antes + 0.15, a.aparece) + 0.35 : 0), Infinity];
     },
     // El video arranca medio segundo antes de la presentación.
     inicio: (r) => Math.max(0, presentacionSvsq(r).desde - 0.5),
-    extras: [APARECE_SVSQ]
+    extras: [APARECE_SVSQ, ENTRA_SVSQ],
+    // La presentación, como en los formatos de categorías (1 · Presentación, en Rondas): qué jugadores pasan, en qué
+    // orden y cuándo arranca. Sin elegir, pasan los que se eligen después del primero (6 como mucho).
+    presentacion: {
+        caras: true,
+        items: (r) => puedenPasarSvsq(r).map((id) => itemSvsq(r, id)),
+        primero: (r) => (r.aciertos[0] ? itemSvsq(r, r.aciertos[0].id) : null),
+        lista: (r) => listaPresentacionSvsq(r),
+        desde: (r) => presentacionSvsq(r).desde,
+        llega: (r) => tiemposSvsq(r)[0]?.llega ?? presentacionSvsq(r).desde,
+        limites: (r) => APARECE_SVSQ.limites(r),
+        pasan: (r) => [presentacionSvsq(r).n, listaPresentacionSvsq(r).length]
+    }
 };
 
 // Los formatos de categorías (grande-mediano-chico, leyenda-ídolo-crack…): gráfica para poner encima de la cámara,

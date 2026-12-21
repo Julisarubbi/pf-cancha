@@ -311,9 +311,12 @@ almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha a
 En «¿Se va o se queda?», la ronda se guarda 4,6 s después de la última elección (si se deshace antes, se espera a
 que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el mismo nombre). Cada marca es una
 elección. El video (`js/svsq-video.js`, PF, 21/12/2026) es el cuadro del juego en 1080 × 875, pensado para la
-edición: sin los botones. Arranca con la presentación (`r.desde`, «Aparece» en Rondas): las caras de los que se eligen
-después, grandes y sin nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que
-el primero tenga que estar en el centro, como mucho 6). Después entra el primero; en cada elección el aro se pinta de
+edición: sin los botones. Arranca con la presentación (`r.desde`, «Aparece» en Rondas): las caras, grandes y sin
+nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que el primero tenga que
+estar en el centro). En Rondas, «1 · Presentación» elige cuáles y en qué orden (`r.presentacion`, los ids), igual que
+en los formatos de categorías; sin elegir, pasan los que se eligen después del primero, 6 como mucho. «Entra» de cada
+jugador (`a.aparece`) elige cuándo llega al centro: si entra más tarde, mientras tanto se va el velo y se ve la tabla
+entera. Después entra el primero; en cada elección el aro se pinta de
 verde o de rojo, salta el sello ✓ / ✗, la cara vuela a su fila (que se prende y le deja lugar) y el color se va
 despacio; el que sigue entra desde la derecha. Cada elección va cuando su jugador ya llegó al centro (al menos 0,5 s
 después de la anterior: si el hincha contestó más rápido, se corre lo justo). Suena un woosh por cada cara de la
