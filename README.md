@@ -312,7 +312,7 @@ En «¿Se va o se queda?», la ronda se guarda 4,6 s después de la última elec
 que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el mismo nombre). Cada marca es una
 elección. El video (`js/svsq-video.js`, PF, 21/12/2026) es el cuadro del juego, pensado para la edición: sin los
 botones. Sale sin fondo, en 1080 × 1920 (transparente, o magenta en 4K): el cuadro con la escala y la altura de «Tamaño
-y lugar de la gráfica» en Rondas (en CapCut se deja en 100 % y 0) y las caras entrando y saliendo desde el borde de la
+y lugar de la gráfica» en Rondas (de entrada, 80 %; se recomienda de 75 a 80 %; en CapCut se deja en 100 % y 0) y las caras entrando y saliendo desde el borde de la
 pantalla, así no quedan cortadas en el borde del cuadro. La vista previa de Rondas muestra el cuadro solo. Arranca con la presentación (`r.desde`, «Aparece» en Rondas): las caras, grandes y sin
 nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que el primero tenga que
 estar en el centro). En Rondas, «1 · Presentación» elige cuáles y en qué orden (`r.presentacion`, los ids), igual que

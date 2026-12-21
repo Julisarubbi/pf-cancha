@@ -483,16 +483,17 @@ function fila(c, t, r, k, zona, enFila, pulso, prende, abre) {
 // el borde del cuadro) ----------
 // En 1080 × 1920 (o 4K), sin fondo: el cuadro con su escala y su altura (los mismos números que Escala y Posición Y de
 // CapCut en un proyecto 4K: positivo, arriba) y las caras que entran y salen desde el borde de la pantalla, por encima
-// de la cámara. Sin tocar nada, el cuadro va entero de ancho y un poco abajo de la mitad; en CapCut se deja en 100 % y
-// 0, y el tamaño y la altura se eligen en Rondas («Tamaño y lugar de la gráfica»).
+// de la cámara. Sin tocar nada, el cuadro va al 80 % (PF, 21/12/2026: «recomendado 75 a 80 %… de predeterminado 80 %»)
+// y un poco abajo de la mitad; en CapCut se deja en 100 % y 0, y el tamaño y la altura se eligen en Rondas («Tamaño y
+// lugar de la gráfica»).
 export const ANCHO_VIDEO = 1080, ALTO_VIDEO = 1920;
 export const SALIDA_SVSQ = { ancho: ANCHO_VIDEO * 2, alto: ALTO_VIDEO * 2 };
-export const ENCUADRE_SVSQ = { escala: { min: 0.5, max: 1 }, posY: { min: -1600, max: 1600 } };
+export const ENCUADRE_SVSQ = { escala: { min: 0.5, max: 1 }, posY: { min: -1600, max: 1600 }, normal: { escala: 0.8 }, recomendado: 'Recomendado: de 75 a 80 %.' };
 const CENTRO_Y = 1180; // el centro del cuadro en la pantalla, sin tocar la altura
 const MAGENTA = '#FF00FF';
 function encuadreSvsq(r) {
     const e = ENCUADRE_SVSQ;
-    const k = Math.max(e.escala.min, Math.min(e.escala.max, Number(r.escala) || 1));
+    const k = Math.max(e.escala.min, Math.min(e.escala.max, Number(r.escala) || e.normal.escala));
     const dy = -Math.max(e.posY.min, Math.min(e.posY.max, Number(r.posY) || 0)) / 2;
     return { k, x0: (ANCHO_VIDEO - 1080 * k) / 2, y0: CENTRO_Y - (875 * k) / 2 + dy };
 }

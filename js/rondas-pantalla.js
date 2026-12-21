@@ -672,7 +672,7 @@ function tocar(e) {
         return pintarSalida();
     }
     if (cero === 'encuadre') {
-        ponerCampo('escala', 100);
+        ponerCampo('escala', Math.round((juegoDe(m.ronda).encuadre?.normal?.escala ?? 1) * 100));
         return ponerCampo('posY', 0);
     }
     if (cero === 'tonos') return ponerTono(null);
@@ -1496,16 +1496,18 @@ ${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar
 </details>`;
     }
     if (juego.encuadre) {
-        const k = Math.round((Number(r.escala) || 1) * 100), y = Math.round(Number(r.posY) || 0);
-        html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === 100 && y === 0 ? 'como viene' : `escala ${k} % · posición Y ${y}`}</small></summary>
-<p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así los escudos entran desde el borde de la pantalla y no aparecen cortados.</p>
+        // Un juego puede traer su escala de entrada (en ¿Se va o se queda?, 80 %) y una recomendación.
+        const normal = Math.round((juego.encuadre.normal?.escala ?? 1) * 100);
+        const k = Math.round((Number(r.escala) || normal / 100) * 100), y = Math.round(Number(r.posY) || 0);
+        html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === normal && y === 0 ? `como viene${normal !== 100 ? ` (${normal} %)` : ''}` : `escala ${k} % · posición Y ${y}`}</small></summary>
+<p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así ${juego.encuadre.normal ? 'las caras entran desde el borde de la pantalla y no aparecen cortadas' : 'los escudos entran desde el borde de la pantalla y no aparecen cortados'}.${juego.encuadre.recomendado ? ` <b>${esc(juego.encuadre.recomendado)}</b>` : ''}</p>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-escala">Escala</label><input class="ronda-campo" id="campo-escala" type="number" step="1" min="${juego.encuadre.escala.min * 100}" max="${juego.encuadre.escala.max * 100}" value="${k}" data-campo="escala"><span class="ronda-unidad">%</span></div>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-posy">Posición Y</label><input class="ronda-campo" id="campo-posy" type="number" step="1" min="${juego.encuadre.posY.min}" max="${juego.encuadre.posY.max}" value="${y}" data-campo="posY"><span class="ronda-unidad">más es más arriba</span></div>
 ${juego.filas ? (() => {
     const G = grillaDeRonda(r);
     return `<div class="ronda-fila"><label class="ronda-etq" for="campo-filas">Filas</label><input class="ronda-campo" id="campo-filas" type="number" step="1" min="0" max="6" value="${Number.isInteger(r.filas) ? r.filas : 0}" data-campo="filas"><span class="ronda-unidad">0 es automático · hoy: ${G.fila.join(' + ')}</span></div>`;
 })() : ''}
-${k !== 100 || y !== 0 ? '<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (100 % y 0)</button>' : ''}
+${k !== normal || y !== 0 ? `<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (${normal} % y 0)</button>` : ''}
 </details>`;
     }
     if (juego.carteles) {
@@ -1821,6 +1823,7 @@ function ponerTono(cual, valor) {
 }
 
 function guardarEncuadreUsado() {
+    if (juegoDe(m.ronda).encuadre?.normal) return; // el de ¿Se va o se queda? es suyo: no cambia el de los demás formatos
     try {
         localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: m.ronda.escala ?? 1, posY: m.ronda.posY ?? 0 }));
     } catch {
