@@ -222,7 +222,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   los equipos, los duelos con sus fotos, `presenta`, `entra` y `fin`; cada marca es `{ k, cat }`: el duelo y el equipo
   que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2). Con DT (chip «Con DT» en la
   edición, `conDT` y `dt: { a, b }`, foto con el puesto `dt`): un duelo más al final, y su ficha con «DT» abajo a la
-  derecha de la cancha, un poco más chica, con el nombre adentro de la línea (`LUGAR_DT`).
+  derecha de la cancha, un poco más chica, con el nombre adentro de la línea (`LUGAR_DT`). Siempre va último. Las
+  ediciones nuevas arrancan con DT; si su lugar queda vacío, se juega sin él (`conDTDe`).
 - **11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
   `js/panyqueso.js`): un solo equipo, la formación, lo que dice el cartel (`titulo`, «MI 11 IDEAL» si queda vacío), un
   jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha entra entera, la cámara hace

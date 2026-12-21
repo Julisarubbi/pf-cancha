@@ -149,7 +149,18 @@ function puestosDe(ed) {
 }
 const jugadoresDe = (ed, k) => (k === 'dt' ? ed.dt : ed.duelos[k]);
 const completo = (ed, k) => Boolean(jugadoresDe(ed, k).a.nombre.trim() && (!M.dos || jugadoresDe(ed, k).b.nombre.trim()));
-const listo = (ed) => puestosDe(ed).every(({ k }) => completo(ed, k));
+// El DT (PF, 21/12/2026: «muy probable que en algunas ocasiones no haya entrenador»): si su lugar queda vacío, se juega
+// sin DT, aunque esté «Con DT». A medias (en el pan y queso, uno solo de los dos) no se puede jugar.
+const dtVacio = (ed) => !ed.dt.a.nombre.trim() && (!M.dos || !ed.dt.b.nombre.trim());
+const conDTDe = (ed) => ed.conDT && !dtVacio(ed);
+// Los puestos que se juegan (el DT, solo si tiene nombre) y cuántos están listos.
+const deJuego = (ed) => puestosDe(ed).filter(({ k }) => k !== 'dt' || conDTDe(ed));
+function cuenta(ed) {
+    const P = deJuego(ed);
+    const hechos = P.filter(({ k }) => completo(ed, k)).length;
+    return { hechos, total: P.length, listo: hechos === P.length };
+}
+const listo = (ed) => cuenta(ed).listo;
 const nombreEquipo = (e, k) => e.nombre.trim().toUpperCase() || (k ? 'EQUIPO 2' : 'EQUIPO 1');
 function rondaDe(ed, fotos) {
     const n = lugaresDe(ed).length;
@@ -160,11 +171,11 @@ function rondaDe(ed, fotos) {
         edicion: ed.id,
         nombreEdicion: ed.nombre,
         formacion: ed.formacion,
-        conDT: ed.conDT,
+        conDT: conDTDe(ed),
         ...(M.dos ? { presenta: ed.pares - 1 } : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
         equipos: ed.equipos.slice(0, lados.length).map((e, k) => ({ nombre: nombreEquipo(e, k), anio: e.anio.trim(), tipo: e.escudo ? 'escudo' : 'bandera', img: imgDe(e), color: e.color })),
         // Uno por lugar, en el orden de la formación, y el DT al final.
-        duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(ed.conDT ? [duelo(ed.dt, 'dt')] : [])],
+        duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(conDTDe(ed) ? [duelo(ed.dt, 'dt')] : [])],
         aciertos: [],
         entra: 0,
         fin: Infinity
@@ -242,12 +253,11 @@ export function pantallaPanYQueso(app, partes) {
 function pantallaEdiciones(app) {
     const lista = ediciones().sort((a, b) => b.fecha - a.fecha);
     const tarjetas = lista.map((ed) => {
-        const P = puestosDe(ed);
-        const hechos = P.filter(({ k }) => completo(ed, k)).length;
+        const { hechos, total } = cuenta(ed);
         const cuales = M.dos ? 'duelos' : 'puestos';
         return `<a class="formacion-club pyq-tarjeta" href="#/${M.id}/${ed.id}">
   <span class="pyq-insignias">${ed.equipos.slice(0, M.dos ? 2 : 1).map((e) => (imgDe(e) ? `<img src="${imgDe(e)}" alt="" class="${e.escudo ? 'escudo' : ''}">` : `<i style="background:${e.color}"></i>`)).join('')}</span>
-  <span><b>${esc(ed.nombre)}</b><small>${esc(FORMACIONES_PYQ[ed.formacion].texto)}${ed.conDT ? ' con DT' : ''} · ${hechos === P.length ? `${P.length} ${cuales}` : `${hechos} de ${P.length} ${cuales} listos`}</small></span>${seguir}
+  <span><b>${esc(ed.nombre)}</b><small>${esc(FORMACIONES_PYQ[ed.formacion].texto)}${conDTDe(ed) ? ' con DT' : ''} · ${hechos === total ? `${total} ${cuales}` : `${hechos} de ${total} ${cuales} listos`}</small></span>${seguir}
 </a>`;
     }).join('');
     app.innerHTML = `
@@ -261,7 +271,7 @@ function pantallaEdiciones(app) {
     app.onchange = app.oninput = null;
     app.onclick = (e) => {
         if (!e.target.closest('[data-nueva]')) return;
-        const ed = edicionLimpia({ id: nuevoId(), nombre: M.titulo, fecha: Date.now() });
+        const ed = edicionLimpia({ id: nuevoId(), nombre: M.titulo, conDT: true, fecha: Date.now() }); // casi siempre hay DT
         if (guardarEdiciones([...ediciones(), ed])) location.hash = `#/${M.id}/${ed.id}`;
     };
 }
@@ -296,11 +306,11 @@ function pantallaEdicion(app, ed0) {
             const lugar = k === 'dt' ? 'DT' : nombreDelLugar(L[k]);
             return `<div class="pyq-celda" style="--club:${e.color}">
   <a class="pyq-foto" href="#/${M.id}/${ed.id}/foto/${k}/${lado}" aria-label="La foto de ${esc(j.nombre || 'este jugador')}">${foto ? `<img src="${foto}" alt="">` : '<span>+ Foto</span>'}</a>
-  <input type="text" data-nombre="${k}:${lado}" value="${esc(j.nombre)}" placeholder="${esc(M.dos ? nombreEquipo(e, lado === 'a' ? 0 : 1) : k === 'dt' ? 'EL DT' : 'EL JUGADOR')}" maxlength="30" aria-label="Nombre (${esc(lugar)}${M.dos ? `, ${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}` : ''})">
+  <input type="text" data-nombre="${k}:${lado}" value="${esc(j.nombre)}" placeholder="${esc(k === 'dt' ? 'SIN DT' : M.dos ? nombreEquipo(e, lado === 'a' ? 0 : 1) : 'EL JUGADOR')}" maxlength="30" aria-label="Nombre (${esc(lugar)}${M.dos ? `, ${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}` : ''})">
 </div>`;
         };
         const filas = P.map(({ k, l }) => `<div class="pyq-duelo${M.dos ? '' : ' uno'}"><span class="pyq-lugar">${esc(k === 'dt' ? 'DT' : nombreDelLugar(l))}</span>${celda(k, 'a')}${M.dos ? `<b class="pyq-vs">VS</b>${celda(k, 'b')}` : ''}</div>`).join('');
-        const hechos = P.filter(({ k }) => completo(ed, k)).length;
+        const { hechos, total } = cuenta(ed);
         const cuales = M.dos ? 'duelos' : 'puestos';
         const vistas = M.dos ? [['presentacion', 'Al empezar'], ['duelo', 'Un duelo'], ['final', 'Al terminar']] : [['presentacion', 'Al empezar'], ['duelo', 'En un puesto'], ['final', 'Al terminar']];
         app.innerHTML = `
@@ -319,7 +329,7 @@ function pantallaEdicion(app, ed0) {
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>La formación</h2></div>
       <div class="filtros">${Object.entries(FORMACIONES_PYQ).map(([k, f]) => `<button class="chip${ed.formacion === k ? ' activo' : ''}" data-formacion="${k}">${esc(f.texto)}</button>`).join('')}<button class="chip${ed.conDT ? ' activo' : ''}" data-dt aria-pressed="${ed.conDT}">${ed.conDT ? '✓ Con DT' : 'Con DT'}</button></div>
-      <p class="cat-bloque-nota">Con DT, el entrenador va abajo a la derecha de la cancha, ${M.dos ? 'con su duelo al final' : 'y se nombra al final'}.</p>
+      <p class="cat-bloque-nota">Con DT, el entrenador va abajo a la derecha de la cancha, ${M.dos ? 'con su duelo al final' : 'y se nombra al final'}. Si esta vez no hay DT, dejá su lugar vacío (o sacá «Con DT») y se juega sin él.</p>
       ${M.dos ? `<div class="pyq-pares"><span>Pares en la presentación</span><button class="chip" data-pares="-1" aria-label="Uno menos"${ed.pares <= PARES.min ? ' disabled' : ''}>−</button><b>${ed.pares}</b><button class="chip" data-pares="1" aria-label="Uno más"${ed.pares >= Math.min(PARES.max, L.length) ? ' disabled' : ''}>+</button></div>
       <p class="cat-bloque-nota">Al empezar pasan de a dos, sin nombres, de los delanteros para atrás; el último par es el de los arqueros, que se queda: es el primer duelo.</p>` : ''}
     </section>
@@ -334,9 +344,9 @@ function pantallaEdicion(app, ed0) {
 <div class="barra-abajo"><div class="barra-tanda">
   ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
-    <p class="contador"><b>${hechos}/${P.length}</b><br>${cuales} listos</p>
-    <a class="boton gris${hechos === P.length ? '' : ' apagado'}" href="#/${M.id}/${ed.id}/video">Cargar video</a>
-    <a class="boton${hechos === P.length ? '' : ' apagado'}" href="#/${M.id}/${ed.id}/jugar" data-jugar>A jugar</a>
+    <p class="contador"><b>${hechos}/${total}</b><br>${cuales} listos</p>
+    <a class="boton gris${hechos === total ? '' : ' apagado'}" href="#/${M.id}/${ed.id}/video">Cargar video</a>
+    <a class="boton${hechos === total ? '' : ' apagado'}" href="#/${M.id}/${ed.id}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
         pintarVista();
@@ -453,11 +463,10 @@ function pantallaEdicion(app, ed0) {
             const [k, lado] = t.dataset.nombre.split(':');
             cambiarEdicion(ed0.id, (ed) => (jugadoresDe(ed, k)[lado].nombre = t.value));
             const ed = edicionDe(ed0.id);
-            const P = puestosDe(ed);
-            const hechos = P.filter((x) => completo(ed, x.k)).length;
+            const { hechos, total } = cuenta(ed);
             const cont = app.querySelector('.barra-fila .contador b');
-            if (cont) cont.textContent = `${hechos}/${P.length}`;
-            for (const a of app.querySelectorAll('.barra-fila .boton')) a.classList.toggle('apagado', hechos !== P.length);
+            if (cont) cont.textContent = `${hechos}/${total}`;
+            for (const a of app.querySelectorAll('.barra-fila .boton')) a.classList.toggle('apagado', hechos !== total);
         } else if (t.dataset.equipo !== undefined) cambiarEdicion(ed0.id, (ed) => (ed.equipos[t.dataset.equipo][t.dataset.campo] = t.value));
         else if (t.dataset.color !== undefined) {
             cambiarEdicion(ed0.id, (ed) => (ed.equipos[t.dataset.color].color = t.value));
@@ -847,7 +856,7 @@ async function cargarVideo(app, ed) {
     const fotos = await fotosDe(ed.id).catch(() => new Map());
     if (location.hash !== hash) return; // se fue mientras cargaban las fotos
     const base = rondaDe(ed, fotos);
-    const P = puestosDe(ed);
+    const P = deJuego(ed);
     const nF = lugaresDe(ed).length;
     const lugar = (k) => (k === 'dt' ? 'DT' : nombreDelLugar(lugaresDe(ed)[k]));
     const indice = (k) => (k === 'dt' ? nF : k); // el lugar en la ronda (el DT va al final)
