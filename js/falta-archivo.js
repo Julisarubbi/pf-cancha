@@ -113,8 +113,9 @@ function limpiarEdicion(x) {
         else if (j.aclarar === false) jug.aclarar = false;
         const enc = encuadreLimpio(j.encuadre);
         if (enc) jug.encuadre = enc;
-        // Cuánto se corrió la foto (PF, 17/12/2026): dos números chicos; los límites los pone el dibujo.
-        if (j.mover && numero(j.mover.x) !== undefined && numero(j.mover.y) !== undefined) jug.mover = { x: Math.max(-700, Math.min(700, Math.round(j.mover.x))), y: Math.max(-400, Math.min(400, Math.round(j.mover.y))) };
+        // Cuánto se corrió la foto (PF, 17/12/2026) y su tamaño (z, PF, 21/12/2026): números chicos; los límites los
+        // pone el dibujo.
+        if (j.mover && numero(j.mover.x) !== undefined && numero(j.mover.y) !== undefined) jug.mover = { x: Math.max(-700, Math.min(700, Math.round(j.mover.x))), y: Math.max(-400, Math.min(400, Math.round(j.mover.y))), ...(numero(j.mover.z) !== undefined && j.mover.z !== 1 ? { z: Math.max(0.6, Math.min(2, j.mover.z)) } : {}) };
         ed.jugadores.push(jug);
     }
     const imagenes = {};

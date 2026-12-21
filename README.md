@@ -143,12 +143,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   Si se grabó sin la foto de algún jugador, se pone después en la pantalla de la ronda («Poner foto», PF 17/12/2026):
   va en esa ronda y queda también en el jugador de la edición, así la próxima ya sale con ella (lo dice el adaptador
   de `js/juegos-ronda.js`: `achicarFoto`, `guardarFoto`). «Sacar» la saca solo de la ronda.
-  La foto se puede correr (PF, 17/12/2026; solo la posición, no el tamaño): en la página del jugador, tocándola en la
-  vista previa y con las flechas del teclado (con Shift, de a 10) o con los botones ◀ ▲ ▼ ▶ y «Centrar»; en la ronda,
-  con «Mover» al lado de cada foto. Se guarda en el jugador (`mover`: { x, y }, en unidades del tablero de 694 × 390)
-  y viaja a la ronda, al video, a la pantalla del juego en la cancha y al compartir. Límites (`cajaFoto`, en
-  `js/falta-video.js`): el pie no pasa el borde de abajo del recuadro rojo del nombre, no sale del cuadro por los
-  costados y arriba quedan al menos 40 a la vista. Una foto nueva arranca en el medio.
+  La foto se puede correr (PF, 17/12/2026) y agrandar o achicar (PF, 21/12/2026: «tipo de la escala», de 60 % a
+  200 %): en la página del jugador, tocándola en la vista previa y con las flechas del teclado (con Shift, de a 10) y
+  + y −, o con los botones ◀ ▲ ▼ ▶, «Centrar» (deja el tamaño), − + y «100 %»; en la ronda, con «Mover» al lado de
+  cada foto. Se guarda en el jugador (`mover`: { x, y, z? }, en unidades del tablero de 694 × 390; z, el tamaño) y
+  viaja a la ronda, al video, a la pantalla del juego en la cancha y al compartir. Agrandada, la cabeza queda donde
+  estaba y crece para abajo, detrás del nombre. Límites (`cajaFoto`, en `js/falta-video.js`): el pie no pasa el borde
+  de abajo del recuadro rojo del nombre (más lo que creció), no sale del cuadro por los costados ni pasa su ancho o su
+  alto, y arriba quedan al menos 40 a la vista. Una foto nueva arranca en el medio y de su tamaño.
   El fondo (el de la edición y el propio de cada jugador) se puede encuadrar (PF, 17/12/2026): moverlo y agrandarlo
   hasta 3 veces, en su vista chica (se toca y se corre con las flechas, + y −, o se arrastra con el mouse o el dedo;
   en el celular, botones ◀ ▲ ▼ ▶ − + y «Centrar»). Siempre cubre todo el cuadro: no se achica de como entra y se

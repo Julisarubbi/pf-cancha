@@ -34,7 +34,7 @@ import { entregar as entregarArchivo } from './compartir.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, textoMonto, cajaDeFotoPase, marcarFotoPase, coloresFlecha, muestraCartel } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosCancha, coloresJuntos, LUGARES_JUNTOS, CLAVES_JUNTOS, colorDeEscudo, coloresDeEscudo, recorteDe, cuadroNuevo, muestraJuntos, dibujarRecorte, ZOOM_CARTA, GIRO_CARTA } from './juntos-video.js';
-import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX, letraSobre, piezas as PZ } from './falta-video.js';
+import { tonosDe, estiloDe, deCarrera, prepararFalta, dibujarFalta, opacidadDe, OPACIDAD_MIN, OPACIDAD_MAX, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, pintarMarco, cajaDeFoto, moverDentro, conMover, FOTO_TAM, marcarFoto, cajaFondo, pintarFondo, ZOOM_MAX, letraSobre, piezas as PZ } from './falta-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function leer(clave, porDefecto) {
@@ -276,7 +276,7 @@ export function guardarMoverDeJugador(edId, jid, mover) {
     const ed = edicionDe(edId);
     const j = ed?.jugadores?.find((x) => x.id === jid);
     if (!j) return false;
-    if (mover?.x || mover?.y) j.mover = { x: mover.x, y: mover.y };
+    if (conMover(mover)) j.mover = { x: mover.x ?? 0, y: mover.y ?? 0, ...(mover.z && mover.z !== 1 ? { z: mover.z } : {}) };
     else delete j.mover;
     guardarEdicion(ed);
     return true;
@@ -1110,14 +1110,14 @@ async function pintarVista(ed, j, imgs) {
     if (fotoMarcada) (M.marcar ?? marcarFoto)(lienzo.getContext('2d'), r.carreras[0]);
 }
 
-// ---------- Correr la foto (PF, 17/12/2026: «que uno pueda mover esa foto para la derecha, para la izquierda, para
-// arriba y para abajo») ----------
-// Se toca la foto en la vista previa y se mueve con las flechas del teclado (con Shift, de a 10), o con los botones
-// de abajo (el celular no tiene teclado). Se guarda en el jugador (`mover`, ver cajaFoto en falta-video.js), dentro de
-// sus límites. Al cambiar o sacar la foto, vuelve al medio.
+// ---------- Correr y agrandar la foto (PF, 17/12/2026: «que uno pueda mover esa foto para la derecha, para la
+// izquierda, para arriba y para abajo»; 21/12/2026: «que uno también pueda agrandar la imagen») ----------
+// Se toca la foto en la vista previa y se mueve con las flechas del teclado (con Shift, de a 10) y se agranda o se
+// achica con + y −, o con los botones de abajo (el celular no tiene teclado). Se guarda en el jugador (`mover`, ver
+// cajaFoto en falta-video.js), dentro de sus límites. Al cambiar o sacar la foto, vuelve al medio y a su tamaño.
 let fotoMarcada = false;
 let vistaActual = null;
-let moverActual = null; // (dx, dy) → corre la foto del jugador que está abierto
+let moverActual = null; // (dx, dy, dz) → corre (y agranda o achica) la foto del jugador que está abierto
 const PASO_BOTON = 3;
 function teclasFoto(e) {
     if (!fotoMarcada || !moverActual || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1126,6 +1126,11 @@ function teclasFoto(e) {
     if (e.key === 'Escape') {
         fotoMarcada = false;
         return moverActual(0, 0);
+    }
+    const dz = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key];
+    if (dz) {
+        e.preventDefault();
+        return moverActual(0, 0, dz);
     }
     if (!d) return;
     e.preventDefault();
@@ -1169,14 +1174,17 @@ export async function faltaJugador(app, id, jid) {
     };
     const vista = () => pintarVista(edicionDe(id), jugador(), imgs);
     fotoMarcada = false;
-    moverActual = (dx, dy) => {
+    moverActual = (dx, dy, dz = 0) => {
         if (location.hash !== hash) return (moverActual = null);
-        if (dx || dy) cambiar((j) => {
-            const mover = moverDentro({ foto: imgs.get(claveFoto(id, jid)), mover: j.mover }, { x: (j.mover?.x ?? 0) + dx, y: (j.mover?.y ?? 0) + dy });
-            if (mover.x || mover.y) j.mover = mover;
+        if (dx || dy || dz) cambiar((j) => {
+            const z = Math.round(((j.mover?.z ?? 1) + dz * FOTO_TAM.paso) * 100) / 100;
+            const mover = moverDentro({ foto: imgs.get(claveFoto(id, jid)), mover: j.mover }, { x: (j.mover?.x ?? 0) + dx, y: (j.mover?.y ?? 0) + dy, z });
+            if (conMover(mover)) j.mover = mover;
             else delete j.mover;
         });
         vista();
+        const tam = document.getElementById('falta-foto-tam');
+        if (tam) tam.textContent = `${Math.round((jugador()?.mover?.z ?? 1) * 100)} %`;
     };
     const pintar = (foco) => {
         const y = window.scrollY;
@@ -1197,7 +1205,7 @@ export async function faltaJugador(app, id, jid) {
             fotoMarcada = Boolean(k) && x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h;
             return vista();
         }
-        if (fotoMarcada && !e.target.closest('[data-mover], [data-centrar]')) {
+        if (fotoMarcada && !e.target.closest('[data-mover], [data-centrar], [data-tam]')) {
             fotoMarcada = false;
             vista();
         }
@@ -1241,9 +1249,21 @@ export async function faltaJugador(app, id, jid) {
             const [dx, dy] = d.mover.split(',').map(Number);
             return moverActual?.(dx * PASO_BOTON, dy * PASO_BOTON);
         }
+        if (d.tam) return moverActual?.(0, 0, Number(d.tam));
         if (d.centrar !== undefined) {
-            cambiar((j) => delete j.mover);
+            // Vuelve al medio; el tamaño queda (para eso está «100 %»).
+            cambiar((j) => {
+                if (j.mover?.z && j.mover.z !== 1) j.mover = { x: 0, y: 0, z: j.mover.z };
+                else delete j.mover;
+            });
             return vista();
+        }
+        if (d.tamOriginal !== undefined) {
+            cambiar((j) => {
+                if (j.mover?.x || j.mover?.y) j.mover = { x: j.mover.x, y: j.mover.y };
+                else delete j.mover;
+            });
+            return moverActual?.(0, 0, 0);
         }
         if (d.vista) {
             vistaAcerto = d.vista === 'acerto';
@@ -1657,15 +1677,22 @@ function htmlWiki(j) {
 </div>`;
 }
 
-// Los botones para correr la foto (también en la pantalla de la ronda, js/rondas-pantalla.js).
-export function htmlMoverFoto(k = '') {
-    const dato = (dx, dy) => `data-mover="${dx},${dy}"${k === '' ? '' : ` data-mover-k="${k}"`}`;
+// Los botones para correr y agrandar la foto (también en la pantalla de la ronda, js/rondas-pantalla.js). `z`: el tamaño
+// que tiene ahora.
+export function htmlMoverFoto(k = '', z = 1) {
+    const mk = k === '' ? '' : ` data-mover-k="${k}"`;
+    const dato = (dx, dy) => `data-mover="${dx},${dy}"${mk}`;
     return `<div class="falta-mover" role="group" aria-label="Mover la foto">
   <span class="falta-mover-rotulo">Mover la foto</span>
   <button class="ronda-chico" ${dato(-1, 0)} aria-label="A la izquierda">◀</button><button class="ronda-chico" ${dato(0, -1)} aria-label="Arriba">▲</button><button class="ronda-chico" ${dato(0, 1)} aria-label="Abajo">▼</button><button class="ronda-chico" ${dato(1, 0)} aria-label="A la derecha">▶</button>
-  <button class="ronda-texto" data-centrar${k === '' ? '' : ` data-mover-k="${k}"`}>Centrar</button>
+  <button class="ronda-texto" data-centrar${mk}>Centrar</button>
 </div>
-<p class="falta-mover-nota">${k === '' ? 'En la compu, también: tocá la foto en el cuadro y movela con las flechas del teclado (con Shift, de a 10).' : 'En la compu, también: con «Mover» abierto, las flechas del teclado corren la foto (con Shift, de a 10).'}</p>`;
+<div class="falta-mover" role="group" aria-label="El tamaño de la foto">
+  <span class="falta-mover-rotulo">Tamaño</span>
+  <button class="ronda-chico" data-tam="-1"${mk} aria-label="Más chica">−</button><b class="falta-foto-tam"${k === '' ? ' id="falta-foto-tam"' : ''}>${Math.round(z * 100)} %</b><button class="ronda-chico" data-tam="1"${mk} aria-label="Más grande">+</button>
+  <button class="ronda-texto" data-tam-original${mk}>100 %</button>
+</div>
+<p class="falta-mover-nota">${k === '' ? 'En la compu, también: tocá la foto en el cuadro y movela con las flechas del teclado (con Shift, de a 10); con + y − la agrandás o la achicás.' : 'En la compu, también: con «Mover» abierto, las flechas del teclado corren la foto (con Shift, de a 10) y + y − la agrandan o la achican.'}</p>`;
 }
 
 // ---------- ¿Dónde jugaron juntos?: los dos jugadores de una pareja (PF, 20/12/2026) ----------
@@ -1911,7 +1938,7 @@ function pintarJugador(app, ed, j, imgs) {
   <aside class="falta-vista-caja">
     <div class="filtros falta-vista-modo"><span>Así va quedando</span><button class="chip${vistaAcerto ? '' : ' activo'}" data-vista="antes">Antes</button><button class="chip${vistaAcerto ? ' activo' : ''}" data-vista="acerto">Con ACERTÓ</button></div>
     <canvas id="falta-vista" width="1920" height="1080" aria-label="Vista previa del tablero"></canvas>
-    ${foto && !M.pareja ? htmlMoverFoto() : ''}
+    ${foto && !M.pareja ? htmlMoverFoto('', j.mover?.z ?? 1) : ''}
   </aside>
   <div class="cat-bloques">
     ${M.pareja ? htmlPareja(ed, j, imgs) : `<section class="cat-bloque">

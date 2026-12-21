@@ -459,7 +459,7 @@ ${r.carreras.map((cc, k) => `<div class="ronda-foto">
   ${mover && cc.foto ? `<button class="ronda-chico${m.moverK === k ? ' fuerte' : ''}" data-abrir-mover="${k}" aria-pressed="${m.moverK === k}">Mover</button>` : ''}
   <button class="ronda-chico" data-foto="${k}">${cc.foto ? 'Cambiar' : 'Poner foto'}</button>
   ${cc.foto ? `<button class="ronda-texto rojo" data-sacar-foto="${k}">Sacar</button>` : ''}
-</div>${mover && cc.foto && m.moverK === k ? `<div class="ronda-mover">${mover.html(k)}</div>` : ''}`).join('')}
+</div>${mover && cc.foto && m.moverK === k ? `<div class="ronda-mover">${mover.html(k, r)}</div>` : ''}`).join('')}
 <p class="ronda-nota">${esc(juegoDe(r).notaFotos ?? 'La foto queda guardada en este celular para ese jugador: la próxima vez ya sale en el juego, negra hasta que el hincha acierta.')}</p>`;
 }
 
@@ -503,18 +503,22 @@ function abrirMoverFoto(k) {
     dibujarTodo();
 }
 let guardarMoverReloj = 0;
-function moverFotoRonda(k, dx, dy, { centrar = false } = {}) {
+// dz: más grande (1) o más chica (-1), de a 10 %; tam: un tamaño fijo (1, el «100 %»). Centrar deja el tamaño.
+function moverFotoRonda(k, dx, dy, { centrar = false, dz = 0, tam = null } = {}) {
     const r = m.ronda, mover = juegoDe(r).moverFoto, cc = r.carreras?.[k];
     if (!mover || !cc?.foto) return;
-    const nuevo = centrar ? { x: 0, y: 0 } : mover.dentro(cc, { x: (cc.mover?.x ?? 0) + dx, y: (cc.mover?.y ?? 0) + dy });
-    cc.mover = nuevo.x || nuevo.y ? nuevo : null;
+    const z0 = cc.mover?.z ?? 1;
+    const z = tam ?? Math.round((z0 + dz * 0.1) * 100) / 100;
+    const nuevo = mover.dentro(cc, centrar ? { x: 0, y: 0, z } : { x: (cc.mover?.x ?? 0) + dx, y: (cc.mover?.y ?? 0) + dy, z });
+    cc.mover = nuevo.x || nuevo.y || (nuevo.z && nuevo.z !== 1) ? nuevo : null;
+    const cambioTam = (cc.mover?.z ?? 1) !== z0;
     m.video = null;
     m.efectos = null;
     if (m.moverK !== k) {
         m.moverK = k;
         m.t = mover.momento(r, k);
         pintarFotos();
-    }
+    } else if (cambioTam) pintarFotos(); // el «%» del tamaño
     dibujarTodo();
     // Se guarda un ratito después de la última flecha (así no se escribe en cada toque).
     clearTimeout(guardarMoverReloj);
@@ -731,6 +735,10 @@ function tocar(e) {
     }
     const centrar = e.target.closest('[data-centrar][data-mover-k]');
     if (centrar) return moverFotoRonda(Number(centrar.dataset.moverK), 0, 0, { centrar: true });
+    const tam = e.target.closest('[data-tam][data-mover-k]');
+    if (tam) return moverFotoRonda(Number(tam.dataset.moverK), 0, 0, { dz: Number(tam.dataset.tam) });
+    const tamOriginal = e.target.closest('[data-tam-original][data-mover-k]');
+    if (tamOriginal) return moverFotoRonda(Number(tamOriginal.dataset.moverK), 0, 0, { tam: 1 });
     const foto = e.target.closest('[data-foto]')?.dataset.foto;
     const sacarFoto = e.target.closest('[data-sacar-foto]')?.dataset.sacarFoto;
     if (foto !== undefined) {
@@ -1083,6 +1091,11 @@ function teclas(e) {
     if (m.moverK !== undefined && m.moverK !== null) {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (e.key === 'Escape') return abrirMoverFoto(m.moverK);
+        const dz = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key];
+        if (dz) {
+            e.preventDefault();
+            return moverFotoRonda(m.moverK, 0, 0, { dz });
+        }
         if (d) {
             e.preventDefault();
             const paso = e.shiftKey ? 10 : 1;

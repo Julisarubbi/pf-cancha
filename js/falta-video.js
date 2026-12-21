@@ -9,7 +9,7 @@
 // forma «bandera»), seg,
 // carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto, falta (el índice del escudo que falta),
 // fondo? (el propio del jugador, que va en lugar del de la edición: PF, 16/12/2026), opacidad?, mover? (cuánto se
-// corre la foto: { x, y }, ver cajaDeFoto) }],
+// corre la foto: { x, y } y, si se agrandó o se achicó, z: ver cajaFoto) }],
 // opacidad (de la edición y de cada jugador, de 10 a 100; si no está, 20): el fondo va aclarado como en los de Canva de
 // PF, un blanco atrás (solo adentro del marco) y la foto encima a ese porcentaje; en 100, la imagen tal cual (un fondo
 // que ya viene aclarado). PF lo ajusta en cada fondo (16/12/2026). Las rondas con aclarar: false son 100.
@@ -440,24 +440,33 @@ function escudos(c, t, cc, desde, resp, comienzos = null) {
     });
 }
 
-// ---------- La foto del jugador, corrida (PF, 17/12/2026) ----------
+// ---------- La foto del jugador, corrida y agrandada (PF, 17/12/2026 y 21/12/2026) ----------
 // Va en una caja de 300 × 190 arriba del nombre, apoyada abajo y al medio. `mover` ({ x, y }, en unidades del tablero
-// de 694 × 390) la corre desde ahí: solo la posición, nunca el tamaño. Límites: abajo, el pie no pasa el borde de
-// abajo del recuadro rojo del nombre (la placa: centro en TY + 190, alto 44); a los costados, no sale del cuadro;
-// arriba, quedan al menos 40 a la vista. Sin `mover`, donde estuvo siempre.
+// de 694 × 390) la corre desde ahí, y `mover.z` la agranda o la achica (PF: «que uno también pueda agrandar la imagen
+// cuando la coloca, tipo de la escala»), de FOTO_TAM.min a FOTO_TAM.max, sin pasar el ancho ni el alto del cuadro.
+// Achicada, sigue apoyada abajo y al medio; agrandada, la cabeza queda donde estaba y crece para abajo, detrás de la
+// placa del nombre (así no se corta arriba). Límites: abajo, el pie no pasa el borde de abajo del recuadro rojo del
+// nombre (la placa: centro en TY + 190, alto 44), más lo que creció; a los costados, no sale del cuadro; arriba,
+// quedan al menos 40 a la vista. Sin `mover`, donde estuvo siempre y de su tamaño.
 const CAJA_FOTO = { x: TX + 185, y: TY, w: 300, h: 190 };
 const PIE_MAX = TY + 190 + 44 / 2;
 const A_LA_VISTA = 40;
+export const FOTO_TAM = { min: 0.6, max: 2, paso: 0.1 };
 export function cajaFoto(ancho, alto, mover) {
     const r = Math.min(CAJA_FOTO.w / ancho, CAJA_FOTO.h / alto);
-    const w = ancho * r, h = alto * r;
-    const x0 = CAJA_FOTO.x + (CAJA_FOTO.w - w) / 2, y0 = CAJA_FOTO.y + CAJA_FOTO.h - h;
+    const zMax = Math.max(1, Math.min(FOTO_TAM.max, TW / (ancho * r), TH / (alto * r)));
+    const z0 = Number(mover?.z);
+    const z = Number.isFinite(z0) && z0 > 0 ? Math.round(Math.max(FOTO_TAM.min, Math.min(zMax, z0)) * 100) / 100 : 1;
+    const w = ancho * r * z, h = alto * r * z, h1 = alto * r, crece = Math.max(0, h - h1);
+    const x0 = CAJA_FOTO.x + (CAJA_FOTO.w - w) / 2, y0 = CAJA_FOTO.y + CAJA_FOTO.h - h + crece;
     const entre = (v, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v));
     const n = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
     const x = entre(n(mover?.x), Math.ceil(TX - x0), Math.floor(TX + TW - x0 - w));
-    const y = entre(n(mover?.y), Math.ceil(TY + A_LA_VISTA - (y0 + h)), Math.floor(PIE_MAX - (y0 + h)));
-    return { x: x0 + x, y: y0 + y, w, h, mover: { x, y } };
+    const y = entre(n(mover?.y), Math.ceil(TY + A_LA_VISTA - (y0 + h)), Math.floor(PIE_MAX + crece - (y0 + h)));
+    return { x: x0 + x, y: y0 + y, w, h, mover: { x, y, ...(z !== 1 ? { z } : {}) } };
 }
+// Si un `mover` cambia algo (si no, no se guarda).
+export const conMover = (m) => Boolean(m && (m.x || m.y || (Number.isFinite(m.z) && m.z !== 1)));
 // La caja de la foto de un jugador ya cargada (para marcarla en la vista previa), o null si no tiene foto.
 export function cajaDeFoto(cc) {
     const im = imagenes.get(cc?.foto)?.im;

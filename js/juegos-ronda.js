@@ -201,10 +201,11 @@ const falta = {
     guardarFoto: (r, cc, foto) => guardarFotoDeJugador(r.edicion, cc.id, foto),
     notaFotos: 'Un PNG sin fondo, como en la edición: va arriba, encima del nombre. Va en esta ronda y queda también en el jugador de la edición, así la próxima vez ya sale con foto.',
     sacarFoto: '¿Sacar esta foto de esta ronda? En el jugador de la edición queda.',
-    // Correr la foto (solo la posición; ver cajaFoto en falta-video.js): «Mover» al lado de cada foto abre las flechas,
-    // el cursor va a ese jugador y la foto se marca en el tablero. Queda en la ronda y en el jugador de la edición.
+    // Correr y agrandar la foto (ver cajaFoto en falta-video.js): «Mover» al lado de cada foto abre las flechas y el
+    // tamaño, el cursor va a ese jugador y la foto se marca en el tablero. Queda en la ronda y en el jugador de la
+    // edición.
     moverFoto: {
-        html: (k) => htmlMoverFoto(k),
+        html: (k, r) => htmlMoverFoto(k, r?.carreras?.[k]?.mover?.z ?? 1),
         dentro: (cc, mover) => moverDentro(cc, mover),
         guardar: (r, cc) => guardarMoverDeJugador(r.edicion, cc.id, cc.mover),
         momento: (r, k) => {

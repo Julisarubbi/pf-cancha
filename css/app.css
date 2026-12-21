@@ -1520,6 +1520,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .falta-mover .ronda-chico { flex: none; width: 46px; min-height: 40px; padding: 0; font-size: 15px; }
 .falta-mover .ronda-texto { flex: none; padding: 0 6px; white-space: nowrap; }
 .falta-mover-nota { margin: 6px 0 0; font-size: 12px; color: var(--apagado); }
+.falta-foto-tam { flex: none; min-width: 52px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .falta-vista-caja .falta-mover { margin-top: 0; }
 .falta-vista-caja .falta-mover-nota { margin-top: -4px; }
 .ronda-mover { padding: 2px 8px 8px; }
