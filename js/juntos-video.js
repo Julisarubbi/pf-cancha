@@ -406,7 +406,9 @@ const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.mom
 
 // ---------- Una pareja ----------
 // L: dónde van (cx, cy, sep, rot, vuelo).
-const DURA_VUELTA = 0.6, ENTRE_VUELTAS = 0.12;
+// Más rápido al pasar a la pareja siguiente (PF, 21/12/2026: «con la transición de salida, como que demora mucho»):
+// la vuelta de 0,6 a 0,42 s y el escudo nuevo cae a los 0,5 s (antes 0,85), en 0,4 s.
+const DURA_VUELTA = 0.42, ENTRE_VUELTAS = 0.08;
 // El vaivén (flotar y latir) arranca de a poco, desde quieto, en 0,8 s: si arrancaba de golpe se veía un saltito cuando
 // las figuritas ya estaban en el medio (PF, 20/12/2026).
 const ARRANCA = 0.8;
@@ -424,8 +426,8 @@ function pareja(c, t, r, marcas, i, L) {
     const resp = respuestaDe(marcas, i, t);
     const si = resp?.tipo === 'si';
     const R = resp?.momento ?? Infinity;
-    const junta = si ? easeOut(av(t, R, 0.35)) : 0;
-    const tono = si ? av(t, R + 0.15, 0.4) : 0;
+    const junta = si ? easeOut(av(t, R, 0.25)) : 0;
+    const tono = si ? av(t, R + 0.05, 0.3) : 0;
     const vuelta = i > 0; // las que siguen a otra, se dan vuelta
     const ant = vuelta ? r.carreras[i - 1] : null;
     const colAnt = ant ? coloresJuntos(r, ant) : null;
@@ -446,7 +448,7 @@ function pareja(c, t, r, marcas, i, L) {
             placaP = av(t, desde + n * 0.22 + 0.45, 0.3);
             brillo = av(t, desde + n * 0.22 + 0.35, 0.5);
         } else {
-            const a0 = desde + 0.08 + n * ENTRE_VUELTAS;
+            const a0 = desde + 0.04 + n * ENTRE_VUELTAS;
             const pf = av(t, a0, DURA_VUELTA);
             placaP = av(t, a0 + DURA_VUELTA, 0.3);
             brillo = av(t, a0 + DURA_VUELTA - 0.05, 0.5);
@@ -481,7 +483,7 @@ function pareja(c, t, r, marcas, i, L) {
 
     // El escudo de antes se va para arriba achicándose (con su placa del resultado), mientras se dan vuelta.
     if (vuelta) {
-        const e = av(t, desde, 0.3);
+        const e = av(t, desde, 0.22);
         if (e < 1) {
             const resAnt = respuestaDe(marcas, i - 1, t);
             c.save();
@@ -501,14 +503,17 @@ function pareja(c, t, r, marcas, i, L) {
     }
     // El escudo con «?»: baja un poco apareciendo (con un fundido, no de la nada: PF, 20/12/2026), se acomoda con un
     // rebote y flota. Con ACERTÓ deja de flotar de a poco, gira como una moneda y aparece el del club.
-    const cae = desde + (vuelta ? 0.85 : 0.75);
-    const ps = av(t, cae, 0.55);
+    const cae = desde + (vuelta ? 0.5 : 0.75);
+    const ps = av(t, cae, vuelta ? 0.4 : 0.55);
     if (ps <= 0) return;
     const qe = t - cae - 0.4;
-    const calma = resp ? 1 - av(t, R, 0.3) : 1;
+    const calma = resp ? 1 - av(t, R, 0.2) : 1;
     const flota = Math.sin(qe * 3) * 5 * ola(qe) * calma;
     const sx = L.cx, sy = L.cy + ESCUDO.dy + (1 - atras(ps)) * -140 + flota;
-    const giro = si ? av(t, R + 0.05, 0.45) : 0;
+    // Con ACERTÓ, el escudo del club aparece enseguida (PF, 21/12/2026: «cuando él dice United y yo aprieto, ya debería
+    // aparecer»): el giro arranca en el toque y dura 0,3 s (antes 0,45 s, desde 0,05 s después), así el escudo está a
+    // los 0,15 s, y el brillo se va en 0,6 s.
+    const giro = si ? av(t, R, 0.3) : 0;
     const delOtroLado = giro > 0.5;
     c.save();
     c.translate(sx, sy);
@@ -516,14 +521,14 @@ function pareja(c, t, r, marcas, i, L) {
     c.globalAlpha *= cl(ps * 1.8);
     const entra = 0.8 + 0.2 * easeOut(ps);
     c.scale(Math.max(0.02, Math.abs(Math.cos(giro * Math.PI))) * entra, entra);
-    if (delOtroLado) escudoClub(c, cc, 1 - av(t, R + 0.3, 0.8));
+    if (delOtroLado) escudoClub(c, cc, 1 - av(t, R + 0.15, 0.6));
     else {
         const late = 1 + 0.06 * Math.max(0, Math.sin(qe * 4)) * ola(qe) * (resp ? 1 - av(t, R, 0.2) : 1);
         escudoIncognita(c, t, col, late);
     }
     c.restore();
     // Debajo del escudo, la placa del resultado: ¡ACERTÓ! o «DEJALO EN LOS COMENTARIOS».
-    const pr = resp ? av(t, R + (si ? 0.4 : 0.1), 0.35) : 0;
+    const pr = resp ? av(t, R + (si ? 0.2 : 0.1), 0.3) : 0;
     if (pr > 0) {
         c.translate(0, RESULTADO_DY);
         const s = 0.6 + 0.4 * atras(pr);
