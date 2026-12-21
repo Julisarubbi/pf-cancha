@@ -15,7 +15,7 @@ import { BANDERAS } from './banderas.js';
 import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
-import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto } from './rondas.js';
+import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto, leerAudioDeArchivo } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { archivoDeFotos, leerFotos, DE_QUIEN } from './fotos-archivo.js';
@@ -1315,19 +1315,9 @@ async function empezarVideo(archivo) {
     pintarEstado();
 }
 
-// El audio del archivo, en una sola pista y a 24 000 muestras por segundo.
-async function leerAudio(archivo) {
-    const datos = await archivo.arrayBuffer();
-    const ac = new OfflineAudioContext(1, 1, 24000);
-    const buf = await ac.decodeAudioData(datos);
-    const n = buf.length;
-    const muestras = new Float32Array(n);
-    for (let c = 0; c < buf.numberOfChannels; c++) {
-        const canal = buf.getChannelData(c);
-        for (let k = 0; k < n; k++) muestras[k] += canal[k] / buf.numberOfChannels;
-    }
-    return { frecuencia: buf.sampleRate, muestras };
-}
+// El audio del archivo, en una sola pista y a 24 000 muestras por segundo: el mismo de «Cargar video» (si el navegador
+// no lee el archivo entero, lo saca del .mov o del .mp4; ver leerAudioDeArchivo en js/rondas.js).
+const leerAudio = (archivo) => leerAudioDeArchivo(archivo);
 
 // ---------- La pantalla del video ----------
 // A la izquierda el video con la gráfica encima; a la derecha los tres pasos; abajo, de punta a punta, la línea de

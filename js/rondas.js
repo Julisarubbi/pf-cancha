@@ -11,6 +11,8 @@
 //   pista: el id de su pista de efectos («Pistas de efectos»), que arrancó en la misma fecha.
 // Su audio: { id, frecuencia, desde, muestras (Int16Array) }, con `desde` el segundo de la pista en que empieza.
 
+import { aacDeMp4 } from './audio-mp4.js';
+
 const BASE = 'pf-cancha';
 const VERSION = 2; // 2: suma «fotos»
 const RONDAS = 'rondas';
@@ -78,16 +80,31 @@ export function comprimirAudio({ muestras, frecuencia, desde }) {
 }
 
 // El audio de un archivo (un video ya grabado, o solo su audio), en una sola pista: para guardar una ronda marcada
-// mirando el video (lo usan «Cargar video» de los juegos).
+// mirando el video (lo usan «Cargar video» de los juegos y el video de las categorías). Si el navegador no puede leer
+// el archivo entero (PF, 21/12/2026: un .mov del iPhone en HDR), se saca la pista de sonido AAC del contenedor y se lee
+// esa (js/audio-mp4.js), recortada y corrida como en el video, así queda sincronizada igual.
 export async function leerAudioDeArchivo(archivo) {
     const datos = await archivo.arrayBuffer();
-    const ac = new OfflineAudioContext(1, 1, 24000);
-    const buf = await ac.decodeAudioData(datos);
-    const n = buf.length;
-    const muestras = new Float32Array(n);
+    let sacado = null;
+    try {
+        sacado = aacDeMp4(datos); // antes de leer: decodeAudioData se queda con los bytes aunque falle
+    } catch {
+        sacado = null;
+    }
+    let buf, recorte = 0, silencio = 0;
+    try {
+        buf = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(datos);
+    } catch (e) {
+        if (!sacado) throw e;
+        buf = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(sacado.aac.buffer);
+        ({ recorte, silencio } = sacado);
+    }
+    const saltar = Math.min(buf.length, Math.round(recorte * buf.sampleRate)), antes = Math.round(silencio * buf.sampleRate);
+    const n = buf.length - saltar;
+    const muestras = new Float32Array(antes + n);
     for (let c = 0; c < buf.numberOfChannels; c++) {
         const canal = buf.getChannelData(c);
-        for (let k = 0; k < n; k++) muestras[k] += canal[k] / buf.numberOfChannels;
+        for (let k = 0; k < n; k++) muestras[antes + k] += canal[saltar + k] / buf.numberOfChannels;
     }
     return { frecuencia: buf.sampleRate, muestras };
 }
