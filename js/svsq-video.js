@@ -265,8 +265,7 @@ export const presentacionSvsq = (r) => ({ ...presentacion(r), ids: candidatos(r)
 // ---------- Piezas ----------
 const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const tramo = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-const atras = (q) => (q <= 0 ? 0 : q >= 1 ? 1 : 1 + 2.7 * Math.pow(q - 1, 3) + 1.7 * Math.pow(q - 1, 2));
-const CX = 195, CY = 140, R0 = 78;
+const CX = 195, CY = 140, R0 = 78, FOTO0 = 69; // el aro y la foto del jugador grande
 const FUERA_D = W + R0 + 12;
 // La presentación (PF: «centrada y más grande, que ocupe mucho más espacio»): en el medio del cuadro, 1,7 veces el aro.
 const S_PRES = 1.7, CY_PRES = H / 2;
@@ -372,7 +371,9 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
     }
     // El sello ✓ / ✗, arriba a la derecha del aro.
     if (decide && sello > 0) {
-        const bx = cx + 58 * s, by = cy - 58 * s, br = 26 * s * atras(sello);
+        const bx = cx + 58 * s, by = cy - 58 * s, br = 26 * s * (0.6 + 0.4 * suave(sello));
+        c.save();
+        c.globalAlpha *= Math.min(1, sello * 2);
         c.save();
         c.shadowColor = 'rgba(0,0,0,0.5)';
         c.shadowBlur = 10 * s;
@@ -405,6 +406,7 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
             c.lineTo(-9, 9);
         }
         c.stroke();
+        c.restore();
         c.restore();
     }
 }
@@ -468,7 +470,7 @@ function fila(c, t, r, k, zona, enFila, pulso, prende, abre) {
         if (q > 0 && j) {
             c.save();
             c.globalAlpha *= q;
-            jugador(c, k, j, L.x + L.f / 2, L.y + L.f / 2, L.f / 2 / R0, { decide: zona, q: 1, placa: 0 });
+            jugador(c, k, j, L.x + L.f / 2, L.y + L.f / 2, L.f / 2 / FOTO0, { decide: zona, q: 1, placa: 0 });
             c.restore();
         }
     });
@@ -546,7 +548,8 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
         const qd = tramo(t, a.m, a.m + SELLO);
         const qv = suave(tramo(t, a.m + SELLO, a.aterriza));
         if (qv <= 0) {
-            jugador(c, k, j, CX, CY, 1 + 0.06 * Math.sin(Math.PI * qd), { decide: z, q: qd, sello: qd, placa: 1 });
+            // Sin agrandarse (PF, 21/12/2026: «que sea más clean»): el aro y la placa toman el color y aparece el sello.
+            jugador(c, k, j, CX, CY, 1, { decide: z, q: suave(qd), sello: qd, placa: 1 });
             continue;
         }
         // Vuela a su lugar, con la fila como va a quedar.
@@ -556,7 +559,8 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
         const mx = (CX + tx) / 2 + (z === 'q' ? 40 : -40), my = (CY + ty) / 2;
         const x = (1 - qv) * (1 - qv) * CX + 2 * (1 - qv) * qv * mx + qv * qv * tx;
         const y = (1 - qv) * (1 - qv) * CY + 2 * (1 - qv) * qv * my + qv * qv * ty;
-        const s = 1 + (L.f / 2 / R0 - 1) * qv;
+        // Llega con la foto del tamaño justo de la cara de la fila: al aterrizar no cambia de tamaño, solo se va el color.
+        const s = 1 + (L.f / 2 / FOTO0 - 1) * qv;
         jugador(c, k, j, x, y, s, { decide: z, q: 1, sello: 1 - tramo(qv, 0.5, 0.9), placa: 1 - tramo(qv, 0, 0.35) });
     }
 }
