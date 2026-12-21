@@ -29,7 +29,7 @@ import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUAD
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
-import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
+import { prepararSvsq, dibujarSvsq, tiemposSvsq, presentacionSvsq, eventosSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
 import * as PI from './piramide-video.js';
@@ -418,30 +418,47 @@ const ideal = {
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// «Aparece» (r.desde): cuándo arranca la presentación. Pasan las caras que entren antes de que el primero tenga que
+// estar en el centro; si se corre más tarde, pasan menos.
+const APARECE_SVSQ = {
+    que: 'presentacion',
+    campo: 'desde',
+    rotulo: 'Aparece',
+    tiene: (r, k) => k === 0,
+    tiempo: (r) => presentacionSvsq(r).desde,
+    limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ESPERA_SVSQ - 0.4)],
+    elegido: () => true,
+    aca: 'Que aparezca en el cursor'
+};
 const svsq = {
     titulo: '¿Se va o se queda?',
     ancho: 1080,
     alto: 875,
     preparar: (r) => prepararSvsq(r),
     dibujar: (c, t, r, marcas = r.aciertos) => dibujarSvsq(c, t, r, marcas),
-    // Hasta 2,5 segundos después de la última elección.
-    duracion: (r) => decima(Math.max(r.final ?? 0, ...r.aciertos.map((a) => a.momento)) + 2.5),
-    // Cada pop suena en su marca.
-    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...r.aciertos.map((a) => ({ tipo: 'pop', t: a.momento }))].sort((a, b) => a.t - b.t),
+    // Hasta 2,5 segundos después de que aterriza la última cara.
+    duracion: (r) => decima(Math.max(r.final ?? 0, ...r.aciertos.map((a) => a.momento), ...tiemposSvsq(r).map((x) => x.aterriza)) + 2.5),
+    // El pop en cada elección (cuando se ve) y un woosh por cada cara de la presentación.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...eventosSvsq(r)].sort((a, b) => a.t - b.t),
     etiqueta: (r, a) => {
         const j = r.jugadores.find((x) => x.id === a.id);
         const queda = a.zona === 'q';
-        return { corto: j?.apellido ?? '?', detalle: queda ? 'SE QUEDA' : 'SE VA', color: queda ? '#19e065' : '#ff4757', frase: 'la cara cae en su fila' };
+        return { corto: j?.apellido ?? '?', detalle: queda ? 'SE QUEDA' : 'SE VA', color: queda ? '#19e065' : '#ff4757', frase: 'la cara vuela a su fila' };
     },
     resumen: (r) => {
         const q = r.aciertos.filter((a) => a.zona === 'q').length;
         return `${plural(q, 'se queda', 'se quedan')} · ${plural(r.aciertos.length - q, 'se va', 'se van')}`;
     },
-    // Cada elección va al menos 0,3 s después de la anterior, para que se vea al jugador antes de que caiga.
+    // Cada elección, cuando su jugador ya llegó al centro (al menos MINIMO después de la anterior; la primera, después
+    // de la presentación que entre).
     limites: (r, a) => {
         const k = r.aciertos.indexOf(a);
-        return [k > 0 ? r.aciertos[k - 1].momento + 0.3 : 0.3, Infinity];
-    }
+        if (k <= 0) return [Math.max(0.3, tiemposSvsq({ ...r, aciertos: [{ ...a, momento: 0 }] })[0].llega + 0.05), Infinity];
+        return [tiemposSvsq(r)[k - 1].m + MINIMO_SVSQ, Infinity];
+    },
+    // El video arranca medio segundo antes de la presentación.
+    inicio: (r) => Math.max(0, presentacionSvsq(r).desde - 0.5),
+    extras: [APARECE_SVSQ]
 };
 
 // Los formatos de categorías (grande-mediano-chico, leyenda-ídolo-crack…): gráfica para poner encima de la cámara,

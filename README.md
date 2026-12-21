@@ -307,9 +307,14 @@ en PNG con fondo transparente). Va en la ronda y queda guardada en el celular pa
 almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha acierta.
 En «¿Se va o se queda?», la ronda se guarda 4,6 s después de la última elección (si se deshace antes, se espera a
 que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el mismo nombre). Cada marca es una
-elección: en su momento cae la cara en su fila, suena el pop y aparece el que sigue. Cada una va al menos 0,3 s
-después de la anterior, para que se vea al jugador. El video (`js/svsq-video.js`) copia el cuadro del juego en
-1080 × 875, hasta 2,5 s después de la última elección.
+elección. El video (`js/svsq-video.js`, PF, 21/12/2026) es el cuadro del juego en 1080 × 875, pensado para la
+edición: sin los botones. Arranca con la presentación (`r.desde`, «Aparece» en Rondas): las caras de los que se eligen
+después, grandes y sin nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que
+el primero tenga que estar en el centro, como mucho 6). Después entra el primero; en cada elección el aro se pinta de
+verde o de rojo, salta el sello ✓ / ✗, la cara vuela a su fila (que se prende y le deja lugar) y el color se va
+despacio; el que sigue entra desde la derecha. Cada elección va cuando su jugador ya llegó al centro (al menos 0,5 s
+después de la anterior: si el hincha contestó más rápido, se corre lo justo). Suena un woosh por cada cara de la
+presentación y el pop en cada elección. Dura hasta 2,5 s después de que aterriza la última cara.
 
 En «El top», igual que en los campeones: cada marca es un nombre que dijo, y en su momento su fila se destapa con la
 barra del club y da el saltito del juego; la cuenta sube y el reloj baja como en el juego, y al terminar los que
