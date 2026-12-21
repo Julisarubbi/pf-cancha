@@ -112,68 +112,68 @@ export function htmlInicio() {
   </div><div class="inicio-bloque bloque-argentino">
   <h2 class="rotulo">Fútbol argentino</h2>
   <div class="juegos">
-    <a class="juego-tarjeta" href="#/campeones">
+    <a class="juego-tarjeta con-portada" href="#/campeones">
+      ${portada('campeones')}
       <span class="juego-cabeza"><h2>Los últimos 7 campeones</h2><span class="juego-ir">${seguir}</span></span>
-      <p>El hincha nombra a los últimos 7 campeones de Primera. Cada acierto destapa el escudo con el torneo y el año.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
     </a>
   </div>
   </div><div class="inicio-bloque bloque-formatos">
   <h2 class="rotulo">Formatos de Punto Fútbol</h2>
   <div class="juegos juegos-formatos">
-    <a class="juego-tarjeta" href="#/categorias/clubes">
+    <a class="juego-tarjeta con-portada" href="#/categorias/clubes">
+      ${portada('grande-mediano-chico')}
       <span class="juego-cabeza"><h2>Grande, Mediano, Chico</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Desde el video de la cámara: elegís los escudos, marcás con 1, 2 y 3 mientras lo mirás y sale la gráfica en 4K con fondo magenta.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#DA291C">GRANDE</span><span style="background:#C9B800">MEDIANO</span><span style="background:#007A33">CHICO</span></span><small>Clubes y selecciones</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#DA291C">GRANDE</span><span style="background:#C9B800">MEDIANO</span><span style="background:#007A33">CHICO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/categorias/jugadores">
+    <a class="juego-tarjeta con-portada" href="#/categorias/jugadores">
+      ${portada('leyenda-idolo-crack')}
       <span class="juego-cabeza"><h2>Leyenda, Ídolo, Crack</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Con tus fotos de jugadores: subís los PNG en círculo, marcás con 1, 2 y 3 mientras mirás el video y sale la gráfica sin fondo.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span><small>Jugadores</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span></span>
     </a>
-    ${tarjetaFormato('grilla', '#/grilla')}
-    ${tarjetaFormato('grilla-pais', '#/grilla/pais')}
-    ${tarjetaFormato('grilla-equipo', '#/grilla/equipo')}
-    <a class="juego-tarjeta" href="#/escala">
+    ${tarjetaFormato('grilla', '#/grilla', 'grilla')}
+    ${tarjetaFormato('grilla-pais', '#/grilla/pais', 'grilla-pais')}
+    ${tarjetaFormato('grilla-equipo', '#/grilla/equipo', 'grilla-equipo')}
+    <a class="juego-tarjeta con-portada" href="#/escala">
+      ${portada('mas-grande-o-mas-chico')}
       <span class="juego-cabeza"><h2>Más grande o más chico</h2><span class="juego-ir">${seguir}</span></span>
-      <p>El escudo del hincha en una barra y cada rival que se mete de un lado o del otro: al final se ve dónde quedó su equipo entre todos.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span><small>Clubes y selecciones</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span></span>
     </a>
-    ${tarjetaFormato('escala-mejor', '#/escala/mejor')}
-    <a class="juego-tarjeta" href="#/falta">
+    ${tarjetaFormato('escala-mejor', '#/escala/mejor', 'mejor-o-peor')}
+    <a class="juego-tarjeta con-portada" href="#/falta">
+      ${portada('que-equipo-falta')}
       <span class="juego-cabeza"><h2>¿Qué equipo falta?</h2><span class="juego-ir">${seguir}</span></span>
-      <p>«¿Qué equipo falta en la carrera de…?»: los escudos de la carrera con uno tapado, que aparece cuando acierta. Armás cada edición con su fondo y sus jugadores.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/quien">
+    <a class="juego-tarjeta con-portada" href="#/quien">
+      ${portada('quien')}
       <span class="juego-cabeza"><h2>¿Quién es? Por su carrera</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Los escudos de la carrera con la silueta del jugador: con ACERTÓ aparece la foto y el nombre. Armás cada edición con su fondo y sus jugadores; la carrera se pega de Wikipedia.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/pase">
+    <a class="juego-tarjeta con-portada" href="#/pase">
+      ${portada('pase')}
       <span class="juego-cabeza"><h2>Adivinar la transferencia</h2><span class="juego-ir">${seguir}</span></span>
-      <p>De qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador: con ACERTÓ aparece la foto y el nombre.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/formacion">
+    <a class="juego-tarjeta con-portada" href="#/formacion">
+      ${portada('formacion')}
       <span class="juego-cabeza"><h2>Adivina la formación</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Los once de un partido recordado en la cancha, con un «?» en cada puesto: el hincha los va diciendo y aparecen. Las finales del Real Madrid y del Barcelona, los clásicos de River, Boca y más, de MapaFut.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span><span style="background:#5A6075">NO LO DIJO</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span><span style="background:#5A6075">NO LO DIJO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/panyqueso">
+    <a class="juego-tarjeta con-portada" href="#/panyqueso">
+      ${portada('panyqueso')}
       <span class="juego-cabeza"><h2>Pan y queso</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Dos equipos y, puesto por puesto, el hincha elige con cuál se queda: el elegido vuela a su lugar en la cancha y al final queda el once que armó. Con fotos de la biblioteca del taller.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">EQUIPO 1</span><span style="background:#E63946">EQUIPO 2</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">EQUIPO 1</span><span style="background:#E63946">EQUIPO 2</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/juntos">
+    <a class="juego-tarjeta con-portada" href="#/juntos">
+      ${portada('juntos')}
       <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>
-      <p>Dos jugadores en dos figuritas y un escudo con «?»: con ACERTÓ gira y aparece el club donde jugaron juntos. El video sale sin fondo, para encima de la grabación.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span><small>Celular acostado</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
     </a>
-    <a class="juego-tarjeta" href="#/piramide">
+    <a class="juego-tarjeta con-portada" href="#/piramide">
+      ${portada('piramide')}
       <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
-      <p>«¿Entra en el top 100, 75, 50…?»: una pirámide con un escalón por número, que se pinta de verde con cada SÍ y de rojo con el NO. El jugador sube al costado.</p>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#19E065;color:#0a0f0c">SÍ</span><span style="background:#FF4757">NO</span></span><small>Tus gráficas</small></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#19E065;color:#0a0f0c">SÍ</span><span style="background:#FF4757">NO</span></span></span>
     </a>
   </div>
   </div><div class="inicio-bloque bloque-edicion">
@@ -322,12 +322,16 @@ export const FORMATOS_EDITAR = [
 ];
 
 // La tarjeta de un formato (los de «Editar un video»), para el inicio: cada formato tiene la suya.
-function tarjetaFormato(id, href) {
+// La portada de un juego en el menú (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho
+// texto»): una miniatura del juego, de img/portadas/ (las arma scripts/armar-portadas.mjs con el dibujo de cada juego).
+const portada = (nombre) => `<img class="juego-portada" src="img/portadas/${nombre}.webp" alt="" width="720" height="360" loading="lazy" decoding="async">`;
+// Las tarjetas del menú: la portada, el título y las etiquetas, sin la descripción.
+function tarjetaFormato(id, href, nombrePortada) {
     const f = FORMATOS_EDITAR.find((x) => x.id === id);
-    return `<a class="juego-tarjeta" href="${href}">
+    return `<a class="juego-tarjeta con-portada" href="${href}">
+      ${portada(nombrePortada)}
       <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
-      <p>${esc(f.desc)}</p>
-      <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span><small>${esc(f.dato)}</small></span>
+      <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span></span>
     </a>`;
 }
 

@@ -88,6 +88,27 @@ a { color: inherit; }
 .juego-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .juego-pie .etiquetas { margin-top: 0; }
 .juego-pie small { font-size: 12px; font-weight: 700; color: var(--apagado); text-align: right; }
+/* El menú con portadas (js/inicio.js, PF, 21/12/2026): la miniatura del juego, el título y las etiquetas, sin la
+   descripción; en el celular, de a dos por fila. */
+.inicio-cuerpo .juegos:has(.con-portada) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bloque-argentino .juego-tarjeta.con-portada:only-child { grid-column: 1 / -1; }
+.juego-tarjeta.con-portada { padding: 0; gap: 0; overflow: hidden; min-height: 0 !important; }
+.juego-portada { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; background: #0f2117; border-bottom: 1px solid var(--borde); }
+.con-portada .juego-cabeza { align-items: flex-start; gap: 8px; padding: 10px 12px 0; }
+.con-portada .juego-cabeza h2 { font-size: 19px; line-height: 1.08; }
+.con-portada .juego-ir { display: none; }
+.con-portada .juego-pie { margin-top: auto; padding: 8px 12px 12px; }
+.con-portada .etiquetas { flex-wrap: wrap; gap: 4px; }
+.con-portada .etiquetas span { padding: 3px 7px; font-size: 10px; letter-spacing: 0.2px; }
+@media (min-width: 1024px) and (pointer: fine) {
+    .inicio-cuerpo .juegos-formatos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .bloque-argentino .juego-tarjeta.con-portada:only-child { grid-column: auto; }
+    .con-portada .juego-cabeza { padding: 12px 14px 0; align-items: center; }
+    .con-portada .juego-cabeza h2 { font-size: 22px; }
+    .con-portada .juego-ir { display: flex; width: 28px; height: 28px; }
+    .con-portada .juego-pie { padding: 8px 14px 14px; }
+    .con-portada .etiquetas span { padding: 4px 9px; font-size: 11px; }
+}
 
 /* Inicio por club: la grilla de clubes, y los rótulos de cada bloque. */
 .rotulo { margin: 22px 0 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); }

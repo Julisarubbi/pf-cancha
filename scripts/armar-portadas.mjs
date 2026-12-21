@@ -1,0 +1,241 @@
+// Las portadas del menú (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho texto»): una
+// miniatura de cada juego, dibujada con el código del mismo juego, así se reconoce por lo que ve el hincha. Las rondas
+// de muestra usan las caras de MapaFut (img/<club>/), los escudos de PF (escudos-pf/) y las banderas (banderas/): nada
+// bajado de internet. Las gráficas en círculo se arman acá con esas caras y el color del club. Sale
+// img/portadas/<portada>.webp, de 720 × 360, que el inicio muestra arriba de cada tarjeta.
+//
+//   python3 -m http.server 8770   (desde la raíz del repo)
+//   node scripts/armar-portadas.mjs [puerto] [--enteros]
+//
+// Con --enteros guarda además cada cuadro entero en /tmp/portadas-enteros/, para elegir el momento y el recorte.
+// Hace falta Playwright con Chromium (PLAYWRIGHT=ruta/a/playwright/index.mjs si no está instalado como «playwright»).
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const puerto = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 8770);
+const enteros = process.argv.includes('--enteros');
+const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const salida = path.join(repo, 'img', 'portadas');
+fs.mkdirSync(salida, { recursive: true });
+if (enteros) fs.mkdirSync('/tmp/portadas-enteros', { recursive: true });
+
+const navegador = await chromium.launch();
+const pagina = await (await navegador.newContext({ serviceWorkers: 'block' })).newPage();
+const errores = [];
+pagina.on('pageerror', (e) => errores.push(String(e)));
+const base = `http://localhost:${puerto}/index.html`;
+await pagina.goto(`${base}#/nada`);
+
+// Cada portada: [nombre, función que arma { r, t, caja, fondo }]. Se corre en la página.
+const listas = await pagina.evaluate(async () => {
+    await Promise.all([document.fonts.load('40px Anton'), document.fonts.load('800 20px "Plus Jakarta Sans"')]);
+    const { juegoDe } = await import('/js/juegos-ronda.js');
+    const { PLANTELES } = await import('/js/planteles.js');
+    const cargar = (src) => new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => ok(null);
+        im.src = src;
+    });
+    const escudo = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
+    const bandera = (pais) => encodeURI(`banderas/${pais}.webp`);
+    // Un jugador de MapaFut, por su apellido como está en MapaFut.
+    const jugador = (club, apellido) => {
+        const j = PLANTELES[club].jugadores.find((x) => x.apellido === apellido);
+        if (!j) throw new Error(`No está ${apellido} en ${club}`);
+        return j;
+    };
+    // Una gráfica como las del taller: la cara en el círculo con un aro de color, sin fondo (600 × 600).
+    async function grafica(club, apellido, aro) {
+        const im = await cargar(jugador(club, apellido).foto);
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 600;
+        const c = cv.getContext('2d');
+        c.beginPath();
+        c.arc(300, 300, 300, 0, Math.PI * 2);
+        c.fillStyle = aro;
+        c.fill();
+        c.save();
+        c.beginPath();
+        c.arc(300, 300, 279, 0, Math.PI * 2);
+        c.clip();
+        if (im) c.drawImage(im, 21, 21, 558, 558);
+        c.restore();
+        return cv.toDataURL('image/png');
+    }
+    const cara = (club, apellido) => jugador(club, apellido).foto;
+    const marcas = (n, desde, paso, extra) => Array.from({ length: n }, (_, k) => ({ toque: desde + k * paso + 0.8, momento: desde + k * paso, movido: false, ...extra(k) }));
+    const ronda = (juego, extra) => ({ juego, id: `portada-${juego}`, fecha: 0, nombre: '', pista: null, eventos: [], video: false, aciertos: [], ...extra });
+    const RIVER = escudo('Argentina', 'RIVER'), BOCA = escudo('Argentina', 'BOCA JUNIORS'), RACING = escudo('Argentina', 'RACING CLUB');
+    const AR = '#75AADB';
+    const sel = (a) => grafica('seleccion', a, AR);
+
+    const portadas = {};
+    // Los últimos 7 campeones.
+    portadas.campeones = async () => {
+        const { CAMPEONES } = await import('/js/listas.js');
+        const items = CAMPEONES.items.map(({ torneo, anio, club, corto, escudo, color }) => ({ torneo, anio, club, corto, escudo, color }));
+        return { r: ronda('campeones', { seg: 0, items, aciertos: marcas(4, 0.8, 0.7, (k) => ({ i: k })), fin: 30 }), t: 4.5 };
+    };
+    // Grande, Mediano, Chico.
+    const clubesAr = ['RIVER', 'BOCA JUNIORS', 'RACING CLUB', 'INDEPENDIENTE', 'SAN LORENZO', 'ESTUDIANTES (LP)'];
+    portadas['grande-mediano-chico'] = async () => ({
+        r: ronda('categorias', { tipo: 'clubes', pais: 'Argentina', items: clubesAr.map((n, k) => ({ id: `e${k}`, nombre: n, src: escudo('Argentina', n) })), presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(6, 2, 1.5, (k) => ({ i: k, cat: [0, 1, 2, 0, 1, 2][k] })), fin: 12 }),
+        t: 11.5
+    });
+    // Leyenda, Ídolo, Crack.
+    const caras6 = ['E. MARTÍNEZ', 'ENZO FERNÁNDEZ', 'MAC ALLISTER', 'ÁLVAREZ', 'DE PAUL', 'LAUTARO MARTÍNEZ'];
+    portadas['leyenda-idolo-crack'] = async () => ({
+        r: ronda('categorias', { tipo: 'jugadores', pais: '', items: await Promise.all(caras6.map(async (a, k) => ({ id: `e${k}`, nombre: a, src: await sel(a) }))), presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(6, 2, 1.5, (k) => ({ i: k, cat: [0, 1, 2, 1, 2, 0][k] })), fin: 12 }),
+        t: 11.5
+    });
+    // Grilla: ¿te hubiese gustado?
+    const river = ['MONTIEL', 'ACUÑA', 'PORTILLO', 'MORENO', 'GALVÁN', 'DRIUSSI', 'BORRÉ', 'L. BELTRÁN', 'COLIDIO'].filter((a) => PLANTELES['banda-roja'].jugadores.some((j) => j.apellido === a));
+    portadas.grilla = async () => ({
+        r: ronda('grilla', { tipo: 'grilla', pais: '', titulo: '', botones: 'sino', items: await Promise.all(river.slice(0, 6).map(async (a, k) => {
+            const src = await grafica('banda-roja', a, '#E1001A');
+            return { id: `e${k}`, nombre: a, src, src2: src }; // la del SÍ, la misma gráfica
+        })), presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(6, 2, 1.5, (k) => ({ i: k, cat: [0, 1, 0, 0, 1, 0][k] })), fin: 12 }),
+        t: 11.5
+    });
+    // Grilla: el mejor, por país (la bandera; si nombra a uno, su gráfica o su nombre).
+    portadas['grilla-pais'] = async () => ({
+        r: ronda('grilla', { tipo: 'grilla', pais: '', titulo: '', botones: 'respondio', estilo: 'pais',
+            items: [['Argentina', 'Álvarez', await sel('ÁLVAREZ')], ['Brasil', 'Neymar'], ['Uruguay', 'Suárez'], ['Francia', 'Mbappé'], ['España', 'Pedri'], ['Colombia', 'Díaz']].map(([pais, nombre, src2], k) => ({ id: `e${k}`, nombre, src: bandera(pais), ...(src2 ? { src2 } : {}) })),
+            presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(6, 2, 1.5, (k) => ({ i: k, cat: [0, 0, 1, 0, 1, 0][k] })), fin: 12 }),
+        t: 11.5
+    });
+    // Grilla: el mejor, por equipo (el escudo; si nombra a uno, su gráfica).
+    portadas['grilla-equipo'] = async () => ({
+        r: ronda('grilla', { tipo: 'grilla', pais: '', titulo: '', botones: 'respondio', estilo: 'equipo',
+            items: [['RIVER', 'banda-roja', 'MONTIEL', '#E1001A'], ['BOCA JUNIORS', 'azul-y-oro', 'PAREDES', '#103F8F'], ['RACING CLUB', 'celeste-y-blanca', 'ZARACHO', '#5BC0F8'], ['INDEPENDIENTE', 'el-rojo', 'REY', '#C8102E'], ['SAN LORENZO', 'el-ciclon', 'CERUTTI', '#1F4FC4'], ['ESTUDIANTES (LP)', null]].map(([n, club, a, col], k) => ({ id: `e${k}`, nombre: a ?? 'NO SABE', src: escudo('Argentina', n), club, a, col })),
+            presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(6, 2, 1.5, (k) => ({ i: k, cat: [0, 0, 0, 1, 0, 1][k] })), fin: 12 }),
+        t: 11.5,
+        antes: async (r) => {
+            for (const it of r.items) {
+                if (it.club) it.src2 = await grafica(it.club, it.a, it.col);
+                delete it.club;
+                delete it.a;
+                delete it.col;
+            }
+        }
+    });
+    // Más grande o más chico.
+    portadas['mas-grande-o-mas-chico'] = async () => ({
+        r: ronda('escala', { tipo: 'clubes', pais: 'Argentina', propio: { nombre: 'Racing', src: RACING }, items: ['RIVER', 'BOCA JUNIORS', 'INDEPENDIENTE', 'SAN LORENZO', 'HURACÁN', 'VÉLEZ'].map((n, k) => ({ id: `e${k}`, nombre: n, src: escudo('Argentina', n) })), presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(4, 2, 1.5, (k) => ({ i: k, cat: [2, 0, 0, 1][k] })), fin: 12 }),
+        t: 7.2
+    });
+    // Mejor o peor.
+    portadas['mejor-o-peor'] = async () => ({
+        r: ronda('escala', { tipo: 'clubes', pais: '', propio: { nombre: 'Álvarez', src: await sel('ÁLVAREZ') }, tonos: { barra: '#111111', circulo: '#FFFFFF' }, estilo: 'mejor', items: await Promise.all(['LAUTARO MARTÍNEZ', 'ENZO FERNÁNDEZ', 'MAC ALLISTER', 'DE PAUL', 'E. MARTÍNEZ', 'PAREDES'].map(async (a, k) => ({ id: `e${k}`, nombre: a, src: await sel(a) }))), presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(4, 2, 1.5, (k) => ({ i: k, cat: [0, 2, 0, 1][k] })), fin: 12 }),
+        t: 7.2
+    });
+    // Pirámide: los escalones son los del juego (sin foto); el jugador, una gráfica.
+    portadas.piramide = async () => {
+        const { fotoConNombre } = await import('/js/foto-nombre.js');
+        const items = await Promise.all(['100', '50', '10'].map(async (nombre, k) => ({ id: `e${k}`, nombre, src: await fotoConNombre(nombre), sinFoto: true })));
+        return { r: ronda('piramide', { tipo: 'clubes', pais: '', propio: { nombre: 'Álvarez', src: await sel('ÁLVAREZ') }, estilo: 'piramide', items, presentacion: [], desde: null, escala: 1, posY: 0, origen: 'cancha', aciertos: marcas(3, 2, 1.5, (k) => ({ i: k, cat: [0, 0, 1][k] })), fin: 8 }), t: 6.6 };
+    };
+    // Los de las ediciones: dos carreras de verdad.
+    const carreraJulian = { id: 'j1', nombre: 'Julián Álvarez', placa: 'JULIÁN ÁLVAREZ', esc: [{ club: 'River', anios: '2018-22', src: RIVER }, { club: 'Manchester City', anios: '2022-24', src: escudo('Inglaterra', 'MANCHESTER CITY') }, { club: 'Atlético de Madrid', anios: '2024-', src: escudo('España', 'Atlético Madrid') }], foto: cara('seleccion', 'ÁLVAREZ'), falta: 1, fondo: null, opacidad: 20, encuadre: null, mover: null };
+    const carreraEnzo = { id: 'j2', nombre: 'Enzo Fernández', placa: 'ENZO FERNÁNDEZ', esc: [{ club: 'River', anios: '2019-22', src: RIVER }, { club: 'Benfica', anios: '2022-23', src: escudo('Portugal', 'BENFICA') }, { club: 'Chelsea', anios: '2023-', src: escudo('Inglaterra', 'CHELSEA') }], foto: cara('seleccion', 'ENZO FERNÁNDEZ'), falta: 1, fondo: null, opacidad: 20, encuadre: null, mover: null };
+    const deEdicion = (plantillas, juego, carreras, extra = {}) => {
+        const r = structuredClone(plantillas.falta);
+        return { ...r, juego, id: `portada-${juego}`, nombreEdicion: '', fondo: null, carreras, ...extra };
+    };
+    portadas['que-equipo-falta'] = async (P) => ({ r: deEdicion(P, 'falta', [carreraJulian, carreraEnzo]), t: 0.4 });
+    portadas.quien = async (P) => ({ r: deEdicion(P, 'quien', [{ ...carreraJulian, falta: undefined }, carreraEnzo]), t: 0.4 });
+    portadas.pase = async (P) => ({ r: deEdicion(P, 'pase', [{ ...carreraEnzo, esc: [carreraEnzo.esc[1], carreraEnzo.esc[2]], monto: '€121.000.000', anio: '2022/23' }, { ...carreraJulian, esc: [carreraJulian.esc[1], carreraJulian.esc[2]], monto: '€75.000.000', anio: '2024/25' }]), t: 1.9 });
+    portadas.juntos = async (P) => ({
+        r: deEdicion(P, 'juntos', [{ id: 'p1', nombre: 'Enzo Fernández', placa: 'ENZO FERNÁNDEZ', nombre2: 'Julián Álvarez', placa2: 'JULIÁN ÁLVAREZ', foto: cara('seleccion', 'ENZO FERNÁNDEZ'), foto2: cara('seleccion', 'ÁLVAREZ'), cuadro: null, cuadro2: null, esc: [{ club: 'River', anios: '', src: RIVER }], color: '#E1001A', color2: '#FFFFFF', falta: 0, fondo: null, opacidad: 20, encuadre: null, mover: null }], { tonos: { alAcertar: 'club' }, escala: 1, posY: 0 }),
+        t: 2.2
+    });
+    // Pan y queso: River contra Boca, en el duelo de los delanteros, con el resto ya puesto.
+    portadas.panyqueso = async () => {
+        const M = await import('/js/panyqueso-video.js');
+        const once = (club) => {
+            const l = PLANTELES[club].jugadores;
+            const de = (p, n) => l.filter((j) => j.puesto === p).slice(0, n);
+            return [...de('ARQUERO', 1), ...de('DEFENSOR', 4), ...de('MEDIOCAMPISTA', 3), ...de('DELANTERO', 3)];
+        };
+        const R = once('banda-roja'), B = once('azul-y-oro');
+        const r = ronda('panyqueso', { formacion: '4-3-3', presenta: 3, entra: 0, equipos: [{ nombre: 'RIVER', anio: '2025', tipo: 'escudo', img: RIVER, color: '#E30613' }, { nombre: 'BOCA', anio: '2025', tipo: 'escudo', img: BOCA, color: '#103F8F' }], duelos: R.map((j, k) => ({ a: { nombre: j.apellido, foto: j.foto }, b: { nombre: B[k].apellido, foto: B[k].foto } })), fin: Infinity });
+        let t = M.inicioDuelos(r) + 1;
+        r.aciertos = Array.from({ length: 9 }, (_, k) => {
+            const a = { k, cat: [0, 1, 0, 0, 1, 1, 0, 1, 0][k], momento: t };
+            t += 2;
+            return a;
+        });
+        return { r, t: t + 1.2, cancha: (c, tt) => M.dibujarPanYQuesoCancha(c, tt, r, r.aciertos) };
+    };
+
+    window.__portadas = portadas;
+    window.__dibujar = async (nombre, plantillas, enteros, caja) => {
+        const p = await portadas[nombre](plantillas);
+        await p.antes?.(p.r);
+        const J = juegoDe(p.r);
+        await J.preparar(p.r);
+        const cv = document.createElement('canvas');
+        let ancho = J.ancho, alto = J.alto;
+        if (p.cancha) [ancho, alto] = [1920, 1080];
+        cv.width = ancho;
+        cv.height = alto;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#0f2117';
+        c.fillRect(0, 0, ancho, alto);
+        if (p.cancha) p.cancha(c, p.t);
+        else J.dibujar(c, p.t, p.r, p.r.aciertos, { fondo: false });
+        const out = { tam: [ancho, alto] };
+        if (enteros) out.entero = cv.toDataURL('image/jpeg', 0.85);
+        if (caja) {
+            const [x, y, w] = caja;
+            const o = document.createElement('canvas');
+            o.width = 720;
+            o.height = 360;
+            const oc = o.getContext('2d');
+            oc.fillStyle = '#0f2117';
+            oc.fillRect(0, 0, 720, 360);
+            oc.imageSmoothingQuality = 'high';
+            oc.drawImage(cv, x, y, w, w / 2, 0, 0, 720, 360);
+            out.portada = o.toDataURL('image/webp', 0.88);
+        }
+        return out;
+    };
+    return Object.keys(portadas);
+});
+
+// La forma de una ronda de las ediciones (los tonos y los tiempos de dos carreras): scripts/portadas/falta.json.
+const plantillas = { falta: JSON.parse(fs.readFileSync(path.join(repo, 'scripts', 'portadas', 'falta.json'), 'utf8')) };
+// El recorte de cada portada: [x, y, ancho] en el lienzo del juego (el alto es la mitad del ancho).
+const CAJAS = JSON.parse(fs.readFileSync(path.join(repo, 'scripts', 'portadas', 'recortes.json'), 'utf8'));
+const guardar = (archivo, dataUrl) => fs.writeFileSync(archivo, Buffer.from(dataUrl.split(',')[1], 'base64'));
+for (const nombre of listas) {
+    const out = await pagina.evaluate(({ nombre, plantillas, enteros, caja }) => window.__dibujar(nombre, plantillas, enteros, caja), { nombre, plantillas, enteros, caja: CAJAS[nombre] ?? null });
+    if (out.entero) guardar(`/tmp/portadas-enteros/${nombre}.jpg`, out.entero);
+    if (out.portada) guardar(path.join(salida, `${nombre}.webp`), out.portada);
+    console.log(`${nombre.padEnd(24)} ${out.tam.join(' × ')}${out.portada ? ' · portada lista' : ' · sin recorte'}`);
+}
+// Adivina la formación: la vista previa de un partido de MapaFut (el 8-0 a Wilstermann).
+await pagina.goto(`${base}#/formacion/river/ocho-a-cero-2017`);
+await pagina.waitForTimeout(1500);
+const caja = CAJAS.formacion;
+const formacion = await pagina.evaluate(({ enteros, caja }) => {
+    const cv = document.getElementById('formacion-vista');
+    const out = {};
+    if (enteros) out.entero = cv.toDataURL('image/jpeg', 0.85);
+    if (caja) {
+        const o = document.createElement('canvas');
+        o.width = 720;
+        o.height = 360;
+        o.getContext('2d').drawImage(cv, caja[0], caja[1], caja[2], caja[2] / 2, 0, 0, 720, 360);
+        out.portada = o.toDataURL('image/webp', 0.88);
+    }
+    return out;
+}, { enteros, caja });
+if (formacion.entero) guardar('/tmp/portadas-enteros/formacion.jpg', formacion.entero);
+if (formacion.portada) guardar(path.join(salida, 'formacion.webp'), formacion.portada);
+console.log(`${'formacion'.padEnd(24)} 1920 × 1080${formacion.portada ? ' · portada lista' : ' · sin recorte'}`);
+console.log(errores.length ? `Errores: ${errores.join(' | ')}` : 'Sin errores.');
+await navegador.close();

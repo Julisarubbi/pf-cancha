@@ -1,0 +1,34 @@
+{
+ "tonos": {
+  "marco": "#FFD200",
+  "placa": "#0033A0",
+  "sombra": "#CE1126"
+ },
+ "marco": null,
+ "bandera": null,
+ "seg": 0,
+ "pasos": [
+  0,
+  2.29
+ ],
+ "final": 3.756,
+ "fin": 7.756,
+ "aciertos": [
+  {
+   "k": 0,
+   "tipo": "si",
+   "toque": 1.545,
+   "momento": 0.745,
+   "movido": false
+  },
+  {
+   "k": 1,
+   "tipo": "si",
+   "toque": 3.022,
+   "momento": 2.59,
+   "movido": false
+  }
+ ],
+ "opacidad": 30,
+ "encuadre": null
+}

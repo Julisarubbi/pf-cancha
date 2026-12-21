@@ -15,6 +15,15 @@ uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar 
 (`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
 edición.
 
+**Las portadas del menú** (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho texto»): cada
+tarjeta de juego lleva arriba una miniatura del juego y abajo solo el título y las etiquetas, sin la descripción; en el
+celular van de a dos por fila. Las portadas están en `img/portadas/` (720 × 360, WebP) y las arma
+`node scripts/armar-portadas.mjs [puerto] [--enteros]` (con el servidor local andando): para cada juego, una ronda de
+muestra con caras de MapaFut (`img/<club>/`), escudos de `escudos-pf/` y banderas, dibujada con el código del mismo
+juego; Adivina la formación es la vista previa del 8-0 a Wilstermann. Los recortes de cada una (`[x, y, ancho]` en el
+lienzo del juego) están en `scripts/portadas/recortes.json`; con `--enteros` deja los cuadros enteros en
+`/tmp/portadas-enteros/`. Un juego nuevo suma su portada ahí y en `js/inicio.js` (`portada('<nombre>')`).
+
 **Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
 del círculo se centra por su peso (`corrimientoDe`, como mucho un 6 % de su alto); los rivales, con su cuadrado tal cual.

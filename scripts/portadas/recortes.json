@@ -1,0 +1,17 @@
+{
+ "campeones": [0, 60, 1920],
+ "grande-mediano-chico": [-210, 120, 1500],
+ "leyenda-idolo-crack": [-210, 120, 1500],
+ "grilla": [-110, 225, 1300],
+ "grilla-pais": [-110, 225, 1300],
+ "grilla-equipo": [-110, 225, 1300],
+ "mas-grande-o-mas-chico": [-90, 60, 1260],
+ "mejor-o-peor": [-90, 60, 1260],
+ "piramide": [0, 360, 1080],
+ "que-equipo-falta": [0, 60, 1920],
+ "quien": [0, 60, 1920],
+ "pase": [0, 60, 1920],
+ "juntos": [-120, 220, 1320],
+ "panyqueso": [120, 0, 1680],
+ "formacion": [260, 20, 1400]
+}
