@@ -29,7 +29,7 @@ import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUAD
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
-import { prepararSvsq, dibujarSvsq, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
+import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
 import * as PI from './piramide-video.js';
@@ -450,10 +450,17 @@ const itemSvsq = (r, id) => {
 };
 const svsq = {
     titulo: '¿Se va o se queda?',
+    // La vista previa de Rondas es el cuadro solo; el video sale sin fondo, en 1080 × 1920 (transparente o magenta en
+    // 4K), con el cuadro en su escala y su altura y las caras entrando desde el borde de la pantalla (PF, 21/12/2026:
+    // achicado en CapCut, quedaban cortadas en el borde del cuadro).
     ancho: 1080,
     alto: 875,
+    salida: SALIDA_SVSQ,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_SVSQ,
     preparar: (r) => prepararSvsq(r),
-    dibujar: (c, t, r, marcas = r.aciertos) => dibujarSvsq(c, t, r, marcas),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarSvsq(c, t, r, marcas, opciones),
     // Hasta 2,5 segundos después de que aterriza la última cara.
     duracion: (r) => decima(Math.max(r.final ?? 0, ...r.aciertos.map((a) => a.momento), ...tiemposSvsq(r).map((x) => x.aterriza)) + 2.5),
     // El pop en cada elección (cuando se ve) y un woosh por cada cara de la presentación.

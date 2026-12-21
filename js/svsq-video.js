@@ -167,7 +167,7 @@ function cara(c, im, x, y, f, { borde = BORDE, brillo = null } = {}) {
     if (brillo) {
         c.save();
         c.shadowColor = brillo;
-        c.shadowBlur = 16 * E;
+        c.shadowBlur = 16 * E * SOMBRA;
         c.fillStyle = brillo;
         c.beginPath();
         c.arc(x + f / 2, y + f / 2, f / 2 + 3, 0, Math.PI * 2);
@@ -266,10 +266,13 @@ export const presentacionSvsq = (r) => ({ ...presentacion(r), ids: candidatos(r)
 const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const tramo = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const CX = 195, CY = 140, R0 = 78, FOTO0 = 69; // el aro y la foto del jugador grande
-const FUERA_D = W + R0 + 12;
+// Por dónde entran y salen las caras: apenas afuera del cuadro o, en el video sin fondo, de la pantalla (ver bordesDe).
+let FUERA_D = W + R0 + 12;
+// Las sombras no se achican ni se agrandan con el lienzo: se multiplican por su escala (1 en el cuadro de 1080).
+let SOMBRA = 1;
 // La presentación (PF: «centrada y más grande, que ocupe mucho más espacio»): en el medio del cuadro, 1,7 veces el aro.
 const S_PRES = 1.7, CY_PRES = H / 2;
-const FUERA_DP = W + R0 * S_PRES + 14, FUERA_IP = -R0 * S_PRES - 14;
+let FUERA_DP = W + R0 * S_PRES + 14, FUERA_IP = -R0 * S_PRES - 14;
 function xPresentacion(k, fr) {
     const ciclo = MOVER + QUIETO, sale = ciclo * k + 5;
     if (k === 0) return fr > sale + MOVER ? null : CX + (FUERA_IP - CX) * suave(tramo(fr, sale, sale + MOVER));
@@ -295,8 +298,8 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
     const col = decide === 'q' ? VERDE : ROJO;
     c.save();
     c.shadowColor = 'rgba(0,0,0,0.6)';
-    c.shadowOffsetY = 10 * s;
-    c.shadowBlur = 30 * s;
+    c.shadowOffsetY = 10 * s * SOMBRA;
+    c.shadowBlur = 30 * s * SOMBRA;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fillStyle = '#000';
@@ -305,7 +308,7 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
     if (decide && q > 0) {
         c.save();
         c.shadowColor = col;
-        c.shadowBlur = 40 * s * q;
+        c.shadowBlur = 40 * s * q * SOMBRA;
         c.beginPath();
         c.arc(cx, cy, R, 0, Math.PI * 2);
         c.fillStyle = col;
@@ -376,7 +379,7 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
         c.globalAlpha *= Math.min(1, sello * 2);
         c.save();
         c.shadowColor = 'rgba(0,0,0,0.5)';
-        c.shadowBlur = 10 * s;
+        c.shadowBlur = 10 * s * SOMBRA;
         c.beginPath();
         c.arc(bx, by, br, 0, Math.PI * 2);
         c.fillStyle = col;
@@ -446,7 +449,7 @@ function fila(c, t, r, k, zona, enFila, pulso, prende, abre) {
     c.translate(-W / 2, -(py + ph / 2));
     if (late > 0) {
         c.shadowColor = col;
-        c.shadowBlur = 14 * E * late;
+        c.shadowBlur = 14 * E * late * SOMBRA;
     }
     c.fillStyle = col;
     c.beginPath();
@@ -476,13 +479,60 @@ function fila(c, t, r, k, zona, enFila, pulso, prende, abre) {
     });
 }
 
+// ---------- El video sin fondo (PF, 21/12/2026: achicado en CapCut, las caras que entran y salen quedaban cortadas en
+// el borde del cuadro) ----------
+// En 1080 × 1920 (o 4K), sin fondo: el cuadro con su escala y su altura (los mismos números que Escala y Posición Y de
+// CapCut en un proyecto 4K: positivo, arriba) y las caras que entran y salen desde el borde de la pantalla, por encima
+// de la cámara. Sin tocar nada, el cuadro va entero de ancho y un poco abajo de la mitad; en CapCut se deja en 100 % y
+// 0, y el tamaño y la altura se eligen en Rondas («Tamaño y lugar de la gráfica»).
+export const ANCHO_VIDEO = 1080, ALTO_VIDEO = 1920;
+export const SALIDA_SVSQ = { ancho: ANCHO_VIDEO * 2, alto: ALTO_VIDEO * 2 };
+export const ENCUADRE_SVSQ = { escala: { min: 0.5, max: 1 }, posY: { min: -1600, max: 1600 } };
+const CENTRO_Y = 1180; // el centro del cuadro en la pantalla, sin tocar la altura
+const MAGENTA = '#FF00FF';
+function encuadreSvsq(r) {
+    const e = ENCUADRE_SVSQ;
+    const k = Math.max(e.escala.min, Math.min(e.escala.max, Number(r.escala) || 1));
+    const dy = -Math.max(e.posY.min, Math.min(e.posY.max, Number(r.posY) || 0)) / 2;
+    return { k, x0: (ANCHO_VIDEO - 1080 * k) / 2, y0: CENTRO_Y - (875 * k) / 2 + dy };
+}
+// Por dónde entran y salen las caras, en las medidas del cuadro: la pantalla va de x0 a 1080 (en píxeles del cuadro).
+function ponerBordes(izq, der) {
+    FUERA_D = der + R0 + 12;
+    FUERA_DP = der + R0 * S_PRES + 14;
+    FUERA_IP = izq - R0 * S_PRES - 14;
+}
+
 // t: segundo del video. marcas: las elecciones que ya cuentan (todas, o las ya marcadas en «Marcar escuchando»).
-export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
+// En un lienzo del tamaño del cuadro (1080 × 875: la vista previa de Rondas), el cuadro solo; en uno parado (el video
+// sin fondo), el cuadro en su lugar de la pantalla. `fondo`: con el magenta atrás; `recorte`: sin nada atrás (para los
+// bordes suaves del fondo en bloques).
+export function dibujarSvsq(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
     if (!actual || !marcas.length) return;
     const { base, k } = actual;
+    const parado = c.canvas.height > c.canvas.width * 1.2;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(base, 0, 0);
-    c.setTransform(E, 0, 0, E, 0, 0);
+    if (parado) {
+        if (fondo && !recorte) {
+            c.fillStyle = MAGENTA;
+            c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        } else c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+        const S0 = c.canvas.width / ANCHO_VIDEO;
+        const Q = encuadreSvsq(r);
+        const z = S0 * Q.k; // de píxeles del cuadro a píxeles del lienzo
+        c.setTransform(z, 0, 0, z, Q.x0 * S0, Q.y0 * S0);
+        c.drawImage(base, 0, 0);
+        c.setTransform(z * E, 0, 0, z * E, Q.x0 * S0, Q.y0 * S0);
+        ponerBordes(-Q.x0 / Q.k / E, (ANCHO_VIDEO - Q.x0) / Q.k / E);
+        SOMBRA = z;
+    } else {
+        const s0 = c.canvas.width / 1080;
+        c.setTransform(s0, 0, 0, s0, 0, 0);
+        c.drawImage(base, 0, 0);
+        c.setTransform(s0 * E, 0, 0, s0 * E, 0, 0);
+        ponerBordes(0, W);
+        SOMBRA = s0;
+    }
     const T = tiemposSvsq(r, marcas);
     const A = marcas.map((a, i) => ({ ...a, ...T[i] }));
     const zonas = { q: [], v: [] };
