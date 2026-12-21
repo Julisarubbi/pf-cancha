@@ -837,6 +837,12 @@ a { color: inherit; }
 .cat-pantalla video, .cat-pantalla canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cat-pantalla video { object-fit: cover; }
 .cat-pantalla canvas { pointer-events: none; }
+/* «Solo el sonido» en Cargar video: un recuadro bajo en lugar del video (js/cargar-video.js). */
+.cat-pantalla.fv-solo-sonido { height: auto; width: 100%; aspect-ratio: auto; display: flex; align-items: center; justify-content: center; padding: 18px 14px; background: #0d1410; border: 1px solid var(--borde); }
+.fv-solo-sonido span { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--queda); }
+.fv-solo-sonido b { color: var(--texto); font-size: 16px; }
+.fv-solo-sonido small { color: var(--suave); font-size: 13px; }
+.fv-ver { display: block; margin: 8px auto 0; white-space: nowrap; }
 .cat-der { display: flex; flex-direction: column; gap: 10px; }
 .cat-der .titulo { font-size: 32px; }
 .cat-archivo-nombre { margin: 0; font-size: 13px; color: var(--apagado); overflow-wrap: anywhere; }

@@ -608,8 +608,40 @@ async function guardarVideoYAjustar() {
     salirDelVideo();
     location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
 }
+// «Solo el sonido» (PF, 21/12/2026: un .mov del iPhone en HDR iba a los saltos, unos 14 cuadros por segundo): en vez
+// del video, el mismo archivo en un <audio>, así el celular no decodifica la imagen y la onda, la raya y el sonido van
+// parejos. Se recuerda en este celular (pfc:cargar-video:solo-sonido).
+const CLAVE_SONIDO = 'pfc:cargar-video:solo-sonido';
+const soloSonidoGuardado = () => {
+    try {
+        return localStorage.getItem(CLAVE_SONIDO) === '1';
+    } catch {
+        return false;
+    }
+};
+function cambiarSoloSonido() {
+    const t = fv.video?.currentTime ?? 0;
+    fv.video?.pause();
+    fv.soloSonido = !fv.soloSonido;
+    try {
+        localStorage.setItem(CLAVE_SONIDO, fv.soloSonido ? '1' : '0');
+    } catch {
+        /* sin lugar: vale para esta vez */
+    }
+    pintarPantallaVideo();
+    // Al mismo segundo en que estaba.
+    const m = fv.video;
+    const volver = () => {
+        m.currentTime = Math.min(t, Number.isFinite(m.duration) ? m.duration : t);
+        fv.lineaDibujada = '';
+    };
+    if (m.readyState >= 1) volver();
+    else m.addEventListener('loadedmetadata', volver, { once: true });
+}
+const iconoSonido = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 function pintarPantallaVideo() {
     const app = fv.app;
+    fv.soloSonido ??= soloSonidoGuardado();
     const M = fv.motor;
     cancelAnimationFrame(fv.cuadro);
     clearTimeout(fv.dormido);
@@ -638,7 +670,10 @@ function pintarPantallaVideo() {
   <div class="arriba"><button class="volver" data-volver>${flecha} ${esc(M.volver.texto)}</button><p class="paso cat-paso">${esc(M.rotulo)} · EL VIDEO · <span>${esc(fv.archivo.name)} · ${pesoTexto(fv.archivo.size)}</span></p><p class="marca">PF CANCHA</p></div>
   <div class="cat-cuerpo">
     <div class="cat-izq">
-      <div class="cat-pantalla" id="fv-pantalla"><video id="fv-video" playsinline preload="auto"></video></div>
+      ${fv.soloSonido
+          ? `<div class="cat-pantalla fv-solo-sonido" id="fv-pantalla"><audio id="fv-video" preload="auto"></audio><span>${iconoSonido}<b>Solo el sonido</b><small>Sin la imagen, va más fluido. Guiate con la onda.</small></span></div>`
+          : '<div class="cat-pantalla" id="fv-pantalla"><video id="fv-video" playsinline preload="auto"></video></div>'}
+      <button class="ronda-texto fv-ver" data-accion="ver">${fv.soloSonido ? 'Ver el video' : 'Solo el sonido'}</button>
     </div>
     <div class="cat-linea">
       <div class="cat-transporte">
@@ -719,6 +754,7 @@ function pintarPantallaVideo() {
         else if (zoom) acercarV(Number(zoom));
         else if (ir !== undefined) irAV(Number(ir));
         else if (accion === 'play') alternarV();
+        else if (accion === 'ver') return cambiarSoloSonido();
         else if (accion === 'aparece') apareceV();
         else if (accion === 'termina') terminaV();
         else if (accion === 'deshacer') deshacerV();
