@@ -773,7 +773,15 @@ El primero escribe `js/carreras.js`; el segundo achica escudos y estadios a `img
 vuelve a armar `sw-archivos.js`. De cada carrera se ven 5 escudos como mucho: el primer club, el último, el del
 hincha y donde estuvo más tiempo. `scripts/escudos-de-mapafut.txt` lista los clubes que todavía usan el escudo de
 MapaFut, de más a menos usado: son los que conviene sumar a la carpeta de PF. Si un escudo de PF tiene otro nombre
-que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-carreras.mjs`.
+que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-carreras.mjs`. Son 8 clubes: los 6 de
+siempre y, desde el 21/12/2026, Real Madrid y Barcelona (sin estadio de fondo, como Central; sus colores, en
+`js/estilos.js`). La Selección no tiene: en MapaFut las carreras son por club.
+
+Desde la nube (sin la carpeta MapaFut entera): se traen de la Mac los `.ts` que lee el script y los escudos de MapaFut
+que falten, a una carpeta con la misma forma (`src/js/data`, `src/data`, `public/assets/escudos`). Los escudos que ya
+están en `img/escudos/` se usan tal cual. **Ojo:** `preparar-imagenes.py` borra de `img/escudos/` todo lo que no esté
+en `scripts/imagenes-pedidas.json`; si se le deja solo lo nuevo, se restauran los demás con git y se corre de nuevo
+sin ese archivo.
 
 **Banderas.** Las banderas en círculo de PF (las exporta de Canva en 3375 × 3375) van en `banderas/`, achicadas a
 1000 × 1000 (WebP calidad 92), con el nombre del país: `python3 scripts/sumar-banderas.py "<carpeta con las PNG>"`

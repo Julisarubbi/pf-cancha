@@ -9432,5 +9432,4361 @@ export const CARRERAS = {
     ]
    }
   ]
+ },
+ "el-merengue": {
+  "nombre": "Real Madrid",
+  "franjas": [
+   "#ffffff",
+   "#febe10",
+   "#ffffff"
+  ],
+  "niveles": [
+   {
+    "id": 1,
+    "titulo": "Muy fácil",
+    "desc": "Los que conoce todo el mundo."
+   },
+   {
+    "id": 2,
+    "titulo": "Fácil",
+    "desc": "Los que cualquier hincha reconoce."
+   },
+   {
+    "id": 3,
+    "titulo": "Media-fácil",
+    "desc": "Figuras de la casa: con dos escudos ya está."
+   },
+   {
+    "id": 4,
+    "titulo": "Media",
+    "desc": "Hay que haberlos visto, o habérselos escuchado contar a alguien."
+   },
+   {
+    "id": 5,
+    "titulo": "Media-difícil",
+    "desc": "Campeones de otras épocas y carreras que dieron vueltas."
+   },
+   {
+    "id": 6,
+    "titulo": "Difícil",
+    "desc": "Pasaron por el club, y no todos se acuerdan."
+   },
+   {
+    "id": 7,
+    "titulo": "Muy difícil",
+    "desc": "Para los que saben todo del club."
+   }
+  ],
+  "estadio": "",
+  "jugadores": [
+   {
+    "id": "cristiano-ronaldo",
+    "nombre": "Cristiano Ronaldo",
+    "placa": "CRISTIANO RONALDO",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Sporting de Lisboa",
+      "anios": "2002-2003",
+      "src": "img/escudos/sporting-de-lisboa.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2003-2009",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2009-2018",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "2018-2021",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Al-Nassr",
+      "anios": "2023-2026",
+      "src": "img/escudos/al-nassr.webp"
+     }
+    ]
+   },
+   {
+    "id": "zinedine-zidane",
+    "nombre": "Zinédine Zidane",
+    "placa": "ZINÉDINE ZIDANE",
+    "nivel": 1,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Cannes",
+      "anios": "1989-1992",
+      "src": "img/escudos/cannes.webp"
+     },
+     {
+      "club": "Burdeos",
+      "anios": "1992-1996",
+      "src": "img/escudos/burdeos.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "1996-2001",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2001-2006",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "ronaldo",
+    "nombre": "Ronaldo",
+    "placa": "RONALDO",
+    "nivel": 1,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Cruzeiro",
+      "anios": "1993-1994",
+      "src": "img/escudos/cruzeiro.webp"
+     },
+     {
+      "club": "PSV",
+      "anios": "1994-1996",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "1997-2002",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2002-2007",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2009-2011",
+      "src": "img/escudos/corinthians.webp"
+     }
+    ]
+   },
+   {
+    "id": "luis-figo",
+    "nombre": "Luís Figo",
+    "placa": "LUÍS FIGO",
+    "nivel": 1,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Sporting de Lisboa",
+      "anios": "1989-1995",
+      "src": "img/escudos/sporting-de-lisboa.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1995-2000",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2000-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2005-2009",
+      "src": "img/escudos/inter.webp"
+     }
+    ]
+   },
+   {
+    "id": "david-beckham",
+    "nombre": "David Beckham",
+    "placa": "DAVID BECKHAM",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Manchester United",
+      "anios": "1992-2003",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2003-2007",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "LA Galaxy",
+      "anios": "2007-2012",
+      "src": "img/escudos/la-galaxy.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2009-2010",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2013",
+      "src": "img/escudos/psg.webp"
+     }
+    ]
+   },
+   {
+    "id": "kaka",
+    "nombre": "Kaká",
+    "placa": "KAKÁ",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "São Paulo",
+      "anios": "2000-2003",
+      "src": "img/escudos/sao-paulo.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2003-2009",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2009-2013",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Orlando City",
+      "anios": "2014-2017",
+      "src": "img/escudos/orlando-city.webp"
+     },
+     {
+      "club": "São Paulo",
+      "anios": "2014",
+      "src": "img/escudos/sao-paulo.webp"
+     }
+    ]
+   },
+   {
+    "id": "di-maria",
+    "nombre": "Ángel Di María",
+    "placa": "ÁNGEL DI MARÍA",
+    "nivel": 1,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Rosario Central",
+      "anios": "2005-2007",
+      "src": "img/escudos/rosario-central.webp"
+     },
+     {
+      "club": "Benfica",
+      "anios": "2007-2010",
+      "src": "img/escudos/benfica.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2010-2014",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Paris Saint-Germain",
+      "anios": "2015-2022",
+      "src": "img/escudos/paris-saint-germain.webp"
+     },
+     {
+      "club": "Rosario Central",
+      "anios": "2025-2026",
+      "src": "img/escudos/rosario-central.webp"
+     }
+    ]
+   },
+   {
+    "id": "higuain",
+    "nombre": "Gonzalo Higuaín",
+    "placa": "GONZALO HIGUAÍN",
+    "nivel": 1,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "River Plate",
+      "anios": "2005-2007",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2013",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Napoli",
+      "anios": "2013-2016",
+      "src": "img/escudos/napoli.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "2016-2020",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2020-2022",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "kylian-mbappe",
+    "nombre": "Kylian Mbappé",
+    "placa": "KYLIAN MBAPPÉ",
+    "nivel": 1,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Mónaco",
+      "anios": "2015-2018",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2017-2024",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2024-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "vinicius-junior",
+    "nombre": "Vinícius Júnior",
+    "placa": "VINÍCIUS JÚNIOR",
+    "nivel": 1,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Flamengo",
+      "anios": "2017-2018",
+      "src": "img/escudos/flamengo.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2018-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "gareth-bale",
+    "nombre": "Gareth Bale",
+    "placa": "GARETH BALE",
+    "nivel": 2,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Southampton",
+      "anios": "2006-2007",
+      "src": "img/escudos/southampton.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2007-2013",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2013-2022",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2020-2021",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Los Angeles FC",
+      "anios": "2022-2023",
+      "src": "img/escudos/los-angeles-fc.webp"
+     }
+    ]
+   },
+   {
+    "id": "karim-benzema",
+    "nombre": "Karim Benzema",
+    "placa": "KARIM BENZEMA",
+    "nivel": 2,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Lyon",
+      "anios": "2004-2009",
+      "src": "img/escudos/lyon.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2009-2023",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Al-Ittihad",
+      "anios": "2023-2026",
+      "src": "img/escudos/al-ittihad.webp"
+     },
+     {
+      "club": "Al-Hilal",
+      "anios": "2026",
+      "src": "img/escudos/al-hilal.webp"
+     }
+    ]
+   },
+   {
+    "id": "luka-modric",
+    "nombre": "Luka Modrić",
+    "placa": "LUKA MODRIĆ",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Dinamo Zagreb",
+      "anios": "2003-2008",
+      "src": "img/escudos/dinamo-zagreb.webp"
+     },
+     {
+      "club": "Zrinjski Mostar",
+      "anios": "2003-2004",
+      "src": "img/escudos/zrinjski-mostar.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2008-2012",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2012-2025",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2025-2026",
+      "src": "img/escudos/milan.webp"
+     }
+    ]
+   },
+   {
+    "id": "eden-hazard",
+    "nombre": "Eden Hazard",
+    "placa": "EDEN HAZARD",
+    "nivel": 2,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Lille",
+      "anios": "2007-2012",
+      "src": "img/escudos/lille.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2012-2019",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2019-2023",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "mesut-ozil",
+    "nombre": "Mesut Özil",
+    "placa": "MESUT ÖZIL",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Schalke 04",
+      "anios": "2006-2008",
+      "src": "img/escudos/schalke-04.webp"
+     },
+     {
+      "club": "Werder Bremen",
+      "anios": "2008-2010",
+      "src": "img/escudos/werder-bremen.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2010-2013",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "2013-2021",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "İstanbul Başakşehir",
+      "anios": "2022-2023",
+      "src": "img/escudos/istanbul-basaksehir.webp"
+     }
+    ]
+   },
+   {
+    "id": "jude-bellingham",
+    "nombre": "Jude Bellingham",
+    "placa": "JUDE BELLINGHAM",
+    "nivel": 2,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Birmingham City",
+      "anios": "2019-2020",
+      "src": "img/escudos/birmingham-city.webp"
+     },
+     {
+      "club": "Borussia Dortmund",
+      "anios": "2020-2023",
+      "src": "img/escudos/borussia-dortmund.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2023-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "sergio-ramos",
+    "nombre": "Sergio Ramos",
+    "placa": "SERGIO RAMOS",
+    "nivel": 2,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Sevilla",
+      "anios": "2004-2005",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2005-2021",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2021-2023",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "2023-2024",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Monterrey",
+      "anios": "2025",
+      "src": "img/escudos/monterrey.webp"
+     }
+    ]
+   },
+   {
+    "id": "iker-casillas",
+    "nombre": "Iker Casillas",
+    "placa": "IKER CASILLAS",
+    "nivel": 2,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "1999-2015",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2015-2020",
+      "src": "img/escudos/porto.webp"
+     }
+    ]
+   },
+   {
+    "id": "raul",
+    "nombre": "Raúl",
+    "placa": "RAÚL",
+    "nivel": 2,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "1994-2010",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Schalke 04",
+      "anios": "2010-2012",
+      "src": "img/escudos/schalke-04.webp"
+     },
+     {
+      "club": "Al-Sadd",
+      "anios": "2012-2014",
+      "src": "img/escudos/al-sadd.webp"
+     },
+     {
+      "club": "New York Cosmos",
+      "anios": "2014-2015",
+      "src": "img/escudos/new-york-cosmos.webp"
+     }
+    ]
+   },
+   {
+    "id": "di-stefano",
+    "nombre": "Alfredo Di Stéfano",
+    "placa": "ALFREDO DI STÉFANO",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "River Plate",
+      "anios": "1945-1946",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Huracán",
+      "anios": "1946",
+      "src": "img/escudos/huracan.webp"
+     },
+     {
+      "club": "Millonarios",
+      "anios": "1949-1953",
+      "src": "img/escudos/millonarios.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1953-1964",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Espanyol",
+      "anios": "1964-1966",
+      "src": "img/escudos/espanyol.webp"
+     }
+    ]
+   },
+   {
+    "id": "arjen-robben",
+    "nombre": "Arjen Robben",
+    "placa": "ARJEN ROBBEN",
+    "nivel": 3,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Groningen",
+      "anios": "2000-2002",
+      "src": "img/escudos/groningen.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2004-2007",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2009",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2009-2019",
+      "src": "img/escudos/bayern-munich.webp"
+     },
+     {
+      "club": "Groningen",
+      "anios": "2020-2021",
+      "src": "img/escudos/groningen.webp"
+     }
+    ]
+   },
+   {
+    "id": "wesley-sneijder",
+    "nombre": "Wesley Sneijder",
+    "placa": "WESLEY SNEIJDER",
+    "nivel": 3,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Ajax",
+      "anios": "2002-2007",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2009",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2009-2013",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Galatasaray",
+      "anios": "2013-2017",
+      "src": "img/escudos/galatasaray.webp"
+     },
+     {
+      "club": "Al-Gharafa",
+      "anios": "2018-2019",
+      "src": "img/escudos/al-gharafa.webp"
+     }
+    ]
+   },
+   {
+    "id": "xabi-alonso",
+    "nombre": "Xabi Alonso",
+    "placa": "XABI ALONSO",
+    "nivel": 3,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Real Sociedad",
+      "anios": "1999-2004",
+      "src": "img/escudos/real-sociedad.webp"
+     },
+     {
+      "club": "Eibar",
+      "anios": "2000-2001",
+      "src": "img/escudos/eibar.webp"
+     },
+     {
+      "club": "Liverpool",
+      "anios": "2004-2009",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2009-2014",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2014-2017",
+      "src": "img/escudos/bayern-munich.webp"
+     }
+    ]
+   },
+   {
+    "id": "toni-kroos",
+    "nombre": "Toni Kroos",
+    "placa": "TONI KROOS",
+    "nivel": 3,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Bayern Múnich",
+      "anios": "2007-2014",
+      "src": "img/escudos/bayern-munich.webp"
+     },
+     {
+      "club": "Bayer Leverkusen",
+      "anios": "2009-2010",
+      "src": "img/escudos/bayer-leverkusen.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2014-2024",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "roberto-carlos",
+    "nombre": "Roberto Carlos",
+    "placa": "ROBERTO CARLOS",
+    "nivel": 3,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "União São João",
+      "anios": "1991-1993",
+      "src": "img/escudos/uniao-sao-joao.webp"
+     },
+     {
+      "club": "Palmeiras",
+      "anios": "1993-1995",
+      "src": "img/escudos/palmeiras.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1996-2007",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Fenerbahçe",
+      "anios": "2007-2009",
+      "src": "img/escudos/fenerbahce.webp"
+     },
+     {
+      "club": "Anzhi",
+      "anios": "2011-2012",
+      "src": "img/escudos/anzhi.webp"
+     }
+    ]
+   },
+   {
+    "id": "marcelo",
+    "nombre": "Marcelo",
+    "placa": "MARCELO",
+    "nivel": 3,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Fluminense",
+      "anios": "2005-2007",
+      "src": "img/escudos/fluminense.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2022",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Olympiacos",
+      "anios": "2022-2023",
+      "src": "img/escudos/olympiacos.webp"
+     },
+     {
+      "club": "Fluminense",
+      "anios": "2023-2024",
+      "src": "img/escudos/fluminense.webp"
+     }
+    ]
+   },
+   {
+    "id": "james",
+    "nombre": "James Rodríguez",
+    "placa": "JAMES RODRÍGUEZ",
+    "nivel": 3,
+    "clubes": 15,
+    "esc": [
+     {
+      "club": "Envigado",
+      "anios": "2006-2008",
+      "src": "img/escudos/envigado.webp"
+     },
+     {
+      "club": "Banfield",
+      "anios": "2008-2010",
+      "src": "img/escudos/banfield.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2010-2013",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2014-2017",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Atlético Nacional",
+      "anios": "2026",
+      "src": "img/escudos/atletico-nacional.webp"
+     }
+    ]
+   },
+   {
+    "id": "thibaut-courtois",
+    "nombre": "Thibaut Courtois",
+    "placa": "THIBAUT COURTOIS",
+    "nivel": 3,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Genk",
+      "anios": "2009-2011",
+      "src": "img/escudos/genk.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2011-2018",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2011-2014",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2018-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "keylor-navas",
+    "nombre": "Keylor Navas",
+    "placa": "KEYLOR NAVAS",
+    "nivel": 3,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Deportivo Saprissa",
+      "anios": "2005-2010",
+      "src": "img/escudos/deportivo-saprissa.webp"
+     },
+     {
+      "club": "Levante",
+      "anios": "2011-2014",
+      "src": "img/escudos/levante.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2014-2019",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Paris Saint-Germain",
+      "anios": "2019-2023",
+      "src": "img/escudos/paris-saint-germain.webp"
+     },
+     {
+      "club": "Pumas UNAM",
+      "anios": "2025-2026",
+      "src": "img/escudos/pumas-unam.webp"
+     }
+    ]
+   },
+   {
+    "id": "rodrygo",
+    "nombre": "Rodrygo",
+    "placa": "RODRYGO",
+    "nivel": 3,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Santos",
+      "anios": "2017-2019",
+      "src": "img/escudos/santos.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2019-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "federico-valverde",
+    "nombre": "Federico Valverde",
+    "placa": "FEDERICO VALVERDE",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Peñarol",
+      "anios": "2015-2016",
+      "src": "img/escudos/penarol.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2017-2026",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Deportivo La Coruña",
+      "anios": "2017-2018",
+      "src": "img/escudos/deportivo-la-coruna.webp"
+     }
+    ]
+   },
+   {
+    "id": "casemiro",
+    "nombre": "Casemiro",
+    "placa": "CASEMIRO",
+    "nivel": 4,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "São Paulo",
+      "anios": "2010-2013",
+      "src": "img/escudos/sao-paulo.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2013-2022",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2014-2015",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2022-2026",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2026",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "pepe",
+    "nombre": "Pepe",
+    "placa": "PEPE",
+    "nivel": 4,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Marítimo",
+      "anios": "2002-2004",
+      "src": "img/escudos/maritimo.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2004-2007",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2017",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Beşiktaş",
+      "anios": "2017-2018",
+      "src": "img/escudos/besiktas.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2019-2024",
+      "src": "img/escudos/porto.webp"
+     }
+    ]
+   },
+   {
+    "id": "raphael-varane",
+    "nombre": "Raphaël Varane",
+    "placa": "RAPHAËL VARANE",
+    "nivel": 4,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Lens",
+      "anios": "2010-2011",
+      "src": "img/escudos/lens.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2011-2021",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2021-2024",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Como",
+      "anios": "2024",
+      "src": "img/escudos/como.webp"
+     }
+    ]
+   },
+   {
+    "id": "eder-militao",
+    "nombre": "Éder Militão",
+    "placa": "ÉDER MILITÃO",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "São Paulo",
+      "anios": "2017-2018",
+      "src": "img/escudos/sao-paulo.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "2018-2019",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2019-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "aurelien-tchouameni",
+    "nombre": "Aurélien Tchouaméni",
+    "placa": "AURÉLIEN TCHOUAMÉNI",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Burdeos",
+      "anios": "2018-2020",
+      "src": "img/escudos/burdeos.webp"
+     },
+     {
+      "club": "Mónaco",
+      "anios": "2020-2022",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2022-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "eduardo-camavinga",
+    "nombre": "Eduardo Camavinga",
+    "placa": "EDUARDO CAMAVINGA",
+    "nivel": 4,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Rennes",
+      "anios": "2019-2021",
+      "src": "img/escudos/rennes.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2021-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "trent-alexander-arnold",
+    "nombre": "Trent Alexander-Arnold",
+    "placa": "TRENT ALEXANDER-ARNOLD",
+    "nivel": 4,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Liverpool",
+      "anios": "2016-2025",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2025-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "arda-guler",
+    "nombre": "Arda Güler",
+    "placa": "ARDA GÜLER",
+    "nivel": 4,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Fenerbahçe",
+      "anios": "2021-2023",
+      "src": "img/escudos/fenerbahce.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2023-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "franco-mastantuono",
+    "nombre": "Franco Mastantuono",
+    "placa": "FRANCO MASTANTUONO",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "River",
+      "anios": "2024-2025",
+      "src": "img/escudos/river.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2025-2026",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Fiorentina",
+      "anios": "2026",
+      "src": "img/escudos/fiorentina.webp"
+     }
+    ]
+   },
+   {
+    "id": "alvaro-morata",
+    "nombre": "Álvaro Morata",
+    "placa": "ÁLVARO MORATA",
+    "nivel": 5,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "2010-2014",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "2014-2016",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2017-2020",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2019-2024",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Leganés",
+      "anios": "2026",
+      "src": "img/escudos/leganes.webp"
+     }
+    ]
+   },
+   {
+    "id": "mateo-kovacic",
+    "nombre": "Mateo Kovačić",
+    "placa": "MATEO KOVAČIĆ",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Dinamo Zagreb",
+      "anios": "2010-2013",
+      "src": "img/escudos/dinamo-zagreb.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2013-2015",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2015-2019",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2018-2023",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2023-2026",
+      "src": "img/escudos/manchester-city.webp"
+     }
+    ]
+   },
+   {
+    "id": "marco-asensio",
+    "nombre": "Marco Asensio",
+    "placa": "MARCO ASENSIO",
+    "nivel": 5,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Mallorca",
+      "anios": "2013-2014",
+      "src": "img/escudos/mallorca.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2014-2023",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Mallorca",
+      "anios": "2014-2015",
+      "src": "img/escudos/mallorca.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2023-2025",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Fenerbahçe",
+      "anios": "2025-2026",
+      "src": "img/escudos/fenerbahce.webp"
+     }
+    ]
+   },
+   {
+    "id": "dani-carvajal",
+    "nombre": "Dani Carvajal",
+    "placa": "DANI CARVAJAL",
+    "nivel": 5,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Bayer Leverkusen",
+      "anios": "2012-2013",
+      "src": "img/escudos/bayer-leverkusen.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2013-2026",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Getafe",
+      "anios": "2026",
+      "src": "img/escudos/getafe.webp"
+     }
+    ]
+   },
+   {
+    "id": "antonio-rudiger",
+    "nombre": "Antonio Rüdiger",
+    "placa": "ANTONIO RÜDIGER",
+    "nivel": 5,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Stuttgart",
+      "anios": "2012-2016",
+      "src": "img/escudos/stuttgart.webp"
+     },
+     {
+      "club": "Roma",
+      "anios": "2015-2017",
+      "src": "img/escudos/roma.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2017-2022",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2022-2026",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   },
+   {
+    "id": "david-alaba",
+    "nombre": "David Alaba",
+    "placa": "DAVID ALABA",
+    "nivel": 5,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Bayern Múnich",
+      "anios": "2010-2021",
+      "src": "img/escudos/bayern-munich.webp"
+     },
+     {
+      "club": "Hoffenheim",
+      "anios": "2011",
+      "src": "img/escudos/hoffenheim.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2021-2026",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Udinese",
+      "anios": "2026",
+      "src": "img/escudos/udinese.webp"
+     }
+    ]
+   },
+   {
+    "id": "endrick",
+    "nombre": "Endrick",
+    "placa": "ENDRICK",
+    "nivel": 5,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Palmeiras",
+      "anios": "2022-2024",
+      "src": "img/escudos/palmeiras.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2024-2026",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Lyon",
+      "anios": "2026",
+      "src": "img/escudos/lyon.webp"
+     }
+    ]
+   },
+   {
+    "id": "isco",
+    "nombre": "Isco",
+    "placa": "ISCO",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Valencia",
+      "anios": "2010-2011",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Málaga",
+      "anios": "2011-2013",
+      "src": "img/escudos/malaga.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2013-2022",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "2022",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Betis",
+      "anios": "2023-2026",
+      "src": "img/escudos/betis.webp"
+     }
+    ]
+   },
+   {
+    "id": "claude-makelele",
+    "nombre": "Claude Makélélé",
+    "placa": "CLAUDE MAKÉLÉLÉ",
+    "nivel": 5,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Nantes",
+      "anios": "1991-1997",
+      "src": "img/escudos/nantes.webp"
+     },
+     {
+      "club": "Celta",
+      "anios": "1998-2000",
+      "src": "img/escudos/celta.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2000-2003",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2003-2008",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2008-2011",
+      "src": "img/escudos/psg.webp"
+     }
+    ]
+   },
+   {
+    "id": "gago",
+    "nombre": "Fernando Gago",
+    "placa": "FERNANDO GAGO",
+    "nivel": 5,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Boca Juniors",
+      "anios": "2004-2006",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2012",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Roma",
+      "anios": "2011-2012",
+      "src": "img/escudos/roma.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2013-2019",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Vélez Sarsfield",
+      "anios": "2019-2020",
+      "src": "img/escudos/velez-sarsfield.webp"
+     }
+    ]
+   },
+   {
+    "id": "redondo",
+    "nombre": "Fernando Redondo",
+    "placa": "FERNANDO REDONDO",
+    "nivel": 6,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Argentinos Juniors",
+      "anios": "1985-1990",
+      "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "Tenerife",
+      "anios": "1990-1994",
+      "src": "img/escudos/tenerife.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1994-2000",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2000-2004",
+      "src": "img/escudos/milan.webp"
+     }
+    ]
+   },
+   {
+    "id": "michael-owen",
+    "nombre": "Michael Owen",
+    "placa": "MICHAEL OWEN",
+    "nivel": 6,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Liverpool",
+      "anios": "1996-2004",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2004-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Newcastle",
+      "anios": "2005-2009",
+      "src": "img/escudos/newcastle.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2009-2012",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Stoke City",
+      "anios": "2012-2013",
+      "src": "img/escudos/stoke-city.webp"
+     }
+    ]
+   },
+   {
+    "id": "gabriel-heinze",
+    "nombre": "Gabriel Heinze",
+    "placa": "GABRIEL HEINZE",
+    "nivel": 6,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Newell's",
+      "anios": "1996-1997",
+      "src": "img/escudos/newell-s.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2001-2004",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2004-2007",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2009",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Newell's",
+      "anios": "2012-2014",
+      "src": "img/escudos/newell-s.webp"
+     }
+    ]
+   },
+   {
+    "id": "ruud-van-nistelrooy",
+    "nombre": "Ruud van Nistelrooy",
+    "placa": "RUUD VAN NISTELROOY",
+    "nivel": 6,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Den Bosch",
+      "anios": "1993-1997",
+      "src": "img/escudos/den-bosch.webp"
+     },
+     {
+      "club": "PSV",
+      "anios": "1998-2001",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2001-2006",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2006-2010",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Málaga",
+      "anios": "2011-2012",
+      "src": "img/escudos/malaga.webp"
+     }
+    ]
+   },
+   {
+    "id": "samuel",
+    "nombre": "Walter Samuel",
+    "placa": "WALTER SAMUEL",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Newell's Old Boys",
+      "anios": "1996-1997",
+      "src": "img/escudos/newell-s-old-boys.webp"
+     },
+     {
+      "club": "Roma",
+      "anios": "2000-2004",
+      "src": "img/escudos/roma.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2004-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter de Milán",
+      "anios": "2005-2014",
+      "src": "img/escudos/inter-de-milan.webp"
+     },
+     {
+      "club": "Basilea",
+      "anios": "2014-2016",
+      "src": "img/escudos/basilea.webp"
+     }
+    ]
+   },
+   {
+    "id": "fabio-cannavaro",
+    "nombre": "Fabio Cannavaro",
+    "placa": "FABIO CANNAVARO",
+    "nivel": 6,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Napoli",
+      "anios": "1991-1995",
+      "src": "img/escudos/napoli.webp"
+     },
+     {
+      "club": "Parma",
+      "anios": "1995-2002",
+      "src": "img/escudos/parma.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2002-2004",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2006-2009",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Al-Ahli Dubái",
+      "anios": "2010-2011",
+      "src": "img/escudos/al-ahli-dubai.webp"
+     }
+    ]
+   },
+   {
+    "id": "robinho",
+    "nombre": "Robinho",
+    "placa": "ROBINHO",
+    "nivel": 6,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Santos",
+      "anios": "2002-2005",
+      "src": "img/escudos/santos.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2005-2008",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2008-2010",
+      "src": "img/escudos/manchester-city.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2010-2015",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Santos",
+      "anios": "2020",
+      "src": "img/escudos/santos.webp"
+     }
+    ]
+   },
+   {
+    "id": "clarence-seedorf",
+    "nombre": "Clarence Seedorf",
+    "placa": "CLARENCE SEEDORF",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Ajax",
+      "anios": "1992-1995",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1996-2000",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2000-2002",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2002-2012",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Botafogo",
+      "anios": "2012-2014",
+      "src": "img/escudos/botafogo.webp"
+     }
+    ]
+   },
+   {
+    "id": "hugo-sanchez",
+    "nombre": "Hugo Sánchez",
+    "placa": "HUGO SÁNCHEZ",
+    "nivel": 6,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Pumas",
+      "anios": "1976-1982",
+      "src": "img/escudos/pumas.webp"
+     },
+     {
+      "club": "San Diego Sockers",
+      "anios": "1979-1980",
+      "src": "img/escudos/san-diego-sockers.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "1981-1985",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1985-1992",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Celaya",
+      "anios": "1997",
+      "src": "img/escudos/celaya.webp"
+     }
+    ]
+   },
+   {
+    "id": "fernando-morientes",
+    "nombre": "Fernando Morientes",
+    "placa": "FERNANDO MORIENTES",
+    "nivel": 6,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Albacete",
+      "anios": "1993-1995",
+      "src": "img/escudos/albacete.webp"
+     },
+     {
+      "club": "Zaragoza",
+      "anios": "1995-1997",
+      "src": "img/escudos/zaragoza.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1997-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "2006-2009",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Marsella",
+      "anios": "2009-2010",
+      "src": "img/escudos/marsella.webp"
+     }
+    ]
+   },
+   {
+    "id": "gheorghe-hagi",
+    "nombre": "Gheorghe Hagi",
+    "placa": "GHEORGHE HAGI",
+    "nivel": 7,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "FC Constanța",
+      "anios": "1982-1983",
+      "src": "img/escudos/fc-constanta.webp"
+     },
+     {
+      "club": "Sportul Studențesc",
+      "anios": "1983-1986",
+      "src": "img/escudos/sportul-studentesc.webp"
+     },
+     {
+      "club": "Steaua Bucarest",
+      "anios": "1986-1990",
+      "src": "img/escudos/steaua-bucarest.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1990-1992",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Galatasaray",
+      "anios": "1996-2001",
+      "src": "img/escudos/galatasaray.webp"
+     }
+    ]
+   },
+   {
+    "id": "michael-laudrup",
+    "nombre": "Michael Laudrup",
+    "placa": "MICHAEL LAUDRUP",
+    "nivel": 7,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "KB",
+      "anios": "1981",
+      "src": "img/escudos/kb.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "1985-1989",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1989-1994",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1994-1996",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "1997-1998",
+      "src": "img/escudos/ajax.webp"
+     }
+    ]
+   },
+   {
+    "id": "ivan-zamorano",
+    "nombre": "Iván Zamorano",
+    "placa": "IVÁN ZAMORANO",
+    "nivel": 7,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Cobresal",
+      "anios": "1985-1988",
+      "src": "img/escudos/cobresal.webp"
+     },
+     {
+      "club": "St. Gallen",
+      "anios": "1988-1990",
+      "src": "img/escudos/st-gallen.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1992-1996",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "1996-2001",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Colo-Colo",
+      "anios": "2003",
+      "src": "img/escudos/colo-colo.webp"
+     }
+    ]
+   },
+   {
+    "id": "santiago-solari",
+    "nombre": "Santiago Solari",
+    "placa": "SANTIAGO SOLARI",
+    "nivel": 7,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "River",
+      "anios": "1996-1998",
+      "src": "img/escudos/river.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "1999-2000",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2000-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2005-2008",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Peñarol",
+      "anios": "2010-2011",
+      "src": "img/escudos/penarol.webp"
+     }
+    ]
+   },
+   {
+    "id": "davor-suker",
+    "nombre": "Davor Šuker",
+    "placa": "DAVOR ŠUKER",
+    "nivel": 7,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Osijek",
+      "anios": "1984-1989",
+      "src": "img/escudos/osijek.webp"
+     },
+     {
+      "club": "Dinamo Zagreb",
+      "anios": "1989-1991",
+      "src": "img/escudos/dinamo-zagreb.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "1991-1996",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1996-1999",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "1860 Múnich",
+      "anios": "2001-2003",
+      "src": "img/escudos/1860-munich.webp"
+     }
+    ]
+   },
+   {
+    "id": "predrag-mijatovic",
+    "nombre": "Predrag Mijatović",
+    "placa": "PREDRAG MIJATOVIĆ",
+    "nivel": 7,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Budućnost",
+      "anios": "1987-1989",
+      "src": "img/escudos/buducnost.webp"
+     },
+     {
+      "club": "Partizan",
+      "anios": "1990-1993",
+      "src": "img/escudos/partizan.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "1993-1996",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1996-1999",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Levante",
+      "anios": "2002-2003",
+      "src": "img/escudos/levante.webp"
+     }
+    ]
+   },
+   {
+    "id": "fernando-hierro",
+    "nombre": "Fernando Hierro",
+    "placa": "FERNANDO HIERRO",
+    "nivel": 7,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Valladolid",
+      "anios": "1987-1989",
+      "src": "img/escudos/valladolid.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1989-2003",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Al-Rayyan",
+      "anios": "2003-2004",
+      "src": "img/escudos/al-rayyan.webp"
+     },
+     {
+      "club": "Bolton",
+      "anios": "2004-2005",
+      "src": "img/escudos/bolton.webp"
+     }
+    ]
+   },
+   {
+    "id": "guti",
+    "nombre": "Guti",
+    "placa": "GUTI",
+    "nivel": 7,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "1995-2010",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Beşiktaş",
+      "anios": "2010-2011",
+      "src": "img/escudos/besiktas.webp"
+     }
+    ]
+   },
+   {
+    "id": "emilio-butragueno",
+    "nombre": "Emilio Butragueño",
+    "placa": "EMILIO BUTRAGUEÑO",
+    "nivel": 7,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "1984-1995",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Celaya",
+      "anios": "1995-1998",
+      "src": "img/escudos/celaya.webp"
+     }
+    ]
+   },
+   {
+    "id": "ferenc-puskas",
+    "nombre": "Ferenc Puskás",
+    "placa": "FERENC PUSKÁS",
+    "nivel": 7,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Honvéd",
+      "anios": "1943-1956",
+      "src": "img/escudos/honved.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1958-1966",
+      "src": "img/escudos/real-madrid.webp"
+     }
+    ]
+   }
+  ]
+ },
+ "el-cule": {
+  "nombre": "Barcelona",
+  "franjas": [
+   "#a50044",
+   "#004d98"
+  ],
+  "niveles": [
+   {
+    "id": 1,
+    "titulo": "Muy fácil",
+    "desc": "Los que conoce todo el mundo."
+   },
+   {
+    "id": 2,
+    "titulo": "Fácil",
+    "desc": "Los que cualquier hincha reconoce."
+   },
+   {
+    "id": 3,
+    "titulo": "Media-fácil",
+    "desc": "Figuras de la casa: con dos escudos ya está."
+   },
+   {
+    "id": 4,
+    "titulo": "Media",
+    "desc": "Hay que haberlos visto, o habérselos escuchado contar a alguien."
+   },
+   {
+    "id": 5,
+    "titulo": "Media-difícil",
+    "desc": "Campeones de otras épocas y carreras que dieron vueltas."
+   },
+   {
+    "id": 6,
+    "titulo": "Difícil",
+    "desc": "Pasaron por el club, y no todos se acuerdan."
+   },
+   {
+    "id": 7,
+    "titulo": "Muy difícil",
+    "desc": "Para los que saben todo del club."
+   }
+  ],
+  "estadio": "",
+  "jugadores": [
+   {
+    "id": "lionel-messi",
+    "nombre": "Lionel Messi",
+    "placa": "LIONEL MESSI",
+    "nivel": 1,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2004-2021",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2021-2023",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2023-2026",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "neymar",
+    "nombre": "Neymar",
+    "placa": "NEYMAR",
+    "nivel": 1,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Santos",
+      "anios": "2009-2013",
+      "src": "img/escudos/santos.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2013-2017",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2017-2023",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Al-Hilal",
+      "anios": "2023-2025",
+      "src": "img/escudos/al-hilal.webp"
+     },
+     {
+      "club": "Santos",
+      "anios": "2025-2026",
+      "src": "img/escudos/santos.webp"
+     }
+    ]
+   },
+   {
+    "id": "ronaldinho",
+    "nombre": "Ronaldinho",
+    "placa": "RONALDINHO",
+    "nivel": 1,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Grêmio",
+      "anios": "1998-2001",
+      "src": "img/escudos/gremio.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2001-2003",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2003-2008",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2008-2011",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Fluminense",
+      "anios": "2015",
+      "src": "img/escudos/fluminense.webp"
+     }
+    ]
+   },
+   {
+    "id": "ronaldo",
+    "nombre": "Ronaldo",
+    "placa": "RONALDO",
+    "nivel": 1,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Cruzeiro",
+      "anios": "1993-1994",
+      "src": "img/escudos/cruzeiro.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1996-1997",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "1997-2002",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2002-2007",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2009-2011",
+      "src": "img/escudos/corinthians.webp"
+     }
+    ]
+   },
+   {
+    "id": "luis-suarez",
+    "nombre": "Luis Suárez",
+    "placa": "LUIS SUÁREZ",
+    "nivel": 1,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Nacional",
+      "anios": "2005-2006",
+      "src": "img/escudos/nacional.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "2007-2011",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Liverpool",
+      "anios": "2011-2014",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2014-2020",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2024-2026",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "robert-lewandowski",
+    "nombre": "Robert Lewandowski",
+    "placa": "ROBERT LEWANDOWSKI",
+    "nivel": 1,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Znicz Pruszków",
+      "anios": "2006-2008",
+      "src": "img/escudos/znicz-pruszkow.webp"
+     },
+     {
+      "club": "Borussia Dortmund",
+      "anios": "2010-2014",
+      "src": "img/escudos/borussia-dortmund.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2014-2022",
+      "src": "img/escudos/bayern-munich.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022-2026",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chicago Fire",
+      "anios": "2026",
+      "src": "img/escudos/chicago-fire.webp"
+     }
+    ]
+   },
+   {
+    "id": "zlatan-ibrahimovic",
+    "nombre": "Zlatan Ibrahimović",
+    "placa": "ZLATAN IBRAHIMOVIĆ",
+    "nivel": 1,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Malmö",
+      "anios": "1999-2001",
+      "src": "img/escudos/malmo.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "2001-2004",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2009-2011",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2012-2016",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2019-2023",
+      "src": "img/escudos/milan.webp"
+     }
+    ]
+   },
+   {
+    "id": "antoine-griezmann",
+    "nombre": "Antoine Griezmann",
+    "placa": "ANTOINE GRIEZMANN",
+    "nivel": 1,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Real Sociedad",
+      "anios": "2009-2014",
+      "src": "img/escudos/real-sociedad.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2014-2019",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2019-2022",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2021-2026",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Orlando City",
+      "anios": "2026",
+      "src": "img/escudos/orlando-city.webp"
+     }
+    ]
+   },
+   {
+    "id": "maradona",
+    "nombre": "Diego Maradona",
+    "placa": "DIEGO MARADONA",
+    "nivel": 1,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Argentinos Juniors",
+      "anios": "1976-1981",
+      "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1981-1982",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1982-1984",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Napoli",
+      "anios": "1984-1991",
+      "src": "img/escudos/napoli.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "1995-1997",
+      "src": "img/escudos/boca-juniors.webp"
+     }
+    ]
+   },
+   {
+    "id": "luis-figo",
+    "nombre": "Luís Figo",
+    "placa": "LUÍS FIGO",
+    "nivel": 1,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Sporting de Lisboa",
+      "anios": "1989-1995",
+      "src": "img/escudos/sporting-de-lisboa.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1995-2000",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2000-2005",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Inter",
+      "anios": "2005-2009",
+      "src": "img/escudos/inter.webp"
+     }
+    ]
+   },
+   {
+    "id": "thierry-henry",
+    "nombre": "Thierry Henry",
+    "placa": "THIERRY HENRY",
+    "nivel": 2,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Mónaco",
+      "anios": "1994-1999",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "1999-2007",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2007-2010",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "New York Red Bulls",
+      "anios": "2010-2014",
+      "src": "img/escudos/new-york-red-bulls.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "2012",
+      "src": "img/escudos/arsenal.webp"
+     }
+    ]
+   },
+   {
+    "id": "mascherano",
+    "nombre": "Javier Mascherano",
+    "placa": "JAVIER MASCHERANO",
+    "nivel": 2,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "River Plate",
+      "anios": "2003-2005",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2005-2006",
+      "src": "img/escudos/corinthians.webp"
+     },
+     {
+      "club": "Liverpool",
+      "anios": "2007-2010",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2010-2018",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Estudiantes (LP)",
+      "anios": "2020",
+      "src": "img/escudos/estudiantes-lp.webp"
+     }
+    ]
+   },
+   {
+    "id": "samuel-etoo",
+    "nombre": "Samuel Eto'o",
+    "placa": "SAMUEL ETO'O",
+    "nivel": 2,
+    "clubes": 13,
+    "esc": [
+     {
+      "club": "Real Madrid",
+      "anios": "1997-2000",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Mallorca",
+      "anios": "2000-2004",
+      "src": "img/escudos/mallorca.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2004-2009",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Antalyaspor",
+      "anios": "2015-2018",
+      "src": "img/escudos/antalyaspor.webp"
+     },
+     {
+      "club": "Qatar SC",
+      "anios": "2018-2019",
+      "src": "img/escudos/qatar-sc.webp"
+     }
+    ]
+   },
+   {
+    "id": "andres-iniesta",
+    "nombre": "Andrés Iniesta",
+    "placa": "ANDRÉS INIESTA",
+    "nivel": 2,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2002-2018",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Vissel Kobe",
+      "anios": "2018-2023",
+      "src": "img/escudos/vissel-kobe.webp"
+     },
+     {
+      "club": "Emirates Club",
+      "anios": "2023-2024",
+      "src": "img/escudos/emirates-club.webp"
+     }
+    ]
+   },
+   {
+    "id": "philippe-coutinho",
+    "nombre": "Philippe Coutinho",
+    "placa": "PHILIPPE COUTINHO",
+    "nivel": 2,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Inter",
+      "anios": "2008-2013",
+      "src": "img/escudos/inter.webp"
+     },
+     {
+      "club": "Liverpool",
+      "anios": "2013-2018",
+      "src": "img/escudos/liverpool.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2018-2022",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Aston Villa",
+      "anios": "2021-2025",
+      "src": "img/escudos/aston-villa.webp"
+     },
+     {
+      "club": "Santos",
+      "anios": "2026",
+      "src": "img/escudos/santos.webp"
+     }
+    ]
+   },
+   {
+    "id": "ousmane-dembele",
+    "nombre": "Ousmane Dembélé",
+    "placa": "OUSMANE DEMBÉLÉ",
+    "nivel": 2,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Rennes",
+      "anios": "2015-2016",
+      "src": "img/escudos/rennes.webp"
+     },
+     {
+      "club": "Borussia Dortmund",
+      "anios": "2016-2017",
+      "src": "img/escudos/borussia-dortmund.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2017-2023",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2023-2026",
+      "src": "img/escudos/psg.webp"
+     }
+    ]
+   },
+   {
+    "id": "dani-alves",
+    "nombre": "Dani Alves",
+    "placa": "DANI ALVES",
+    "nivel": 2,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Bahia",
+      "anios": "2001-2003",
+      "src": "img/escudos/bahia.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "2003-2008",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2008-2016",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2017-2019",
+      "src": "img/escudos/psg.webp"
+     },
+     {
+      "club": "Pumas",
+      "anios": "2022-2023",
+      "src": "img/escudos/pumas.webp"
+     }
+    ]
+   },
+   {
+    "id": "cesc-fabregas",
+    "nombre": "Cesc Fàbregas",
+    "placa": "CESC FÀBREGAS",
+    "nivel": 2,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Arsenal",
+      "anios": "2003-2011",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2011-2014",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2014-2019",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Mónaco",
+      "anios": "2019-2022",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Como",
+      "anios": "2022-2023",
+      "src": "img/escudos/como.webp"
+     }
+    ]
+   },
+   {
+    "id": "alexis-sanchez",
+    "nombre": "Alexis Sánchez",
+    "placa": "ALEXIS SÁNCHEZ",
+    "nivel": 2,
+    "clubes": 13,
+    "esc": [
+     {
+      "club": "Cobreloa",
+      "anios": "2005-2006",
+      "src": "img/escudos/cobreloa.webp"
+     },
+     {
+      "club": "Udinese",
+      "anios": "2008-2011",
+      "src": "img/escudos/udinese.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2011-2014",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "2014-2018",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "CF Montréal",
+      "anios": "2026",
+      "src": "img/escudos/cf-montreal.webp"
+     }
+    ]
+   },
+   {
+    "id": "johan-cruyff",
+    "nombre": "Johan Cruyff",
+    "placa": "JOHAN CRUYFF",
+    "nivel": 2,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Ajax",
+      "anios": "1964-1973",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1973-1978",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Washington Diplomats",
+      "anios": "1980-1981",
+      "src": "img/escudos/washington-diplomats.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "1981-1983",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Feyenoord",
+      "anios": "1983-1984",
+      "src": "img/escudos/feyenoord.webp"
+     }
+    ]
+   },
+   {
+    "id": "riquelme",
+    "nombre": "Juan Román Riquelme",
+    "placa": "JUAN ROMÁN RIQUELME",
+    "nivel": 3,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Boca Juniors",
+      "anios": "1996-2002",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2002-2003",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Villarreal",
+      "anios": "2003-2007",
+      "src": "img/escudos/villarreal.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2007-2014",
+      "src": "img/escudos/boca-juniors.webp"
+     },
+     {
+      "club": "Argentinos Juniors",
+      "anios": "2014-2015",
+      "src": "img/escudos/argentinos-juniors.webp"
+     }
+    ]
+   },
+   {
+    "id": "gerard-pique",
+    "nombre": "Gerard Piqué",
+    "placa": "GERARD PIQUÉ",
+    "nivel": 3,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Manchester United",
+      "anios": "2004-2008",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Zaragoza",
+      "anios": "2006-2007",
+      "src": "img/escudos/zaragoza.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2008-2022",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "xavi",
+    "nombre": "Xavi",
+    "placa": "XAVI",
+    "nivel": 3,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "1998-2015",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Al-Sadd",
+      "anios": "2015-2019",
+      "src": "img/escudos/al-sadd.webp"
+     }
+    ]
+   },
+   {
+    "id": "sergio-busquets",
+    "nombre": "Sergio Busquets",
+    "placa": "SERGIO BUSQUETS",
+    "nivel": 3,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2008-2023",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2023-2025",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "jordi-alba",
+    "nombre": "Jordi Alba",
+    "placa": "JORDI ALBA",
+    "nivel": 3,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Cornellà",
+      "anios": "2006-2007",
+      "src": "img/escudos/cornella.webp"
+     },
+     {
+      "club": "Gimnàstic",
+      "anios": "2008-2009",
+      "src": "img/escudos/gimnastic.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "2009-2012",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2012-2023",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Inter Miami",
+      "anios": "2023-2025",
+      "src": "img/escudos/inter-miami.webp"
+     }
+    ]
+   },
+   {
+    "id": "rivaldo",
+    "nombre": "Rivaldo",
+    "placa": "RIVALDO",
+    "nivel": 3,
+    "clubes": 15,
+    "esc": [
+     {
+      "club": "Santa Cruz",
+      "anios": "1988-1992",
+      "src": "img/escudos/santa-cruz.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1997-2002",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Olympiacos",
+      "anios": "2004-2007",
+      "src": "img/escudos/olympiacos.webp"
+     },
+     {
+      "club": "Bunyodkor",
+      "anios": "2008-2011",
+      "src": "img/escudos/bunyodkor.webp"
+     },
+     {
+      "club": "Mogi Mirim",
+      "anios": "2014-2015",
+      "src": "img/escudos/mogi-mirim.webp"
+     }
+    ]
+   },
+   {
+    "id": "romario",
+    "nombre": "Romário",
+    "placa": "ROMÁRIO",
+    "nivel": 3,
+    "clubes": 14,
+    "esc": [
+     {
+      "club": "Vasco da Gama",
+      "anios": "1985-1988",
+      "src": "img/escudos/vasco-da-gama.webp"
+     },
+     {
+      "club": "PSV",
+      "anios": "1988-1993",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1993-1995",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Flamengo",
+      "anios": "1997-1999",
+      "src": "img/escudos/flamengo.webp"
+     },
+     {
+      "club": "America-RJ",
+      "anios": "2009",
+      "src": "img/escudos/america-rj.webp"
+     }
+    ]
+   },
+   {
+    "id": "david-villa",
+    "nombre": "David Villa",
+    "placa": "DAVID VILLA",
+    "nivel": 3,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Sporting Gijón",
+      "anios": "2001-2003",
+      "src": "img/escudos/sporting-gijon.webp"
+     },
+     {
+      "club": "Valencia",
+      "anios": "2005-2010",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2010-2013",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "New York City",
+      "anios": "2014-2018",
+      "src": "img/escudos/new-york-city.webp"
+     },
+     {
+      "club": "Vissel Kobe",
+      "anios": "2019-2020",
+      "src": "img/escudos/vissel-kobe.webp"
+     }
+    ]
+   },
+   {
+    "id": "arturo-vidal",
+    "nombre": "Arturo Vidal",
+    "placa": "ARTURO VIDAL",
+    "nivel": 3,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Colo-Colo",
+      "anios": "2005-2007",
+      "src": "img/escudos/colo-colo.webp"
+     },
+     {
+      "club": "Bayer Leverkusen",
+      "anios": "2007-2011",
+      "src": "img/escudos/bayer-leverkusen.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "2011-2015",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2018-2020",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Colo-Colo",
+      "anios": "2024-2026",
+      "src": "img/escudos/colo-colo.webp"
+     }
+    ]
+   },
+   {
+    "id": "pierre-emerick-aubameyang",
+    "nombre": "Pierre-Emerick Aubameyang",
+    "placa": "PIERRE-EMERICK AUBAMEYANG",
+    "nivel": 3,
+    "clubes": 13,
+    "esc": [
+     {
+      "club": "Milan",
+      "anios": "2008-2011",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Borussia Dortmund",
+      "anios": "2013-2018",
+      "src": "img/escudos/borussia-dortmund.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "2018-2022",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Deportivo La Coruña",
+      "anios": "2026",
+      "src": "img/escudos/deportivo-la-coruna.webp"
+     }
+    ]
+   },
+   {
+    "id": "ivan-rakitic",
+    "nombre": "Ivan Rakitić",
+    "placa": "IVAN RAKITIĆ",
+    "nivel": 4,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Nordstern Basilea",
+      "anios": "2004",
+      "src": "img/escudos/nordstern-basilea.webp"
+     },
+     {
+      "club": "Schalke 04",
+      "anios": "2007-2011",
+      "src": "img/escudos/schalke-04.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2014-2020",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "2020-2024",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Hajduk Split",
+      "anios": "2024-2025",
+      "src": "img/escudos/hajduk-split.webp"
+     }
+    ]
+   },
+   {
+    "id": "saviola",
+    "nombre": "Javier Saviola",
+    "placa": "JAVIER SAVIOLA",
+    "nivel": 4,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "River Plate",
+      "anios": "1998-2001",
+      "src": "img/escudos/river-plate.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2001-2004",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2007-2009",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Benfica",
+      "anios": "2009-2012",
+      "src": "img/escudos/benfica.webp"
+     },
+     {
+      "club": "River Plate",
+      "anios": "2015-2016",
+      "src": "img/escudos/river-plate.webp"
+     }
+    ]
+   },
+   {
+    "id": "memphis-depay",
+    "nombre": "Memphis Depay",
+    "placa": "MEMPHIS DEPAY",
+    "nivel": 4,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "PSV",
+      "anios": "2011-2015",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2015-2017",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Lyon",
+      "anios": "2017-2021",
+      "src": "img/escudos/lyon.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2021-2023",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2024-2026",
+      "src": "img/escudos/corinthians.webp"
+     }
+    ]
+   },
+   {
+    "id": "thiago-alcantara",
+    "nombre": "Thiago Alcántara",
+    "placa": "THIAGO ALCÁNTARA",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2009-2013",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2013-2020",
+      "src": "img/escudos/bayern-munich.webp"
+     },
+     {
+      "club": "Liverpool",
+      "anios": "2020-2024",
+      "src": "img/escudos/liverpool.webp"
+     }
+    ]
+   },
+   {
+    "id": "ilkay-gundogan",
+    "nombre": "İlkay Gündoğan",
+    "placa": "İLKAY GÜNDOĞAN",
+    "nivel": 4,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Núremberg",
+      "anios": "2009-2011",
+      "src": "img/escudos/nuremberg.webp"
+     },
+     {
+      "club": "Borussia Dortmund",
+      "anios": "2011-2016",
+      "src": "img/escudos/borussia-dortmund.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2016-2023",
+      "src": "img/escudos/manchester-city.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2023-2024",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Galatasaray",
+      "anios": "2025-2026",
+      "src": "img/escudos/galatasaray.webp"
+     }
+    ]
+   },
+   {
+    "id": "ferran-torres",
+    "nombre": "Ferran Torres",
+    "placa": "FERRAN TORRES",
+    "nivel": 4,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Valencia",
+      "anios": "2017-2020",
+      "src": "img/escudos/valencia.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2020-2022",
+      "src": "img/escudos/manchester-city.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022-2026",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "PSG",
+      "anios": "2026",
+      "src": "img/escudos/psg.webp"
+     }
+    ]
+   },
+   {
+    "id": "dani-olmo",
+    "nombre": "Dani Olmo",
+    "placa": "DANI OLMO",
+    "nivel": 4,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Dinamo Zagreb",
+      "anios": "2015-2020",
+      "src": "img/escudos/dinamo-zagreb.webp"
+     },
+     {
+      "club": "Leipzig",
+      "anios": "2020-2024",
+      "src": "img/escudos/leipzig.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2024-2026",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "patrick-kluivert",
+    "nombre": "Patrick Kluivert",
+    "placa": "PATRICK KLUIVERT",
+    "nivel": 4,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Ajax",
+      "anios": "1994-1997",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "1997-1998",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1998-2004",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Newcastle",
+      "anios": "2004-2005",
+      "src": "img/escudos/newcastle.webp"
+     },
+     {
+      "club": "Lille",
+      "anios": "2007-2008",
+      "src": "img/escudos/lille.webp"
+     }
+    ]
+   },
+   {
+    "id": "michael-laudrup",
+    "nombre": "Michael Laudrup",
+    "placa": "MICHAEL LAUDRUP",
+    "nivel": 4,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "KB",
+      "anios": "1981",
+      "src": "img/escudos/kb.webp"
+     },
+     {
+      "club": "Lazio",
+      "anios": "1983-1985",
+      "src": "img/escudos/lazio.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "1985-1989",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1989-1994",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "1997-1998",
+      "src": "img/escudos/ajax.webp"
+     }
+    ]
+   },
+   {
+    "id": "edgar-davids",
+    "nombre": "Edgar Davids",
+    "placa": "EDGAR DAVIDS",
+    "nivel": 4,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Ajax",
+      "anios": "1991-1996",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "1997-2004",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2004",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "2005-2007",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Barnet",
+      "anios": "2012-2014",
+      "src": "img/escudos/barnet.webp"
+     }
+    ]
+   },
+   {
+    "id": "hristo-stoichkov",
+    "nombre": "Hristo Stoichkov",
+    "placa": "HRISTO STOICHKOV",
+    "nivel": 5,
+    "clubes": 10,
+    "esc": [
+     {
+      "club": "Hebros Harmanli",
+      "anios": "1982-1983",
+      "src": "img/escudos/hebros-harmanli.webp"
+     },
+     {
+      "club": "CSKA Sofía",
+      "anios": "1984-1990",
+      "src": "img/escudos/cska-sofia.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1990-1995",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chicago Fire",
+      "anios": "2000-2002",
+      "src": "img/escudos/chicago-fire.webp"
+     },
+     {
+      "club": "DC United",
+      "anios": "2003",
+      "src": "img/escudos/dc-united.webp"
+     }
+    ]
+   },
+   {
+    "id": "ronald-koeman",
+    "nombre": "Ronald Koeman",
+    "placa": "RONALD KOEMAN",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Groningen",
+      "anios": "1980-1983",
+      "src": "img/escudos/groningen.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "1983-1986",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "PSV",
+      "anios": "1986-1989",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1989-1995",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Feyenoord",
+      "anios": "1995-1997",
+      "src": "img/escudos/feyenoord.webp"
+     }
+    ]
+   },
+   {
+    "id": "yaya-toure",
+    "nombre": "Yaya Touré",
+    "placa": "YAYA TOURÉ",
+    "nivel": 5,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Beveren",
+      "anios": "2001-2003",
+      "src": "img/escudos/beveren.webp"
+     },
+     {
+      "club": "Metalurh Donetsk",
+      "anios": "2003-2005",
+      "src": "img/escudos/metalurh-donetsk.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2007-2010",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Manchester City",
+      "anios": "2010-2018",
+      "src": "img/escudos/manchester-city.webp"
+     },
+     {
+      "club": "Qingdao Huanghai",
+      "anios": "2019",
+      "src": "img/escudos/qingdao-huanghai.webp"
+     }
+    ]
+   },
+   {
+    "id": "pedro",
+    "nombre": "Pedro",
+    "placa": "PEDRO",
+    "nivel": 5,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2008-2015",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2015-2020",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Roma",
+      "anios": "2020-2021",
+      "src": "img/escudos/roma.webp"
+     },
+     {
+      "club": "Lazio",
+      "anios": "2021-2026",
+      "src": "img/escudos/lazio.webp"
+     }
+    ]
+   },
+   {
+    "id": "deco",
+    "nombre": "Deco",
+    "placa": "DECO",
+    "nivel": 5,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Corinthians",
+      "anios": "1996-1997",
+      "src": "img/escudos/corinthians.webp"
+     },
+     {
+      "club": "Porto",
+      "anios": "1999-2004",
+      "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2004-2008",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2008-2010",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Fluminense",
+      "anios": "2010-2013",
+      "src": "img/escudos/fluminense.webp"
+     }
+    ]
+   },
+   {
+    "id": "raphinha",
+    "nombre": "Raphinha",
+    "placa": "RAPHINHA",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Vitória Guimarães",
+      "anios": "2016-2018",
+      "src": "img/escudos/vitoria-guimaraes.webp"
+     },
+     {
+      "club": "Sporting de Lisboa",
+      "anios": "2018-2019",
+      "src": "img/escudos/sporting-de-lisboa.webp"
+     },
+     {
+      "club": "Rennes",
+      "anios": "2019-2020",
+      "src": "img/escudos/rennes.webp"
+     },
+     {
+      "club": "Leeds",
+      "anios": "2020-2022",
+      "src": "img/escudos/leeds.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022-2026",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "gheorghe-hagi",
+    "nombre": "Gheorghe Hagi",
+    "placa": "GHEORGHE HAGI",
+    "nivel": 5,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "FC Constanța",
+      "anios": "1982-1983",
+      "src": "img/escudos/fc-constanta.webp"
+     },
+     {
+      "club": "Sportul Studențesc",
+      "anios": "1983-1986",
+      "src": "img/escudos/sportul-studentesc.webp"
+     },
+     {
+      "club": "Steaua Bucarest",
+      "anios": "1986-1990",
+      "src": "img/escudos/steaua-bucarest.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1994-1996",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Galatasaray",
+      "anios": "1996-2001",
+      "src": "img/escudos/galatasaray.webp"
+     }
+    ]
+   },
+   {
+    "id": "gary-lineker",
+    "nombre": "Gary Lineker",
+    "placa": "GARY LINEKER",
+    "nivel": 5,
+    "clubes": 5,
+    "esc": [
+     {
+      "club": "Leicester",
+      "anios": "1978-1985",
+      "src": "img/escudos/leicester.webp"
+     },
+     {
+      "club": "Everton",
+      "anios": "1985-1986",
+      "src": "img/escudos/everton.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1986-1989",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Tottenham",
+      "anios": "1989-1992",
+      "src": "img/escudos/tottenham.webp"
+     },
+     {
+      "club": "Nagoya Grampus",
+      "anios": "1992-1994",
+      "src": "img/escudos/nagoya-grampus.webp"
+     }
+    ]
+   },
+   {
+    "id": "jules-kounde",
+    "nombre": "Jules Koundé",
+    "placa": "JULES KOUNDÉ",
+    "nivel": 5,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Burdeos",
+      "anios": "2017-2019",
+      "src": "img/escudos/burdeos.webp"
+     },
+     {
+      "club": "Sevilla",
+      "anios": "2019-2022",
+      "src": "img/escudos/sevilla.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022-2026",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "franck-kessie",
+    "nombre": "Franck Kessié",
+    "placa": "FRANCK KESSIÉ",
+    "nivel": 5,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Stella Club",
+      "anios": "2014",
+      "src": "img/escudos/stella-club.webp"
+     },
+     {
+      "club": "Atalanta",
+      "anios": "2015-2019",
+      "src": "img/escudos/atalanta.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2017-2022",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2022-2023",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Atalanta",
+      "anios": "2026",
+      "src": "img/escudos/atalanta.webp"
+     }
+    ]
+   },
+   {
+    "id": "pep-guardiola",
+    "nombre": "Pep Guardiola",
+    "placa": "PEP GUARDIOLA",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "1990-2001",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Brescia",
+      "anios": "2001-2002",
+      "src": "img/escudos/brescia.webp"
+     },
+     {
+      "club": "Roma",
+      "anios": "2002-2003",
+      "src": "img/escudos/roma.webp"
+     },
+     {
+      "club": "Al-Ahli",
+      "anios": "2003-2005",
+      "src": "img/escudos/al-ahli.webp"
+     },
+     {
+      "club": "Dorados",
+      "anios": "2005-2006",
+      "src": "img/escudos/dorados.webp"
+     }
+    ]
+   },
+   {
+    "id": "luis-enrique",
+    "nombre": "Luis Enrique",
+    "placa": "LUIS ENRIQUE",
+    "nivel": 6,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Sporting Gijón",
+      "anios": "1989-1991",
+      "src": "img/escudos/sporting-gijon.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "1991-1996",
+      "src": "img/escudos/real-madrid.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1996-2004",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "pedri",
+    "nombre": "Pedri",
+    "placa": "PEDRI",
+    "nivel": 6,
+    "clubes": 2,
+    "esc": [
+     {
+      "club": "Las Palmas",
+      "anios": "2019-2020",
+      "src": "img/escudos/las-palmas.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2020-2026",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "frenkie-de-jong",
+    "nombre": "Frenkie de Jong",
+    "placa": "FRENKIE DE JONG",
+    "nivel": 6,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Willem II",
+      "anios": "2015",
+      "src": "img/escudos/willem-ii.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "2016-2019",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2019-2026",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "marc-andre-ter-stegen",
+    "nombre": "Marc-André ter Stegen",
+    "placa": "MARC-ANDRÉ TER STEGEN",
+    "nivel": 6,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Borussia Mönchengladbach",
+      "anios": "2010-2014",
+      "src": "img/escudos/borussia-monchengladbach.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2014-2026",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Girona",
+      "anios": "2026",
+      "src": "img/escudos/girona.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "2026",
+      "src": "img/escudos/ajax.webp"
+     }
+    ]
+   },
+   {
+    "id": "henrik-larsson",
+    "nombre": "Henrik Larsson",
+    "placa": "HENRIK LARSSON",
+    "nivel": 6,
+    "clubes": 9,
+    "esc": [
+     {
+      "club": "Högaborgs",
+      "anios": "1989-1991",
+      "src": "img/escudos/hogaborgs.webp"
+     },
+     {
+      "club": "Feyenoord",
+      "anios": "1993-1997",
+      "src": "img/escudos/feyenoord.webp"
+     },
+     {
+      "club": "Celtic",
+      "anios": "1997-2004",
+      "src": "img/escudos/celtic.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2004-2006",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Högaborgs",
+      "anios": "2013",
+      "src": "img/escudos/hogaborgs.webp"
+     }
+    ]
+   },
+   {
+    "id": "marc-overmars",
+    "nombre": "Marc Overmars",
+    "placa": "MARC OVERMARS",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Go Ahead Eagles",
+      "anios": "1990-1991",
+      "src": "img/escudos/go-ahead-eagles.webp"
+     },
+     {
+      "club": "Ajax",
+      "anios": "1992-1997",
+      "src": "img/escudos/ajax.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "1997-2000",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2000-2004",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Go Ahead Eagles",
+      "anios": "2008-2009",
+      "src": "img/escudos/go-ahead-eagles.webp"
+     }
+    ]
+   },
+   {
+    "id": "rafa-marquez",
+    "nombre": "Rafa Márquez",
+    "placa": "RAFA MÁRQUEZ",
+    "nivel": 6,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Atlas",
+      "anios": "1996-1999",
+      "src": "img/escudos/atlas.webp"
+     },
+     {
+      "club": "Mónaco",
+      "anios": "1999-2003",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2003-2010",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "New York Red Bulls",
+      "anios": "2010-2012",
+      "src": "img/escudos/new-york-red-bulls.webp"
+     },
+     {
+      "club": "Atlas",
+      "anios": "2016-2018",
+      "src": "img/escudos/atlas.webp"
+     }
+    ]
+   },
+   {
+    "id": "arda-turan",
+    "nombre": "Arda Turan",
+    "placa": "ARDA TURAN",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Galatasaray",
+      "anios": "2005-2011",
+      "src": "img/escudos/galatasaray.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "2011-2015",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2015-2020",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Başakşehir",
+      "anios": "2018-2020",
+      "src": "img/escudos/basaksehir.webp"
+     },
+     {
+      "club": "Galatasaray",
+      "anios": "2020-2022",
+      "src": "img/escudos/galatasaray.webp"
+     }
+    ]
+   },
+   {
+    "id": "bernd-schuster",
+    "nombre": "Bernd Schuster",
+    "placa": "BERND SCHUSTER",
+    "nivel": 6,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Colonia",
+      "anios": "1978-1980",
+      "src": "img/escudos/colonia.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1980-1988",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Atlético de Madrid",
+      "anios": "1990-1993",
+      "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Bayer Leverkusen",
+      "anios": "1993-1996",
+      "src": "img/escudos/bayer-leverkusen.webp"
+     },
+     {
+      "club": "Pumas",
+      "anios": "1996-1997",
+      "src": "img/escudos/pumas.webp"
+     }
+    ]
+   },
+   {
+    "id": "victor-valdes",
+    "nombre": "Víctor Valdés",
+    "placa": "VÍCTOR VALDÉS",
+    "nivel": 7,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2002-2014",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2015-2016",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Standard Lieja",
+      "anios": "2016",
+      "src": "img/escudos/standard-lieja.webp"
+     },
+     {
+      "club": "Middlesbrough",
+      "anios": "2016-2017",
+      "src": "img/escudos/middlesbrough.webp"
+     }
+    ]
+   },
+   {
+    "id": "ansu-fati",
+    "nombre": "Ansu Fati",
+    "placa": "ANSU FATI",
+    "nivel": 7,
+    "clubes": 3,
+    "esc": [
+     {
+      "club": "Barcelona",
+      "anios": "2019-2026",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Brighton",
+      "anios": "2023-2024",
+      "src": "img/escudos/brighton.webp"
+     },
+     {
+      "club": "Mónaco",
+      "anios": "2025-2026",
+      "src": "img/escudos/monaco.webp"
+     }
+    ]
+   },
+   {
+    "id": "gianluca-zambrotta",
+    "nombre": "Gianluca Zambrotta",
+    "placa": "GIANLUCA ZAMBROTTA",
+    "nivel": 7,
+    "clubes": 6,
+    "esc": [
+     {
+      "club": "Como",
+      "anios": "1994-1997",
+      "src": "img/escudos/como.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "1999-2006",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2006-2008",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Milan",
+      "anios": "2008-2012",
+      "src": "img/escudos/milan.webp"
+     },
+     {
+      "club": "Chiasso",
+      "anios": "2013-2014",
+      "src": "img/escudos/chiasso.webp"
+     }
+    ]
+   },
+   {
+    "id": "lilian-thuram",
+    "nombre": "Lilian Thuram",
+    "placa": "LILIAN THURAM",
+    "nivel": 7,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Mónaco",
+      "anios": "1991-1996",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Parma",
+      "anios": "1996-2001",
+      "src": "img/escudos/parma.webp"
+     },
+     {
+      "club": "Juventus",
+      "anios": "2001-2006",
+      "src": "img/escudos/juventus.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2006-2008",
+      "src": "img/escudos/barcelona.webp"
+     }
+    ]
+   },
+   {
+    "id": "eric-abidal",
+    "nombre": "Éric Abidal",
+    "placa": "ÉRIC ABIDAL",
+    "nivel": 7,
+    "clubes": 7,
+    "esc": [
+     {
+      "club": "Lyon Duchère",
+      "anios": "1996-2000",
+      "src": "img/escudos/lyon-duchere.webp"
+     },
+     {
+      "club": "Mónaco",
+      "anios": "2000-2002",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Lyon",
+      "anios": "2004-2007",
+      "src": "img/escudos/lyon.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2007-2013",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Olympiacos",
+      "anios": "2014",
+      "src": "img/escudos/olympiacos.webp"
+     }
+    ]
+   },
+   {
+    "id": "emmanuel-petit",
+    "nombre": "Emmanuel Petit",
+    "placa": "EMMANUEL PETIT",
+    "nivel": 7,
+    "clubes": 4,
+    "esc": [
+     {
+      "club": "Mónaco",
+      "anios": "1988-1997",
+      "src": "img/escudos/monaco.webp"
+     },
+     {
+      "club": "Arsenal",
+      "anios": "1997-2000",
+      "src": "img/escudos/arsenal.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2000-2001",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2001-2004",
+      "src": "img/escudos/chelsea.webp"
+     }
+    ]
+   },
+   {
+    "id": "mark-hughes",
+    "nombre": "Mark Hughes",
+    "placa": "MARK HUGHES",
+    "nivel": 7,
+    "clubes": 8,
+    "esc": [
+     {
+      "club": "Manchester United",
+      "anios": "1980-1986",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "1986-1988",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "1988-1995",
+      "src": "img/escudos/manchester-united.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "1995-1998",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Blackburn Rovers",
+      "anios": "2000-2002",
+      "src": "img/escudos/blackburn-rovers.webp"
+     }
+    ]
+   },
+   {
+    "id": "ei-ur-gu-johnsen",
+    "nombre": "Eiður Guðjohnsen",
+    "placa": "EIÐUR GUÐJOHNSEN",
+    "nivel": 7,
+    "clubes": 17,
+    "esc": [
+     {
+      "club": "Valur",
+      "anios": "1994",
+      "src": "img/escudos/valur.webp"
+     },
+     {
+      "club": "PSV",
+      "anios": "1995-1998",
+      "src": "img/escudos/psv.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2000-2006",
+      "src": "img/escudos/chelsea.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2006-2009",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Pune City",
+      "anios": "2016",
+      "src": "img/escudos/pune-city.webp"
+     }
+    ]
+   },
+   {
+    "id": "paulinho",
+    "nombre": "Paulinho",
+    "placa": "PAULINHO",
+    "nivel": 7,
+    "clubes": 11,
+    "esc": [
+     {
+      "club": "Pão de Açúcar",
+      "anios": "2006-2010",
+      "src": "img/escudos/pao-de-acucar.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2010-2013",
+      "src": "img/escudos/corinthians.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2017-2019",
+      "src": "img/escudos/barcelona.webp"
+     },
+     {
+      "club": "Guangzhou Evergrande",
+      "anios": "2018-2021",
+      "src": "img/escudos/guangzhou-evergrande.webp"
+     },
+     {
+      "club": "Corinthians",
+      "anios": "2022-2024",
+      "src": "img/escudos/corinthians.webp"
+     }
+    ]
+   }
+  ]
  }
 };

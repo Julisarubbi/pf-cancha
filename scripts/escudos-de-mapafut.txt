@@ -1,53 +1,61 @@
 # Clubes de las carreras que todavía usan el escudo de MapaFut, de más a menos usado.
-8	Ferro Carril Oeste
-7	Quilmes
 5	All Boys
+5	Dinamo Zagreb
+5	Lyon
 4	Atlanta
-4	Veracruz
-4	Catania
-4	Tenerife
-4	Olympiacos
+4	Emirates Club
 3	Atlético de Rafaela
 3	Nueva Chicago
-3	Deportivo La Coruña
-3	Emirates Club
+3	Brighton
+3	New York Red Bulls
 3	Sportivo Belgrano
+3	Celaya
+3	Betis
 3	9 de Julio
-2	AZ Alkmaar
+3	Groningen
 2	Al-Shabab
-2	Barranquilla
 2	Temperley
-2	Palermo
 2	Racing de París
 2	Tristán Suárez
 2	Tiro Federal
 2	Dock Sud
 2	Juventud Unida (G)
-2	Brighton
 2	Deportes Quindío
 2	Argentino de Rosario
 2	Deportivo Merlo
+2	Qatar SC
 2	Defensores de Belgrano
+2	Birmingham City
 2	Gimnasia (Jujuy)
+2	CF Montréal
+2	Pune City
 2	Los Andes
 2	Deportivo Maipú
+2	Al-Nassr
 2	Hamburgo
 2	Pelita Jaya
 2	Metalist Járkov
 2	Bursaspor
-2	Anderlecht
+2	İstanbul Başakşehir
 2	CAI (Comodoro Rivadavia)
 2	Toros Neza
 2	Cambaceres
-2	Betis
-2	Derby County
+2	Celta
+2	Núremberg
+2	Al-Sadd
+2	FC Constanța
+2	Sportul Studențesc
+2	Steaua Bucarest
+2	KB
+2	Vissel Kobe
+2	Sporting Gijón
+2	Högaborgs
+2	Go Ahead Eagles
 1	Racing de Córdoba
 1	Defensores Unidos
-1	Pisa
 1	Jiangsu Suning
 1	Córdoba
 1	AEK Atenas
-1	Dinamo Zagreb
 1	Lokomotiva Zagreb
 1	Santamarina
 1	Frontera Rivera
@@ -56,29 +64,17 @@
 1	SPAL
 1	Alacranes de Durango
 1	San Telmo
-1	Sampdoria
 1	Al-Qadsiah
 1	Huracán de Tres Arroyos
-1	Brescia
-1	Basilea
 1	Shanghái Shenhua
-1	Beşiktaş
 1	Spartak de Moscú
 1	Energie Cottbus
 1	El Palo
-1	Qatar SC
 1	Deportivo Municipal
 1	Argentino de Quilmes
 1	Tacuarembó
 1	9 de Octubre
 1	Municipal
-1	Birmingham City
-1	St. Gallen
-1	CF Montréal
-1	Pune City
-1	Al-Nassr
-1	Atlético Rafaela
-1	New York Red Bulls
 1	Avellino
 1	Yokohama Marinos
 1	Rangers de Talca
@@ -92,12 +88,10 @@
 1	Deportivo Morón
 1	Penya Encarnada
 1	Real Pilar
-1	Trabzonspor
 1	Juventud de Las Piedras
 1	CSKA Moscú
 1	Çaykur Rizespor
 1	Deportivo Rionegro
-1	Morelia
 1	Shandong Luneng
 1	Swarovski Tirol
 1	FC Moscú
@@ -113,21 +107,17 @@
 1	Real Murcia
 1	Lamadrid
 1	Novara
-1	İstanbul Başakşehir
 1	FC Dallas
 1	Resistencia
 1	Talleres de Remedios de Escalada
-1	Reggina
 1	La Fiorita
 1	América Mineiro
 1	Goiás
 1	AEL Larissa
 1	Juventud Unida (San Luis)
-1	Almagro
 1	Saturn
 1	Valenciennes
 1	General Paz Juniors
-1	Celaya
 1	San Martín de Tucumán
 1	Sion
 1	Central Córdoba (Rosario)
@@ -136,24 +126,18 @@
 1	Correcaminos
 1	SKN St. Pölten
 1	Deportivo Maldonado
-1	Celta
 1	Murcia
-1	Núremberg
 1	New York Generals
 1	Juventus de San Pablo
 1	Gimnasia y Tiro
-1	Cádiz
 1	CSKA de Moscú
 1	Crucero del Norte
 1	Herediano
-1	Lyon
 1	Johor Darul Ta'zim
 1	Puerto Rico Islanders
 1	Desamparados
 1	Siena
 1	Sportivo La Consulta
-1	El Porvenir
-1	Panathinaikos
 1	CAI
 1	Coventry
 1	Sportivo Rivadavia
@@ -163,3 +147,59 @@
 1	Alumni de Villa María
 1	Boca Unidos
 1	Destroyers
+1	Cannes
+1	Al-Ittihad
+1	Zrinjski Mostar
+1	New York Cosmos
+1	Al-Gharafa
+1	Eibar
+1	União São João
+1	Anzhi
+1	Genk
+1	Deportivo Saprissa
+1	Marítimo
+1	Stoke City
+1	Den Bosch
+1	Al-Ahli Dubái
+1	San Diego Sockers
+1	Albacete
+1	Osijek
+1	1860 Múnich
+1	Budućnost
+1	Partizan
+1	Al-Rayyan
+1	Bolton
+1	Honvéd
+1	Znicz Pruszków
+1	Malmö
+1	Antalyaspor
+1	Washington Diplomats
+1	Cornellà
+1	Gimnàstic
+1	Santa Cruz
+1	Bunyodkor
+1	Mogi Mirim
+1	America-RJ
+1	Nordstern Basilea
+1	Hajduk Split
+1	Barnet
+1	Hebros Harmanli
+1	CSKA Sofía
+1	Beveren
+1	Metalurh Donetsk
+1	Qingdao Huanghai
+1	Vitória Guimarães
+1	Nagoya Grampus
+1	Stella Club
+1	Al-Ahli
+1	Dorados
+1	Willem II
+1	Celtic
+1	Başakşehir
+1	Standard Lieja
+1	Chiasso
+1	Lyon Duchère
+1	Blackburn Rovers
+1	Valur
+1	Pão de Açúcar
+1	Guangzhou Evergrande

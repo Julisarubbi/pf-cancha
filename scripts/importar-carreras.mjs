@@ -36,12 +36,16 @@ const PAGINAS = {
     'banda-roja': 'River Plate',
     'el-ciclon': 'San Lorenzo',
     'el-rojo': 'Independiente',
-    'el-canalla': 'Rosario Central'
+    'el-canalla': 'Rosario Central',
+    'el-merengue': 'Real Madrid',
+    'el-cule': 'Barcelona'
 };
 
 // Los clubes que no están en «¿Se va o se queda?»: nombre y colores para la lista de clubes.
 const CLUBES_SOLO_CARRERA = {
-    'el-canalla': { nombre: 'Rosario Central', franjas: ['#003d7d', '#ffd100'] }
+    'el-canalla': { nombre: 'Rosario Central', franjas: ['#003d7d', '#ffd100'] },
+    'el-merengue': { nombre: 'Real Madrid', franjas: ['#ffffff', '#febe10', '#ffffff'] },
+    'el-cule': { nombre: 'Barcelona', franjas: ['#a50044', '#004d98'] }
 };
 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[´'`’]/g, '').replace(/[^a-z0-9]/g, '');
@@ -80,7 +84,15 @@ const A_MANO = {
     'Barcelona SC': 'Ecuador/BARCELONA ECUADOR.png',
     'Kansas City Wizards': 'MLS/KANSAS CITY.png',
     'Estrasburgo': 'Francia/RACING STRASBOURG.png',
-    'LDU Quito': 'Ecuador/LIGA DE QUITO.png'
+    'LDU Quito': 'Ecuador/LIGA DE QUITO.png',
+    // Los de las carreras del Real Madrid y del Barcelona (21/12/2026).
+    'Pumas UNAM': 'México/PUMAS.png',
+    'Como': 'Italia/COMO 1907.png',
+    'Marsella': 'Francia/OLYMPIQUE MARSELLA.png',
+    'Valladolid': 'España/REAL VALLADOLID.png',
+    'Leipzig': 'Alemania/RB LEIPZIG.png',
+    'Leeds': 'Inglaterra/LEEDS UNITED.png',
+    'Colonia': 'Alemania/COLONIA KOLN.png'
 };
 const NO_SON_CLUBES = new Set(['Liga Mierdica', 'Selecciones']);
 const archivosPF = [];
@@ -120,7 +132,11 @@ function escudoPropio(club) {
 }
 function escudoMapaFut(club) {
     const ruta = alias[norm(club)]?.ruta;
-    return ruta ? join(mapafut, 'public', ruta) : null;
+    const enMapaFut = ruta ? join(mapafut, 'public', ruta) : null;
+    if (enMapaFut && existsSync(enMapaFut)) return enMapaFut;
+    // Desde una copia en la nube (sin las imágenes de MapaFut): el que ya se trajo antes, si está en el repo.
+    const yaEsta = join(raiz, 'img', 'escudos', `${slugDe(club)}.webp`);
+    return ruta && existsSync(yaEsta) ? yaEsta : enMapaFut;
 }
 
 // ---------- Las carreras ----------
@@ -182,14 +198,15 @@ for (const [slug, clubPagina] of Object.entries(PAGINAS)) {
             }
             if (!pf) deMapaFut.set(e.club, (deMapaFut.get(e.club) ?? 0) + 1);
             const destino = `img/escudos/${slugDe(e.club)}.webp`;
-            pedidos.set(destino, origen);
+            if (origen !== join(raiz, destino)) pedidos.set(destino, origen); // el que ya está en el repo, se deja
             esc.push({ club: e.club, anios: e.desde === e.hasta ? String(e.desde) : `${e.desde}-${e.hasta}`, src: destino });
         }
         if (esc.length < 2) continue;
         jugadores.push({ id: j.id, nombre: j.nombre, placa: placaDe(j.nombre), nivel: j.nivel, clubes: todas.length, esc });
     }
     const ficha = SVSQ_CLUBES[slug];
-    if (ficha?.fondo) pedidos.set(`img/estadios/${slug}.webp`, join(mapafut, 'public', ficha.fondo));
+    const estadio = ficha?.fondo ? join(mapafut, 'public', ficha.fondo) : null;
+    if (estadio && existsSync(estadio)) pedidos.set(`img/estadios/${slug}.webp`, estadio);
     carreras[slug] = {
         ...(CLUBES_SOLO_CARRERA[slug] ?? {}),
         niveles: nivelesClub(slug).map((n) => ({ id: n.id, titulo: n.titulo, desc: n.desc })),

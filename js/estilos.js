@@ -51,6 +51,19 @@ const ESTILOS = {
         aro: aroBastones('#003d7d', '#ffd100'), aroInt: '#0a0f0c',
         placa: '#ffd100', placaTxt: '#003d7d', placaSombra: '#003d7d'
     },
+    // Real Madrid y Barcelona (21/12/2026), para «¿De quién es esta carrera?».
+    'el-merengue': {
+        corto: 'REAL MADRID', acento: '#febe10', brillo: '#febe1040',
+        fondo: 'linear-gradient(180deg, #ffffff 0 44%, #febe10 44% 56%, #ffffff 56% 100%)',
+        aro: 'linear-gradient(180deg, #ffffff 0 40%, #febe10 40% 60%, #ffffff 60% 100%)', aroInt: '#00529f',
+        placa: '#ffffff', placaTxt: '#00529f', placaSombra: '#febe10'
+    },
+    'el-cule': {
+        corto: 'BARCELONA', acento: '#edbb00', brillo: '#a5004440',
+        fondo: bastones('#a50044', '#004d98'),
+        aro: aroBastones('#a50044', '#004d98'), aroInt: '#edbb00',
+        placa: '#004d98', placaTxt: '#ffffff', placaSombra: '#a50044'
+    },
     seleccion: {
         corto: 'SELECCIÓN', acento: '#75aadb', brillo: '#75aadb40',
         fondo: bastones('#75aadb', '#ffffff'),
@@ -81,7 +94,9 @@ const MARCOS = {
     'banda-roja': { tiras: false, marco: 'linear-gradient(to bottom right, #ffffff 0 42%, #e1001a 42% 58%, #ffffff 58% 100%)' },
     'el-ciclon': { tiras: true, lado: franjas('#1d3a8a', '#d4002a', 180), borde: franjas('#1d3a8a', '#d4002a', 90), marco: 'none' },
     'el-rojo': { tiras: false, marco: 'linear-gradient(#c8102e, #c8102e)' },
-    'el-canalla': { tiras: true, lado: franjas('#003d7d', '#ffd100', 180), borde: franjas('#003d7d', '#ffd100', 90), marco: 'none' }
+    'el-canalla': { tiras: true, lado: franjas('#003d7d', '#ffd100', 180), borde: franjas('#003d7d', '#ffd100', 90), marco: 'none' },
+    'el-merengue': { tiras: false, marco: 'linear-gradient(180deg, #ffffff 0 40%, #febe10 40% 60%, #ffffff 60% 100%)' },
+    'el-cule': { tiras: true, lado: franjas('#a50044', '#004d98', 180), borde: franjas('#a50044', '#004d98', 90), marco: 'none' }
 };
 export function marcoDe(slug, estilo) {
     return MARCOS[slug] ?? { tiras: false, marco: `linear-gradient(${estilo.placa}, ${estilo.placa})` };
