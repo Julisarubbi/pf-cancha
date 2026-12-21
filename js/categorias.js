@@ -16,6 +16,7 @@ import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto, leerAudioDeArchivo } from './rondas.js';
+import { ReproductorSonido } from './reproductor-sonido.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { archivoDeFotos, leerFotos, DE_QUIEN } from './fotos-archivo.js';
@@ -684,6 +685,7 @@ export function salirDeCategorias() {
     removeEventListener('resize', acomodarEncima);
     try {
         v.video?.pause();
+        v.video?.cerrar?.(); // el de «Solo el sonido» suelta su motor de audio
     } catch {
         /* ya no está */
     }
@@ -1307,6 +1309,7 @@ async function empezarVideo(archivo) {
         if (v !== yo) return;
         v.audio = audio;
         v.picos = { lejos: picos(audio, 0.02), cerca: picos(audio, 1 / 240) };
+        if (v.soloSonido) ponerSonido(); // ya está el sonido: arma su reproductor
     } catch {
         if (v !== yo) return;
         v.error = `No se pudo leer el audio de este archivo${archivo.size > PESADO ? ` (pesa ${pesoTexto(archivo.size)})` : ''}. Probá con una copia más liviana del mismo video (por ejemplo, exportada en 720p) o solo con su audio: se sincroniza igual en CapCut.`;
@@ -1342,8 +1345,54 @@ const colorDe = (k) => {
     return c.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : c;
 };
 
+// «Solo el sonido» (PF, 21/12/2026), como en Cargar video: sin la imagen del video (un .mov del iPhone en HDR iba a los
+// saltos), suena el audio ya leído para la onda con js/reproductor-sonido.js y la gráfica se ve igual, sobre negro. Cada
+// cuadro es exacto y al moverse suena un pedacito. Se recuerda en este celular, junto con el de Cargar video.
+const CLAVE_SONIDO = 'pfc:cargar-video:solo-sonido';
+const soloSonidoGuardado = () => {
+    try {
+        return localStorage.getItem(CLAVE_SONIDO) === '1';
+    } catch {
+        return false;
+    }
+};
+function ponerSonido() {
+    if (!v?.soloSonido) return;
+    if (!(v.video instanceof ReproductorSonido) || v.video.muestras !== v.audio?.muestras) {
+        v.video?.cerrar?.();
+        v.video = v.audio ? new ReproductorSonido(v.audio) : null;
+    }
+    if (v.video) v.video.onplay = v.video.onpause = () => pintarPlay();
+    const cartel = document.getElementById('cat-sin-video');
+    if (cartel) cartel.innerHTML = v.audio ? '<b>Solo el sonido</b><small>Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.</small>' : '<b>Leyendo el sonido…</b><small>En un momento aparece la onda.</small>';
+    v.dibujado = '';
+    pintarPlay();
+}
+function cambiarSoloSonido() {
+    const t = ahora();
+    v.video?.pause();
+    v.soloSonido = !v.soloSonido;
+    try {
+        localStorage.setItem(CLAVE_SONIDO, v.soloSonido ? '1' : '0');
+    } catch {
+        /* sin lugar: vale para esta vez */
+    }
+    if (!v.soloSonido) v.video?.cerrar?.();
+    pintarVideo();
+    // Al mismo segundo en que estaba.
+    const m = v.video;
+    if (!m) return;
+    const volver = () => {
+        m.currentTime = Math.min(t, Number.isFinite(m.duration) ? m.duration : t);
+        v.dibujado = '';
+    };
+    if (m.readyState >= 1) volver();
+    else m.addEventListener('loadedmetadata', volver, { once: true });
+}
+
 function pintarVideo() {
     const palabras = palabrasJuego();
+    v.soloSonido ??= soloSonidoGuardado();
     app.onclick = tocarVideo;
     app.innerHTML = `
 <section class="pagina cat-marcar">
@@ -1351,9 +1400,10 @@ function pintarVideo() {
   <div class="cat-cuerpo">
     <div class="cat-izq">
       <div class="cat-pantalla" id="cat-pantalla">
-        <video id="cat-video" playsinline preload="auto"></video>
+        ${v.soloSonido ? '<p class="cat-sin-video" id="cat-sin-video"></p>' : '<video id="cat-video" playsinline preload="auto"></video>'}
         <canvas id="cat-encima" width="540" height="960"></canvas>
       </div>
+      <button class="ronda-texto fv-ver" data-accion="ver">${v.soloSonido ? 'Ver el video' : 'Solo el sonido'}</button>
     </div>
     <div class="cat-linea">
       <div class="cat-transporte">
@@ -1433,17 +1483,20 @@ ${M().achica ? `
   </div>
 </section>`;
     const video = document.getElementById('cat-video');
-    v.video = video;
-    video.src = v.url;
-    video.onloadedmetadata = () => {
-        v.dibujado = '';
-        pintarEstado();
-    };
-    video.onerror = () => {
-        v.errorVideo = true;
-        pintarEstado();
-    };
-    video.onplay = video.onpause = () => pintarPlay();
+    if (v.soloSonido) ponerSonido();
+    else {
+        v.video = video;
+        video.src = v.url;
+        video.onloadedmetadata = () => {
+            v.dibujado = '';
+            pintarEstado();
+        };
+        video.onerror = () => {
+            v.errorVideo = true;
+            pintarEstado();
+        };
+        video.onplay = video.onpause = () => pintarPlay();
+    }
     // Tamaño y lugar: se escriben los números como en CapCut.
     app.querySelector('.cat-encuadre-caja').addEventListener('change', (e) => {
         const campo = e.target.dataset?.encuadre;
@@ -2101,6 +2154,7 @@ function presentacionAca() {
 function saltar(d) {
     v.video?.pause();
     irA(ahora() + d);
+    v.video?.oir?.(); // en «Solo el sonido», un pedacito del momento al que llegó
 }
 
 function alternar() {
@@ -2148,6 +2202,7 @@ function tocarVideoAdentro(e) {
         pintarMarcas();
     } else if (ir !== undefined && v.video) irA(Number(ir));
     else if (accion === 'play') alternar();
+    else if (accion === 'ver') cambiarSoloSonido();
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
     else if (accion === 'achica') achicaAhora();

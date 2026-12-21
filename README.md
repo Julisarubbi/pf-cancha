@@ -316,7 +316,9 @@ nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que ent
 estar en el centro). En Rondas, «1 · Presentación» elige cuáles y en qué orden (`r.presentacion`, los ids), igual que
 en los formatos de categorías; sin elegir, pasan los que se eligen después del primero, 6 como mucho. «Entra» de cada
 jugador (`a.aparece`) elige cuándo llega al centro: si entra más tarde, mientras tanto se va el velo y se ve la tabla
-entera. Después entra el primero; en cada elección el aro se pinta de
+entera. En la fila, las que ya están se corren y se achican de a poco mientras llega la nueva. En «1 · Presentación»
+(también en los formatos de categorías), cada cara o escudo se toca para cambiarlo de lugar (◀ Antes, Después ▶,
+Primero) o se arrastra en la compu. Después entra el primero; en cada elección el aro se pinta de
 verde o de rojo, salta el sello ✓ / ✗, la cara vuela a su fila (que se prende y le deja lugar) y el color se va
 despacio; el que sigue entra desde la derecha. Cada elección va cuando su jugador ya llegó al centro (al menos 0,5 s
 después de la anterior: si el hincha contestó más rápido, se corre lo justo). Suena un woosh por cada cara de la
@@ -635,6 +637,11 @@ repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en lo
 segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
 
 ## Cargar video en todos los juegos
+
+«Solo el sonido» (PF, 21/12/2026), en Cargar video y en la pantalla del video de los formatos de categorías: sin la
+imagen del video (un .mov del iPhone en HDR iba a los saltos), suena el audio ya leído para la onda
+(`js/reproductor-sonido.js`), cada cuadro es exacto y al moverse suena un pedacito; en categorías la gráfica se sigue
+viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas.
 
 PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
 mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del

@@ -409,8 +409,10 @@ function jugador(c, k, j, cx, cy, s, { decide = null, q = 0, placa = 1, sello = 
     }
 }
 // Una fila: se prende mientras le llega una cara (prende), su pestaña late al llegar (pulso) y deja lugar para la que
-// viene volando (extra). La cara recién llegada se queda con su color, que se va despacio.
-function fila(c, t, r, k, zona, enFila, pulso, prende, extra) {
+// viene volando: `abre` va de 0 a 1 mientras vuela, y las que ya están se corren y se achican de a poco a su lugar
+// nuevo (PF, 21/12/2026: «que todo se mueva más suavemente, no tan brusco»). La cara recién llegada se queda con su
+// color, que se va despacio.
+function fila(c, t, r, k, zona, enFila, pulso, prende, abre) {
     const y0 = zona === 'q' ? 8 : 162;
     const col = zona === 'q' ? VERDE : ROJO;
     if (prende > 0) {
@@ -457,7 +459,8 @@ function fila(c, t, r, k, zona, enFila, pulso, prende, extra) {
     conEspacio(c, 0);
     c.restore();
     enFila.forEach((a, i) => {
-        const L = lugarEnFila(zona, i, n + extra);
+        const L0 = lugarEnFila(zona, i, n), L1 = abre > 0 ? lugarEnFila(zona, i, n + 1) : L0;
+        const L = { x: L0.x + (L1.x - L0.x) * abre, y: L0.y + (L1.y - L0.y) * abre, f: L0.f + (L1.f - L0.f) * abre };
         const j = r.jugadores.find((x) => x.id === a.id);
         cara(c, j ? fotos.get(j.foto) : null, L.x, L.y, L.f);
         // PF: que «no sea tan brusca la desaparición del verde»: el aro de color con su brillo se funde despacio.
@@ -485,7 +488,7 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
     for (const a of A) {
         const z = a.zona === 'v' ? 'v' : 'q';
         if (t >= a.aterriza) zonas[z].push(a);
-        else if (t >= a.m + SELLO) extra[z] = 1;
+        else if (t >= a.m + SELLO) extra[z] = Math.max(extra[z], suave(tramo(t, a.m + SELLO, a.aterriza)));
         if (t >= a.aterriza && t < a.aterriza + 0.5) pulso[z] = Math.max(pulso[z], (t - a.aterriza) / 0.5);
         // La fila se prende cuando sale la cara y se apaga despacio, junto con el color de la cara.
         const ini = a.m + SELLO * 0.5, fin = a.aterriza + DESVANECE;
@@ -495,8 +498,14 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
     fila(c, t, r, k, 'v', zonas.v, pulso.v, prende.v, extra.v);
     // El velo oscuro mientras hay alguien en el medio (y en la presentación). Cuando no hay nadie (al final, o si el que
     // sigue entra más tarde), se va y se ve la tabla entera.
-    const tramos = A.map((a) => [a.entra, a.aterriza]);
-    tramos.unshift([-1, A[0].entra]); // desde el principio, con la presentación
+    const tramos = [];
+    for (const [a, b] of [[-1, A[0].entra], ...A.map((x) => [x.entra, x.aterriza])]) {
+        const ultimo = tramos.at(-1);
+        // Si entre uno y otro no da para que el velo se vaya y vuelva, van juntos (PF, 21/12/2026: entre el último de la
+        // presentación y el primero se aclaraba el fondo un instante).
+        if (ultimo && a <= ultimo[1] + 0.65) ultimo[1] = Math.max(ultimo[1], b);
+        else tramos.push([a, b]);
+    }
     const velo = Math.max(0, ...tramos.map(([a, b]) => Math.max(0, Math.min(1, (t - a + 0.25) / 0.25, (b + 0.2 - t) / 0.4))));
     if (velo > 0) {
         c.save();
@@ -552,8 +561,8 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
 }
 
 // ---------- Sonidos ----------
-// Un woosh ('otra') cada vez que asoma una cara de la presentación (6 cuadros después de que empieza a moverse), como
-// en «Mejor o peor», y el pop en el momento de cada elección.
+// Un woosh ('otra') cada vez que asoma una cara, de la presentación o un jugador que entra (6 cuadros después de que
+// empieza a moverse), como en «Mejor o peor», y el pop en el momento de cada elección.
 export function eventosSvsq(r) {
     const P = presentacionSvsq(r);
     const T = tiemposSvsq(r);
@@ -561,6 +570,6 @@ export function eventosSvsq(r) {
     P.ids.forEach((_, i) => {
         if (i > 0) ev.push({ tipo: 'otra', t: P.desde + seg((MOVER + QUIETO) * i - (MOVER + 5) + 6) });
     });
-    T.forEach((x) => ev.push({ tipo: 'pop', t: x.m }));
+    T.forEach((x) => ev.push({ tipo: 'otra', t: x.entra + seg(6) }, { tipo: 'pop', t: x.m }));
     return ev;
 }
