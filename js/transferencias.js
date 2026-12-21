@@ -107,7 +107,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "AZ Alkmaar",
-      "src": null
+      "src": "escudos-pf/Holanda/AZ%20ALKMAAR.webp"
      },
      "monto": "€1.450.000",
      "anio": "2007/08"
@@ -470,7 +470,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Palermo",
-      "src": null
+      "src": "escudos-pf/Italia/PALERMO.webp"
      },
      "monto": "€3.500.000",
      "anio": "2004/05"
@@ -525,7 +525,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€2.500.000",
      "anio": "1998/99"
@@ -536,7 +536,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Catania",
-      "src": null
+      "src": "escudos-pf/Italia/CATANIA.webp"
      },
      "monto": "€2.000.000",
      "anio": "2012/13"
@@ -798,7 +798,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Atlético de Rafaela",
-      "src": null
+      "src": "escudos-pf/Argentina/ATL%C3%89TICO%20RAFAELA.webp"
      },
      "monto": "€620.000",
      "anio": "2021/22"
@@ -1040,7 +1040,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€3.000.000",
      "anio": "1998/99"
@@ -1128,7 +1128,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Quilmes",
-      "src": null
+      "src": "escudos-pf/Argentina/QUILMES.webp"
      },
      "monto": "15 MILLONES DE PESOS",
      "anio": "1972"
@@ -1264,7 +1264,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€5.700.000",
      "anio": "1996/97"
@@ -1451,7 +1451,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€3.500.000",
      "anio": "2001/02"
@@ -1539,7 +1539,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Anderlecht",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ANDERLECHT.webp"
      },
      "monto": "€4.500.000",
      "anio": "2023/24"
@@ -1605,7 +1605,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Royal Antwerp",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ROYAL%20AMBERES.webp"
      },
      "monto": "€4.400.000",
      "anio": "2022/23"
@@ -1616,7 +1616,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Panathinaikos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/PANATHINAIKOS.webp"
      },
      "monto": "€4.300.000",
      "anio": "2025/26"
@@ -2098,7 +2098,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Watford",
-      "src": null
+      "src": "escudos-pf/Inglaterra/WATFORD.webp"
      },
      "monto": "€2.300.000",
      "anio": "2018/19"
@@ -2153,7 +2153,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Catania",
-      "src": null
+      "src": "escudos-pf/Italia/CATANIA.webp"
      },
      "monto": "€2.750.000",
      "anio": "2014/15"
@@ -2630,7 +2630,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Fenerbahçe",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/FENERBAH%C3%87E.webp"
      },
      "monto": "€6.500.000",
      "anio": "2002/03"
@@ -2817,7 +2817,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€7.400.000",
      "anio": "2007/08"
@@ -3310,7 +3310,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Sportivo Buenos Aires",
-      "src": null
+      "src": "escudos-pf/Argentina/SPORTIVO%20BUENOS%20AIRES.webp"
      },
      "monto": "10.000 PESOS",
      "anio": "1931"
@@ -3402,7 +3402,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Deportivo La Coruña",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/DEPORTIVO%20LA%20CORU%C3%91A.webp"
      },
      "monto": "€10.500.000",
      "anio": "1997/98"
@@ -3435,7 +3435,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Catania",
-      "src": null
+      "src": "escudos-pf/Italia/CATANIA.webp"
      },
      "monto": "€2.500.000",
      "anio": "2010/11"
@@ -3446,7 +3446,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Veracruz",
-      "src": null
+      "src": "escudos-pf/M%C3%A9xico/VERACRUZ.webp"
      },
      "monto": "€2.500.000",
      "anio": "2004/05"
@@ -3655,7 +3655,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Castellón",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/CASTELL%C3%93N.webp"
      },
      "monto": "€650.000",
      "anio": "2008/09"
@@ -3699,7 +3699,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Basilea",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/BASILEA.webp"
      },
      "monto": "€5.230.000",
      "anio": "2020/21"
@@ -3765,7 +3765,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€2.600.000",
      "anio": "2008/09"
@@ -3809,7 +3809,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Tenerife",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/TENERIFE.webp"
      },
      "monto": "€4.500.000",
      "anio": "1998/99"
@@ -3820,7 +3820,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Reggina",
-      "src": null
+      "src": "escudos-pf/Italia/REGGINA.webp"
      },
      "monto": "€2.000.000",
      "anio": "2000/01"
@@ -3853,7 +3853,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€1.700.000",
      "anio": "2007/08"
@@ -4038,7 +4038,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Catania",
-      "src": null
+      "src": "escudos-pf/Italia/CATANIA.webp"
      },
      "monto": "€3.000.000",
      "anio": "2014/15"
@@ -4060,7 +4060,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Ferro",
-      "src": null
+      "src": "escudos-pf/Argentina/FERRO.webp"
      },
      "monto": "€267.000",
      "anio": "2011/12"
@@ -4082,7 +4082,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Quilmes",
-      "src": null
+      "src": "escudos-pf/Argentina/QUILMES.webp"
      },
      "monto": "€1.400.000",
      "anio": "2013/14"
@@ -4093,7 +4093,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "West Bromwich",
-      "src": null
+      "src": "escudos-pf/Inglaterra/WEST%20BROMWICH.webp"
      },
      "monto": "€2.000.000",
      "anio": "2015/16"
@@ -4159,7 +4159,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€1.130.000",
      "anio": "2009/10"
@@ -4258,7 +4258,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Quilmes",
-      "src": null
+      "src": "escudos-pf/Argentina/QUILMES.webp"
      },
      "monto": "€600.000",
      "anio": "2011/12"
@@ -4324,7 +4324,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Atlético de Rafaela",
-      "src": null
+      "src": "escudos-pf/Argentina/ATL%C3%89TICO%20RAFAELA.webp"
      },
      "monto": "€1.480.000",
      "anio": "2017/18"
@@ -4379,7 +4379,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Almagro",
-      "src": null
+      "src": "escudos-pf/Argentina/ALMAGRO.webp"
      },
      "monto": "€1.000.000",
      "anio": "2024/25"
@@ -4434,7 +4434,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Copenhague",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/COPENHAGUE.webp"
      },
      "monto": "€1.000.000",
      "anio": "2014/15"
@@ -4614,7 +4614,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Anderlecht",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ANDERLECHT.webp"
      },
      "monto": "€3.000.000",
      "anio": "2006/07"
@@ -4757,7 +4757,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Pisa",
-      "src": null
+      "src": "escudos-pf/Italia/PISA.webp"
      },
      "monto": "€5.500.000",
      "anio": "2026/27"
@@ -4779,7 +4779,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Anderlecht",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ANDERLECHT.webp"
      },
      "monto": "€2.500.000",
      "anio": "2005/06"
@@ -4845,7 +4845,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Gaziantepspor",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/GAZIANTEPSPOR.webp"
      },
      "monto": "€3.500.000",
      "anio": "2010/11"
@@ -4878,7 +4878,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Royal Amberes",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ROYAL%20AMBERES.webp"
      },
      "monto": "€2.300.000",
      "anio": "2024/25"
@@ -4922,7 +4922,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Basilea",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/BASILEA.webp"
      },
      "monto": "€2.700.000",
      "anio": "2008/09"
@@ -5239,7 +5239,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Atlético de Rafaela",
-      "src": null
+      "src": "escudos-pf/Argentina/ATL%C3%89TICO%20RAFAELA.webp"
      },
      "monto": "€2.000.000",
      "anio": "2014/15"
@@ -5536,7 +5536,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€1.880.000",
      "anio": "2008/09"
@@ -5580,7 +5580,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Central Córdoba (R)",
-      "src": null
+      "src": "escudos-pf/Argentina/CENTRAL%20C%C3%93RDOBA%20(R).webp"
      },
      "monto": "27.500 PESOS",
      "anio": "1937"
@@ -5591,7 +5591,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "El Porvenir",
-      "src": null
+      "src": "escudos-pf/Argentina/EL%20PORVENIR.webp"
      },
      "monto": "4.000 PESOS MÁS DOS PASES",
      "anio": "1947"
@@ -5782,7 +5782,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Cádiz",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/CADIZ.webp"
      },
      "monto": "€1.800.000",
      "anio": "2021/22"
@@ -5870,7 +5870,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€3.300.000",
      "anio": "2019/20"
@@ -5980,7 +5980,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Birmingham",
-      "src": null
+      "src": "escudos-pf/Inglaterra/BIRMINGHAM.webp"
      },
      "monto": "€3.750.000",
      "anio": "2003/04"
@@ -6090,7 +6090,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Derby County",
-      "src": null
+      "src": "escudos-pf/Inglaterra/DERBY%20COUNTY.webp"
      },
      "monto": "€3.000.000",
      "anio": "1998/99"
@@ -6101,7 +6101,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Palermo",
-      "src": null
+      "src": "escudos-pf/Italia/PALERMO.webp"
      },
      "monto": "€1.600.000",
      "anio": "2010/11"
@@ -6167,7 +6167,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Catania",
-      "src": null
+      "src": "escudos-pf/Italia/CATANIA.webp"
      },
      "monto": "€840.000",
      "anio": "2011/12"
@@ -6298,7 +6298,7 @@ export const TRANSFERENCIAS = {
      "nivel": 1,
      "otro": {
       "club": "Olympiacos",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/OLYMPIACOS.webp"
      },
      "monto": "€800.000",
      "anio": "2024/25"
@@ -6342,7 +6342,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Morelia",
-      "src": null
+      "src": "escudos-pf/M%C3%A9xico/MORELIA.webp"
      },
      "monto": "€1.300.000",
      "anio": "2016/17"
@@ -6485,7 +6485,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "St. Gallen",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/ST.%20GALLEN.webp"
      },
      "monto": "€550.000",
      "anio": "2008/09"
@@ -6917,7 +6917,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Brescia",
-      "src": null
+      "src": "escudos-pf/Italia/BRESCIA.webp"
      },
      "monto": "€4.000.000",
      "anio": "1992/93"
@@ -7005,7 +7005,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€5.000.000",
      "anio": "2008/09"
@@ -7269,7 +7269,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Middlesbrough",
-      "src": null
+      "src": "escudos-pf/Inglaterra/MIDDLESBROUGH.webp"
      },
      "monto": "€9.600.000",
      "anio": "2007/08"
@@ -7291,7 +7291,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Middlesbrough",
-      "src": null
+      "src": "escudos-pf/Inglaterra/MIDDLESBROUGH.webp"
      },
      "monto": "€8.750.000",
      "anio": "2000/01"
@@ -7313,7 +7313,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Eintracht Braunschweig",
-      "src": null
+      "src": "escudos-pf/Alemania/EINTRACHT%20BRAUNSCHWEIG.webp"
      },
      "monto": "€800.000",
      "anio": "1977/78"
@@ -7346,7 +7346,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Deportivo La Coruña",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/DEPORTIVO%20LA%20CORU%C3%91A.webp"
      },
      "monto": "€1.300.000",
      "anio": "2006/07"
@@ -7651,7 +7651,7 @@ export const TRANSFERENCIAS = {
      "nivel": 3,
      "otro": {
       "club": "Fenerbahçe",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/FENERBAH%C3%87E.webp"
      },
      "monto": "€30.000.000",
      "anio": "2023/24"
@@ -7772,7 +7772,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Tenerife",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/TENERIFE.webp"
      },
      "monto": "€3.500.000",
      "anio": "1994/95"
@@ -7904,7 +7904,7 @@ export const TRANSFERENCIAS = {
      "nivel": 5,
      "otro": {
       "club": "Sampdoria",
-      "src": null
+      "src": "escudos-pf/Italia/SAMPDORIA.webp"
      },
      "monto": "€8.600.000",
      "anio": "1996/97"
@@ -7959,7 +7959,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Logroñés",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/LOGRO%C3%91ES.webp"
      },
      "monto": "€1.620.000",
      "anio": "1989/90"
@@ -8080,7 +8080,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Portsmouth",
-      "src": null
+      "src": "escudos-pf/Inglaterra/PORTSMOUTH.webp"
      },
      "monto": "€20.000.000",
      "anio": "2008/09"
@@ -8776,7 +8776,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Watford",
-      "src": null
+      "src": "escudos-pf/Inglaterra/WATFORD.webp"
      },
      "monto": "€13.000.000",
      "anio": "2018/19"
@@ -8831,7 +8831,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Beşiktaş",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/BE%C5%9EIKTA%C5%9E.webp"
      },
      "monto": "€2.300.000",
      "anio": "2016/17"
@@ -8908,7 +8908,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Rangers",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/RANGERS.webp"
      },
      "monto": "€5.500.000",
      "anio": "2000/01"
@@ -8919,7 +8919,7 @@ export const TRANSFERENCIAS = {
      "nivel": 7,
      "otro": {
       "club": "Rangers",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/RANGERS.webp"
      },
      "monto": "€7.900.000",
      "anio": "2002/03"
@@ -9224,7 +9224,7 @@ export const TRANSFERENCIAS = {
      "nivel": 2,
      "otro": {
       "club": "Deportivo La Coruña",
-      "src": null
+      "src": "escudos-pf/Espa%C3%B1a/DEPORTIVO%20LA%20CORU%C3%91A.webp"
      },
      "monto": "€23.500.000",
      "anio": "1997/98"
@@ -9587,7 +9587,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Brescia",
-      "src": null
+      "src": "escudos-pf/Italia/BRESCIA.webp"
      },
      "monto": "€4.000.000",
      "anio": "1994/95"
@@ -9653,7 +9653,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Burdeos",
-      "src": null
+      "src": "escudos-pf/Francia/BURDEOS.webp"
      },
      "monto": "€41.000.000",
      "anio": "2018/19"

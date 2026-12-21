@@ -52,9 +52,16 @@ const A_MANO = {
     'Leipzig': ['Alemania', 'RB LEIPZIG'],
     'Atlético Nacional': ['Colombia', 'Atlético Nacional'],
     // Los que PF va mandando (PF, 20/12/2026), con el nombre corto que usa MapaFut.
-    'Leeds': ['Inglaterra', 'LEEDS UNITED']
+    'Leeds': ['Inglaterra', 'LEEDS UNITED'],
+    // Los 40 del 21/12/2026: estos cuatro, a mano (los demás los encuentra solos). Ferro no es Cerro, Rangers no es
+    // Angers, Central Córdoba de Rosario no es el de Santiago del Estero y Royal Antwerp es Royal Amberes.
+    'Ferro': ['Argentina', 'FERRO'],
+    'Rangers': ['Resto del mundo', 'RANGERS'],
+    'Central Córdoba (R)': ['Argentina', 'CENTRAL CÓRDOBA (R)'],
+    'Royal Antwerp': ['Resto del mundo', 'ROYAL AMBERES']
 };
-const SIN_ESCUDO_PF = new Set(['Ferro', 'Rangers', 'Central Córdoba (R)']);
+// Los que buscarEscudo daría mal y todavía no tienen escudo de PF (ninguno, por ahora).
+const SIN_ESCUDO_PF = new Set([]);
 const srcCarpeta = (c, n) => encodeURI(`escudos-pf/${c}/${n}.webp`);
 const faltan = new Map(); // club → pases que lo necesitan
 function escudo(club) {
