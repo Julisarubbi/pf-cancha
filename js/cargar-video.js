@@ -96,7 +96,8 @@ function rondaDelVideo({ cerrada = false } = {}) {
     const n = cerrada ? aciertos.length : fv.lista.length;
     const ultimo = aciertos.at(-1)?.momento;
     const final = Number.isFinite(fv.termina) ? fv.termina : cerrada || aciertos.length === fv.lista.length ? (ultimo ?? 0) + AL_FINAL : 1e9;
-    return fv.motor.ronda({ n, pasos: pasos.slice(0, n), aciertos, final });
+    // `marcados`: los APARECE que se tocaron (los demás pasos son los que pone la pantalla sola).
+    return fv.motor.ronda({ n, pasos: pasos.slice(0, n), aciertos, final, marcados: { ...fv.aparece } });
 }
 // ---------- Las marcas ----------
 const redondo = (x) => Math.round(x * 60) / 60;

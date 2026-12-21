@@ -652,8 +652,8 @@ dibuja el tablero. Hay dos formas de marcar:
 
 - **Uno por uno, en orden.** ¿Qué equipo falta? (`#/falta/<edición>/video`), ¿De quién es esta carrera?
   (`#/carrera/<club>/video`, la tanda en su orden: 1 acertó, 2 no supo, A aparece la carrera) y ¿Se va o se queda?
-  (`#/svsq/<club>/video`, los elegidos en el orden de la lista: 1 se queda, 2 se va; sin «Aparece»: como en la
-  cancha, cada uno sale cuando se elige al anterior).
+  (`#/svsq/<club>/video`, los elegidos en el orden de la lista: 1 se queda, 2 se va; A, cuándo entra cada jugador,
+  desde el segundo; sin tocarla, entra solo cuando la cara anterior va a su fila).
 - **Elegir.** Los últimos 7 campeones (`#/campeones/video`) y El top (`#/top/<club>/<lista>/video`, los mismos que
   «A jugar»): el hincha los nombra en cualquier orden, así que hay un botón por cada uno (teclas 1 a 9 y 0) y se toca
   el que nombró. Si se pasó uno, se vuelve atrás y se toca: la marca va sola a su lugar en el tiempo (⌫ deshace lo

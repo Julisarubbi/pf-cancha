@@ -498,15 +498,16 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos) {
     fila(c, t, r, k, 'v', zonas.v, pulso.v, prende.v, extra.v);
     // El velo oscuro mientras hay alguien en el medio (y en la presentación). Cuando no hay nadie (al final, o si el que
     // sigue entra más tarde), se va y se ve la tabla entera.
+    // El velo va con el jugador (PF, 21/12/2026: «primero se oscurece y después entra el jugador»): se oscurece mientras
+    // entra (de que asoma a que llega al centro) y se aclara despacio después de que su cara llegó a la fila. Si el que
+    // sigue entra enseguida (antes de 1 s), queda oscuro, sin aclararse y oscurecerse de nuevo.
     const tramos = [];
-    for (const [a, b] of [[-1, A[0].entra], ...A.map((x) => [x.entra, x.aterriza])]) {
+    for (const [a, b, sube] of [[-1, A[0].entra, 0.25], ...A.map((x) => [x.entra, x.aterriza, Math.max(0.2, x.llega - x.entra)])]) {
         const ultimo = tramos.at(-1);
-        // Si entre uno y otro no da para que el velo se vaya y vuelva, van juntos (PF, 21/12/2026: entre el último de la
-        // presentación y el primero se aclaraba el fondo un instante).
-        if (ultimo && a <= ultimo[1] + 0.65) ultimo[1] = Math.max(ultimo[1], b);
-        else tramos.push([a, b]);
+        if (ultimo && a <= ultimo[1] + 1) ultimo[1] = Math.max(ultimo[1], b);
+        else tramos.push([a, b, sube]);
     }
-    const velo = Math.max(0, ...tramos.map(([a, b]) => Math.max(0, Math.min(1, (t - a + 0.25) / 0.25, (b + 0.2 - t) / 0.4))));
+    const velo = Math.max(0, ...tramos.map(([a, b, sube]) => Math.max(0, Math.min(1, (t - a) / sube, (b + 0.5 - t) / 0.5))));
     if (velo > 0) {
         c.save();
         c.globalAlpha = velo;

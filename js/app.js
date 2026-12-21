@@ -174,9 +174,9 @@ function jugadores(slug) {
 
 // ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
 // La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de ¿Se va o se queda?: los
-// elegidos, en el orden de la lista, y por cada uno qué dijo el hincha (SE QUEDA o SE VA). Sin APARECE: como en la
-// cancha, cada jugador sale cuando se elige al anterior (el primero, al arrancar). Al guardar queda como una ronda de
-// ¿Se va o se queda?, igual que las que se graban en la cancha.
+// elegidos, en el orden de la lista, y por cada uno qué dijo el hincha (SE QUEDA o SE VA). Con ENTRA (A), cuándo entra
+// cada jugador en el video (a.aparece); sin tocarlo, entra solo cuando la cara anterior va a su fila (el primero, con la
+// presentación). Al guardar queda como una ronda de ¿Se va o se queda?, igual que las que se graban en la cancha.
 function svsqVideo(slug) {
     const club = PLANTELES[slug];
     if (!club) return (location.hash = '#/svsq');
@@ -190,21 +190,24 @@ function svsqVideo(slug) {
         volver: { texto: estilo.corto, hash: `#/svsq/${slug}`, confirmar: '¿Volver a los jugadores? Se pierden las marcas de este video.' },
         lista,
         cara: (j) => j.foto || '',
-        queAparece: null,
+        // ENTRA (A): cuándo entra cada jugador en el video, como en los otros juegos (PF, 21/12/2026). Sin tocarlo, entra
+        // solo cuando la cara anterior vuela a su fila; el primero entra con la presentación.
+        queAparece: 'el jugador',
         botones: [{ cat: 'q', texto: 'SE QUEDA', color: '#16a34a', tecla: '1' }, { cat: 'v', texto: 'SE VA', color: '#d63447', tecla: '2' }],
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con el cuadro al lado y marcás, jugador por jugador, si el hincha dijo que se queda o que se va. Después lo ajustás en Rondas y armás el video.',
             nota: 'Van en el orden de la lista.',
             paso1: 'Cuando el hincha elige, tocá SE QUEDA o SE VA',
-            sola: (k) => (k === 0 ? 'Aparece al arrancar el video' : 'Aparece cuando se elige al anterior'),
-            marcada: (t) => `Aparece en ${t}`
+            sola: (k) => (k === 0 ? 'Entra con la presentación' : 'Entra solo, cuando la cara anterior va a su fila (A: cuando vos quieras)'),
+            marcada: (t) => `Entra en ${t}`
         },
         tablero: { ancho: 1080, alto: 875 },
         // Las elecciones, como las de la cancha. Mientras faltan, el que sigue va al final (sin caer), para que el
         // cuadro lo muestre en el centro.
-        ronda: ({ n, aciertos, final }) => {
-            const elecciones = aciertos.map((a) => ({ id: lista[a.k].id, zona: a.tipo, toque: a.toque, momento: a.momento, movido: false }));
-            if (elecciones.length < n) elecciones.push({ id: lista[elecciones.length].id, zona: 'q', toque: 1e9, momento: 1e9, movido: false });
+        ronda: ({ n, aciertos, final, marcados = {} }) => {
+            const entra = (k) => (k > 0 && Number.isFinite(marcados[k]) ? { aparece: marcados[k] } : {});
+            const elecciones = aciertos.map((a) => ({ id: lista[a.k].id, zona: a.tipo, toque: a.toque, momento: a.momento, movido: false, ...entra(a.k) }));
+            if (elecciones.length < n) elecciones.push({ id: lista[elecciones.length].id, zona: 'q', toque: 1e9, momento: 1e9, movido: false, ...entra(elecciones.length) });
             return { slug, estilo, jugadores: lista.slice(0, n), aciertos: elecciones, final };
         },
         preparar: prepararSvsq,
