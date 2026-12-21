@@ -188,6 +188,18 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: T.at(-2).m + I.QUEDA, cancha: (c, tt) => I.dibujarIdealCancha(c, tt, r, r.aciertos) };
     };
 
+    // Mano a mano: Di Lollo contra Otamendi, con la flecha recién caída hacia Otamendi.
+    portadas.duelos = async () => {
+        const M = await import('/js/duelos-video.js');
+        const jugadores = [
+            { id: 'a', nombre: 'DI LOLLO', foto: await grafica('azul-y-oro', 'DI LOLLO', '#003399') },
+            { id: 'b', nombre: 'OTAMENDI', foto: await grafica('banda-roja', 'OTAMENDI', '#E1001A') },
+            { id: 'c', nombre: 'DI CESARE', foto: await grafica('celeste-y-blanca', 'DI CESARE', '#5BC0F8') }
+        ];
+        const r = ronda('duelos', { jugadores, desde: 0, tandas: 0, fin: Infinity, aciertos: [{ k: 0, cat: 1, momento: 1.5 }] });
+        return { r, t: 1.5 + M.SELLO + 0.1, cancha: (c, tt) => M.dibujarDuelosCancha(c, tt, r, r.aciertos) };
+    };
+
     // Las de cada club (la página del club): cada juego con los datos de ese club, como los arma el juego.
     const { CLUBES } = await import('/js/inicio.js');
     const { CARRERAS } = await import('/js/carreras.js');

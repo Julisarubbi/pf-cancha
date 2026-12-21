@@ -28,6 +28,7 @@ import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import { prepararDuelos, dibujarDuelosVideo, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
@@ -417,6 +418,104 @@ const ideal = {
     fotos: false
 };
 
+// Mano a mano (PF, 21/12/2026): cada marca es un duelo (a.k, en orden) y a quién eligió (a.cat: 0, el de la
+// izquierda; 1, el de la derecha; se cambia con 1 y 2). En su momento cae la flecha y el que pierde se va; el que gana
+// queda a la izquierda y entra el siguiente. «Aparece» (r.desde): cuándo arranca la presentación (o, sin presentación,
+// cuándo entran los dos primeros). «Entra» de cada duelo (menos el primero): cuándo entra el de la derecha. «Termina»
+// (r.fin): si quedó un duelo sin elegir, ahí se va el de la derecha. Sale sin fondo, con escala y altura.
+const APARECE_DUELOS = {
+    que: 'presentacion',
+    campo: 'desde',
+    rotulo: 'Aparece',
+    tiene: (r, k) => k === 0,
+    tiempo: (r) => presentacionDuelos(r).desde,
+    limites: (r) => limitesPresentacionDuelos(r),
+    elegido: () => true,
+    aca: 'Que aparezca en el cursor'
+};
+// Lo mínimo entre una marca y la siguiente: la flecha, lo que tarda en entrar el que sigue y que llegue a quedarse.
+const ENTRE_DUELOS = MUESTRA_DUELOS + 0.2 + ENTRA_DUELOS + ELIGE_MIN_DUELOS;
+const ENTRA_DUELO = {
+    que: 'aparece',
+    rotulo: 'Entra',
+    tiene: (r, k) => k > 0,
+    tiempo: (r, k) => tiemposMano(r)[k]?.e,
+    limites: (r, k) => {
+        const D = tiemposMano(r);
+        const min = (D[k - 1]?.m ?? 0) + 0.15;
+        return [min, Math.max(min, (r.aciertos[k]?.momento ?? Infinity) - ENTRA_DUELOS - ELIGE_MIN_DUELOS)];
+    },
+    elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+    solo: () => 'solo, cuando se va el anterior',
+    aca: 'Que entre en el cursor',
+    volver: 'Que entre solo'
+};
+const LADOS_DUELOS = [['IZQUIERDA', '#6CB4EE'], ['DERECHA', '#FFB020']];
+// El que eligió en el duelo de la marca a (el de la izquierda de ese momento o el que entró por la derecha).
+const elegidoDuelos = (r, a) => {
+    const d = tiemposMano(r).find((x) => x.k === a.k);
+    return (r.jugadores ?? [])[a.cat === 1 ? a.k + 1 : (d?.izq ?? 0)];
+};
+const itemDuelos = (r, id) => {
+    const j = (r.jugadores ?? []).find((x) => x.id === id);
+    return { src: id, img: j?.foto || '', nombre: j?.nombre ?? id };
+};
+const duelos = {
+    titulo: 'Mano a mano',
+    tituloDe: (r) => `Mano a mano${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: VISTA_DUELOS.ancho,
+    alto: VISTA_DUELOS.alto,
+    salida: SALIDA_DUELOS,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_DUELOS,
+    preparar: (r) => prepararDuelos(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarDuelosVideo(c, t, r, marcas, opciones),
+    // Hasta 2,5 s después de que el último quedó en el centro (o de la última marca).
+    duracion: (r) => decima(Math.max(finDuelos(r), ...r.aciertos.map((a) => a.momento)) + 2.5),
+    // El pop cuando cae la flecha (cuando se ve) y un woosh cada vez que entra alguien.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...eventosDuelos(r)].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const [lado, color] = LADOS_DUELOS[a.cat === 1 ? 1 : 0];
+        return { corto: String(elegidoDuelos(r, a)?.nombre ?? '?').toUpperCase(), detalle: `EL DE LA ${lado}`, color, frase: 'gana el duelo' };
+    },
+    opciones: () => LADOS_DUELOS.map(([texto, color]) => ({ texto, color })),
+    resumen: (r) => {
+        const n = Math.max(0, (r.jugadores ?? []).length - 1);
+        if (r.aciertos.length < n) return `${r.aciertos.length} de ${n} duelos`;
+        const ultimo = r.aciertos.at(-1);
+        return ultimo ? `Quedó ${String(elegidoDuelos(r, ultimo)?.nombre ?? '?').toUpperCase()}` : '';
+    },
+    // Cada una, cuando el de la derecha ya llegó, y sin pisar la siguiente.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        const d = tiemposMano(r, r.aciertos.slice(0, Math.max(0, k)))[Math.max(0, k)];
+        const min = (d?.e ?? 0) + ENTRA_DUELOS + ELIGE_MIN_DUELOS;
+        const sigue = r.aciertos[k + 1];
+        return [min, sigue ? Math.max(min, sigue.momento - ENTRE_DUELOS) : Infinity];
+    },
+    // El video arranca medio segundo antes de la presentación.
+    inicio: (r) => Math.max(0, presentacionDuelos(r).desde - 0.5),
+    extras: [APARECE_DUELOS, ENTRA_DUELO, TERMINA],
+    fotos: false,
+    // La presentación (1 · Presentación, en Rondas): qué jugadores pasan, de a dos, en qué orden y cuándo arranca. Los
+    // dos del primer duelo entran al final y se quedan.
+    presentacion: {
+        caras: true,
+        items: (r) => puedenPasarDuelos(r).map((id) => itemDuelos(r, id)),
+        primero: (r) => (r.jugadores ?? []).slice(0, 2).map((j) => itemDuelos(r, j.id)),
+        lista: (r) => listaPresentacionDuelos(r),
+        desde: (r) => presentacionDuelos(r).desde,
+        llega: (r) => presentacionDuelos(r).e0 + ENTRA_DUELOS,
+        limites: (r) => limitesPresentacionDuelos(r),
+        pasan: (r) => [presentacionDuelos(r).ids.length, listaPresentacionDuelos(r).length],
+        explica: {
+            sin: 'los dos del primer duelo entran solos, sin que pase nadie antes',
+            con: (quedan) => `Antes de arrancar pasan de a dos, sin nombres, con la flecha girando en el medio: cada par entra desde los costados y se va para su lado. Al final entran ${quedan.map((q) => q.nombre).join(' y ') || 'los del primer duelo'} y se quedan.`
+        }
+    }
+};
+
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 // «Aparece» (r.desde): cuándo arranca la presentación. Pasan las caras que entren antes de que el primero tenga que
@@ -749,7 +848,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

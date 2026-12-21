@@ -169,6 +169,10 @@ export function topClubes(app) {
 }
 
 // ---------- Elegir la lista, cuántos nombres y el reloj ----------
+const iconoAccion = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONO_VIDEO = iconoAccion('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>');
+const ICONO_ELEGIR = iconoAccion('<path d="M4 7h11M4 12h11M4 17h7"/><path d="M16 16.5l2 2 3.5-4"/>');
+const ICONO_CORREGIR = iconoAccion('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>');
 export function topListas(app, slug) {
     const club = LISTAS[slug];
     if (!club) return (location.hash = '#/top');
@@ -180,15 +184,19 @@ export function topListas(app, slug) {
         const elegidos = leer(claveElegidos(slug, l.id), null);
         const n = enJuego(itemsDe(l, ajustes), elegidos, cant).length;
         const cambios = Object.values(ajustes).filter(Boolean).length;
+        // Una sola tarjeta (PF, 21/12/2026: los tres enlaces sueltos en verde «resaltan demasiado» y quedaba confuso):
+        // arriba la lista, que se toca para jugar; abajo, apagados y de un renglón, cargar video, elegir y corregir. Si
+        // se eligió o se corrigió a mano, lo dice una etiqueta chica al lado de las fechas.
+        const marcas = [Array.isArray(elegidos) ? `Elegidos a mano · ${elegidos.length}` : '', cambios ? `Corregida · ${cambios}` : ''].filter(Boolean);
         return `<div class="lista-y-corregir">
 <a class="tarjeta-lista" href="#/top/${slug}/${l.id}">
-  <span class="datos"><b>${esc(l.titulo)}</b><small>${esc(l.fechas)}</small></span>
-  <span class="cuantos">${n} ${l.unidadJugadores ?? 'jugadores'}</span>
+  <span class="datos"><b>${esc(l.titulo)}</b><small>${esc(l.fechas)}</small>${marcas.length ? `<span class="lista-marcas">${marcas.map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>
+  <span class="cuantos"><b>${n}</b>${esc(l.unidadJugadores ?? 'jugadores')}</span>
 </a>
 <div class="lista-acciones">
-  <a class="corregir" href="#/top/${slug}/${l.id}/video">Cargar video</a>
-  <span class="lista-editar"><a class="corregir" href="#/top/${slug}/${l.id}/elegir">${Array.isArray(elegidos) ? `Elegidos a mano (${elegidos.length}) · cambiar` : 'Elegir jugadores'}</a>
-  <a class="corregir" href="#/top/${slug}/${l.id}/corregir">${cambios ? `Corregida en este celular (${cambios}) · cambiar` : 'Corregir números'}</a></span>
+  <a class="lista-accion" href="#/top/${slug}/${l.id}/video">${ICONO_VIDEO}Cargar video</a>
+  <a class="lista-accion" href="#/top/${slug}/${l.id}/elegir">${ICONO_ELEGIR}Elegir</a>
+  <a class="lista-accion" href="#/top/${slug}/${l.id}/corregir">${ICONO_CORREGIR}Corregir</a>
 </div>
 </div>`;
     }).join('');

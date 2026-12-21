@@ -1,0 +1,899 @@
+// «Mano a mano» (PF, 21/12/2026): «el mejor defensor que enfrentaste», por ejemplo. Dos gráficas, una a cada lado; el
+// hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. El dibujo, en
+// js/duelos-video.js. Es un formato aparte, con su motor completo (cómo se guarda, cómo se juega, cómo se dibuja y
+// cómo quedan los tiempos de sus marcas), conectado con el taller de gráficas: las gráficas salen de su biblioteca, tal
+// cual (la foto con su aro), o se suben (el PNG de Canva o del taller).
+//
+// Direcciones: #/duelos (las ediciones) · #/duelos/<edición> (los jugadores en orden, la flecha, los nombres y la
+// presentación, con la vista previa) · #/duelos/<edición>/taller (sumar varios de la biblioteca del taller) ·
+// #/duelos/<edición>/foto/<jugador> (la gráfica de uno) · #/duelos/<edición>/jugar (el juego, con el celular acostado) ·
+// #/duelos/<edición>/video (cargar un video ya grabado: js/cargar-video.js).
+//
+// Se guarda en este celular: las ediciones en localStorage (pfc:duelos:ediciones: [{ id, nombre, jugadores: [{ id,
+// nombre }] en orden, flecha: { colores, dibujo, cantidad, sentido, borde }, placa: { fondo, letra, sombra }, tandas,
+// fecha }]) y la gráfica de cada jugador (768 px, con su aro y transparente afuera) en el almacén de fotos, con la clave
+// duelos:<edición>:<jugador>. Cada hincha queda como ronda (juego 'duelos'), con los jugadores y sus gráficas de ese
+// momento.
+
+import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, flecha as dibujarFlecha, flechaDe, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
+import { DIBUJOS_ARO, aroLimpio } from './dibujos-aro.js';
+import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller } from './taller.js';
+import { mostrarMarca } from './marca.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
+import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
+import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
+const seguir = icono('<path d="M9 6l6 6-6 6"/>');
+const iconoVolver = icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>', 22);
+const iconoFin = icono('<path d="M5 4v16M5 4h11l-2 4 2 4H5"/>', 24, 2.6);
+const iconoOtro = icono('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>', 24, 2.6);
+const iconoBajar = icono('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', 24, 2.6);
+const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/>', 24, 2.6);
+const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
+const iconoArriba = icono('<path d="M12 19V5M6 11l6-6 6 6"/>', 18);
+const iconoAbajo = icono('<path d="M12 5v14M6 13l6 6 6-6"/>', 18);
+const iconoSacar = icono('<path d="M6 6l12 12M18 6L6 18"/>', 18);
+
+const TITULO = 'Mano a mano';
+const ROTULO = 'MANO A MANO';
+const BAJADA = '«El mejor defensor que enfrentaste», por ejemplo: dos gráficas, una a cada lado. El hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Armás cada edición con los jugadores en orden, con sus gráficas del taller.';
+
+// ---------- Lo guardado ----------
+const CLAVE = 'pfc:duelos:ediciones';
+const HEX = /^#[0-9a-f]{6}$/i;
+const TANDAS = { min: 0, max: 8, normal: 2 };
+const MAX_JUGADORES = 40;
+const claveFoto = (ed, j) => `duelos:${ed}:${j}`;
+const prefijoFotos = (ed) => `duelos:${ed}:`;
+const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30) } : null);
+function flechaLimpia(f) {
+    const a = aroLimpio({ ...FLECHA_NORMAL, ...(f ?? {}) }) ?? aroLimpio(FLECHA_NORMAL);
+    return { colores: a.colores, dibujo: a.dibujo, cantidad: a.cantidad, sentido: a.sentido, borde: HEX.test(f?.borde ?? '') ? f.borde.toUpperCase() : FLECHA_NORMAL.borde };
+}
+const placaLimpia = (p) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, HEX.test(p?.[k] ?? '') ? p[k].toUpperCase() : v]));
+function edicionLimpia(ed) {
+    if (!ed || typeof ed.id !== 'string') return null;
+    const vistos = new Set();
+    const jugadores = (Array.isArray(ed.jugadores) ? ed.jugadores : []).map(jugadorLimpio).filter((j) => j && !vistos.has(j.id) && vistos.add(j.id)).slice(0, MAX_JUGADORES);
+    const tandas = Math.round(Number(ed.tandas));
+    return {
+        id: ed.id,
+        nombre: texto(ed.nombre, 60) || TITULO,
+        jugadores,
+        flecha: flechaLimpia(ed.flecha),
+        placa: placaLimpia(ed.placa),
+        tandas: Number.isFinite(tandas) ? Math.max(TANDAS.min, Math.min(TANDAS.max, tandas)) : TANDAS.normal,
+        fecha: Number(ed.fecha) || Date.now()
+    };
+}
+function ediciones() {
+    try {
+        const v = JSON.parse(localStorage.getItem(CLAVE));
+        return Array.isArray(v) ? v.map(edicionLimpia).filter(Boolean) : [];
+    } catch {
+        return [];
+    }
+}
+function guardarEdiciones(lista) {
+    try {
+        localStorage.setItem(CLAVE, JSON.stringify(lista));
+        return true;
+    } catch {
+        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        return false;
+    }
+}
+const edicionDe = (id) => ediciones().find((e) => e.id === id) ?? null;
+function cambiarEdicion(id, cambio) {
+    const lista = ediciones();
+    const ed = lista.find((e) => e.id === id);
+    if (!ed) return null;
+    cambio(ed);
+    guardarEdiciones(lista.map((e) => (e.id === id ? edicionLimpia(ed) : e)));
+    return edicionDe(id);
+}
+async function fotosDe(id) {
+    const lista = await fotosQueEmpiezan(prefijoFotos(id));
+    return new Map(lista.map((f) => [f.clave, f.foto]));
+}
+// Se juega con al menos dos jugadores, todos con nombre.
+const conNombre = (ed) => ed.jugadores.filter((j) => j.nombre.trim()).length;
+const listo = (ed) => ed.jugadores.length >= 2 && conNombre(ed) === ed.jugadores.length;
+function rondaDe(ed, fotos) {
+    return {
+        juego: 'duelos',
+        edicion: ed.id,
+        nombreEdicion: ed.nombre,
+        jugadores: ed.jugadores.map((j) => ({ id: j.id, nombre: j.nombre.trim().toUpperCase(), foto: fotos.get(claveFoto(ed.id, j.id)) ?? null })),
+        flecha: ed.flecha,
+        placa: ed.placa,
+        tandas: ed.tandas,
+        aciertos: [],
+        desde: 0,
+        fin: Infinity
+    };
+}
+// Las marcas con sus momentos de verdad: cada una, al menos ELIGE_MIN después de que llegó el de la derecha (que entra
+// cuando se va el del duelo anterior). Así lo que se guarda es lo que se ve. Las que faltan marcar (1e9) quedan igual.
+function conMomentos(r, marcas) {
+    const out = [];
+    for (const m of [...marcas].sort((x, y) => x.k - y.k)) {
+        if (!(m.momento < 1e8)) {
+            out.push(m);
+            continue;
+        }
+        const d = tiemposDuelos({ ...r, aciertos: out }, [...out, { ...m, momento: 1e9 }]).find((x) => x.k === m.k);
+        const e = d?.e ?? presentacionDuelos(r).e0;
+        out.push({ ...m, momento: Math.round(Math.max(m.momento, e + ENTRA + ELIGE_MIN) * 1000) / 1000 });
+    }
+    return out;
+}
+// Cuándo termina una ronda con todos elegidos: cuando el último quedó en el centro.
+const finCompleto = (r, aciertos) => alCentroDuelos({ ...r, aciertos }, tiemposDuelos(r, aciertos)) + CENTRO;
+
+// ---------- La papelera ----------
+// Al borrar una edición, sus gráficas quedan en el almacén con la clave «papelera:duelos:…» y la edición va en la
+// papelera.
+registrarEnPapelera('duelos', {
+    rotulo: () => `Edición de ${TITULO}`,
+    recuperar: async (it) => {
+        const ed = edicionLimpia(it.ed);
+        if (!ed) return 'No se pudo recuperar.';
+        if (edicionDe(ed.id)) return 'Ya hay una edición con ese nombre.';
+        for (const f of await fotosQueEmpiezan(`papelera:${prefijoFotos(ed.id)}`)) await moverFoto(f.clave, f.clave.slice('papelera:'.length));
+        return guardarEdiciones([...ediciones(), ed]) ? '' : 'No hay lugar en el celular.';
+    },
+    borrar: async (it) => {
+        for (const f of await fotosQueEmpiezan(`papelera:${prefijoFotos(it.ed?.id ?? '-')}`)) await borrarFoto(f.clave);
+    }
+});
+async function borrarEdicion(ed) {
+    for (const f of await fotosQueEmpiezan(prefijoFotos(ed.id))) await moverFoto(f.clave, `papelera:${f.clave}`);
+    const item = aLaPapelera({ tipo: 'duelos', nombre: ed.nombre, ed });
+    guardarEdiciones(ediciones().filter((e) => e.id !== ed.id));
+    return item;
+}
+
+// Una gráfica subida (el PNG de Canva o del taller): entera, centrada en un cuadrado de `lado`, transparente afuera.
+function graficaDeArchivo(archivo, lado = 768) {
+    return new Promise((ok, mal) => {
+        const url = URL.createObjectURL(archivo);
+        const im = new Image();
+        im.onload = () => {
+            const w = im.naturalWidth, h = im.naturalHeight;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = lado;
+            const s = lado / Math.max(w, h);
+            const ctx = cv.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(im, (lado - w * s) / 2, (lado - h * s) / 2, w * s, h * s);
+            URL.revokeObjectURL(url);
+            const dato = cv.toDataURL('image/webp', 0.92);
+            cv.width = cv.height = 1;
+            ok(dato);
+        };
+        im.onerror = () => {
+            URL.revokeObjectURL(url);
+            mal(new Error('imagen'));
+        };
+        im.src = url;
+    });
+}
+
+// ---------- Las pantallas ----------
+export function pantallaDuelos(app, partes) {
+    salirDeDuelos();
+    const [, id, que, jid] = partes;
+    if (!id) return pantallaEdiciones(app);
+    const ed = edicionDe(decodeURIComponent(id));
+    if (!ed) return (location.hash = '#/duelos');
+    if (que === 'jugar') return listo(ed) ? jugar(app, ed) : (location.hash = `#/duelos/${ed.id}`);
+    if (que === 'video') return listo(ed) ? cargarVideo(app, ed) : (location.hash = `#/duelos/${ed.id}`);
+    if (que === 'taller') return pantallaSumarDelTaller(app, ed);
+    const j = ed.jugadores.find((x) => x.id === decodeURIComponent(jid ?? ''));
+    if (que === 'foto' && j) return pantallaFoto(app, ed, j);
+    return pantallaEdicion(app, ed);
+}
+
+function pantallaEdiciones(app) {
+    const lista = ediciones().sort((a, b) => b.fecha - a.fecha);
+    const tarjetas = lista.map((ed) => {
+        const n = ed.jugadores.length;
+        return `<a class="formacion-club pyq-tarjeta" href="#/duelos/${ed.id}">
+  <span class="duelos-tarjeta-flecha"><canvas data-flecha="${esc(ed.id)}" width="96" height="96" aria-hidden="true"></canvas></span>
+  <span><b>${esc(ed.nombre)}</b><small>${n ? `${n} ${n === 1 ? 'jugador' : 'jugadores'}` : 'Sin jugadores'}${n >= 2 ? ` · ${n - 1} ${n === 2 ? 'duelo' : 'duelos'}` : ''}</small></span>${seguir}
+</a>`;
+    }).join('');
+    app.innerHTML = `
+<section class="pagina formacion-pagina">
+  <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
+  <h1 class="titulo">${TITULO}</h1>
+  <p class="bajada">${esc(BAJADA)}</p>
+  <div class="formacion-lista">${tarjetas || '<p class="cat-bloque-nota">Todavía no armaste ninguna edición.</p>'}</div>
+  <button class="boton pyq-nueva" data-nueva>+ Nueva edición</button>
+</section>`;
+    for (const cv of app.querySelectorAll('[data-flecha]')) {
+        const ed = lista.find((e) => e.id === cv.dataset.flecha);
+        if (ed) pintarMuestraFlecha(cv, ed.flecha);
+    }
+    app.onchange = app.oninput = null;
+    app.onclick = (e) => {
+        if (!e.target.closest('[data-nueva]')) return;
+        const ed = edicionLimpia({ id: nuevoId('d'), nombre: 'El mejor que enfrentaste', fecha: Date.now() });
+        if (guardarEdiciones([...ediciones(), ed])) location.hash = `#/duelos/${ed.id}`;
+    };
+}
+// La flecha sola, en un lienzo chico (la muestra de la edición y de la lista).
+function pintarMuestraFlecha(cv, f) {
+    const c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv.width, cv.height);
+    const s = cv.width / 360;
+    c.setTransform(s, 0, 0, s, 0, 0);
+    dibujarFlecha(c, flechaDe({ flecha: f }), 'i', 180, 180 * (cv.height / cv.width), { escala: 1 });
+}
+
+// ---------- Una edición ----------
+let vistaEstado = 'duelo'; // la vista previa: 'presentacion', 'duelo' o 'final'
+function pantallaEdicion(app, ed0) {
+    let fotos = new Map();
+    let turno = 0;
+    const pintar = () => {
+        const ed = edicionDe(ed0.id);
+        if (!ed) return (location.hash = '#/duelos');
+        const n = ed.jugadores.length;
+        const fila = (j, i) => {
+            const foto = fotos.get(claveFoto(ed.id, j.id));
+            const rol = i < 2 ? (i ? 'Primer duelo · derecha' : 'Primer duelo · izquierda') : `Entra ${i - 1}.º`;
+            return `<div class="duelos-fila" data-fila="${esc(j.id)}">
+  <span class="duelos-num">${i + 1}</span>
+  <a class="duelos-foto" href="#/duelos/${ed.id}/foto/${encodeURIComponent(j.id)}" aria-label="La gráfica de ${esc(j.nombre || 'este jugador')}">${foto ? `<img src="${foto}" alt="">` : '<span>+ Gráfica</span>'}</a>
+  <span class="duelos-datos"><input type="text" data-nombre="${esc(j.id)}" value="${esc(j.nombre)}" placeholder="NOMBRE" maxlength="30" aria-label="Nombre ${i + 1}"><small>${rol}</small></span>
+  <span class="duelos-mover"><button class="chip" data-subir="${i}" aria-label="Más arriba"${i ? '' : ' disabled'}>${iconoArriba}</button><button class="chip" data-bajar="${i}" aria-label="Más abajo"${i < n - 1 ? '' : ' disabled'}>${iconoAbajo}</button><button class="chip" data-quitar="${esc(j.id)}" aria-label="Sacar a ${esc(j.nombre || 'este jugador')}">${iconoSacar}</button></span>
+</div>`;
+        };
+        const f = ed.flecha;
+        const p = ed.placa;
+        app.innerHTML = `
+<section class="pagina formacion-pagina pyq-pagina duelos-pagina">
+  <div class="arriba"><a class="volver" href="#/duelos">${flecha} ${TITULO}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
+  <label class="cat-campo pyq-nombre"><span>Nombre de la edición</span><input type="text" id="duelos-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="filtros formacion-vista-modo"><span>Así se ve</span>${[['presentacion', 'Al empezar'], ['duelo', 'Al elegir'], ['final', 'Al terminar']].map(([v, t]) => `<button class="chip${vistaEstado === v ? ' activo' : ''}" data-vista="${v}">${t}</button>`).join('')}</div>
+  <canvas class="formacion-vista pyq-vista" id="duelos-vista" width="1920" height="1080" aria-label="Vista previa"></canvas>
+  <div class="cat-bloques">
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>1</span>Los jugadores</h2></div>
+      <p class="cat-bloque-nota">En el orden en que van: los dos primeros son el primer duelo y después entra cada uno por la derecha. Tocá el círculo para elegir su gráfica de la biblioteca del taller (o subirla). El nombre, como querés que se lea en la placa.</p>
+      <div class="duelos-lista">${ed.jugadores.map(fila).join('') || '<p class="cat-bloque-nota">Todavía no hay jugadores.</p>'}</div>
+      <div class="duelos-sumar"><a class="boton gris" href="#/duelos/${ed.id}/taller">+ De la biblioteca del taller</a><button class="boton gris" data-sumar${n >= MAX_JUGADORES ? ' disabled' : ''}>+ Uno vacío</button></div>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>2</span>La flecha</h2></div>
+      <p class="cat-bloque-nota">Sus colores y cómo se pinta adentro, como el aro de una gráfica del taller, y el color del borde.</p>
+      <div class="duelos-flecha">
+        <canvas class="duelos-flecha-muestra" id="duelos-flecha-muestra" width="240" height="240" aria-label="Cómo queda la flecha"></canvas>
+        <div class="duelos-flecha-campos">
+          <div class="taller-aro-colores"><span class="duelos-etq">Colores</span>${f.colores.map((c, i) => `<input type="color" data-flecha-color="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1}">`).join('')}${f.colores.length > 1 ? '<button type="button" class="chip" data-flecha-menos aria-label="Un color menos">−</button>' : ''}${f.colores.length < 3 ? '<button type="button" class="chip" data-flecha-mas>+ Color</button>' : ''}</div>
+          <div class="taller-aro-colores"><span class="duelos-etq">Borde</span><input type="color" data-flecha-borde value="${f.borde.toLowerCase()}" aria-label="Color del borde"></div>
+        </div>
+      </div>
+      <div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${f.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${f.dibujo === k}" data-flecha-dibujo="${k}">${t}</button>`).join('')}</div>
+      ${f.dibujo === 'banda' ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Hacia dónde va la banda"><button type="button" class="chip${f.sentido !== 'sube' ? ' activo' : ''}" role="radio" aria-checked="${f.sentido !== 'sube'}" data-flecha-sentido="baja">↘ Baja</button><button type="button" class="chip${f.sentido === 'sube' ? ' activo' : ''}" role="radio" aria-checked="${f.sentido === 'sube'}" data-flecha-sentido="sube">↗ Sube</button></div>` : ''}
+      ${['bastones', 'salvavidas'].includes(f.dibujo) ? `<label class="taller-campo taller-aro-cantidad"><span>${f.dibujo === 'bastones' ? 'Bastones' : 'Pedazos de cada color'}: <b>${f.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${f.cantidad}" data-flecha-cantidad></label>` : ''}
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>3</span>Los nombres</h2></div>
+      <p class="cat-bloque-nota">Los colores de la placa con el nombre, que va abajo de cada gráfica.</p>
+      <div class="duelos-placa">${[['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Sombra']].map(([k, t]) => `<label class="pyq-color"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${t}</label>`).join('')}</div>
+    </section>
+    <section class="cat-bloque">
+      <div class="cat-bloque-cabeza"><h2><span>4</span>La presentación</h2></div>
+      <div class="pyq-pares"><span>Tandas de a dos</span><button class="chip" data-tandas="-1" aria-label="Una menos"${ed.tandas <= TANDAS.min ? ' disabled' : ''}>−</button><b>${ed.tandas}</b><button class="chip" data-tandas="1" aria-label="Una más"${ed.tandas >= TANDAS.max ? ' disabled' : ''}>+</button></div>
+      <p class="cat-bloque-nota">${ed.tandas ? `Al empezar pasan de a dos, sin nombres, los ${ed.tandas * 2} que siguen en la lista (del 3 en adelante), con la flecha girando en el medio; al final entran los del primer duelo y se quedan.` : 'Sin presentación: los del primer duelo entran solos.'} En cada ronda, en Rondas, elegís quiénes pasan y en qué orden, sumás o sacás, o la sacás del todo.</p>
+    </section>
+    <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
+  </div>
+</section>
+<div class="barra-abajo"><div class="barra-tanda">
+  ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
+  <div class="barra-fila">
+    <p class="contador"><b>${n}</b><br>${n === 1 ? 'jugador' : 'jugadores'}</p>
+    <a class="boton gris${listo(ed) ? '' : ' apagado'}" href="#/duelos/${ed.id}/video">Cargar video</a>
+    <a class="boton${listo(ed) ? '' : ' apagado'}" href="#/duelos/${ed.id}/jugar" data-jugar>A jugar</a>
+  </div>
+</div></div>`;
+        pintarMuestraFlecha(document.getElementById('duelos-flecha-muestra'), ed.flecha);
+        pintarVista();
+    };
+    const rondaVista = () => {
+        const ed = edicionDe(ed0.id);
+        const r = rondaDe(ed, fotos);
+        if (r.jugadores.length < 2) r.jugadores = [...r.jugadores, ...[{ id: '_a', nombre: 'JUGADOR 1' }, { id: '_b', nombre: 'JUGADOR 2' }].slice(r.jugadores.length)];
+        const P = presentacionDuelos(r);
+        if (vistaEstado === 'presentacion') return { r, t: P.tandas.length ? P.desde + 0.45 : P.e0 + ENTRA + 0.2 };
+        if (vistaEstado === 'duelo') {
+            r.aciertos = conMomentos(r, [{ k: 0, cat: 0, momento: 0 }]);
+            return { r, t: r.aciertos[0].momento + 0.25 };
+        }
+        let t = P.e0 + ENTRA + ELIGE_MIN;
+        r.aciertos = conMomentos(r, r.jugadores.slice(1).map((_, k) => {
+            const a = { k, cat: k % 2, momento: t };
+            t += MUESTRA + 0.2 + ENTRA + ELIGE_MIN + 0.1;
+            return a;
+        }));
+        return { r, t: finCompleto(r, r.aciertos) + 1 };
+    };
+    const pintarVista = async () => {
+        const yo = ++turno;
+        const lienzo = document.getElementById('duelos-vista');
+        if (!lienzo) return;
+        const { r, t } = rondaVista();
+        await prepararDuelos(r);
+        if (yo !== turno || !lienzo.isConnected) return;
+        dibujarDuelosCancha(lienzo.getContext('2d'), t, r, r.aciertos);
+    };
+    let luego = 0;
+    const vistaLuego = () => {
+        clearTimeout(luego);
+        luego = setTimeout(pintarVista, 200);
+    };
+    pintar();
+    fotosDe(ed0.id).then((f) => {
+        fotos = f;
+        if (document.getElementById('duelos-vista')) pintar();
+    });
+    const cambiarFlecha = (cambio) => {
+        cambiarEdicion(ed0.id, (ed) => cambio(ed.flecha));
+        pintar();
+    };
+    app.onclick = async (e) => {
+        if (e.target.closest('[data-jugar]')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (ajuste) return abrirAjusteComun(app, ajuste, pintar);
+        const b = e.target.closest('button');
+        if (!b || b.disabled) return;
+        const d = b.dataset;
+        if (d.vista) {
+            vistaEstado = d.vista;
+            for (const x of document.querySelectorAll('[data-vista]')) x.classList.toggle('activo', x === b);
+            return pintarVista();
+        }
+        if (d.sumar !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => ed.jugadores.push({ id: nuevoId('j'), nombre: '' }));
+            pintar();
+            return app.querySelector('.duelos-fila:last-child input')?.focus();
+        }
+        if (d.subir !== undefined || d.bajar !== undefined) {
+            const i = Number(d.subir ?? d.bajar);
+            const a = d.subir !== undefined ? i - 1 : i + 1;
+            cambiarEdicion(ed0.id, (ed) => {
+                if (a < 0 || a >= ed.jugadores.length) return;
+                [ed.jugadores[i], ed.jugadores[a]] = [ed.jugadores[a], ed.jugadores[i]];
+            });
+            return pintar();
+        }
+        if (d.quitar) {
+            const ed = edicionDe(ed0.id);
+            const j = ed.jugadores.find((x) => x.id === d.quitar);
+            if (!j) return;
+            if (fotos.get(claveFoto(ed.id, j.id)) && !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Su gráfica se borra de acá (en el taller queda).`)) return;
+            await borrarFoto(claveFoto(ed.id, j.id)).catch(() => {});
+            fotos.delete(claveFoto(ed.id, j.id));
+            cambiarEdicion(ed0.id, (x) => (x.jugadores = x.jugadores.filter((y) => y.id !== j.id)));
+            return pintar();
+        }
+        if (d.flechaMas !== undefined) return cambiarFlecha((f) => f.colores.push(f.colores.length === 1 ? '#FFFFFF' : '#0B0B0B'));
+        if (d.flechaMenos !== undefined) return cambiarFlecha((f) => f.colores.pop());
+        if (d.flechaDibujo) return cambiarFlecha((f) => (f.dibujo = d.flechaDibujo));
+        if (d.flechaSentido) return cambiarFlecha((f) => (f.sentido = d.flechaSentido));
+        if (d.tandas) {
+            cambiarEdicion(ed0.id, (ed) => (ed.tandas = Math.max(TANDAS.min, Math.min(TANDAS.max, ed.tandas + Number(d.tandas)))));
+            return pintar();
+        }
+        if (d.borrar !== undefined) {
+            const ed = edicionDe(ed0.id);
+            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con sus gráficas: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`)) return;
+            const item = await borrarEdicion(ed);
+            location.hash = '#/duelos';
+            avisarBorrado(`Se borró «${ed.nombre}»`, async () => {
+                await recuperarItem(item.id);
+                if (location.hash === '#/duelos') pantallaEdiciones(app);
+            });
+        }
+    };
+    // Los colores se ven mientras se eligen (sin volver a pintar toda la pantalla) y quedan al soltar.
+    const muestra = () => {
+        const ed = edicionDe(ed0.id);
+        pintarMuestraFlecha(document.getElementById('duelos-flecha-muestra'), ed.flecha);
+        vistaLuego();
+    };
+    app.oninput = (e) => {
+        const t = e.target;
+        if (t.id === 'duelos-nombre') cambiarEdicion(ed0.id, (ed) => (ed.nombre = t.value));
+        else if (t.dataset.nombre) {
+            cambiarEdicion(ed0.id, (ed) => {
+                const j = ed.jugadores.find((x) => x.id === t.dataset.nombre);
+                if (j) j.nombre = t.value;
+            });
+            const ed = edicionDe(ed0.id);
+            for (const a of app.querySelectorAll('.barra-fila .boton')) a.classList.toggle('apagado', !listo(ed));
+        } else if (t.dataset.flechaColor !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => (ed.flecha.colores[Number(t.dataset.flechaColor)] = t.value));
+            return muestra();
+        } else if (t.dataset.flechaBorde !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => (ed.flecha.borde = t.value));
+            return muestra();
+        } else if (t.dataset.flechaCantidad !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => (ed.flecha.cantidad = Number(t.value)));
+            const b = t.closest('label')?.querySelector('b');
+            if (b) b.textContent = t.value;
+            return muestra();
+        } else if (t.dataset.placa) cambiarEdicion(ed0.id, (ed) => (ed.placa[t.dataset.placa] = t.value));
+        else return;
+        vistaLuego();
+    };
+    app.onchange = null;
+}
+
+// ---------- Sumar varios de la biblioteca del taller ----------
+let buscarTaller = '';
+function pantallaSumarDelTaller(app, ed) {
+    const volver = `#/duelos/${ed.id}`;
+    const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+    const elegidos = [];
+    const pasa = (j) => !buscarTaller || sinTildes(j.nombre).includes(sinTildes(buscarTaller));
+    const lugar = MAX_JUGADORES - ed.jugadores.length;
+    app.innerHTML = `
+<section class="pagina formacion-pagina pyq-pagina-foto">
+  <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
+  <h1 class="titulo">De la biblioteca del taller</h1>
+  <p class="bajada">Tocalos en el orden en que van a entrar: se suman al final de la lista, con su gráfica (la foto con su aro) y su nombre.</p>
+  ${biblioteca.length ? `<input type="search" class="pyq-buscar" id="duelos-buscar" placeholder="Buscar un jugador" value="${esc(buscarTaller)}">
+  <div class="taller-grilla pyq-grilla">${biblioteca.map((j) => `<button type="button" class="taller-mini" data-taller="${esc(j.id)}"${pasa(j) ? '' : ' hidden'}><canvas aria-hidden="true"></canvas><span>${esc(j.nombre)}</span><b class="duelos-orden" hidden></b></button>`).join('')}</div>`
+        : '<p class="cat-bloque-nota">La biblioteca está vacía. Los jugadores que subas al <a href="#/taller">taller de gráficas</a> aparecen acá, con el aro que les hayas puesto.</p>'}
+  <p class="cat-bloque-nota" id="duelos-taller-estado"></p>
+</section>
+<div class="barra-abajo"><div class="barra-tanda"><div class="barra-fila">
+  <p class="contador"><b id="duelos-taller-n">0</b><br>elegidos</p>
+  <button class="boton apagado" id="duelos-taller-sumar" data-sumar-taller>Sumar a la lista</button>
+</div></div></div>`;
+    for (const b of app.querySelectorAll('[data-taller]')) pintarMiniDelTaller(b.querySelector('canvas'), b.dataset.taller);
+    const decir = (t, mal = false) => {
+        const p = document.getElementById('duelos-taller-estado');
+        if (p) {
+            p.textContent = t;
+            p.classList.toggle('error', mal);
+        }
+    };
+    const pintarElegidos = () => {
+        for (const b of app.querySelectorAll('[data-taller]')) {
+            const i = elegidos.indexOf(b.dataset.taller);
+            b.classList.toggle('elegido', i >= 0);
+            const o = b.querySelector('.duelos-orden');
+            o.hidden = i < 0;
+            o.textContent = i >= 0 ? String(ed.jugadores.length + i + 1) : '';
+        }
+        document.getElementById('duelos-taller-n').textContent = String(elegidos.length);
+        document.getElementById('duelos-taller-sumar').classList.toggle('apagado', !elegidos.length);
+    };
+    let sumando = false;
+    app.onclick = async (ev) => {
+        const t = ev.target.closest('[data-taller]');
+        if (t && !sumando) {
+            const i = elegidos.indexOf(t.dataset.taller);
+            if (i >= 0) elegidos.splice(i, 1);
+            else if (elegidos.length < lugar) elegidos.push(t.dataset.taller);
+            else decir(`Entran ${MAX_JUGADORES} como mucho en una edición.`, true);
+            return pintarElegidos();
+        }
+        if (ev.target.closest('[data-sumar-taller]') && elegidos.length && !sumando) {
+            sumando = true;
+            const nuevos = [];
+            for (let i = 0; i < elegidos.length; i++) {
+                decir(`Preparando las gráficas… ${i + 1} de ${elegidos.length}`);
+                const j = biblioteca.find((x) => x.id === elegidos[i]);
+                const id = nuevoId('j');
+                try {
+                    const foto = await graficaDelTaller(elegidos[i]);
+                    if (foto) await guardarFoto(claveFoto(ed.id, id), foto, { fecha: Date.now() });
+                } catch {
+                    /* sin gráfica: queda con el nombre, y se le pone después */
+                }
+                nuevos.push({ id, nombre: String(j?.nombre ?? '').toUpperCase() });
+            }
+            cambiarEdicion(ed.id, (x) => x.jugadores.push(...nuevos));
+            location.hash = volver;
+        }
+    };
+    app.oninput = (ev) => {
+        if (ev.target.id !== 'duelos-buscar') return;
+        buscarTaller = ev.target.value;
+        for (const b of app.querySelectorAll('[data-taller]')) b.hidden = !pasa(biblioteca.find((j) => j.id === b.dataset.taller) ?? { nombre: '' });
+    };
+    app.onchange = null;
+}
+
+// ---------- La gráfica de un jugador ----------
+function pantallaFoto(app, ed, j) {
+    const clave = claveFoto(ed.id, j.id);
+    const volver = `#/duelos/${ed.id}`;
+    const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+    const pasa = (x) => !buscarTaller || sinTildes(x.nombre).includes(sinTildes(buscarTaller));
+    const i = ed.jugadores.indexOf(ed.jugadores.find((x) => x.id === j.id));
+    app.innerHTML = `
+<section class="pagina formacion-pagina pyq-pagina-foto">
+  <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
+  <h1 class="titulo">${esc(j.nombre || `Jugador ${i + 1}`)}</h1>
+  <p class="bajada">El ${i + 1}.º de la lista.</p>
+  <div class="pyq-foto-arriba">
+    <span class="duelos-foto duelos-foto-grande" id="duelos-foto-actual"><span>Sin gráfica</span></span>
+    <div class="pyq-foto-datos">
+      <label class="cat-campo"><span>Nombre en la placa</span><input type="text" id="duelos-foto-nombre" value="${esc(j.nombre)}" maxlength="30"></label>
+      <div class="pyq-foto-botones"><label class="boton gris pyq-subir">Subir la gráfica<input type="file" accept="image/png,image/webp,image/*" id="duelos-subir" hidden></label><button class="boton gris" data-sacar hidden>Sacarla</button></div>
+      <p class="cat-bloque-nota" id="duelos-foto-estado">La gráfica va tal cual: el PNG del taller o de Canva, con su aro y sin fondo. Para una foto común, subila al taller de gráficas, ajustala ahí y elegila de la biblioteca.</p>
+    </div>
+  </div>
+  <h2 class="rotulo">De la biblioteca del taller de gráficas</h2>
+  ${biblioteca.length ? `<input type="search" class="pyq-buscar" id="duelos-buscar" placeholder="Buscar un jugador" value="${esc(buscarTaller)}">
+  <div class="taller-grilla pyq-grilla">${biblioteca.map((x) => `<button type="button" class="taller-mini" data-taller="${esc(x.id)}"${pasa(x) ? '' : ' hidden'}><canvas aria-hidden="true"></canvas><span>${esc(x.nombre)}</span></button>`).join('')}</div>`
+        : '<p class="cat-bloque-nota">La biblioteca está vacía. Los jugadores que subas al <a href="#/taller">taller de gráficas</a> aparecen acá, con el aro que les hayas puesto.</p>'}
+</section>`;
+    for (const b of app.querySelectorAll('[data-taller]')) pintarMiniDelTaller(b.querySelector('canvas'), b.dataset.taller);
+    const decir = (t, mal = false) => {
+        const p = document.getElementById('duelos-foto-estado');
+        if (p) {
+            p.textContent = t;
+            p.classList.toggle('error', mal);
+        }
+    };
+    const mostrar = async () => {
+        const f = (await fotosDe(ed.id)).get(clave);
+        const caja = document.getElementById('duelos-foto-actual');
+        if (!caja) return;
+        caja.innerHTML = f ? `<img src="${f}" alt="">` : '<span>Sin gráfica</span>';
+        app.querySelector('[data-sacar]').hidden = !f;
+    };
+    mostrar();
+    const ponerNombre = (nombre) => {
+        const campo = document.getElementById('duelos-foto-nombre');
+        if (campo && !campo.value.trim() && nombre) {
+            campo.value = nombre.toUpperCase();
+            cambiarEdicion(ed.id, (x) => (x.jugadores.find((y) => y.id === j.id).nombre = campo.value));
+        }
+    };
+    const usar = async (pedido, nombre) => {
+        decir('Preparando la gráfica…');
+        try {
+            const foto = await pedido;
+            if (!foto) throw new Error();
+            await guardarFoto(clave, foto, { fecha: Date.now() });
+            ponerNombre(nombre);
+            location.hash = volver;
+        } catch {
+            decir('No se pudo usar esta imagen. Probá con otra.', true);
+        }
+    };
+    app.onclick = async (ev) => {
+        const t = ev.target.closest('[data-taller]');
+        if (t) return usar(graficaDelTaller(t.dataset.taller), biblioteca.find((x) => x.id === t.dataset.taller)?.nombre);
+        if (ev.target.closest('[data-sacar]')) {
+            await borrarFoto(clave);
+            return mostrar();
+        }
+    };
+    app.oninput = (ev) => {
+        if (ev.target.id === 'duelos-foto-nombre') {
+            cambiarEdicion(ed.id, (x) => {
+                const y = x.jugadores.find((z) => z.id === j.id);
+                if (y) y.nombre = ev.target.value;
+            });
+        }
+        if (ev.target.id === 'duelos-buscar') {
+            buscarTaller = ev.target.value;
+            for (const b of app.querySelectorAll('[data-taller]')) b.hidden = !pasa(biblioteca.find((x) => x.id === b.dataset.taller) ?? { nombre: '' });
+        }
+    };
+    app.onchange = (ev) => {
+        const archivo = ev.target.id === 'duelos-subir' ? ev.target.files?.[0] : null;
+        if (archivo) usar(graficaDeArchivo(archivo), '');
+    };
+}
+
+// ---------- El juego (acostado) ----------
+let juego = null;
+let guardando = 0;
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
+export function salirDeDuelos() {
+    salirDeCargarVideo();
+    if (!juego) return;
+    cancelAnimationFrame(juego.cuadro ?? 0);
+    removeEventListener('resize', acomodar);
+    visualViewport?.removeEventListener('resize', acomodar);
+    document.body.style.overflow = '';
+    juego = null;
+    apagarSiSeFue();
+}
+const anotacionNueva = () => ({ elegidos: [], fin: 0, ronda: null });
+
+function jugar(app, ed) {
+    const g = { ed, base: rondaDe(ed, new Map()), anota: anotacionNueva(), t0: performance.now(), listo: false, efectos: null };
+    juego = g;
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
+    document.body.style.overflow = 'hidden';
+    app.onchange = app.oninput = null;
+    app.innerHTML = `
+<div class="escena-h formacion-juego pyq-juego">
+  <div class="lienzo-h" id="lienzo-h">
+    <div class="placa-video" style="background-color:#070a08">
+      <canvas class="tablero-vivo" id="tablero-vivo" width="1920" height="1080" aria-label="Los duelos"></canvas>
+    </div>
+    <div class="costado izq" id="izq"></div>
+    <div class="costado der formacion-control pyq-control" id="der"></div>
+  </div>
+  <div class="girar" id="girar">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 004 9M21 15a9 9 0 00-4-9"/></svg>
+    <p>Girá el celular</p>
+    <small>Este juego se graba con el celular acostado.</small>
+    <a href="#/duelos/${ed.id}">Volver a la edición</a>
+  </div>
+</div>`;
+    app.onclick = tocar;
+    addEventListener('resize', acomodar);
+    visualViewport?.addEventListener('resize', acomodar);
+    acomodar();
+    empezarPista('duelos');
+    mostrarMarca();
+    pintarCostados();
+    // Con las gráficas listas arranca la presentación (desde ahí cuentan los tiempos).
+    fotosDe(ed.id)
+        .catch(() => new Map())
+        .then((fotos) => {
+            g.base = rondaDe(ed, fotos);
+            return prepararDuelos(g.base).catch(() => {});
+        })
+        .then(() => {
+            if (juego !== g) return;
+            g.listo = true;
+            g.t0 = performance.now();
+            pintarCostados();
+        });
+    const cuadro = () => {
+        if (juego !== g) return;
+        g.cuadro = requestAnimationFrame(cuadro);
+        const lienzo = document.getElementById('tablero-vivo');
+        if (!g.listo || !lienzo) return;
+        const r = rondaViva(g);
+        dibujarDuelosCancha(lienzo.getContext('2d'), (performance.now() - g.t0) / 1000, r, r.aciertos);
+    };
+    g.cuadro = requestAnimationFrame(cuadro);
+}
+function acomodar() {
+    const lienzo = document.getElementById('lienzo-h');
+    const girar = document.getElementById('girar');
+    if (!juego || !lienzo) return;
+    const W = visualViewport?.width ?? innerWidth;
+    const H = visualViewport?.height ?? innerHeight;
+    const parado = H > W;
+    girar.hidden = !parado;
+    lienzo.style.visibility = parado ? 'hidden' : 'visible';
+    const s = Math.min(W / 844, H / 390);
+    lienzo.style.transform = `translate(${(W - 844 * s) / 2}px, ${(H - 390 * s) / 2}px) scale(${s})`;
+}
+// La ronda «en vivo»: lo elegido hasta ahora, en segundos desde que arrancó la presentación (con las tandas de la
+// edición).
+function rondaViva(g) {
+    const s = (h) => (h - g.t0) / 1000;
+    return { ...g.base, aciertos: conMomentos(g.base, g.anota.elegidos.map((x) => ({ k: x.k, cat: x.cat, momento: s(x.hora) }))), fin: g.anota.fin ? s(g.anota.fin) : Infinity };
+}
+// Los dos del duelo que va: el de la izquierda (el que viene ganando) y el que entró por la derecha.
+function dueloActual(g) {
+    const r = rondaViva(g);
+    const k = g.anota.elegidos.length;
+    const D = tiemposDuelos(r, r.aciertos);
+    const d = D[k];
+    return d ? { k, d, izq: g.base.jugadores[d.izq], der: g.base.jugadores[d.der] } : null;
+}
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const accion = e.target.closest('[data-accion]')?.dataset.accion;
+    const fin = Boolean(g.anota.fin);
+    const n = g.base.jugadores.length - 1;
+    if (accion === 'elegir' && !fin && g.listo) {
+        const actual = dueloActual(g);
+        // Recién cuando el de la derecha ya está entrando.
+        if (!actual || (performance.now() - g.t0) / 1000 < actual.d.e + ENTRA * 0.6) return;
+        const cat = Number(e.target.closest('[data-cat]')?.dataset.cat) === 1 ? 1 : 0;
+        g.anota.elegidos.push({ k: actual.k, cat, hora: performance.now() });
+        sonar('pop');
+        if (g.anota.elegidos.length === n) terminar(g, true);
+        return pintarCostados();
+    }
+    if (accion === 'volver' && !fin && g.anota.elegidos.length) {
+        g.anota.elegidos.pop();
+        deshacerSonido();
+        return pintarCostados();
+    }
+    if (accion === 'terminar' && !fin && g.listo) {
+        terminar(g, false);
+        return pintarCostados();
+    }
+    if (accion === 'otro' && fin) {
+        if (conMicrofono()) {
+            prenderMicrofono();
+            empezarRondaMicrofono();
+        }
+        empezarPista('duelos');
+        mostrarMarca();
+        g.anota = anotacionNueva();
+        g.t0 = performance.now();
+        g.efectos = null;
+        return pintarCostados();
+    }
+    if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+    }
+}
+// El que quedó: el de la izquierda del último duelo elegido, o el que entró si ganó él.
+function ganadorDe(base, aciertos) {
+    const D = tiemposDuelos(base, aciertos);
+    const u = D.filter((x) => Number.isFinite(x.m)).at(-1);
+    if (!u) return null;
+    return base.jugadores[u.cat === 1 ? u.der : u.izq];
+}
+// Terminó: con todos elegidos, cuando el último quedó en el centro; con TERMINAR, ahí mismo.
+function terminar(g, completo) {
+    const r = rondaViva(g);
+    g.anota.fin = completo && r.aciertos.length ? g.t0 + finCompleto(r, r.aciertos) * 1000 : performance.now();
+    const ganador = ganadorDe(g.base, r.aciertos);
+    anotarResultado(completo && ganador ? `Quedó ${ganador.nombre}` : `${g.anota.elegidos.length} de ${g.base.jugadores.length - 1} duelos`);
+    guardarLaRonda(g);
+    prepararPista(g);
+}
+
+// A la izquierda: volver y, al final, MARCAR y la pista de efectos. A la derecha, todo lo que se toca mientras se juega:
+// el duelo que va, un botón grande por cada uno (con su gráfica), VOLVER y TERMINAR; al final, OTRO HINCHA.
+function pintarCostados() {
+    const g = juego;
+    if (!g) return;
+    const fin = Boolean(g.anota.fin);
+    const ef = g.efectos;
+    const ronda = g.anota.ronda;
+    const n = g.base.jugadores.length - 1;
+    const k = g.anota.elegidos.length;
+    const marcar = ronda?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(ronda.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
+        : ronda?.estado === 'guardando' ? `<button class="grande marcar" disabled>${iconoOnda}<small>GUARDANDO</small></button>` : '';
+    const izq = fin
+        ? marcar + (ef?.archivo
+            ? `<p class="club-corto">EFECTOS</p>${soloEnviar(ef.archivo) ? '' : `<button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>`}${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : '<span class="relleno"></span>')
+        : '<span class="relleno"></span>';
+    document.getElementById('izq').innerHTML = `
+<a class="cuadrado" href="#/duelos/${g.ed.id}" aria-label="Volver a la edición">${flecha}</a>
+<p class="tanteo bien">${k}/${n}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
+    let der;
+    if (fin) {
+        const ganador = k === n ? ganadorDe(g.base, rondaViva(g).aciertos) : null;
+        der = `<p class="formacion-cuenta"><b>${ganador ? 'QUEDÓ' : `${k} DE ${n}`}</b>${ganador ? ` <span>${esc(ganador.nombre)}</span>` : ''}</p><span class="relleno"></span><div class="formacion-botones"><button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button></div>`;
+    } else {
+        const actual = dueloActual(g);
+        const boton = (cat, j) => `<button class="pyq-elegir duelos-elegir" data-accion="elegir" data-cat="${cat}"${g.listo ? '' : ' disabled'}>${j?.foto ? `<img src="${j.foto}" alt="">` : ''}<span><b>${esc(j?.nombre ?? '')}</b><small>${cat ? 'EL DE LA DERECHA' : 'EL DE LA IZQUIERDA'}</small></span></button>`;
+        der = `<p class="formacion-cuenta"><b>DUELO ${Math.min(k + 1, n)}/${n}</b> <span>¿CUÁL ES MEJOR?</span></p>${boton(0, actual?.izq)}${boton(1, actual?.der)}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
+    }
+    document.getElementById('der').innerHTML = der;
+}
+
+function guardarLaRonda(g) {
+    const a = g.anota;
+    if (a.ronda) return;
+    const inicio = inicioDePista();
+    const seg = (h) => Math.round(h - inicio) / 1000;
+    const p = pistaActual();
+    const fecha = p?.fecha ?? Date.now();
+    const desde = Math.max(0, seg(g.t0));
+    const base = { ...g.base, desde };
+    // Cada elección, cuando el hincha lo dijo (el toque, menos lo que tarda el dedo), pero nunca antes de que se vea su
+    // duelo.
+    const marcas = a.elegidos.map((x) => {
+        const toque = seg(x.hora);
+        return { k: x.k, cat: x.cat, toque, momento: toque - ADELANTO, movido: false };
+    });
+    const aciertos = conMomentos(base, marcas);
+    const completo = aciertos.length === base.jugadores.length - 1;
+    const fin = completo ? Math.round(finCompleto(base, aciertos) * 1000) / 1000 : seg(a.fin);
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
+    const esta = { estado: 'guardando' };
+    a.ronda = esta;
+    guardando += 1;
+    const finHora = a.fin;
+    setTimeout(async () => {
+        const audio = conMicrofono() ? audioEntre(inicio - 4000, finHora + 4500) : null;
+        if (!juego || juego.anota === a) terminarRondaMicrofono();
+        guardando -= 1;
+        apagarSiSeFue();
+        const ronda = { ...base, id: `duelos-${fecha}`, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), aciertos, fin, eventos, video: false };
+        try {
+            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.anota === a) pintarCostados();
+    }, Math.max(4600, finHora - performance.now() + 4600));
+}
+function prepararPista(g) {
+    const p = pistaActual();
+    if (g.efectos || !p) return;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(p)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintarCostados();
+        });
+}
+
+// ---------- Cargar un video ya grabado ----------
+// La pantalla de js/cargar-video.js, con los duelos en orden: en cada uno se toca a cuál eligió (1, el de la izquierda;
+// 2, el de la derecha). Con A se marca cuándo entra el de la derecha (en el primero, cuándo aparece todo); sin marcarlo,
+// entra solo cuando se va el anterior.
+async function cargarVideo(app, ed) {
+    const hash = location.hash;
+    const fotos = await fotosDe(ed.id).catch(() => new Map());
+    if (location.hash !== hash) return; // se fue mientras cargaban las gráficas
+    const base = rondaDe(ed, fotos);
+    const lista = base.jugadores.slice(1).map((j, k) => ({ nombre: j.nombre, detalle: `Duelo ${k + 1}`, foto: j.foto }));
+    return abrirCargarVideo(app, {
+        juego: 'duelos',
+        rotulo: ROTULO,
+        volver: { texto: ed.nombre, hash: `#/duelos/${ed.id}`, confirmar: '¿Volver a la edición? Se pierden las marcas de este video.' },
+        lista,
+        cara: (j) => j.foto ?? '',
+        queAparece: 'el de la derecha',
+        botones: [{ cat: 'i', texto: 'EL DE LA IZQUIERDA', color: '#6CB4EE', tecla: '1' }, { cat: 'd', texto: 'EL DE LA DERECHA', color: '#FFB020', tecla: '2' }],
+        termina: true,
+        tablero: { ancho: 1920, alto: 1080 },
+        textos: {
+            bajada: 'Para un video que ya grabaste. Lo mirás con los duelos al lado y, en cada uno, cuando el hincha elige, tocás a cuál eligió: el de la izquierda o el de la derecha. Después lo ajustás en Rondas y armás el video.',
+            nota: 'Son los duelos en orden: en cada uno entra por la derecha el que sigue en la lista.',
+            paso1: 'Cuando el hincha elige, tocá a cuál eligió; si termina antes, TERMINÓ',
+            sola: (k) => (k === 0 ? 'Aparece solo, antes de la primera respuesta (A: cuando vos quieras)' : 'Entra solo, cuando se va el anterior (A: cuando vos quieras)'),
+            marcada: (t) => `Entra en ${t}`
+        },
+        preparar: (r) => prepararDuelos(r),
+        dibujar: (c, t, r) => dibujarDuelosCancha(c, t, r, r.aciertos),
+        // Las elecciones, como las de la cancha. Mientras falta alguna, la que sigue queda sin marcar (1e9), así se ve el
+        // duelo que va. El A del primero es cuándo aparece todo (la presentación, si hay).
+        ronda: ({ n, aciertos, final, marcados = {} }) => {
+            const entra = (k) => (k > 0 && Number.isFinite(marcados[k]) ? { aparece: marcados[k] } : {});
+            const marcas = aciertos.map((a) => ({ k: a.k, cat: a.tipo === 'd' ? 1 : 0, toque: a.toque, momento: a.momento, movido: false, ...entra(a.k) }));
+            if (marcas.length < n) marcas.push({ k: marcas.length, cat: 0, toque: 1e9, momento: 1e9, movido: false, ...entra(marcas.length) });
+            const r = { ...base, desde: Number.isFinite(marcados[0]) ? marcados[0] : null };
+            r.aciertos = conMomentos(r, marcas);
+            const marcadas = r.aciertos.filter((x) => x.momento < 1e8);
+            const todos = marcadas.length === lista.length;
+            r.fin = todos ? Math.max(final, finCompleto(r, marcadas)) : final < 1e8 ? final : Infinity;
+            return r;
+        }
+    });
+}
+

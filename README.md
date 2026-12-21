@@ -235,6 +235,27 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
   `pfc:ideal:ediciones` y las fotos en `ideal:<edición>:<puesto>:a`. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
+- **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
+  lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
+  formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en
+  orden, con ↑ ↓ y ×: los dos primeros son el primer duelo; la flecha, con uno a tres colores y un dibujo como el aro de
+  una gráfica del taller, y el color del borde; los colores de la placa del nombre, y cuántas tandas de a dos pasan en
+  la presentación, con la vista previa); sumar varios de la biblioteca del taller de una vez, en el orden en que se
+  tocan; la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller.js`, tal cual: la foto con su aro, o
+  subida: el PNG del taller o de Canva); el juego acostado (a la derecha, un botón por cada uno, con su gráfica, VOLVER
+  y TERMINAR) y cargar video (1, el de la izquierda; 2, el de la derecha; A, cuándo entra el de la derecha). Se guardan
+  en `pfc:duelos:ediciones` y las gráficas (768 px, transparentes afuera del aro) con las claves
+  `duelos:<edición>:<jugador>`. El dibujo, en `js/duelos-video.js` (lo aprobado en las maquetas): las gráficas, tocando
+  los márgenes de los costados de la plantilla de portada (46 y 1034 de 1080), con el nombre que termina en la parte de
+  abajo del círculo; al elegir cae la flecha como un sello (una V acostada que se abre hacia el elegido, siempre encima
+  de las dos); si gana el de la izquierda, el de la derecha sigue de largo y entra el siguiente; si gana el de la
+  derecha, los dos se corren juntos a la izquierda; al final el que quedó va al centro. La presentación pasa de a dos,
+  sin nombres, con la flecha girando en el medio, y al final entran los del primer duelo. En la cancha (1920 × 1080) y
+  el video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `duelos`) lleva
+  los jugadores con sus gráficas, `flecha`, `placa`, `tandas`, `desde` (cuándo arranca la presentación; vacío, sola) y
+  `presentacion` (los que pasan, elegidos en Rondas como en «¿Se va o se queda?»); cada marca es `{ k, cat }`: el duelo y
+  a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
+  Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller.
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y
@@ -261,7 +282,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
   El reloj arranca con el primer nombre o con el botón. Al terminar, los que faltaron aparecen en gris.
-  Las listas están en `js/listas.js`, con una nota de cómo se armó cada una. Bajo cada lista, «Corregir números»
+  Las listas están en `js/listas.js`, con una nota de cómo se armó cada una. Cada lista es una tarjeta: arriba se toca
+  para jugar y abajo, apagados y en un renglón, «Cargar video», «Elegir» y «Corregir» (PF, 21/12/2026: sueltos en verde
+  resaltaban demasiado); si se eligió o se corrigió a mano, lo dice una etiqueta al lado de las fechas. «Corregir»
   suma o resta a mano (por ejemplo, un gol de hoy): la lista se reordena sola, queda en ese celular y anda sin señal.
   Con el MICRÓFONO prendido (el botoncito MIC queda arriba, al lado de volver), cada hincha queda como ronda guardada:
   al terminar, MARCAR (al lado de BAJAR) lleva a la pantalla de marcar. El reloj baja justo cada segundo desde que
@@ -663,7 +686,7 @@ dibuja el tablero. Hay dos formas de marcar:
   del último nombrado. En Rondas, la raya punteada «termina» (con la última respuesta) se arrastra o se pone en el
   cursor con «Que termine en el cursor»; va en `r.fin`, también en las rondas grabadas en la cancha.
 
-El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir jugadores») y los cinco
+El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir» y «Corregir») y los cinco
 juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la
 izquierda) y «A jugar» (a la derecha). En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
 de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón verde.

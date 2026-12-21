@@ -590,12 +590,19 @@ a { color: inherit; }
 .top-principal { flex: none; min-width: 104px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--fondo); font-size: 13px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer; }
 
 /* El top: corregir números. */
-.lista-y-corregir { display: flex; flex-direction: column; gap: 4px; }
 .corregir { align-self: flex-end; padding: 6px 4px; font-size: 13px; font-weight: 700; color: var(--queda); text-decoration: none; }
-.lista-acciones { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-/* «Cargar video» a la izquierda; los dos de editar juntos a la derecha (si no entran, uno abajo del otro, alineados). */
-.lista-editar { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 14px; text-align: right; }
-.lista-acciones .corregir { white-space: nowrap; }
+/* Cada lista, una tarjeta: arriba la lista (se toca para jugar) y abajo, apagadas, cargar video, elegir y corregir. */
+.lista-y-corregir { display: flex; flex-direction: column; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); overflow: hidden; }
+.lista-y-corregir .tarjeta-lista { flex: 1; border: 0; border-radius: 0; background: none; }
+.lista-y-corregir .tarjeta-lista .cuantos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.lista-y-corregir .tarjeta-lista .cuantos b { font-size: 24px; color: var(--texto); }
+.lista-marcas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.lista-marcas i { padding: 2px 7px; border-radius: 6px; background: rgba(25, 224, 101, 0.12); color: var(--queda); font-size: 11px; font-weight: 800; font-style: normal; }
+.lista-acciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--borde); }
+.lista-accion { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px; font-size: 12.5px; font-weight: 700; color: var(--suave); text-decoration: none; white-space: nowrap; }
+.lista-accion + .lista-accion { border-left: 1px solid var(--borde); }
+.lista-accion:hover, .lista-accion:active { color: var(--texto); background: rgba(255, 255, 255, 0.04); }
+.lista-accion svg { flex: none; opacity: 0.8; }
 .grupo-elegir { margin: 12px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--apagado); }
 .fila-elegir { width: 100%; border: 1px solid transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .fila-elegir .datos small { color: var(--apagado); }
@@ -1754,3 +1761,37 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .juegos-club .con-portada .juego-portada { align-self: stretch; border-right: 0; border-bottom: 1px solid var(--borde); }
     .juegos-club .con-portada .juego-cabeza h2 { font-size: 22px; }
 }
+
+/* Mano a mano (js/duelos.js) */
+.formacion-club .duelos-tarjeta-flecha { flex: none; width: 46px; height: 46px; display: block; }
+.duelos-tarjeta-flecha canvas { width: 46px; height: 46px; display: block; }
+.duelos-lista { display: flex; flex-direction: column; gap: 8px; }
+.duelos-fila { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #0d1410; }
+.duelos-num { flex: none; width: 22px; text-align: center; font: 18px Anton, Impact, sans-serif; color: var(--suave); }
+.duelos-foto { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 2px dashed var(--borde); background: var(--fondo); box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--suave); font-size: 10px; font-weight: 800; text-decoration: none; text-align: center; line-height: 1.1; }
+.duelos-foto:has(img) { border: 0; background: none; }
+.duelos-foto img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.duelos-foto-grande { width: 132px; height: 132px; font-size: 13px; }
+.duelos-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.duelos-datos input { text-transform: uppercase !important; }
+.duelos-datos small { font-size: 11px; font-weight: 700; color: var(--suave); }
+.duelos-mover { flex: none; display: grid; grid-template-columns: 32px 32px; grid-template-rows: 26px 26px; gap: 4px; }
+.duelos-mover .chip { width: 32px; height: 26px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+.duelos-mover [data-subir] { grid-area: 1 / 1; }
+.duelos-mover [data-bajar] { grid-area: 2 / 1; }
+.duelos-mover [data-quitar] { grid-area: 1 / 2 / 3 / 3; height: auto; }
+.duelos-mover .chip:disabled { opacity: 0.3; cursor: default; }
+@media (max-width: 480px) { .duelos-fila { gap: 8px; padding: 8px; } .duelos-num { width: 16px; font-size: 16px; } }
+.duelos-sumar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.duelos-sumar .boton { flex: 1 1 200px; margin-top: 0; height: 46px; font-size: 14px; white-space: nowrap; }
+.duelos-flecha { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.duelos-flecha-muestra { flex: none; width: 96px; height: 96px; border-radius: 14px; background: #0d1410; }
+.duelos-flecha-campos { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.duelos-etq { min-width: 52px; font-size: 13px; font-weight: 800; color: var(--suave); }
+.duelos-placa { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.taller-mini .duelos-orden { position: absolute; top: 0; right: 0; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px; background: var(--queda); color: var(--fondo); font: 15px/26px Anton, Impact, sans-serif; }
+.taller-mini .duelos-orden[hidden] { display: none; }
+.pyq-elegir.duelos-elegir { --club: #1b2a21; --letra: #FFFFFF; }
+.pyq-elegir.duelos-elegir img { object-fit: contain; border: 0; background: none; width: 40px; height: 40px; }
+.pyq-elegir.duelos-elegir[data-cat="0"] { box-shadow: inset 6px 0 0 #6CB4EE, inset 0 -4px 0 rgba(0,0,0,.22); }
+.pyq-elegir.duelos-elegir[data-cat="1"] { box-shadow: inset -6px 0 0 #FFB020, inset 0 -4px 0 rgba(0,0,0,.22); }

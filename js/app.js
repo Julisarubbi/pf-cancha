@@ -20,6 +20,7 @@ import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { pantallaTaller } from './taller.js';
 import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaPanYQueso, salirDePanYQueso } from './panyqueso.js';
+import { pantallaDuelos, salirDeDuelos } from './duelos.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
@@ -324,6 +325,7 @@ function salirDelJuego() {
     salirDeFalta();
     salirDeFormacion();
     salirDePanYQueso();
+    salirDeDuelos();
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
@@ -469,7 +471,7 @@ function avisarSinSenal() {
 let versionNueva = false;
 const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 const enJuego = (p) =>
-    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && p[3] === 'jugar') || (['panyqueso', 'ideal'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
+    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && p[3] === 'jugar') || (['panyqueso', 'ideal', 'duelos'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
     ['categorias', 'grilla', 'escala', 'piramide'].includes(p[0]) || (p[0] === 'editar' && Boolean(p[1]));
 function avisarVersionNueva() {
     const ya = document.getElementById('version-nueva');
@@ -496,7 +498,7 @@ function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).
-    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'formacion' && partes[3] === 'jugar') || (['panyqueso', 'ideal'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'formacion' && partes[3] === 'jugar') || (['panyqueso', 'ideal', 'duelos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
@@ -589,6 +591,11 @@ function ir() {
     if (partes[0] === 'panyqueso' || partes[0] === 'ideal') {
         salirDelJuego();
         return pantallaPanYQueso(app, partes);
+    }
+    // Mano a mano (js/duelos.js): las ediciones, cada edición, las gráficas y el juego.
+    if (partes[0] === 'duelos') {
+        salirDelJuego();
+        return pantallaDuelos(app, partes);
     }
     if (partes[0] === 'taller') {
         salirDelJuego();
