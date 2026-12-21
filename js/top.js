@@ -146,6 +146,10 @@ async function recibirListas(app, slug, archivo, decir) {
     notaEn('top-archivo-nota')(`Listo: ${listas.length === 1 ? `llegó «${listas[0].lista.titulo}»` : `llegaron ${listas.length} listas`}.`);
 }
 
+// «1 gol», «1 partido», «1 título»: la unidad en singular cuando es uno.
+const SINGULAR = { goles: 'gol', partidos: 'partido', títulos: 'título' };
+const unidadDe = (n, u) => (n === 1 ? SINGULAR[u] ?? u : u);
+
 // ---------- Elegir el club ----------
 export function topClubes(app) {
     const tarjetas = Object.entries(LISTAS).map(([slug, c]) => `<a class="club" href="#/top/${slug}">
@@ -257,7 +261,7 @@ export function topElegir(app, slug, id) {
     const enTop = enJuego(items, elegidos, cant).map((x) => x.nombre);
     let grupo = null;
     const filas = items.map((x, i) => {
-        const titulo = x.valor !== grupo ? `<p class="grupo-elegir">${x.valor} ${esc(lista.unidad).toUpperCase()}</p>` : '';
+        const titulo = x.valor !== grupo ? `<p class="grupo-elegir">${x.valor} ${esc(unidadDe(x.valor, lista.unidad)).toUpperCase()}</p>` : '';
         grupo = x.valor;
         const si = elegidos.includes(x.nombre);
         const juega = enTop.includes(x.nombre);
@@ -326,7 +330,7 @@ export function topVideo(app, slug, id) {
         cara: () => '',
         queAparece: null,
         botones: [{ cat: 'si', texto: 'NOMBRÓ', color: '#16a34a' }],
-        elegir: { texto: (x) => x.corto || x.nombre, detalle: (x) => `${x.valor} ${l.unidad}`, color: () => '#16a34a' },
+        elegir: { texto: (x) => x.corto || x.nombre, detalle: (x) => `${x.valor} ${unidadDe(x.valor, l.unidad)}`, color: () => '#16a34a' },
         termina: true,
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con el top al lado y, cada vez que el hincha nombra a uno, tocás su botón (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
@@ -633,7 +637,7 @@ function pintar() {
     const botones = g.items.map((x, i) => {
         const dicho = g.dichos.includes(i);
         return `<button class="top-boton${dicho ? ' dicho' : ''}${g.fin && !dicho ? ' apagado' : ''}" data-item="${i}" style="height:${altoBoton}px">
-  <span><b>${esc(x.nombre)}</b><small>#${i + 1} · ${x.valor} ${esc(g.lista.unidad)}</small></span><i>${dicho ? '✓' : ''}</i>
+  <span><b>${esc(x.nombre)}</b><small>#${i + 1} · ${x.valor} ${esc(unidadDe(x.valor, g.lista.unidad))}</small></span><i>${dicho ? '✓' : ''}</i>
 </button>`;
     }).join('');
     const ef = g.efectos;

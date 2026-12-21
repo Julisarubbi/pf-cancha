@@ -256,7 +256,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   propios de un jugador**, copiados de otra edición (`j.estilo`: `{ tonos, marco, desde, nombre }`; si esa edición tenía
   una bandera subida, se copia a `…:bandera-jugador:<jugador>`); en la ronda, `cc.estilo` con su bandera, y lo dibuja
   `deCarrera` (`js/falta-video.js`). En la cancha de falta, el marco es el color liso, como siempre.
-- **El top.** Elegís el club, la lista (por ahora, los goleadores de Central desde 2020), cuántos nombres
+- **El top.** Elegís el club, la lista (los goleadores de Central desde 2020, hecha a mano, y las de MapaFut: goleadores,
+  más partidos y DT de los 9 clubes, por época; ver «Actualizar los tops»), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
   El reloj arranca con el primer nombre o con el botón. Al terminar, los que faltaron aparecen en gris.
@@ -742,6 +743,21 @@ node scripts/importar-mapafut.mjs
 ```
 
 Reescribe `js/planteles.js`, `sw-archivos.js` y las fotos de `img/<club>/`. Después, commit y push con GitHub Desktop.
+
+## Actualizar los tops
+
+Las listas del top que no son a mano salen de los juegos de lista de MapaFut (goleadores, más partidos y DT de cada
+club, por época: `src/js/data/goles-partidos-clubes.ts`). Cuando cambian en MapaFut, con la carpeta `MapaFut` al día al
+lado de `pf-cancha`:
+
+```
+node scripts/importar-tops.mjs
+python3 scripts/preparar-imagenes.py
+```
+
+Reescribe `js/tops-mapafut.js` (no se edita a mano); `js/listas.js` las suma después de las hechas a mano, con los
+colores de cada club. Cada lista guarda su id (`mapafut-<métrica>-<época>`), así lo corregido o elegido a mano en un
+celular sigue valiendo. Desde la nube, se le pide a PF el archivo de MapaFut y se pasa su ruta al script.
 
 ## Actualizar las carreras y los escudos
 
