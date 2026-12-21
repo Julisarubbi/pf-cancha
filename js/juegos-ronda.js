@@ -27,6 +27,7 @@ import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
+import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -314,6 +315,57 @@ const formacion = {
     extras: [APARECE_CANCHA, TERMINA]
 };
 
+// Pan y queso (PF, 21/12/2026): cada marca es un duelo (a.k, en orden: el arquero primero) y el equipo del que eligió
+// (a.cat: 0, el de la izquierda; 1, el de la derecha; se cambia con 1 y 2). En su momento el otro se va y el elegido
+// vuela a su lugar; el duelo siguiente arranca cuando aterriza. «Aparece» (r.entra): cuándo arranca la presentación,
+// que ya está puesta en el primer cuadro del video. «Termina» (r.fin): si quedaron duelos sin elegir, ahí se va el que
+// estaba. Sale sin fondo (transparente o magenta en 4K), con escala y altura.
+const APARECE_PYQ = {
+    que: 'presentacion',
+    campo: 'entra',
+    rotulo: 'Aparece',
+    tiene: (r, k) => k === 0,
+    tiempo: (r) => r.entra ?? 0,
+    // Hasta donde la primera elección todavía queda ELIGE_MIN después de que entran los arqueros.
+    limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ELIGE_MIN - (inicioDuelos(r) - (r.entra ?? 0)))],
+    elegido: () => true,
+    aca: 'Que aparezca en el cursor'
+};
+const equipoPyq = (r, cat) => r.equipos?.[cat === 1 ? 1 : 0] ?? { nombre: '?', color: '#888888' };
+const panyqueso = {
+    titulo: 'Pan y queso',
+    tituloDe: (r) => `Pan y queso${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: VISTA_PANYQUESO.ancho,
+    alto: VISTA_PANYQUESO.alto,
+    salida: SALIDA_PANYQUESO,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_PANYQUESO,
+    preparar: (r) => prepararPanYQueso(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarPanYQuesoVideo(c, t, r, marcas, opciones),
+    // Hasta 2,5 s después de que aterriza el último elegido (o de que terminó).
+    duracion: (r) => decima(Math.max(ultimoAterriza(r), Number.isFinite(r.fin) ? r.fin : 0) + 2.5),
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const d = r.duelos?.[a.k];
+        const e = equipoPyq(r, a.cat);
+        return { corto: String((a.cat === 1 ? d?.b : d?.a)?.nombre ?? '?').toUpperCase(), detalle: String(e.nombre).toUpperCase(), color: e.color, frase: 'vuela a su lugar' };
+    },
+    opciones: (r) => [0, 1].map((cat) => ({ texto: String(equipoPyq(r, cat).nombre).toUpperCase(), color: equipoPyq(r, cat).color })),
+    resumen: (r) => [0, 1].map((cat) => `${String(equipoPyq(r, cat).nombre).toUpperCase()} ${r.aciertos.filter((a) => (a.cat === 1 ? 1 : 0) === cat).length}`).join(' · '),
+    // Cada una, después de que arrancó su duelo, y sin pisar el arranque del siguiente.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        const d = tiemposDuelos(r, r.aciertos.slice(0, Math.max(0, k)))[Math.max(0, k)];
+        const sigue = r.aciertos[k + 1];
+        return [(d?.t ?? 0) + ELIGE_MIN, sigue ? Math.max((d?.t ?? 0) + ELIGE_MIN, sigue.momento - SIGUE - ELIGE_MIN) : Infinity];
+    },
+    // El video arranca con todo ya puesto.
+    inicio: (r) => r.entra ?? 0,
+    extras: [APARECE_PYQ, TERMINA],
+    fotos: false
+};
+
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const svsq = {
@@ -592,7 +644,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

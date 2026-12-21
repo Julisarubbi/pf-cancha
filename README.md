@@ -191,6 +191,22 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   de la cancha aparece en los tramos que se elijan en Rondas, en «Cartel de MapaFut» (`r.carteles`: `[{ desde, hasta }]`,
   los que se quiera); en cada uno se prende de izquierda a derecha y se apaga al revés. La ronda (juego `formacion`)
   guarda la formación, los colores y los lugares de ese momento; cada marca es `{ i }`, el lugar del jugador.
+- **Pan y queso** (`#/panyqueso`, PF, 21/12/2026): dos equipos (Argentina 2022 contra Francia 2022, por ejemplo) y,
+  puesto por puesto, el hincha elige con cuál de los dos se queda; el elegido vuela a su lugar en la cancha en
+  perspectiva y al final queda el once que armó. Pantallas en `js/panyqueso.js`: las ediciones, cada edición (los dos
+  equipos con su nombre, año, bandera de `banderas/` o escudo de `escudos-pf/` y color; la formación: 4-3-3, 4-4-2,
+  3-5-2, 4-2-3-1 con los volantes adelantados o fútbol 7 2-3-1; cuántos pares pasan en la presentación, y un duelo
+  por puesto, el arquero primero, con la vista previa), la foto de cada jugador (de la biblioteca del taller de gráficas,
+  con su encuadre, o subida, con la automática: `circuloDelTaller` y `circuloDeArchivo`, en `js/taller.js`), el juego
+  acostado (a la derecha, un botón grande por equipo con el jugador, VOLVER y TERMINAR) y cargar video. Se guardan en
+  `pfc:panyqueso:ediciones` y las fotos, ya recortadas en su círculo (768 px), con las claves
+  `panyqueso:<edición>:<puesto>:<a|b>`. El dibujo, en `js/panyqueso-video.js` (lo aprobado en las maquetas): desde el
+  primer cuadro, la cancha, el cartel del partido y el primer par; la presentación pasa de a dos, sin nombres, y
+  termina con los arqueros, que son el primer duelo; en cada duelo aparecen los nombres y el VS, el otro se pone gris
+  y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. En la cancha (1920 × 1080) y el
+  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `panyqueso`) lleva
+  los equipos, los duelos con sus fotos, `presenta`, `entra` y `fin`; cada marca es `{ k, cat }`: el duelo y el equipo
+  que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2).
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y

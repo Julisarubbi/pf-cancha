@@ -397,6 +397,48 @@ function dibujar(cv, j, vista, guias) {
     else aroListo(j, px).then(() => dibujar(cv, j, vista, guias));
 }
 
+// ---------- Para otros juegos (el pan y queso, PF, 21/12/2026) ----------
+// La biblioteca, la miniatura de uno (como en la biblioteca) y la foto recortada en su círculo, sin el aro: un cuadrado
+// de `lado` px con lo que entra en el círculo de la gráfica, en WebP. La de un archivo subido va con la automática
+// (si no encuentra la cara, como entra al subirla en el taller).
+export const jugadoresDelTaller = () => leerJugadores().map(({ id, nombre, pais }) => ({ id, nombre, pais }));
+export function pintarMiniDelTaller(cv, id) {
+    const j = leerJugadores().find((x) => x.id === id);
+    if (!j) return;
+    dibujar(cv, j, null, false);
+    vistaDe(j).then((v) => cv.isConnected && dibujar(cv, j, v, false));
+}
+function circuloDe(img, A, lado) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = lado;
+    const ctx = cv.getContext('2d');
+    const u = lado / (2 * R_FOTO);
+    const M = mul([u, 0, 0, u, -(C - R_FOTO) * u, -(C - R_FOTO) * u], A);
+    ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0);
+    return cv.toDataURL('image/webp', 0.9);
+}
+export async function circuloDelTaller(id, lado = 768) {
+    const j = leerJugadores().find((x) => x.id === id);
+    const blob = j ? await fotoComoImagen(claveFoto(j.id)) : null;
+    if (!blob) return null;
+    const img = await cargarImagen(blob);
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    return circuloDe(img, mul(limitar(j.A, j.w, j.h), [j.w / w, 0, 0, j.h / h, 0, 0]), lado);
+}
+export async function circuloDeArchivo(archivo, lado = 768) {
+    const img = await cargarImagen(archivo);
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    let A = null;
+    try {
+        A = await encuadreAutomatico(img, w, h);
+    } catch {
+        /* sin la automática: como entra al subirla */
+    }
+    return circuloDe(img, limitar(A ?? encuadreInicial(w, h), w, h), lado);
+}
+
 // ---------- El PNG ----------
 // La gráfica entera, de `lado` × `lado` (3375 como las de Canva), con la foto original: transparente afuera del aro.
 async function armarPNG(j, lado) {

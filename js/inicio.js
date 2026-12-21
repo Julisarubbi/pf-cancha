@@ -160,6 +160,11 @@ export function htmlInicio() {
       <p>Los once de un partido recordado en la cancha, con un «?» en cada puesto: el hincha los va diciendo y aparecen. Las finales del Real Madrid y del Barcelona, los clásicos de River, Boca y más, de MapaFut.</p>
       <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span><span style="background:#5A6075">NO LO DIJO</span></span><small>Celular acostado</small></span>
     </a>
+    <a class="juego-tarjeta" href="#/panyqueso">
+      <span class="juego-cabeza"><h2>Pan y queso</h2><span class="juego-ir">${seguir}</span></span>
+      <p>Dos equipos y, puesto por puesto, el hincha elige con cuál se queda: el elegido vuela a su lugar en la cancha y al final queda el once que armó. Con fotos de la biblioteca del taller.</p>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">EQUIPO 1</span><span style="background:#E63946">EQUIPO 2</span></span><small>Celular acostado</small></span>
+    </a>
     <a class="juego-tarjeta" href="#/juntos">
       <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>
       <p>Dos jugadores en dos figuritas y un escudo con «?»: con ACERTÓ gira y aparece el club donde jugaron juntos. El video sale sin fondo, para encima de la grabación.</p>
