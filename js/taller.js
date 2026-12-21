@@ -27,7 +27,7 @@ import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { recibirDelTaller } from './categorias.js';
 import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
-import { DIBUJOS_ARO, aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
+import { DIBUJOS_ARO, EQUIPOS_ARO, aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
 
 const N = 3375;
 const C = N / 2;
@@ -627,14 +627,15 @@ function pantallaSubir() {
 <section class="pagina taller">
   <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">Subir fotos</h1>
-  <p class="bajada">${porSubir.length} ${porSubir.length === 1 ? 'foto elegida' : 'fotos elegidas'}. Revisá el nombre y el país de cada una: el país es el del aro.</p>
+  <p class="bajada">${porSubir.length} ${porSubir.length === 1 ? 'foto elegida' : 'fotos elegidas'}. Revisá el nombre y el aro de cada una: va con la bandera del país o con los colores del equipo.</p>
   <div class="taller-subidas">${porSubir
       .map(
           (s, i) => `<div class="taller-subida">
     <img src="${s.url}" alt="">
     <div class="taller-subida-datos">
       <input type="text" data-nombre="${i}" value="${esc(s.nombre)}" placeholder="Nombre del jugador" aria-label="Nombre del jugador" maxlength="60" autocomplete="off">
-      <select data-pais="${i}" aria-label="País del aro">${opcionesPais(s.pais)}</select>
+      <select data-pais="${i}" aria-label="${s.aro ? 'País' : 'País del aro'}">${opcionesPais(s.pais)}</select>
+      <button type="button" class="taller-subida-aro${s.aro ? ' activo' : ''}" data-aro-de="${i}">${s.aro ? `<canvas width="44" height="44" aria-hidden="true"></canvas><span>Aro: ${esc(s.aro.nombre || 'colores a mano')}</span><b>Cambiar</b>` : '<span>Colores del equipo</span><b>Elegir</b>'}</button>
     </div>
     <button type="button" class="taller-quitar" data-quitar="${i}" aria-label="Quitar esta foto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>`
@@ -646,8 +647,11 @@ function pantallaSubir() {
 </section>`;
     for (const campo of app.querySelectorAll('[data-nombre]')) campo.oninput = () => (porSubir[+campo.dataset.nombre].nombre = campo.value);
     for (const campo of app.querySelectorAll('[data-pais]')) campo.onchange = () => (porSubir[+campo.dataset.pais].pais = campo.value);
+    for (const b of app.querySelectorAll('[data-aro-de].activo')) pintarDibujoAro(b.querySelector('canvas').getContext('2d'), porSubir[+b.dataset.aroDe].aro, 22, 22, 0, 22);
     const decir = notaEn('taller-nota');
     app.onclick = (e) => {
+        const aroDe = e.target.closest('[data-aro-de]');
+        if (aroDe) return aroDeSubida(porSubir[+aroDe.dataset.aroDe]);
         const quitar = e.target.closest('[data-quitar]');
         if (quitar) {
             const [s] = porSubir.splice(+quitar.dataset.quitar, 1);
@@ -723,7 +727,7 @@ async function guardarSubidas(boton, decir) {
             const auto = conAutomatica ? await encuadreAutomatico(img, w, h).catch(() => null) : null;
             if (conAutomatica && !auto) sinCara++;
             const A0 = limitar(auto ?? encuadreInicial(w, h), w, h);
-            const j = { id, nombre, pais: s.pais, w, h, A: A0.slice(), A0, hecha: false, fecha: Date.now(), auto: !!auto };
+            const j = { id, nombre, pais: s.pais, ...(s.aro ? { aro: s.aro } : {}), w, h, A: A0.slice(), A0, hecha: false, fecha: Date.now(), auto: !!auto };
             lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
             if (!guardarJugadores(lista)) break;
             const vista = achicada(img, LADO_VISTA);
@@ -1220,17 +1224,21 @@ function htmlAro(b, todos) {
     <label class="taller-campo"><span>Equipo (si querés)</span><input type="text" id="taller-aro-nombre" value="${esc(a.nombre)}" placeholder="Racing" maxlength="40" autocomplete="off"></label>
     <div class="taller-aro-colores">${a.colores.map((c, i) => `<input type="color" data-aro-color="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1}">`).join('')}${a.colores.length > 1 ? '<button type="button" class="chip" data-aro-menos aria-label="Un color menos">−</button>' : ''}${a.colores.length < 3 ? '<button type="button" class="chip" data-aro-mas>+ Color</button>' : ''}</div>
   </div>` : ''}</div>
-  ${b.colores ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${a.dibujo === k}" data-aro-dibujo="${k}">${t}</button>`).join('')}</div>
+  ${b.colores ? `<div class="taller-equipos" role="group" aria-label="Equipos">${EQUIPOS_ARO.map((q, i) => `<button type="button" class="chip${a.nombre === q.nombre ? ' activo' : ''}" data-equipo-aro="${i}"><canvas width="40" height="40" aria-hidden="true"></canvas>${esc(q.nombre)}</button>`).join('')}</div>
+  <div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${a.dibujo === k}" data-aro-dibujo="${k}">${t}</button>`).join('')}</div>
   ${a.dibujo === 'banda' ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Hacia dónde va la banda"><button type="button" class="chip${a.sentido !== 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido !== 'sube'}" data-aro-sentido="baja">↘ Baja</button><button type="button" class="chip${a.sentido === 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido === 'sube'}" data-aro-sentido="sube">↗ Sube</button></div>` : ''}
   ${['bastones', 'salvavidas'].includes(a.dibujo) ? `<label class="taller-campo taller-aro-cantidad"><span>${a.dibujo === 'bastones' ? 'Bastones' : 'Pedazos de cada color'}: <b>${a.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${a.cantidad}" data-aro-cantidad></label>` : ''}` : ''}`;
 }
-function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
+// `subida`: la foto todavía no está en la biblioteca (pantalla «Subir fotos»): sin «Borrar» y, si hay varias, con
+// «Poner en todas» (guardarTodas).
+function hojaDatos({ titulo, j, b, todos, subida, guardarTodas, guardar, despues }) {
     // La muestra: la gráfica chica y, alrededor, el aro bien grueso (en la gráfica es finito y no se llegan a ver los
     // colores en chiquito).
     const muestra = () => {
         const cv = document.getElementById('taller-aro-muestra');
         const grueso = document.getElementById('taller-aro-grueso');
         if (!cv || !grueso) return;
+        for (const chip of document.querySelectorAll('[data-equipo-aro]')) pintarDibujoAro(chip.querySelector('canvas').getContext('2d'), aroLimpio(EQUIPOS_ARO[+chip.dataset.equipoAro]), 20, 20, 0, 20);
         const x = { ...j, pais: b.pais, aro: aroDeBorrador(b) };
         dibujar(cv, x, null, false);
         vistaDe(j).then((v) => cv.isConnected && dibujar(cv, { ...j, pais: b.pais, aro: aroDeBorrador(b) }, v, false));
@@ -1258,7 +1266,8 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
   <label class="taller-campo"><span>${b.colores ? 'País (para la ficha y «El mejor, por país»)' : 'País del aro'}</span><select id="taller-pais-elegir"><option value=""${b.pais ? '' : ' selected'}>Sin bandera</option>${BANDERAS.map((p) => `<option${p === b.pais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`}
   ${htmlAro(b, todos)}
   <button type="button" class="boton hoja-listo" data-guardar>${todos ? 'Poner en todos' : 'Guardar'}</button>
-  ${todos ? '' : '<button type="button" class="ronda-texto rojo" data-borrar>Borrar de la biblioteca</button>'}`
+  ${guardarTodas ? '<button type="button" class="boton gris" data-guardar-todas>Poner este aro en todas</button>' : ''}
+  ${todos || subida ? '' : '<button type="button" class="ronda-texto rojo" data-borrar>Borrar de la biblioteca</button>'}`
         }),
         tocar: (e) => {
             const t = e.target;
@@ -1268,6 +1277,10 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
             else if (t.closest('[data-aro-menos]')) b.aro.colores.pop();
             else if (t.closest('[data-aro-dibujo]')) b.aro.dibujo = t.closest('[data-aro-dibujo]').dataset.aroDibujo;
             else if (t.closest('[data-aro-sentido]')) b.aro.sentido = t.closest('[data-aro-sentido]').dataset.aroSentido;
+            else if (t.closest('[data-equipo-aro]')) {
+                const q = EQUIPOS_ARO[+t.closest('[data-equipo-aro]').dataset.equipoAro];
+                b.aro = { cantidad: 8, sentido: 'baja', ...q, colores: [...q.colores] };
+            } else if (t.closest('[data-guardar-todas]')) return guardarTodas();
             else if (t.closest('[data-guardar]')) return guardar();
             else if (t.closest('[data-borrar]')) {
                 cerrarHoja();
@@ -1298,6 +1311,40 @@ function hojaDatos({ titulo, j, b, todos, guardar, despues }) {
     requestAnimationFrame(muestra);
 }
 const borradorDe = (j) => ({ nombre: j.nombre, pais: j.pais, colores: Boolean(j.aro), aro: j.aro ? { ...j.aro, colores: [...j.aro.colores] } : { colores: ['#75AADB', '#FFFFFF'], dibujo: 'mitades', cantidad: 8, sentido: 'baja', nombre: '' } });
+// El aro de una foto antes de guardarla, en «Subir fotos» (PF, 21/12/2026: ahí solo se podía elegir el país). La muestra
+// usa la foto elegida, llenando el círculo; la automática la acomoda después, al guardar.
+async function aroDeSubida(s) {
+    const img = await cargarImagen(s.archivo).catch(() => null);
+    if (!img || !porSubir.includes(s)) return;
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const { cv, f } = achicada(img, LADO_VISTA);
+    const A = encuadreInicial(w, h);
+    const j = { id: 'subida', nombre: s.nombre, pais: s.pais, aro: s.aro ?? null, w, h, A, A0: A };
+    vistas.set('subida', Promise.resolve({ vista: cv, f }));
+    const b = { ...borradorDe(j), colores: true };
+    const aplicar = () => {
+        s.nombre = b.nombre;
+        s.pais = b.pais;
+        s.aro = aroDeBorrador(b);
+        return 'cerrar';
+    };
+    hojaDatos({
+        titulo: s.nombre.trim() || 'El aro',
+        j,
+        b,
+        subida: true,
+        guardar: aplicar,
+        guardarTodas: porSubir.length > 1 ? () => {
+            aplicar();
+            for (const x of porSubir) x.aro = s.aro ? { ...s.aro, colores: [...s.aro.colores] } : null;
+            return 'cerrar';
+        } : null,
+        despues: () => {
+            vistas.delete('subida');
+            pantallaSubir();
+        }
+    });
+}
 // Cambiar el nombre, el país o el aro, o borrarlo de la biblioteca.
 function cambiarDatos(j, despues) {
     const b = borradorDe(j);

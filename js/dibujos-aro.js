@@ -9,6 +9,18 @@
 // izquierda a abajo a la derecha, o «sube», de abajo a la izquierda a arriba a la derecha; con 3 colores, la banda
 // lleva bordes del tercero); y salvavidas (pedazos iguales alrededor del aro que alternan los colores).
 export const DIBUJOS_ARO = [['uno', 'Un color'], ['mitades', 'Mitades'], ['franjas', 'Franjas'], ['bastones', 'Bastones'], ['banda', 'Banda'], ['salvavidas', 'Salvavidas']];
+// Los equipos ya armados, para ponerlos de un toque y después cambiarlos si hace falta (PF, 21/12/2026: «personalizar
+// como Boca, etc.»), con los colores de js/estilos.js.
+export const EQUIPOS_ARO = [
+    { nombre: 'Boca', colores: ['#003399', '#F5C400', '#003399'], dibujo: 'franjas' },
+    { nombre: 'River', colores: ['#FFFFFF', '#E1001A'], dibujo: 'banda', sentido: 'baja' },
+    { nombre: 'Racing', colores: ['#5BC0F8', '#FFFFFF'], dibujo: 'bastones', cantidad: 9 },
+    { nombre: 'Independiente', colores: ['#C8102E'], dibujo: 'uno' },
+    { nombre: 'San Lorenzo', colores: ['#1D3A8A', '#D4002A'], dibujo: 'bastones', cantidad: 9 },
+    { nombre: 'Central', colores: ['#003D7D', '#FFD100'], dibujo: 'bastones', cantidad: 9 },
+    { nombre: 'Real Madrid', colores: ['#FFFFFF', '#FEBE10', '#FFFFFF'], dibujo: 'franjas' },
+    { nombre: 'Barcelona', colores: ['#A50044', '#004D98'], dibujo: 'bastones', cantidad: 9 }
+];
 const HEX_ARO = /^#[0-9a-f]{6}$/i;
 export function aroLimpio(a) {
     if (!a || typeof a !== 'object') return null;

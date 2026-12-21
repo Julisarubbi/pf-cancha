@@ -239,7 +239,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
   formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en
   orden, con ↑ ↓ y ×: los dos primeros son el primer duelo; la flecha, con uno a tres colores y un dibujo como el aro de
-  una gráfica del taller, y el color del borde; los colores de la placa del nombre, y cuántas tandas de a dos pasan en
+  una gráfica del taller, y el color del borde; los nombres, cada uno con los colores del aro de su gráfica, que se
+  leen de la imagen (`placaDeGrafica`) y se pueden cambiar de a uno, o iguales para todos; y cuántas tandas de a dos pasan en
   la presentación, con la vista previa); sumar varios de la biblioteca del taller de una vez, en el orden en que se
   tocan; la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller.js`, tal cual: la foto con su aro, o
   subida: el PNG del taller o de Canva); el juego acostado (a la derecha, un botón por cada uno, con su gráfica, VOLVER
@@ -252,7 +253,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   derecha, los dos se corren juntos a la izquierda; al final el que quedó va al centro. La presentación pasa de a dos,
   sin nombres, con la flecha girando en el medio, y al final entran los del primer duelo. En la cancha (1920 × 1080) y
   el video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `duelos`) lleva
-  los jugadores con sus gráficas, `flecha`, `placa`, `tandas`, `desde` (cuándo arranca la presentación; vacío, sola) y
+  los jugadores con sus gráficas (y `placa`, si se eligió a mano), `flecha`, `placas`, `placa`, `tandas`, `desde` (cuándo arranca la presentación; vacío, sola) y
   `presentacion` (los que pasan, elegidos en Rondas como en «¿Se va o se queda?»); cada marca es `{ k, cat }`: el duelo y
   a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
   Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller.
@@ -563,7 +564,8 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   Ctrl+Shift+Z o Ctrl+Y), por jugador. El botón «Deshacer» hace lo mismo que ⌘Z.
 - **Borrar una gráfica** (PF, 19/12/2026): en Ajustar, «Borrar», al lado de «Cambiar nombre o país» (también está
   adentro de esa hoja). Va a la papelera y el aviso de abajo deja deshacerlo.
-- **El aro con los colores del equipo** (PF, 19/12/2026): en Ajustar, «Editar» (nombre, país y aro): «Bandera del país»
+- **El aro con los colores del equipo** (PF, 19/12/2026): en «Subir fotos» (botón «Colores del equipo» de cada foto,
+  con «Poner este aro en todas»; hay equipos ya armados, `EQUIPOS_ARO` en `js/dibujos-aro.js`) y en Ajustar, «Editar» (nombre, país y aro): «Bandera del país»
   o «Colores del equipo», con 1 a 3 colores a mano y cómo se pintan: un color, mitades, franjas, bastones (verticales,
   con su cantidad), banda (↘ baja o ↗ sube; con 3 colores, con bordes) o salvavidas (pedazos alrededor del aro). Es una
   bandera redonda recortada por el aro (`pintarDibujoAro`; `j.aro`, `DIBUJOS_ARO` en `js/taller.js`). El país queda para la ficha y «El mejor, por país».

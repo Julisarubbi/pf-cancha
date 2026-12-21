@@ -25,8 +25,9 @@
 // - El video (dibujarDuelosVideo): sin fondo (transparente o magenta, en 4K), en 1080 × 1920, para ponerlo encima de la
 //   grabación, con su escala y su altura.
 //
-// La ronda trae: jugadores [{ id, nombre, foto }] en orden (los dos primeros son el primer duelo; la foto, la gráfica
-// entera con su aro), placa { fondo, letra, sombra }, flecha { colores, dibujo, cantidad, sentido, borde }, aciertos
+// La ronda trae: jugadores [{ id, nombre, foto, placa? }] en orden (los dos primeros son el primer duelo; la foto, la gráfica
+// entera con su aro; placa, si sus colores se eligieron a mano), placas ('iguales': todos con `placa` { fondo, letra,
+// sombra }; si no, cada uno con los colores de su aro), flecha { colores, dibujo, cantidad, sentido, borde }, aciertos
 // [{ k, cat, momento, aparece? }] (k: el duelo; cat: 0 si eligió al de la izquierda, 1 si eligió al de la derecha;
 // aparece: cuándo entra el de la derecha de ese duelo, si se eligió), desde (cuándo arranca la presentación; null, sola),
 // presentacion (los ids que pasan, en orden; si no está, los `tandas` pares que siguen en la lista) y fin (cuándo
@@ -61,6 +62,70 @@ export async function prepararDuelos(r) {
         /* sigue con la del sistema */
     }
     await Promise.all((r.jugadores ?? []).map((j) => cargar(j?.foto)));
+    for (const j of r.jugadores ?? []) placaDeGrafica(j?.foto);
+}
+
+// ---------- La placa de cada uno ----------
+// PF, 21/12/2026: «los nombres de cada gráfica deben ser personalizados de acuerdo a la gráfica». Los colores salen del
+// aro de su gráfica, leído en la imagen (así anda igual con las del taller y con las subidas): el fondo es el que más
+// ocupa; la letra, otro color del aro si se lee bien encima (si no, blanco o negro), y la sombra, el que queda.
+const placasLeidas = new Map();
+const luz = (c) => {
+    const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+const aHex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+function placaDeGrafica(src) {
+    if (!src) return null;
+    if (placasLeidas.has(src)) return placasLeidas.get(src);
+    const im = lista(src);
+    if (!im) return null; // todavía no cargó
+    const N = 600, medio = N / 2;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(im, 0, 0, N, N);
+    const px = c.getImageData(0, 0, N, N).data;
+    const grupos = [];
+    for (let i = 0; i < 720; i++) {
+        const cos = Math.cos((i / 360) * Math.PI), sen = Math.sin((i / 360) * Math.PI);
+        const en = (radio) => (Math.floor(medio + radio * sen) * N + Math.floor(medio + radio * cos)) * 4;
+        // De afuera para adentro, hasta el borde de la gráfica; el aro mide unos 6 px, así que se lee 3 más adentro.
+        let radio = medio - 1;
+        while (radio > medio * 0.6 && px[en(radio) + 3] < 200) radio--;
+        if (radio <= medio * 0.6) continue;
+        const o = en(radio - 2.5);
+        const color = [px[o], px[o + 1], px[o + 2]];
+        const g = grupos.find((x) => Math.hypot(...x.suma.map((v, k) => v / x.n - color[k])) < 70);
+        if (g) {
+            g.n++;
+            g.suma = g.suma.map((v, k) => v + color[k]);
+        } else grupos.push({ n: 1, suma: color });
+    }
+    const total = grupos.reduce((s, g) => s + g.n, 0);
+    const colores = grupos.filter((g) => g.n > total * 0.05).sort((a, b) => b.n - a.n).map((g) => {
+        const m = g.suma.map((v) => v / g.n);
+        return Math.min(...m) > 235 ? [255, 255, 255] : m;
+    });
+    // Si el blanco le gana por poco a un color (los bastones de Racing), el fondo es el color.
+    const cuenta = grupos.map((g) => g.n).sort((a, b) => b - a);
+    if (colores.length > 1 && colores[0].every((v) => v === 255) && cuenta[0] < cuenta[1] * 1.6) colores.unshift(...colores.splice(1, 1));
+    let placa = null;
+    if (colores.length) {
+        const [fondo, ...otros] = colores;
+        const seLee = otros.filter((x) => contraste(fondo, x) >= 3.5).sort((a, b) => contraste(fondo, b) - contraste(fondo, a))[0];
+        const letra = seLee ?? (contraste(fondo, [255, 255, 255]) >= 3.5 ? [255, 255, 255] : [11, 11, 11]);
+        const sombra = otros.find((x) => x !== seLee) ?? letra;
+        placa = { fondo: aHex(fondo), letra: aHex(letra), sombra: aHex(sombra) };
+    }
+    placasLeidas.set(src, placa);
+    return placa;
+}
+// La que va: la misma para todos (r.placas 'iguales'), la elegida a mano para ese jugador (j.placa) o la de su gráfica.
+export function placaDeJugador(r, j) {
+    if (r?.placas === 'iguales') return placaDe(r);
+    return placaDe({ placa: { ...(placaDeGrafica(j?.foto) ?? {}), ...(j?.placa ?? {}) } });
 }
 
 // ---------- Las medidas (en el cuadro de 1080 × 1920) ----------
@@ -352,7 +417,6 @@ function escena(c, t, r, marcas) {
     const jug = r.jugadores ?? [];
     if (jug.length < 2) return;
     const porId = new Map(jug.map((j) => [j.id, j]));
-    const placa = placaDe(r);
     const f = flechaDe(r);
     const P = presentacionDuelos(r);
     const D = tiemposDuelos(r, marcas);
@@ -365,13 +429,13 @@ function escena(c, t, r, marcas) {
         if (t < ent || qs >= 1) return;
         tanda.forEach((id, lado) => {
             const x = lado ? lerp(1080 + FUERA, XD, qe) + qs * (FUERA + 1080 - XD) : lerp(-FUERA, XI, qe) - qs * (XI + FUERA);
-            grafica(c, porId.get(id), x, Y, placa, { nombre: false });
+            grafica(c, porId.get(id), x, Y, null, { nombre: false });
         });
     });
     // Los del duelo.
     jug.forEach((j, p) => {
         const x = xDe(p, t, r, D, P, centro);
-        if (x !== null) grafica(c, j, x, Y, placa);
+        if (x !== null) grafica(c, j, x, Y, placaDeJugador(r, j));
     });
     // La flecha, siempre encima: en la presentación da vueltas en el medio; en cada elección cae como un sello.
     if (P.tandas.length) {
