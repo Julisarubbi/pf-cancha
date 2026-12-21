@@ -1444,6 +1444,12 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-pares .chip:disabled { opacity: 0.35; cursor: default; }
 .pyq-duelos { display: flex; flex-direction: column; gap: 8px; }
 .pyq-duelo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px 8px; padding: 8px 10px 10px; border-radius: 12px; background: #0d1410; }
+.pyq-duelo.uno { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) { .pyq-duelo.uno .pyq-celda { flex-direction: row; } .pyq-duelo.uno .pyq-celda input { text-align: left; } }
+.pyq-equipos.uno { grid-template-columns: minmax(0, 1fr); }
+.pyq-elegir.pyq-dijo { flex: 2 1 0; }
+.pyq-elegir.pyq-dijo b { font-size: 24px; }
+.pyq-elegir.pyq-dijo small { font-size: 12px; }
 .pyq-lugar { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
 .pyq-vs { font: 14px Anton, Impact, sans-serif; color: #FFD23F; }
 .pyq-celda { display: flex; align-items: center; gap: 8px; min-width: 0; }

@@ -166,6 +166,11 @@ export function htmlInicio() {
       <span class="juego-cabeza"><h2>Pan y queso</h2><span class="juego-ir">${seguir}</span></span>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">EQUIPO 1</span><span style="background:#E63946">EQUIPO 2</span></span></span>
     </a>
+    <a class="juego-tarjeta con-portada" href="#/ideal">
+      ${portada('ideal')}
+      <span class="juego-cabeza"><h2>11 ideal</h2><span class="juego-ir">${seguir}</span></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span></span></span>
+    </a>
     <a class="juego-tarjeta con-portada" href="#/juntos">
       ${portada('juntos')}
       <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>

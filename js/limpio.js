@@ -121,12 +121,14 @@ async function pedirMicrofono() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!motor || motor.state === 'closed') motor = new AC();
         const ac = motor;
-        const resumen = ac.resume(); // dentro del toque, antes de esperar el permiso
+        // Dentro del toque, antes de esperar el permiso. Con su catch ya puesto: si se sale del juego mientras tanto, el
+        // motor se cierra y esta promesa falla, aunque el permiso no llegue nunca.
+        const resumen = ac.resume().catch(() => {});
         const mia = vez;
         const stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
-        await resumen.catch(() => {});
+        await resumen;
         if (ac.state !== 'running') await ac.resume().catch(() => {});
         if (mia !== vez || mic) {
             // Se salió del juego mientras tanto (o ya había otro andando): se suelta.

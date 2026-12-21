@@ -170,6 +170,23 @@ const listas = await pagina.evaluate(async () => {
         });
         return { r, t: t + 1.2, cancha: (c, tt) => M.dibujarPanYQuesoCancha(c, tt, r, r.aciertos) };
     };
+    // 11 ideal: el once de River, con la cámara en el décimo, que recién apareció (los de atrás, ya dichos).
+    portadas.ideal = async () => {
+        const I = await import('/js/ideal-video.js');
+        const l = PLANTELES['banda-roja'].jugadores;
+        const de = (p, n) => l.filter((j) => j.puesto === p).slice(0, n);
+        const once = [...de('ARQUERO', 1), ...de('DEFENSOR', 4), ...de('MEDIOCAMPISTA', 3), ...de('DELANTERO', 3)];
+        const r = ronda('ideal', { formacion: '4-3-3', titulo: 'MI 11 IDEAL', entra: 0, equipos: [{ nombre: 'RIVER', anio: '', tipo: 'escudo', img: RIVER, color: '#E30613' }], duelos: once.map((j) => ({ a: { nombre: j.apellido, foto: j.foto }, b: { nombre: '', foto: null } })), fin: Infinity });
+        const orden = I.ordenIdeal(r);
+        let t = I.ENTRA + I.ZOOM + 0.6;
+        r.aciertos = orden.slice(0, 10).map((k) => {
+            const a = { k, cat: 0, momento: t };
+            t += 1.6;
+            return a;
+        });
+        const T = I.tiemposIdeal(r, r.aciertos);
+        return { r, t: T.at(-2).m + I.QUEDA, cancha: (c, tt) => I.dibujarIdealCancha(c, tt, r, r.aciertos) };
+    };
 
     // Las de cada club (la página del club): cada juego con los datos de ese club, como los arma el juego.
     const { CLUBES } = await import('/js/inicio.js');

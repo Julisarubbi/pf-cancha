@@ -220,7 +220,18 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. En la cancha (1920 × 1080) y el
   video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `panyqueso`) lleva
   los equipos, los duelos con sus fotos, `presenta`, `entra` y `fin`; cada marca es `{ k, cat }`: el duelo y el equipo
-  que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2).
+  que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2). Con DT (chip «Con DT» en la
+  edición, `conDT` y `dt: { a, b }`, foto con el puesto `dt`): un duelo más al final, y su ficha con «DT» abajo a la
+  derecha de la cancha, un poco más chica, con el nombre adentro de la línea (`LUGAR_DT`).
+- **11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
+  `js/panyqueso.js`): un solo equipo, la formación, lo que dice el cartel (`titulo`, «MI 11 IDEAL» si queda vacío), un
+  jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha entra entera, la cámara hace
+  zoom al arquero y, cada vez que lo dice (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha y la
+  cámara pasa al siguiente: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
+  primero) y el DT al final (`ordenIdeal`). Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
+  y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
+  `pfc:ideal:ediciones` y las fotos en `ideal:<edición>:<puesto>:a`. La ronda (juego `ideal`) lleva lo mismo que la del
+  pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y

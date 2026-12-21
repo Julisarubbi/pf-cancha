@@ -74,7 +74,7 @@ const vDeY = (y) => {
 // largos de la maqueta, de 0,02 en 0,02; la 4-2-3-1, de 0,01 en 0,01): los tamaños que aprobó PF.
 const V0 = 0.07, V1 = 0.8;
 const ABRE = { 1: 0, 2: 0.34, 3: 0.58, 4: 0.76, 5: 0.84 };
-const PUESTO = { ARQ: 'Arquero', DEF: 'Defensor', VOL: 'Volante', MED: 'Mediocampista', ENG: 'Enganche', DEL: 'Delantero' };
+const PUESTO = { ARQ: 'Arquero', DEF: 'Defensor', VOL: 'Volante', MED: 'Mediocampista', ENG: 'Enganche', DEL: 'Delantero', DT: 'DT' };
 const LADOS = { 1: [''], 2: ['izquierda', 'derecha'], 3: ['izquierda', 'centro', 'derecha'], 4: ['izquierda', 'centro izquierda', 'centro derecha', 'derecha'], 5: ['izquierda', 'centro izquierda', 'centro', 'centro derecha', 'derecha'] };
 function porLineas(lineas, puestos, alturas = null, anchos = null) {
     const y0 = Y(V0), y1 = Y(V1);
@@ -95,6 +95,13 @@ export const FORMACIONES_PYQ = {
     '2-3-1': { texto: 'Fútbol 7 · 2-3-1', escala: 0.74, lugares: porLineas([1, 2, 3, 1], ['ARQ', 'DEF', 'MED', 'DEL']) }
 };
 export const formacionDe = (r) => FORMACIONES_PYQ[r?.formacion] ?? FORMACIONES_PYQ['4-3-3'];
+// El DT (PF, 21/12/2026: «habría que agregarle la ubicación al entrenador»; «yo lo pondría a la derecha» y que el
+// nombre quede arriba de la línea blanca): abajo a la derecha, donde ninguna formación tiene a nadie, un poco más chico
+// que los jugadores (escala), así su ficha y su nombre entran enteros adentro de la cancha (medido con nombres de hasta
+// «MARTÍNEZ QUARTA», en todas las formaciones). Va último, después de los delanteros.
+export const LUGAR_DT = { u: 0.7, v: 0.075, puesto: 'DT', lado: '', escala: 0.85 };
+// Los lugares de una ronda: los de la formación y, si va con DT (r.conDT), el suyo al final.
+export const lugaresDe = (r) => (r?.conDT ? [...formacionDe(r).lugares, LUGAR_DT] : formacionDe(r).lugares);
 // Cómo se llama cada lugar («Defensor · izquierda»), para la edición y los botones.
 export const nombreDelLugar = (l) => (l.lado ? `${PUESTO[l.puesto]} · ${l.lado}` : PUESTO[l.puesto]);
 export const puestoCorto = (l) => PUESTO[l.puesto];
@@ -105,19 +112,20 @@ function medida(n, v, escala) {
     const r = (escalaMedida ?? escala) * (n > 7 ? 86 : 100) * (0.84 + 0.16 * sv(v));
     return { r, tam: Math.round(r * 0.38) };
 }
-function fichasDe(f) {
-    const n = f.lugares.length;
-    return f.lugares.map((l) => {
-        const { r, tam } = medida(n, l.v, f.escala);
+export function fichasDe(r) {
+    const f = formacionDe(r);
+    const n = f.lugares.length; // el tamaño, por los de la formación (el DT no cuenta)
+    return lugaresDe(r).map((l) => {
+        const m = medida(n, l.v, f.escala);
+        const r = m.r * (l.escala ?? 1), tam = l.escala ? Math.round(r * 0.38) : m.tam;
         const x = X(l.u, l.v), y = Y(l.v) - r * 0.35;
         return { x, y, r, tam, py: y + r * 0.86 };
     });
 }
 // Para medir la escala: si alguna placa pisa a otra, con estos nombres y esta escala.
-export function seTocan(c, formacion, nombres, escala) {
-    const f = FORMACIONES_PYQ[formacion];
+export function seTocan(c, formacion, nombres, escala, conDT = false) {
     escalaMedida = escala;
-    const k = fichasDe(f).map((p, i) => {
+    const k = fichasDe({ formacion, conDT }).map((p, i) => {
         c.font = `${p.tam}px Anton`;
         const w = Math.min(c.measureText(nombres[i % nombres.length]).width, maxTexto(p)) + p.tam, h = p.tam * 1.38;
         return [Math.min(p.x - p.r * 1.1, p.x - w / 2), p.y - p.r * 1.1, Math.max(p.x + p.r * 1.1, p.x + w / 2), p.py + h / 2];
@@ -142,7 +150,7 @@ export const SIGUE = ANTES_DE_VOLAR + VUELO; // cuánto después de elegir arran
 // Los pares de la presentación (los índices de los duelos): de adelante para atrás, los delanteros primero, y al final
 // los arqueros (el 0), que se quedan.
 export function presentacionDe(r) {
-    const n = (r.duelos ?? []).length;
+    const n = Math.min((r.duelos ?? []).length, formacionDe(r).lugares.length); // el DT no pasa en la presentación
     const N = Math.max(0, Math.min(Math.round(Number(r.presenta) || 0), n - 1));
     return [...Array.from({ length: N }, (_, j) => n - 1 - j), 0];
 }
@@ -239,7 +247,7 @@ function insignia(c, eq, x, y, r) {
 }
 // Una ficha: la foto en círculo con el aro de su equipo, la insignia arriba a la derecha y la placa inclinada montada
 // sobre la parte de abajo. Sin jugador (eq null), un lugar vacío: una silueta clarita.
-function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true } = {}) {
+function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false } = {}) {
     if (alfa <= 0) return;
     c.save();
     c.globalAlpha *= alfa;
@@ -282,6 +290,12 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
     }
     c.restore();
     if (eq) insignia(c, eq, x + r * 0.74, y - r * 0.7, r * 0.22);
+    // El DT lleva su cartelito, arriba a la izquierda (también su lugar vacío, así se ve que es el del DT).
+    if (dt) {
+        const tt = Math.round(r * 0.34);
+        inclinado(c, x - r * 0.72, y - r * 0.78, tt * 1.9, tt * 1.25, '#FFD23F');
+        texto(c, 'DT', x - r * 0.72, y - r * 0.78 - 1, `${tt}px Anton`, '#0B0B0B');
+    }
     const nombre = String(jug?.nombre ?? '').trim().toUpperCase();
     if (eq && conNombre && nombre && nombreAlfa > 0) {
         c.save();
@@ -410,8 +424,8 @@ function encabezado(c, r) {
 // Los duelos y la presentación van grandes, en el centro.
 const GRANDE = { cy: 1080, r: 200, gap: 262 };
 function escena(c, t, r, marcas) {
-    const f = formacionDe(r);
-    const K = fichasDe(f);
+    const K = fichasDe(r);
+    const esDT = (k) => Boolean(r.conDT) && k === K.length - 1;
     const duelos = r.duelos ?? [];
     const n = Math.min(K.length, duelos.length);
     const entra = r.entra ?? 0;
@@ -427,8 +441,8 @@ function escena(c, t, r, marcas) {
         const d = D[k];
         const aterriza = d && Number.isFinite(d.e) ? d.e + SIGUE : Infinity;
         if (k < n && t >= aterriza) {
-            ficha(c, p.x, p.y, p.r, jug(k, d.cat), eq(d.cat), { tam: p.tam, py: p.py, brillo: 1 - av(t, aterriza, 0.5) });
-        } else ficha(c, p.x, p.y, p.r * 0.8, null, null, {});
+            ficha(c, p.x, p.y, p.r, jug(k, d.cat), eq(d.cat), { tam: p.tam, py: p.py, brillo: 1 - av(t, aterriza, 0.5), dt: esDT(k) });
+        } else ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k) });
     }
     // La cancha un poco más oscura mientras pasan los grandes del centro.
     const t0 = D[0]?.t ?? Infinity;
@@ -487,13 +501,13 @@ function escena(c, t, r, marcas) {
                 }
                 if (vuelo >= 1) return;
                 const g = 1 - eio(vuelo);
-                ficha(c, x, y, rr, j, e, { nombreAlfa: vuelo > 0 ? 1 : nom, tam: Math.round(tam * g + p.tam * (1 - g)), py: y + rr * 0.86, brillo: t >= d.e ? 0.6 * (1 - av(t, d.e + 0.25, 0.5)) : 0 });
+                ficha(c, x, y, rr, j, e, { nombreAlfa: vuelo > 0 ? 1 : nom, tam: Math.round(tam * g + p.tam * (1 - g)), py: y + rr * 0.86, brillo: t >= d.e ? 0.6 * (1 - av(t, d.e + 0.25, 0.5)) : 0, dt: esDT(k) });
             } else if (elegido) {
                 if (sale >= 1) return;
                 rr = GRANDE.r * (1 - 0.12 * sale);
                 y = GRANDE.cy + sale * 60;
-                ficha(c, x, y, rr, j, e, { nombreAlfa: nom, tam, py: y + rr * 0.86, alfa: 1 - sale, gris: av(t, d.e, 0.3) });
-            } else ficha(c, x, y, rr, j, e, { nombreAlfa: nom, tam, py: y + rr * 0.86, alfa: 1 - seVa });
+                ficha(c, x, y, rr, j, e, { nombreAlfa: nom, tam, py: y + rr * 0.86, alfa: 1 - sale, gris: av(t, d.e, 0.3), dt: esDT(k) });
+            } else ficha(c, x, y, rr, j, e, { nombreAlfa: nom, tam, py: y + rr * 0.86, alfa: 1 - seVa, dt: esDT(k) });
         });
         // El VS, después de los nombres, ya quietos.
         const vs = eo(av(t, d.t + 0.55, 0.3)) * (elegido ? 1 - av(t, d.e, 0.25) : 1 - seVa);
@@ -564,3 +578,6 @@ export function dibujarPanYQuesoVideo(c, t, r, marcas = r.aciertos, { fondo = tr
     escena(c, t, r, marcas);
     c.restore();
 }
+
+// Las piezas que comparte el 11 ideal (js/ideal-video.js): la cancha, las fichas, la insignia y las cuentas.
+export const PIEZAS = { E, X, Y, sv, quad, texto, inclinado, insignia, ficha, cancha, colorDe, luz, cl, av, eo, eio };

@@ -28,6 +28,7 @@ import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -366,6 +367,55 @@ const panyqueso = {
     fotos: false
 };
 
+// 11 ideal (PF, 21/12/2026): cada marca es un puesto que nombró (a.k, el lugar), en el orden de la cámara; en su
+// momento aparece el jugador y la cámara pasa al siguiente. «Aparece» (r.entra): cuándo sale la cancha entera, antes
+// del zoom al arquero. «Termina» (r.fin): si no los dijo a todos, ahí se aleja la cámara.
+const APARECE_IDEAL = {
+    que: 'cancha',
+    campo: 'entra',
+    rotulo: 'Aparece',
+    tiene: (r, k) => k === 0,
+    tiempo: (r) => r.entra ?? 0,
+    limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ENTRA_IDEAL - ZOOM_IDEAL - MIN_IDEAL)],
+    elegido: () => true,
+    aca: 'Que aparezca en el cursor'
+};
+const ideal = {
+    titulo: '11 ideal',
+    tituloDe: (r) => `11 ideal${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: VISTA_IDEAL.ancho,
+    alto: VISTA_IDEAL.alto,
+    salida: SALIDA_IDEAL,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_IDEAL,
+    preparar: (r) => prepararPanYQueso(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarIdealVideo(c, t, r, marcas, opciones),
+    // Hasta 2,5 s después de que la cámara terminó de alejarse.
+    duracion: (r) => {
+        const aleja = alejaIdeal(r);
+        return decima(Math.max(Number.isFinite(aleja) ? aleja + ALEJA_IDEAL : 0, Number.isFinite(r.fin) ? r.fin : 0, ...r.aciertos.map((a) => a.momento)) + 2.5);
+    },
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    etiqueta: (r, a) => {
+        const n = (r.duelos ?? []).length;
+        return { corto: String(r.duelos?.[a.k]?.a?.nombre ?? '?').toUpperCase(), detalle: r.conDT && a.k === n - 1 ? 'DT' : 'LO DIJO', color: r.equipos?.[0]?.color ?? '#19e065', frase: 'aparece en su lugar' };
+    },
+    resumen: (r) => `${r.aciertos.length} de ${ordenIdeal(r).filter((k) => k < (r.duelos ?? []).length).length}`,
+    // Cada uno, después de que la cámara llegó a su lugar, y sin pisar el siguiente.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        const T = tiemposIdeal(r, r.aciertos.slice(0, Math.max(0, k)));
+        const llega = T.at(-1)?.llega ?? 0;
+        const sigue = r.aciertos[k + 1];
+        const min = llega + MIN_IDEAL;
+        return [min, sigue ? Math.max(min, sigue.momento - QUEDA_IDEAL - PASA_IDEAL - MIN_IDEAL) : Infinity];
+    },
+    inicio: (r) => r.entra ?? 0,
+    extras: [APARECE_IDEAL, TERMINA],
+    fotos: false
+};
+
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const svsq = {
@@ -644,7 +694,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
