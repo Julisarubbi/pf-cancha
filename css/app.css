@@ -1625,7 +1625,14 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .taller-filtros input, .taller-filtros select { height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .taller-filtros input { flex: 1 1 auto; }
 .taller-filtros select { flex: 0 0 auto; max-width: 50%; }
-.taller-elegir { display: flex; justify-content: flex-end; }
+.taller-elegir { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; }
+.taller-orden { display: flex; gap: 6px; margin-right: auto; }
+.taller-elegir .ronda-texto[hidden], .taller-grupo[hidden] { display: none; }
+.taller-grupo { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--borde); }
+.taller-grupo-cabeza { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 4px; }
+.taller-grupo-cabeza h2 { min-width: 0; margin: 0; font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taller-grupo-cabeza small { margin-right: auto; font-size: 13px; font-weight: 700; color: var(--apagado); }
+.taller-grupo-cabeza .ronda-texto { flex: none; margin: 0; }
 .taller-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin-top: 4px; }
 .taller-mini { position: relative; display: flex; flex-direction: column; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--suave); font: inherit; text-align: center; cursor: pointer; }
 .taller-mini[hidden] { display: none; }

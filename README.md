@@ -548,7 +548,11 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
 Canva la gráfica de cada jugador, se sube la foto normal, se acomoda en el círculo con el aro de la bandera y sale el PNG
 de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/taller.js`.
 
-- **Biblioteca** (`#/taller`): los jugadores ya hechos, con buscador y filtro por país. Se tocan para elegirlos y abajo
+- **Biblioteca** (`#/taller`): los jugadores ya hechos, por tanda (PF, 21/12/2026): la última que se subió, arriba de
+  todo, y adentro en el orden en que se subieron; lo que se sube con menos de dos horas de diferencia es la misma tanda.
+  A cada tanda se le puede poner nombre o elegirla entera, y «Mover a…» pasa a otra tanda los elegidos (o los separa en
+  una nueva). También en A–Z, con buscador y filtro por país. El orden que se ve es el que pasa a «Ajustar» y «Ver
+  juntos». Cada jugador lleva su `grupo`; los nombres, en `pfc:taller:nombres-tandas`. Se tocan para elegirlos y abajo
   aparecen «Ver juntos» y «Ajustar». «+ Subir fotos» elige una o varias fotos del celular.
 - **Subir** (`#/taller/subir`): el nombre (sale del nombre del archivo si no es «IMG_…»; si trae el país, el país va al
   aro) y el país del aro, de las banderas de `banderas/` (o «Sin bandera», aro blanco). Si ya hay uno con el mismo

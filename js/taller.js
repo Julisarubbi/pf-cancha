@@ -39,6 +39,8 @@ const LADO_VISTA = 1400; // para dibujar mientras se ajusta (la original se usa 
 const DATOS = 'pfc:taller:jugadores';
 const TANDA = 'pfc:taller:tanda';
 const ULTIMO_PAIS = 'pfc:taller:ultimo-pais';
+const ORDEN = 'pfc:taller:orden'; // la biblioteca: 'tandas' (de entrada) o 'az'
+const NOMBRES_TANDAS = 'pfc:taller:nombres-tandas'; // { grupo: nombre }
 const FORMATO = 'pf-cancha-taller';
 const VERSION = 1;
 const MAX_RECIBIR = 300;
@@ -124,7 +126,7 @@ const jugadorValido = (j) =>
 const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '', aro: aroLimpio(j.aro) }));
 function guardarJugadores(lista) {
     try {
-        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
+        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro, grupo }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(typeof grupo === 'string' ? { grupo } : {}), ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
         return true;
     } catch {
         alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
@@ -474,13 +476,115 @@ function pintarMinis(contenedor, lista) {
     }
 }
 
+// ---------- Las tandas de la biblioteca ----------
+// PF, 21/12/2026: armando una tanda, los jugadores se le mezclaban con el resto (la biblioteca iba por orden
+// alfabético). Ahora van por tanda, la última arriba de todo, y adentro en el orden en que se subieron. Cada jugador
+// lleva su `grupo` ('g' y la hora en que arrancó); los que no lo tienen lo toman por la hora en que se subieron: lo que
+// se sube con menos de dos horas de diferencia es la misma tanda.
+const CORTE_TANDA = 2 * 3600 * 1000;
+const horaDe = (j) => Number(j.fecha) || 0;
+function conGrupos() {
+    const lista = leerJugadores();
+    if (lista.every((j) => typeof j.grupo === 'string')) return lista;
+    let antes = null;
+    const grupos = new Map();
+    for (const j of lista.slice().sort((a, b) => horaDe(a) - horaDe(b))) {
+        const grupo = typeof j.grupo === 'string' ? j.grupo : antes && horaDe(j) - horaDe(antes) <= CORTE_TANDA ? grupos.get(antes.id) : `g${horaDe(j)}`;
+        grupos.set(j.id, grupo);
+        antes = j;
+    }
+    const nueva = lista.map((j) => ({ ...j, grupo: grupos.get(j.id) }));
+    guardarJugadores(nueva);
+    return nueva;
+}
+const porNombre = (a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre));
+function gruposDe(lista) {
+    const grupos = new Map();
+    for (const j of lista) {
+        if (!grupos.has(j.grupo)) grupos.set(j.grupo, { id: j.grupo, hora: Number(j.grupo.slice(1)) || 0, jugadores: [] });
+        const g = grupos.get(j.grupo);
+        g.jugadores.push(j);
+        g.hora = Math.max(g.hora, horaDe(j));
+    }
+    const out = [...grupos.values()].sort((a, b) => b.hora - a.hora);
+    for (const g of out) g.jugadores.sort((a, b) => horaDe(a) - horaDe(b));
+    return out;
+}
+function ordenBiblioteca() {
+    try {
+        return localStorage.getItem(ORDEN) === 'az' ? 'az' : 'tandas';
+    } catch {
+        return 'tandas';
+    }
+}
+// Los jugadores en el orden en que se ven: así pasan también a «Ajustar» y «Ver juntos».
+const enOrden = () => (ordenBiblioteca() === 'az' ? conGrupos().sort(porNombre) : gruposDe(conGrupos()).flatMap((g) => g.jugadores));
+function nombresTandas() {
+    try {
+        const v = JSON.parse(localStorage.getItem(NOMBRES_TANDAS));
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch {
+        return {};
+    }
+}
+function nombreTanda(g) {
+    const puesto = nombresTandas()[g.id];
+    if (typeof puesto === 'string' && puesto.trim()) return puesto;
+    if (!g.hora) return 'Sin fecha';
+    const d = new Date(g.hora), hoy = new Date(), ayer = new Date();
+    ayer.setDate(ayer.getDate() - 1);
+    const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (d.toDateString() === hoy.toDateString()) return `Hoy, ${hora}`;
+    if (d.toDateString() === ayer.toDateString()) return `Ayer, ${hora}`;
+    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', ...(d.getFullYear() === hoy.getFullYear() ? {} : { year: 'numeric' }) });
+}
+function nombrarTanda(g) {
+    const poner = () => {
+        const nombres = nombresTandas();
+        const v = document.getElementById('taller-tanda-nombre')?.value.trim().slice(0, 40) ?? '';
+        if (v) nombres[g.id] = v;
+        else delete nombres[g.id];
+        try {
+            localStorage.setItem(NOMBRES_TANDAS, JSON.stringify(nombres));
+        } catch {
+            alert('No se pudo guardar: el celular no tiene lugar.');
+        }
+        return 'cerrar';
+    };
+    abrirHoja(app, {
+        armar: () => ({
+            titulo: 'El nombre de la tanda',
+            cuerpo: `<label class="taller-campo"><span>Nombre (vacío, la fecha)</span><input type="text" id="taller-tanda-nombre" value="${esc(nombresTandas()[g.id] ?? '')}" placeholder="Defensores de Maxi López" maxlength="40" autocomplete="off"></label>
+  <button type="button" class="boton hoja-listo" data-guardar>Guardar</button>`
+        }),
+        tocar: (e) => (e.target.closest('[data-guardar]') ? poner() : undefined),
+        alCerrar: pantallaBiblioteca
+    });
+    setTimeout(() => document.getElementById('taller-tanda-nombre')?.focus(), 50);
+}
+// Pasar los elegidos a otra tanda, o a una nueva.
+async function moverATanda() {
+    const lista = conGrupos();
+    const grupos = gruposDe(lista);
+    const que = await preguntar(app, `Pasar ${elegidos.size === 1 ? 'el elegido' : `los ${elegidos.size} elegidos`} a…`, [
+        ['nueva', 'Una tanda nueva', 'Queda arriba de todo.'],
+        ...grupos.map((g) => [g.id, nombreTanda(g), `${g.jugadores.length} ${g.jugadores.length === 1 ? 'jugador' : 'jugadores'}`])
+    ]);
+    if (que === 'cancelar') return;
+    const grupo = que === 'nueva' ? `g${Date.now()}` : que;
+    guardarJugadores(lista.map((j) => (elegidos.has(j.id) ? { ...j, grupo } : j)));
+    pantallaBiblioteca();
+}
+
 // ---------- La biblioteca ----------
 function pantallaBiblioteca() {
-    const todos = leerJugadores();
+    const todos = conGrupos();
+    const porTandas = ordenBiblioteca() === 'tandas';
+    const grupos = porTandas ? gruposDe(todos) : [];
     elegidos = new Set([...elegidos].filter((id) => todos.some((j) => j.id === id)));
     const paises = [...new Set(todos.map((j) => j.pais).filter(Boolean))].sort((a, b) => sinTildes(a).localeCompare(sinTildes(b)));
     if (filtroPais && !paises.includes(filtroPais)) filtroPais = '';
-    const orden = todos.slice().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+    const orden = porTandas ? grupos.flatMap((g) => g.jugadores) : todos.slice().sort(porNombre);
     const pasa = (j) => (!filtroPais || j.pais === filtroPais) && (!buscar || sinTildes(j.nombre).includes(sinTildes(buscar)));
     const visibles = () => orden.filter(pasa);
     const textoTodos = () => {
@@ -498,9 +602,12 @@ function pantallaBiblioteca() {
     <input id="taller-buscar" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value="${esc(buscar)}" autocomplete="off">
     <select id="taller-filtro" aria-label="Filtrar por país"><option value="">Todos</option>${paises.map((p) => `<option${p === filtroPais ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
   </div>
-  <div class="taller-elegir"><button type="button" class="ronda-texto" data-todos>${textoTodos()}</button></div>` : ''}
+  <div class="taller-elegir"><span class="taller-orden" role="radiogroup" aria-label="Orden"><button type="button" class="chip${porTandas ? ' activo' : ''}" role="radio" aria-checked="${porTandas}" data-orden="tandas">Por tanda</button><button type="button" class="chip${porTandas ? '' : ' activo'}" role="radio" aria-checked="${!porTandas}" data-orden="az">A–Z</button></span><button type="button" class="ronda-texto" data-mover-tanda${porTandas && elegidos.size ? '' : ' hidden'}>Mover a…</button><button type="button" class="ronda-texto" data-todos>${textoTodos()}</button></div>` : ''}
   </div>
-  ${todos.length ? `<div class="taller-grilla" id="taller-grilla">${htmlMinis(orden, { marcados: elegidos })}</div>
+  ${todos.length ? `${porTandas ? `<div id="taller-grilla">${grupos.map((g) => `<section class="taller-grupo" data-grupo="${esc(g.id)}">
+    <div class="taller-grupo-cabeza"><h2>${esc(nombreTanda(g))}</h2><small>${g.jugadores.length}</small><button type="button" class="ronda-texto" data-nombrar>Nombre</button><button type="button" class="ronda-texto" data-elegir-grupo>Elegir</button></div>
+    <div class="taller-grilla">${htmlMinis(g.jugadores, { marcados: elegidos })}</div>
+  </section>`).join('')}</div>` : `<div class="taller-grilla" id="taller-grilla">${htmlMinis(orden, { marcados: elegidos })}</div>`}
   <p class="nota" id="taller-ninguno" hidden>No hay jugadores con ese nombre o ese país.</p>` : '<p class="nota">Todavía no hay jugadores. Empezá subiendo las fotos.</p>'}
   <h2 class="rotulo">Pasar la biblioteca</h2>
   <div class="taller-pasar">
@@ -519,6 +626,7 @@ function pantallaBiblioteca() {
     const filtrar = () => {
         if (!grilla) return;
         for (const b of grilla.querySelectorAll('[data-jugador]')) b.hidden = !pasa(orden.find((j) => j.id === b.dataset.jugador) ?? {});
+        for (const s of grilla.querySelectorAll('[data-grupo]')) s.hidden = !s.querySelector('[data-jugador]:not([hidden])');
         const ninguno = document.getElementById('taller-ninguno');
         if (ninguno) ninguno.hidden = visibles().length > 0;
         const bt = app.querySelector('[data-todos]');
@@ -549,7 +657,33 @@ function pantallaBiblioteca() {
     };
     const compartir = document.getElementById('taller-compartir');
     if (compartir) compartir.onclick = () => compartirBiblioteca(compartir, decir);
+    // Elegir (o soltar, si ya estaban todos) los de una lista: los que se ven o los de una tanda.
+    const elegirLista = (v) => {
+        const ya = v.length && v.every((j) => elegidos.has(j.id));
+        for (const j of v) {
+            if (ya) elegidos.delete(j.id);
+            else elegidos.add(j.id);
+        }
+        for (const b of grilla.querySelectorAll('[data-jugador]')) {
+            b.classList.toggle('elegido', elegidos.has(b.dataset.jugador));
+            b.setAttribute('aria-pressed', String(elegidos.has(b.dataset.jugador)));
+        }
+        actualizarBarra(textoTodos());
+    };
     app.onclick = (e) => {
+        const nuevoOrden = e.target.closest('[data-orden]')?.dataset.orden;
+        if (nuevoOrden) {
+            try {
+                localStorage.setItem(ORDEN, nuevoOrden);
+            } catch {
+                /* sigue con el de antes */
+            }
+            return pantallaBiblioteca();
+        }
+        const grupo = grupos.find((g) => g.id === e.target.closest('[data-grupo]')?.dataset.grupo);
+        if (grupo && e.target.closest('[data-nombrar]')) return nombrarTanda(grupo);
+        if (grupo && e.target.closest('[data-elegir-grupo]')) return elegirLista(grupo.jugadores.filter(pasa));
+        if (e.target.closest('[data-mover-tanda]')) return moverATanda();
         const b = e.target.closest('[data-jugador]');
         if (b) {
             const id = b.dataset.jugador;
@@ -559,23 +693,10 @@ function pantallaBiblioteca() {
             b.setAttribute('aria-pressed', String(elegidos.has(id)));
             return actualizarBarra(textoTodos());
         }
-        if (e.target.closest('[data-todos]')) {
-            const v = visibles();
-            const todosVisibles = v.length && v.every((j) => elegidos.has(j.id));
-            for (const j of v) {
-                if (todosVisibles) elegidos.delete(j.id);
-                else elegidos.add(j.id);
-            }
-            for (const b of grilla.querySelectorAll('[data-jugador]')) {
-                b.classList.toggle('elegido', elegidos.has(b.dataset.jugador));
-                b.setAttribute('aria-pressed', String(elegidos.has(b.dataset.jugador)));
-            }
-            return actualizarBarra(textoTodos());
-        }
+        if (e.target.closest('[data-todos]')) return elegirLista(visibles());
         const ir = e.target.closest('[data-ir]')?.dataset.ir;
         if (ir && elegidos.size) {
-            const orden = leerJugadores().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
-            guardarTanda(orden.filter((j) => elegidos.has(j.id)).map((j) => j.id));
+            guardarTanda(enOrden().filter((j) => elegidos.has(j.id)).map((j) => j.id));
             location.hash = `#/taller/${ir}`;
         }
     };
@@ -586,6 +707,8 @@ function actualizarBarra(textoTodos) {
     barra.hidden = !elegidos.size;
     const c = barra.querySelector('.contador');
     if (c) c.innerHTML = `<b>${elegidos.size}</b><br>${elegidos.size === 1 ? 'elegido' : 'elegidos'}`;
+    const mover = app.querySelector('[data-mover-tanda]');
+    if (mover) mover.hidden = !elegidos.size || ordenBiblioteca() === 'az';
     const todosB = app.querySelector('[data-todos]');
     if (todosB) todosB.textContent = textoTodos;
 }
@@ -754,8 +877,7 @@ async function guardarSubidas(boton, decir) {
     else if (!conAutomatica) alert('La automática no pudo arrancar en este navegador: las fotos entraron llenando el círculo.');
     // Los nuevos se suman a los que ya estaban elegidos, al final de la tanda (PF, 20/12/2026: que no haya que volver a
     // elegirlos uno por uno para compararlos), y el ajuste abre en el primero nuevo.
-    const antes = leerJugadores()
-        .sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)))
+    const antes = enOrden()
         .map((j) => j.id)
         .filter((id) => elegidos.has(id) && !ids.includes(id));
     guardarTanda([...antes, ...ids]);
@@ -1395,7 +1517,7 @@ async function duplicarJugador(j) {
     const base = j.nombre.replace(/\s+\d+$/, '');
     let n = 2;
     while (lista.some((x) => sinTildes(x.nombre) === sinTildes(`${base} ${n}`))) n++;
-    const copia = { ...j, id: nuevoId(), nombre: `${base} ${n}`, A: j.A.slice(), A0: j.A0.slice(), fecha: Date.now() };
+    const copia = { ...j, id: nuevoId(), nombre: `${base} ${n}`, A: j.A.slice(), A0: j.A0.slice(), fecha: horaDe(j) + 1 }; // en la misma tanda, al lado del original
     await guardarFoto(claveFoto(copia.id), blob, { nombre: copia.nombre, fecha: Date.now() });
     const pos = lista.findIndex((x) => x.id === j.id);
     lista.splice(pos + 1, 0, copia);
@@ -1643,6 +1765,7 @@ async function recibirBiblioteca(archivo, decir) {
     }
     let sumados = 0;
     let cambiados = 0;
+    const grupo = `g${Date.now()}`; // los que llegan, juntos en una tanda
     for (const n of llegan) {
         const viejo = lista.find((j) => sinTildes(j.nombre) === sinTildes(n.nombre));
         if (viejo && !reemplazar) continue;
@@ -1653,7 +1776,7 @@ async function recibirBiblioteca(archivo, decir) {
             decir('No entró todo: el celular no tiene lugar.', true);
             break;
         }
-        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, aro: n.aro, fecha: Date.now() };
+        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, aro: n.aro, fecha: Date.now(), grupo: viejo?.grupo ?? grupo };
         lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
         vistas.delete(id);
         if (viejo) cambiados++;
