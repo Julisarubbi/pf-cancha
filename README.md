@@ -274,6 +274,24 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `js/taller.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
   Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En
   «Franjas», `franjas` dice cuántas (de 2 a 12, alternando los colores; sin elegir, una por color), acá y en el taller.
+- **Calificá del 1 al 10** (`#/calificar`, PF, 22/12/2026), para «calificá a los argentinos que pasaron por Nacional»:
+  los jugadores entran de a uno, el hincha dice la nota y se van acomodando en una grilla con su número; al final quedan
+  ordenados, de mayor a menor. Es un formato aparte, con su motor completo. Pantallas en `js/calificar.js`: las
+  ediciones; cada edición (los jugadores en orden, hasta 30; la consigna, un renglón por línea; cuántos pasan en la
+  presentación; la grilla: si se ordena al final y cuántas filas; y los colores de los nombres, también de una bandera o
+  un equipo, con la vista previa); el juego acostado (a la derecha, un botón por nota, SIN NOTA, VOLVER y TERMINAR) y
+  cargar video (1 a 9, 0 para el 10, O para el 11, S sin nota; A, cuándo entra). Lo de elegir las gráficas (sumar varias
+  del taller, la de uno, ajustarla), arrastrar el orden y cambiar al que va mientras se marca un video es lo mismo de
+  «Mano a mano», y está una sola vez, en `js/graficas-edicion.js`. Se guardan en `pfc:calificar:ediciones` y las gráficas
+  con las claves `calificar:<edición>:<jugador>`. El dibujo y los tiempos, en `js/calificar-video.js` (lo aprobado en la
+  maqueta 4): la presentación usa `xPresentacion`, la misma de Grande, Mediano, Chico; cada uno entra por la derecha en
+  20 cuadros y se para en el centro, encima de los que ya tienen nota; el número aparece en el medio y queda en el medio
+  y grande al achicarse; el nombre se va; el que sigue entra recién cuando el anterior casi llegó a su lugar. La grilla
+  va siempre pareja (`filasParejas`: 13 → 4 + 5 + 4; 10 → 5 + 5) y lo más grande que entre. Colores: verde de 7 para
+  arriba, amarillo de 4 a 6 y rojo de 1 a 3. La ronda (juego `calificar`) lleva `jugadores` con sus gráficas, `consigna`,
+  `placa`, `pasan`, `presentacion`, `ordenar`, `filas`, `desde` y `cierra` (cuándo va a su lugar el último); cada marca es
+  `{ k, cat }`: el jugador y la nota (0 a 10 para 1 a 11; 11, sin nota), con `aparece` si se eligió cuándo entra. En
+  Rondas, «Ajustes › Al final» cambia si se ordenan y trae lo que se cambió en la edición, sin tocar las notas.
 - **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
   cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
   completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,

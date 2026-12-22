@@ -176,6 +176,11 @@ export function htmlInicio() {
       <span class="juego-cabeza"><h2>Mano a mano</h2><span class="juego-ir">${seguir}</span></span>
       <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">IZQUIERDA</span><span style="background:#FFB020;color:#0a0f0c">DERECHA</span></span></span>
     </a>
+    <a class="juego-tarjeta con-portada" href="#/calificar">
+      ${portada('calificar')}
+      <span class="juego-cabeza"><h2>Calificá del 1 al 10</h2><span class="juego-ir">${seguir}</span></span>
+      <span class="juego-pie"><span class="etiquetas"><span style="background:#FF6B77;color:#0a0f0c">1 A 3</span><span style="background:#FFD23F;color:#0a0f0c">4 A 6</span><span style="background:#19E065;color:#0a0f0c">7 A 10</span></span></span>
+    </a>
     <a class="juego-tarjeta con-portada" href="#/censo">
       ${portada('censo')}
       <span class="juego-cabeza"><h2>Censo de hinchas</h2><span class="juego-ir">${seguir}</span></span>

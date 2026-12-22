@@ -12,7 +12,7 @@
 
 import { prepararVersus, dibujarVersusVideo, ganaVersus, votosVersus } from './versus-video.js';
 import { abrirMarcar, salirDeCenso } from './censo.js';
-import { graficaDeArchivo } from './duelos.js';
+import { graficaDeArchivo } from './graficas-edicion.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, circuloDeArchivo, ajustarDesdeJuego, ajustadosDesdeJuego } from './taller.js';
 import { guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';

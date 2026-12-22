@@ -29,6 +29,7 @@ import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import * as CAL from './calificar-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
@@ -960,7 +961,104 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, censo, versus, svsq, categorias, top, grilla, escala, piramide };
+// Calificá del 1 al 10 (PF, 22/12/2026): cada marca es la nota de un jugador (a.k, su lugar en la lista; a.cat, de 0 a 10
+// para 1 a 11, y 11 sin nota). Al marcarla aparece el número; el jugador se va a la grilla cuando entra el que sigue.
+const itemCalificar = (r, id) => {
+    const j = (r.jugadores ?? []).find((x) => x.id === id);
+    return { src: id, img: j?.foto || '', nombre: j?.nombre ?? id };
+};
+const calificar = {
+    titulo: 'Calificá del 1 al 10',
+    tituloDe: (r) => `Calificá del 1 al 10${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: CAL.VISTA_CALIFICAR.ancho,
+    alto: CAL.VISTA_CALIFICAR.alto,
+    salida: CAL.SALIDA_CALIFICAR,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: CAL.ENCUADRE_CALIFICAR,
+    preparar: (r) => CAL.prepararCalificar(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => CAL.dibujarCalificarVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(CAL.finCalificar(r)),
+    // El pop cuando aparece la nota y un woosh cada vez que entra alguien (y al ordenarse).
+    eventos: (r) => [...(r.eventos ?? []).filter((e) => e.tipo !== 'pop'), ...CAL.eventosCalificar(r)].sort((a, b) => a.t - b.t),
+    mini: (r, a) => ({ src: r.jugadores?.[a.k]?.foto }),
+    etiqueta: (r, a) => ({ corto: String(r.jugadores?.[a.k]?.nombre || '?').toUpperCase(), detalle: CAL.valorDe(a.cat) === null ? 'SIN NOTA' : `UN ${CAL.valorDe(a.cat)}`, color: CAL.colorBoton(a.cat), frase: 'aparece la nota' }),
+    rotuloOpciones: 'Nota',
+    opcionesCortas: true, // son doce y cortas: de a cuatro, también en el celular
+    opciones: () => CAL.NOTAS.map((texto, cat) => ({ texto, color: CAL.colorBoton(cat) })),
+    resumen: (r) => CAL.resumenDeNotas(r.aciertos, (r.jugadores ?? []).length),
+    limites: (r, a) => CAL.limitesNota(r, r.aciertos.indexOf(a)),
+    inicio: (r) => Math.max(0, CAL.tiempos(r).desde - 0.5),
+    filas: { de: (r) => CAL.grillaDeRonda(r).fila },
+    tonos: (r) => CAL.placaDe(r),
+    tonosCaja: {
+        titulo: 'Colores de los nombres',
+        explica: 'La placa con el nombre, mientras el jugador está en el centro.',
+        campos: [['fondo', 'Fondo'], ['letra', 'Letra']],
+        cero: 'Volver a los de la edición',
+        aMano: 'elegidos a mano',
+        solos: 'los de la edición'
+    },
+    final: {
+        titulo: 'Al final',
+        lista: [{ id: 'orden', texto: 'De mayor a menor' }, { id: 'salida', texto: 'Como salieron' }],
+        de: (r) => (r.ordenar === false ? 'salida' : 'orden'),
+        cambio: (id) => ({ ordenar: id === 'orden' }),
+        trae: 'Trae los nombres, las fotos, la consigna, los colores y la grilla como están ahora en la edición. Las notas y sus momentos no se tocan.'
+    },
+    extras: [
+        {
+            que: 'presentacion',
+            campo: 'desde',
+            rotulo: 'Arranca',
+            nota: 'la presentación',
+            tiene: (r, k) => k === 0,
+            tiempo: (r) => CAL.tiempos(r).desde,
+            limites: (r) => CAL.limitesDesde(r),
+            elegido: () => true,
+            aca: 'Que arranque en el cursor'
+        },
+        {
+            que: 'aparece',
+            rotulo: 'Entra',
+            tiene: (r, k) => k > 0,
+            tiempo: (r, k) => CAL.tiempos(r).J[k]?.entra,
+            limites: (r, k) => CAL.limitesEntra(r, k),
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: () => 'solo, después del anterior',
+            aca: 'Que entre en el cursor',
+            volver: 'Que entre solo'
+        },
+        {
+            que: 'cierra',
+            campo: 'cierra',
+            rotulo: 'Se acomoda',
+            nota: 'y se ordenan todos',
+            tiene: (r, k) => k === ultimaDe(r),
+            tiempo: (r) => CAL.tiempos(r).J.at(-1)?.va,
+            limites: (r) => CAL.limitesCierra(r),
+            elegido: (r) => Number.isFinite(r.cierra),
+            solo: () => 'solo, 1,2 s después de la última nota',
+            aca: 'Que se acomode en el cursor',
+            volver: 'Que se acomode solo'
+        }
+    ],
+    fotos: false,
+    // La presentación (1 · Presentación, en Rondas): qué jugadores pasan, en qué orden y cuándo arranca. El primero entra
+    // al final y se queda.
+    presentacion: {
+        caras: true,
+        items: (r) => CAL.puedenPasar(r).map((id) => itemCalificar(r, id)),
+        primero: (r) => (r.jugadores?.[0] ? itemCalificar(r, r.jugadores[0].id) : null),
+        lista: (r) => CAL.listaPresentacion(r),
+        desde: (r) => CAL.tiempos(r).desde,
+        llega: (r) => CAL.tiempos(r).J[0]?.llega ?? CAL.tiempos(r).desde,
+        limites: (r) => CAL.limitesDesde(r),
+        pasan: (r) => [CAL.tiempos(r).pasan, CAL.listaPresentacion(r).length]
+    }
+};
+
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

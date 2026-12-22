@@ -20,7 +20,8 @@
 //   caraLista(j),                        otra para la lista de arranque (opcional)
 //   queAparece: 'la carrera',            lo que aparece de cada uno (null: sin APARECE; el que sigue sale con la
 //                                        respuesta anterior, como en ¿Se va o se queda?)
-//   botones: [{ cat, texto, color, tecla }],
+//   botones: [{ cat, texto, color, tecla, letra }],   letra: el color del texto (opcional; de entrada, blanco)
+//   clase                                la clase de la caja de los botones, si van de otra manera (opcional)
 //   elegir: { texto(j), detalle(j), color(j) }  en vez de uno por uno en orden: un botón por cada uno, y se toca el que
 //                                        nombró el hincha, en cualquier orden y los que sean (Los últimos 7
 //                                        campeones, El Top). Las marcas van con el primer botón de `botones`.
@@ -431,7 +432,7 @@ function teclasVideo(e) {
     }
     if (e.altKey) return;
     const k = e.key;
-    const boton = fv.motor.botones.find((b) => b.tecla === k);
+    const boton = fv.motor.botones.find((b) => b.tecla.toLowerCase() === k.toLowerCase());
     if (boton && !fv.motor.elegir) {
         e.preventDefault();
         marcarV(boton.cat);
@@ -910,7 +911,7 @@ function pintarPantallaVideo() {
         ${M.queAparece ? '<button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">APARECE <kbd>A</kbd></button>' : ''}
         ${M.elegir
             ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
-            : `<div class="cat-botones cat-botones-dos">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
+            : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
         ${M.termina ? '<button class="ronda-chico cat-aparece" data-accion="termina" id="fv-termina">TERMINÓ <kbd>T</kbd></button>' : ''}
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>

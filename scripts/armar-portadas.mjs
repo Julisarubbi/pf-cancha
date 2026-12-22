@@ -200,6 +200,16 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: 1.5 + M.SELLO + 0.1, cancha: (c, tt) => M.dibujarDuelosCancha(c, tt, r, r.aciertos) };
     };
 
+    // Calificá del 1 al 10: la grilla final, ya ordenada de mayor a menor.
+    portadas.calificar = async () => {
+        const M = await import('/js/calificar-video.js');
+        const quienes = [['OTAMENDI', 10], ['MONTIEL', 9], ['DRIUSSI', 8], ['ACUÑA', 7], ['ALMADA', 6], ['BORRÉ', 5], ['M. QUARTA', 3], ['VERA', 2]];
+        const jugadores = await Promise.all(quienes.map(async ([nombre], k) => ({ id: `j${k}`, nombre, foto: await grafica('banda-roja', nombre, '#E1001A') })));
+        const r = ronda('calificar', { jugadores, desde: 0, pasan: 0, fin: Infinity, aciertos: quienes.map(([, n], k) => ({ k, cat: n - 1, momento: 1 + k * 2 })) });
+        r.fin = M.finCompleto(r);
+        return { r, t: r.fin + 0.5, cancha: (c, tt) => M.dibujarCalificarCancha(c, tt, r, r.aciertos) };
+    };
+
     // Censo de hinchas: 37 de 100, con seis equipos y la cruz de «de ninguno».
     portadas.censo = async () => {
         const equipos = [['RIVER', RIVER], ['BOCA', BOCA], ['RACING', RACING], ['INDEPENDIENTE', escudo('Argentina', 'INDEPENDIENTE')], ['SAN LORENZO', escudo('Argentina', 'SAN LORENZO')], ['ESTUDIANTES', escudo('Argentina', 'ESTUDIANTES (LP)')]].map(([nombre, src]) => ({ id: nombre, nombre, src }));

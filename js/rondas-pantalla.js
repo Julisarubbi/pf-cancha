@@ -16,6 +16,7 @@ import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardar
 import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { banderasParaRonda, aspectoDeEdicion, pintarMuestraFlecha } from './duelos.js';
+import { aspectoDeCalificar } from './calificar.js';
 import { elegirColoresDe } from './colores-de.js';
 import { dibujoDeColores } from './dibujos-aro.js';
 import { esEscalon as esEscalonPiramide } from './piramide-video.js';
@@ -316,7 +317,7 @@ function picos(audio, paso) {
 function pintar(app) {
     const r = m.ronda;
     const juego = juegoDe(r);
-    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || conFotos(r));
+    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.final || conFotos(r));
     // Los pasos, en pestañas (PF, 22/12/2026): una cosa a la vez, en vez de una columna larga.
     const pasos = [juego.presentacion && ['presentacion', 'Presentación'], ['respuestas', 'Respuestas'], conAjustes && ['ajustes', 'Ajustes'], ['video', 'Video']].filter(Boolean);
     const mm = juego.ancho / juego.alto;
@@ -786,12 +787,16 @@ function tocar(e) {
     if (transicion !== undefined) return ponerTransicion(transicion);
     const flechaQue = e.target.closest('[data-flechas-ronda]')?.dataset.flechasRonda;
     if (flechaQue && juegoDe(m.ronda).flechas) return tocarFlechas(flechaQue, e.target.closest('[data-flecha-de]')?.dataset.flechaDe);
+    const final = e.target.closest('[data-final]')?.dataset.final;
+    if (final && juegoDe(m.ronda).final) return tocarFinal(final);
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
         const [que, como] = extra.split(':');
         if (como === 'solo') {
-            delete m.ronda.aciertos[m.sel][que];
+            const deRonda = extrasDe(juegoDe(m.ronda)).find((x) => x.que === que)?.campo;
+            if (deRonda) delete m.ronda[deRonda];
+            else delete m.ronda.aciertos[m.sel][que];
             // Sin el segundo jugador no hay tercero (ni cuarto).
             if (GR.OTROS.includes(que)) GR.OTROS.slice(GR.OTROS.indexOf(que)).forEach((q) => delete m.ronda.aciertos[m.sel][q]);
             m.ronda.aciertos[m.sel].movido = true;
@@ -1006,7 +1011,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles'];
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1303,9 +1308,9 @@ function teclas(e) {
         return acercarOnda(e.key === '-' || e.key === '_' ? 0.6 : 1.667);
     }
     if (!sePuedeMover()) return;
-    if (/^[1-9]$/.test(e.key) && juegoDe(m.ronda).opciones) {
+    if (/^[0-9]$/.test(e.key) && juegoDe(m.ronda).opciones) {
         e.preventDefault();
-        return elegirOpcion(Number(e.key) - 1);
+        return elegirOpcion((Number(e.key) || 10) - 1); // el 0, la décima (la nota 10, en «Calificá del 1 al 10»)
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -1726,7 +1731,7 @@ function pintarDetalle() {
     if (!a) return;
     let html = '';
     if (juego.opciones) {
-        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales">${juego.opciones(r, a).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 9 ? `<kbd>${k + 1}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}</div></div>`;
+        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}">${juego.opciones(r, a).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}</div></div>`;
     }
     const fila = (rotulo, valor, botones, clase = '') => `<div class="ronda-momento ${clase}"><span>${esc(rotulo)}</span><b>${valor}</b><div>${botones}</div></div>`;
     const filas = [{ t: a.momento, html: fila('Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
@@ -1754,7 +1759,7 @@ function pintarExtra() {
     if (!caja || !m) return;
     const juego = juegoDe(m.ronda);
     const r = m.ronda;
-    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : '']);
+    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : '']);
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     if (juego.transiciones) {
@@ -1778,16 +1783,25 @@ ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data
 <p class="ronda-explica">Trae las flechas, los nombres con sus colores y las fotos como están ahora en la edición.</p>
 </details>`;
     }
+    if (juego.final) {
+        // Cómo queda al final («Calificá del 1 al 10»: ordenados o como salieron), y lo que se cambió en la edición.
+        const F = juego.final, ya = F.de(r);
+        html += `<details class="ronda-caja" data-caja="final"${abierta('final')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
+<div class="ronda-opciones">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
+<div class="ronda-botones"><button class="ronda-chico" data-final="traer">Traer lo que cambié en la edición</button></div>
+<p class="ronda-explica">${esc(F.trae)}</p>
+</details>`;
+    }
     if (juego.encuadre) {
         // Un juego puede traer su escala de entrada (en ¿Se va o se queda?, 80 %) y una recomendación.
         const normal = Math.round((juego.encuadre.normal?.escala ?? 1) * 100);
         const k = Math.round((Number(r.escala) || normal / 100) * 100), y = Math.round(Number(r.posY) || 0);
         html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === normal && y === 0 ? `como viene${normal !== 100 ? ` (${normal} %)` : ''}` : `escala ${k} % · posición Y ${y}`}</small></summary>
-<p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así ${juego.encuadre.normal ? 'las caras entran desde el borde de la pantalla y no aparecen cortadas' : 'los escudos entran desde el borde de la pantalla y no aparecen cortados'}.${juego.encuadre.recomendado ? ` <b>${esc(juego.encuadre.recomendado)}</b>` : ''}</p>
+<p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así ${juego.encuadre.normal || juego.presentacion?.caras ? 'las caras entran desde el borde de la pantalla y no aparecen cortadas' : 'los escudos entran desde el borde de la pantalla y no aparecen cortados'}.${juego.encuadre.recomendado ? ` <b>${esc(juego.encuadre.recomendado)}</b>` : ''}</p>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-escala">Escala</label><input class="ronda-campo" id="campo-escala" type="number" step="1" min="${juego.encuadre.escala.min * 100}" max="${juego.encuadre.escala.max * 100}" value="${k}" data-campo="escala"><span class="ronda-unidad">%</span></div>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-posy">Posición Y</label><input class="ronda-campo" id="campo-posy" type="number" step="1" min="${juego.encuadre.posY.min}" max="${juego.encuadre.posY.max}" value="${y}" data-campo="posY"><span class="ronda-unidad">más es más arriba</span></div>
 ${juego.filas ? (() => {
-    const G = grillaDeRonda(r);
+    const G = juego.filas.de ? { fila: juego.filas.de(r) } : grillaDeRonda(r);
     return `<div class="ronda-fila"><label class="ronda-etq" for="campo-filas">Filas</label><input class="ronda-campo" id="campo-filas" type="number" step="1" min="0" max="6" value="${Number.isInteger(r.filas) ? r.filas : 0}" data-campo="filas"><span class="ronda-unidad">0 es automático · hoy: ${G.fila.join(' + ')}</span></div>`;
 })() : ''}
 ${k !== normal || y !== 0 ? `<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (${normal} % y 0)</button>` : ''}
@@ -2089,6 +2103,20 @@ async function vestirRonda(cambios, verA = null) {
     if (Number.isFinite(t) && t < 1e8) m.t = t + 0.25;
     pintarExtra();
     dibujarTodo();
+}
+// «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo; o trae lo que se cambió en la edición.
+async function tocarFinal(que) {
+    const r = m.ronda, yo = m;
+    if (que !== 'traer') {
+        await vestirRonda(juegoDe(r).final.cambio(que));
+        if (m !== yo) return;
+        m.t = Math.max(0, duracionDeRonda(r) - 0.6);
+        return dibujarTodo();
+    }
+    const cambios = await aspectoDeCalificar(r).catch(() => null);
+    if (m !== yo) return;
+    if (!cambios) return alert('La edición de esta ronda ya no está.');
+    return vestirRonda(cambios);
 }
 async function tocarFlechas(que, id) {
     const r = m.ronda, yo = m;

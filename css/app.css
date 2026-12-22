@@ -829,6 +829,9 @@ a { color: inherit; }
 .ronda-gana { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
 .ronda-gana > span, .ronda-momento > span { flex: none; width: 82px; font-size: 13px; font-weight: 700; color: var(--suave); }
 .ronda-gana-cuales { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.ronda-gana-cuales.cortas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ronda-gana-cuales.cortas .ronda-opcion { padding-left: 6px; padding-right: 6px; }
+@media (max-width: 480px) { .ronda-gana-cuales.cortas .ronda-opcion { padding: 0 3px; } .ronda-gana-cuales.cortas .ronda-opcion:last-child { font-size: 12px; letter-spacing: 0; } }
 .ronda-gana .ronda-opcion { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ronda-momento { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .ronda-momento > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -2106,6 +2109,23 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .pyq-elegir.duelos-elegir img { object-fit: contain; border: 0; background: none; width: 40px; height: 40px; }
 .pyq-elegir.duelos-elegir[data-cat="0"] { box-shadow: inset 6px 0 0 #6CB4EE, inset 0 -4px 0 rgba(0,0,0,.22); }
 .pyq-elegir.duelos-elegir[data-cat="1"] { box-shadow: inset -6px 0 0 #FFB020, inset 0 -4px 0 rgba(0,0,0,.22); }
+
+/* Calificá del 1 al 10 (js/calificar.js) */
+.formacion-club .calificar-muestra { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 20px Anton, Impact, sans-serif; }
+.calificar-consigna { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: 700 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; resize: vertical; }
+.pyq-pares b.calificar-filas { min-width: 52px; }
+.calificar-quien b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calificar-quien span { flex: none; padding-left: 8px; }
+.calificar-notas { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; }
+.calificar-notas button { min-width: 0; padding: 0; border: 0; border-radius: 12px; background: var(--club); color: #0a0f0c; font: 26px/1 Anton, Impact, sans-serif; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); cursor: pointer; touch-action: manipulation; }
+.calificar-notas button.sin { font: 800 11px/1.15 'Plus Jakarta Sans', system-ui, sans-serif; }
+.calificar-notas button:active { transform: scale(0.95); }
+.calificar-notas button { transition: opacity 0.15s; }
+.calificar-notas.espera button { opacity: 0.35; cursor: default; }
+.cat-botones.cat-botones-dos.fv-notas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fv-notas .cat-categoria { min-height: 54px; gap: 2px; font-size: 22px; line-height: 1.1; }
+.fv-notas .cat-categoria kbd { background: rgba(0,0,0,0.16); }
+.fv-notas .cat-categoria:last-child { font-size: 15px; }
 
 /* Censo de hinchas (js/censo.js) */
 .censo-cruz { display: block; flex: none; width: 32px; height: 32px; }
