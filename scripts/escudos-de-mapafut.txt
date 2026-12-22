@@ -201,4 +201,3 @@
 1	Blackburn Rovers
 1	Valur
 1	Pão de Açúcar
-1	Guangzhou Evergrande

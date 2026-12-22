@@ -8589,7 +8589,7 @@ export const TRANSFERENCIAS = {
      "nivel": 4,
      "otro": {
       "club": "Guangzhou Evergrande",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/GUANGZHOU%20EVERGRANDE.webp"
      },
      "monto": "€42.000.000",
      "anio": "2018/19"
@@ -9609,7 +9609,7 @@ export const TRANSFERENCIAS = {
      "nivel": 6,
      "otro": {
       "club": "Guangzhou Evergrande",
-      "src": null
+      "src": "escudos-pf/Resto%20del%20mundo/GUANGZHOU%20EVERGRANDE.webp"
      },
      "monto": "€40.000.000",
      "anio": "2017/18"
