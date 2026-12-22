@@ -40,6 +40,9 @@ html, body { margin: 0; background: var(--fondo); color: var(--texto); }
 /* Que deslizar con dos dedos hacia los costados (en el trackpad, sobre la línea de tiempo) no sea «volver a la página
    anterior» del navegador: se perdía lo marcado (PF, 15/12/2026). */
 html, body { overscroll-behavior-x: none; }
+/* Las barras para bajar, oscuras: la blanca de Chrome cortaba la pantalla (PF, 22/12/2026). */
+html { scrollbar-color: #35503f transparent; }
+.ronda-pagina { color-scheme: dark; }
 body {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -733,33 +736,136 @@ a { color: inherit; }
 .ronda-estado.video { background: var(--queda); color: var(--fondo); }
 .ronda-abrir { flex: none; height: 50px; cursor: pointer; }
 
-/* Marcar una ronda. */
+/* Marcar una ronda (rediseñada el 22/12/2026): el tablero, los mandos y las ondas; al lado, los pasos en pestañas. */
 .ronda-pagina { gap: 10px; }
-/* En el celular, una columna en este orden; en compu (960 o más), dos columnas. */
-.ronda-cuerpo, .ronda-izq, .ronda-der { display: contents; }
-.ronda-nombre { order: 1; } .ronda-datos { order: 2; } .ronda-tablero { order: 3; } .ronda-modo { order: 4; } .ronda-onda { order: 5; }
-.ronda-aciertos { order: 6; } .ronda-cerca { order: 7; } .ronda-ajuste { order: 8; } .ronda-ajuste.dos { order: 9; } #ronda-salida { order: 11; } .ronda-pie { order: 12; }
+/* En el celular, una columna; en compu (960 o más), dos. */
+.ronda-cuerpo, .ronda-izq, .ronda-der { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ronda-cuerpo, .ronda-izq { display: contents; }
+.ronda-der { margin-top: 6px; }
+.ronda-cabeza { min-width: 0; }
+/* En el celular parado, el tablero queda a la vista mientras se baja por la lista. */
+@media (min-height: 700px) { .ronda-izq > .ronda-tablero { position: sticky; top: 0; z-index: 4; max-height: 40vh; object-fit: contain; } }
+.ronda-panel { display: flex; flex-direction: column; gap: 10px; }
+.ronda-panel[hidden] { display: none; }
+
+/* Los mandos: el tiempo, los botones en el medio y los efectos. */
+.ronda-mandos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.ronda-reloj { font-size: 13px; font-weight: 700; color: var(--apagado); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ronda-reloj b { color: #ffd34d; font-size: 16px; font-weight: 800; }
+.ronda-play { display: flex; align-items: center; gap: 6px; }
+.ronda-redondo { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--suave); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.ronda-redondo:hover { background: var(--panel); color: var(--texto); }
+.ronda-redondo.grande { width: 54px; height: 54px; margin: 0 4px; background: var(--queda); color: var(--fondo); }
+.ronda-redondo.grande:hover { background: #3cf083; }
+.ronda-redondo.grande svg { width: 24px; height: 24px; }
+.ronda-redondo:focus-visible, .ronda-tab:focus-visible, .ronda-renglon:focus-visible, .ronda-cara:focus-visible { outline: 2px solid #75aadb; outline-offset: 2px; }
+.ronda-sonido.ronda-chico { justify-self: end; min-height: 38px; font-size: 13px; border-radius: 999px; padding: 0 14px; white-space: nowrap; }
+
+/* La onda de toda la ronda, con la carita de cada respuesta arriba. */
+.ronda-linea { display: flex; flex-direction: column; }
+.ronda-caras { position: relative; height: 38px; }
+.ronda-cara { position: absolute; bottom: 5px; width: 26px; height: 26px; margin-left: -13px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ronda-cara::after { content: ''; position: absolute; left: 12px; bottom: -5px; width: 2px; height: 5px; background: var(--club); }
+.ronda-cara .ronda-mini-cara { width: 26px; height: 26px; }
+.ronda-cara:hover { z-index: 2; }
+.ronda-cara.activo { z-index: 3; width: 34px; height: 34px; margin-left: -17px; bottom: 4px; }
+.ronda-cara.activo::after { left: 16px; }
+.ronda-cara.activo .ronda-mini-cara { width: 34px; height: 34px; border-color: #fff; }
+.ronda-mini-cara { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--club); background: #18241c; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
+.ronda-mini-cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ronda-mini-cara img:not([src]) { visibility: hidden; }
+.ronda-mini-cara.escudo { border-radius: 9px; background: #0d1410; padding: 2px; }
+.ronda-mini-cara.escudo img { object-fit: contain; }
+.ronda-mini-cara.letra { font: 400 15px Anton, Impact, sans-serif; color: var(--suave); }
+.ronda-atajos { font-size: 12px; color: var(--apagado); display: none; }
+.ronda-atajos summary { cursor: pointer; font-weight: 700; width: max-content; }
+.ronda-atajos p { margin: 6px 0 0; line-height: 1.8; }
+.ronda-atajos kbd, .ronda-momento kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); color: var(--texto); font: 700 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; }
+
+/* Los pasos. */
+.ronda-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--panel); }
+.ronda-tab { flex: 1 1 auto; min-height: 46px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--suave); font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; white-space: nowrap; }
+.ronda-tab i { font: 400 13px/22px Anton, Impact, sans-serif; width: 22px; height: 22px; border-radius: 50%; background: #1d2b22; color: var(--suave); text-align: center; }
+.ronda-tab small { font-size: 12px; font-weight: 700; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.ronda-tab small:empty { display: none; }
+.ronda-tab small.aviso { color: #ffc46b; }
+.ronda-tab:hover { color: var(--texto); }
+.ronda-tab.activo { background: #f4f7f5; color: var(--fondo); }
+.ronda-tab.activo i { background: var(--fondo); color: #fff; }
+.ronda-tab.activo small { color: #4b5f52; }
+.ronda-tab.activo small.aviso { color: #8a5200; }
+.ronda-tab[data-tab="video"]:not(.activo) { color: var(--queda); }
+.ronda-tab[data-tab="video"]:not(.activo) i { background: var(--queda); color: var(--fondo); }
+
+/* Las respuestas: una por renglón; la elegida se abre con lo suyo. */
+.ronda-lista { display: flex; flex-direction: column; gap: 4px; }
+.ronda-resp { border-radius: 12px; border: 1px solid transparent; }
+.ronda-resp.activo { background: #14251b; border-color: #35503f; }
+.ronda-renglon { width: 100%; min-height: 50px; padding: 5px 12px 5px 8px; border: 0; border-radius: 12px; background: transparent; color: var(--texto); display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.ronda-resp:not(.activo) > .ronda-renglon:hover { background: var(--panel); }
+.ronda-renglon > i { flex: none; width: 20px; font: 400 14px Anton, Impact, sans-serif; color: var(--apagado); text-align: right; }
+.ronda-duo { flex: none; display: inline-flex; align-items: flex-end; }
+.ronda-mini-cara.contra { width: 26px; height: 26px; margin-left: -9px; border-color: #0a0f0c; filter: grayscale(1); opacity: 0.75; font-size: 11px; }
+.ronda-resp-texto { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.ronda-resp-texto b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.5px; white-space: nowrap; }
+.ronda-resp-texto small { font-size: 13px; font-weight: 600; color: var(--apagado); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ronda-resp-seg { flex: none; font-size: 14px; font-weight: 800; color: var(--suave); font-variant-numeric: tabular-nums; }
+.ronda-detalle { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.ronda-gana { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
+.ronda-gana > span, .ronda-momento > span { flex: none; width: 82px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.ronda-gana-cuales { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.ronda-gana .ronda-opcion { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ronda-momento { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.ronda-momento > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ronda-momento > b small { font-size: 12px; font-weight: 600; color: var(--apagado); }
+.ronda-momento > b small.abajo { display: block; }
+.ronda-momento > div { flex: none; display: flex; align-items: center; gap: 10px; }
+.ronda-momento .ronda-chico { min-height: 38px; font-size: 13px; }
+.ronda-momento .ronda-texto { padding: 6px 0; font-size: 12px; }
+.ronda-momento.principal > b { color: #9cc9ff; }
+.ronda-detalle em { font-style: normal; font-weight: 700; color: #ffd34d; }
+.ronda-remarcar { align-self: flex-start; }
+.pres-orden.pares > .pres-escudo:nth-child(2n) { margin-right: 14px; }
+.ronda-pres .pres-escudo { width: 56px; height: 56px; }
+.ronda-pres .pres-escudo.primero { width: auto; min-width: 56px; }
+.ronda-pres .pres-escudo.primero img { width: 34px; height: 34px; }
+
+/* También con el celular acostado, que se gira y queda como parada. */
+@media (max-width: 560px), (max-width: 959px) and (max-height: 560px) {
+  .ronda-tabs { overflow-x: auto; scrollbar-width: none; }
+  .ronda-tab { flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 6px; font-size: 12px; position: relative; }
+  .ronda-tab i { display: none; }
+  .ronda-tab small { font-size: 11px; line-height: 1; }
+  .ronda-gana > span, .ronda-momento > span { width: 68px; }
+  .ronda-momento kbd, .ronda-gana kbd { display: none; }
+  .ronda-sonido.ronda-chico { padding: 0; width: 42px; height: 42px; font-size: 0; gap: 0; }
+  .ronda-play { gap: 2px; }
+}
 @media (min-width: 960px) {
-  .pagina.ronda-pagina { max-width: 1600px; padding-left: 32px; padding-right: 32px; }
-  .ronda-cuerpo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 28px; align-items: start; margin-top: 8px; }
+  .pagina.ronda-pagina { max-width: 1760px; padding-left: 32px; padding-right: 32px; }
+  .ronda-cuerpo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); gap: 28px; }
   .ronda-izq, .ronda-der { display: flex; flex-direction: column; gap: 12px; }
-  .ronda-cuerpo > div > * { order: 0 !important; }
-  .ronda-der { position: sticky; top: 20px; }
-  .ronda-nombre { margin-top: 0; }
-  .ronda-onda { height: 52px; }
-  .ronda-zoom { height: 140px; }
-  .ronda-aciertos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ronda-onda { height: 48px; }
+  .ronda-zoom { height: 128px; }
+  /* El nombre, en el renglón de arriba. */
+  .ronda-cabeza { position: absolute; top: 12px; left: 150px; right: 170px; display: flex; align-items: baseline; gap: 16px; height: 44px; }
+  .ronda-cabeza .ronda-nombre { width: auto; max-width: 340px; field-sizing: content; min-width: 90px; margin: 0; }
+  .ronda-cabeza .ronda-datos { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Todo en una pantalla, sin bajar: el tablero toma el alto que sobra y se achica (sin deformarse) para que la
-     onda y los botones entren; la columna de la derecha, si no entra, se recorre sola. */
-  .pagina.ronda-pagina { height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding-top: 10px; padding-bottom: 14px; }
+     onda y los botones entren; el paso abierto, si no entra, se recorre solo. */
+  .pagina.ronda-pagina { position: relative; height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding-top: 10px; padding-bottom: 14px; }
   .ronda-pagina > .arriba { flex: none; }
   .ronda-cuerpo { flex: 1; min-height: 0; align-items: stretch; margin-top: 4px; }
   .ronda-izq { min-height: 0; }
   .ronda-izq > * { flex: none; }
-  .ronda-izq > .ronda-tablero { flex: 1 1 0; min-height: 120px; width: 100%; height: auto; aspect-ratio: auto !important; object-fit: contain; background: none; border-radius: 0; }
-  .ronda-der { position: static; min-height: 0; overflow-y: auto; padding-right: 4px; }
-  .ronda-izq > .ronda-teclas { display: block; }
-  .ronda-modo:not(:empty) ~ .ronda-teclas { display: none; } /* marcando, el lugar es para el tablero */
+  .ronda-izq > .ronda-tablero { position: static; max-height: none; flex: 1 1 0; min-height: 120px; width: 100%; height: auto; aspect-ratio: auto !important; object-fit: contain; background: none; border-radius: 0; }
+  .ronda-der { min-height: 0; margin-top: 0; }
+  .ronda-tabs { flex: none; }
+  .ronda-panel { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
+  .ronda-panel > * { flex: none; }
+  .ronda-atajos { display: block; }
+  .ronda-cerca .ronda-ayuda { min-height: 0; }
+  .ronda-modo:not(:empty) ~ .ronda-atajos { display: none; } /* marcando, el lugar es para el tablero */
   .ronda-zoom { touch-action: none; }
 }
 .ronda-teclas { display: none; margin: 0; font-size: 12px; line-height: 1.5; color: var(--apagado); }
@@ -781,15 +887,15 @@ a { color: inherit; }
 .ronda-ahora small { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.3px; }
 .ronda-ahora:active { transform: scale(0.98); }
 .ronda-onda { width: 100%; height: 44px; border-radius: 8px; background: #0d1410; display: block; cursor: pointer; }
+/* Las marcas en «Cargar video» (js/cargar-video.js y js/categorias.js). */
 .ronda-aciertos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 960px) { .ronda-aciertos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ronda-acierto {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 48px; padding: 6px 8px; border-radius: 10px;
   border: 1px solid var(--borde); border-left: 4px solid var(--club); background: #0d1410; color: var(--texto); text-align: left; cursor: pointer;
 }
 .ronda-acierto b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 14px; letter-spacing: 0.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ronda-acierto small { font-size: 12px; font-weight: 700; color: var(--apagado); font-variant-numeric: tabular-nums; }
-.ronda-acierto.movido small { color: #b9d6f2; }
-.ronda-acierto.activo { background: #1d3550; border-color: #75aadb; border-left-color: var(--club); }
 .ronda-cerca { display: flex; flex-direction: column; gap: 6px; }
 .ronda-zoom { width: 100%; height: 110px; border-radius: 10px; background: #0d1410; display: block; cursor: crosshair; touch-action: manipulation; }
 .ronda-ayuda { margin: 0; font-size: 13px; line-height: 1.4; color: var(--suave); }
@@ -813,7 +919,7 @@ a { color: inherit; }
 .ronda-nota.rojo, .ronda-texto.rojo { color: #ff7b86; }
 .ronda-pie { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .ronda-texto { border: 0; background: none; padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--suave); cursor: pointer; }
-.ronda-fotos { order: 10; display: flex; flex-direction: column; gap: 6px; }
+.ronda-fotos { display: flex; flex-direction: column; gap: 6px; }
 .ronda-fotos:empty { display: none; }
 .ronda-foto { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: #0d1410; }
 .ronda-foto-cara { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #17231b; color: var(--apagado); display: flex; align-items: center; justify-content: center; overflow: hidden; font-weight: 800; }
@@ -941,7 +1047,7 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .cat-categoria.toco { animation: none; } }
 
 /* En la pantalla de marcar: en qué va cada respuesta y dónde arranca la presentación. */
-.ronda-extra { order: 10; display: flex; flex-direction: column; gap: 8px; }
+.ronda-extra { display: flex; flex-direction: column; gap: 8px; }
 .ronda-extra:empty { display: none; }
 .ronda-opciones { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
 .ronda-opciones > span, .ronda-presentacion > span { font-size: 13px; font-weight: 700; color: var(--suave); }
@@ -1034,7 +1140,7 @@ details.ronda-caja > :not(summary) { margin: 0 12px 10px; }
 .ronda-pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--suave); }
 
 /* 1 · Presentación: los escudos en fila, para sacar, sumar y ver cómo queda. */
-.ronda-pres { order: 6; display: flex; flex-direction: column; gap: 8px; }
+.ronda-pres { display: flex; flex-direction: column; gap: 8px; }
 .ronda-pres:empty { display: none; }
 .ronda-pres .ronda-rotulo { margin-top: 0; }
 .pres-fila { display: flex; flex-wrap: wrap; gap: 6px; }

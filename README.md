@@ -391,25 +391,31 @@ faltaron aparecen en gris. El video (`js/top-video.js`) copia el cuadro de 1080 
 En «Los últimos 7 campeones», cada hincha queda guardado en el celular al terminar: los toques, la pista de efectos
 y, si el MICRÓFONO está prendido, lo que escuchó el micrófono desde 4 segundos antes de la pantalla marca. Se abre desde
 MARCAR o desde «Rondas guardadas», en el inicio. Ahí se marca cuándo dijo cada respuesta, como en CapCut: se lleva el
-cursor amarillo hasta donde dice el nombre y se toca «Marca acá» (M), o se agarra la marca y se arrastra; o con
-«Marcar escuchando», que pasa la ronda y se toca AHORA en cada nombre.
+cursor amarillo hasta donde dice el nombre y se toca «Poner acá» (M), o se agarra la marca y se arrastra; o con
+«Volver a marcar todas, escuchando», que pasa la ronda y se toca AHORA en cada nombre.
 «Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de
 marcar va en dos columnas (el tablero y la onda a la izquierda, lo demás a la derecha) y entra entera, sin bajar: el
 tablero se achica lo que haga falta. En la onda de cerca, clic o arrastrar mueve el cursor (no la marca); la marca se
 corre solo agarrándola (con el mouse encima aparece ↔), y al soltar se guarda; la ruedita corre la onda. En la onda de
 arriba, clic lleva el cursor a ese momento (y elige el acierto más cercano), arrastrar recorre la ronda y doble clic la
-pasa desde ahí. Escuchar (o Espacio) pasa desde el cursor y otra vez pausa ahí mismo; el botón cambia a Pausa en el
-lugar, así la pantalla no se mueve. Teclado: ← y → mueven el cursor de a un cuadro (con Mayús, 10), M pone la marca en
-el cursor, ↑ y ↓ cambian de acierto (en «Marcar escuchando», Espacio es AHORA). Al elegir un acierto, el cursor queda
-1,5 s antes de su marca. Con el dedo, un toque mueve el cursor. Debajo de la onda, Vista previa, Marcar escuchando y
-Efectos. A la derecha, por partes (en Grande, Mediano, Chico, numeradas y empezando por «1 · Presentación»: los escudos
-que pasan, en fila, con una cruz para sacarlos, «+ Sumar escudo» con los clubes del juego que no están, «Mezclar»,
-«Ver la presentación», cuándo empieza y «Ubicarla sola»; los que no entran en el tiempo se ven apagados): «Respuestas» (los aciertos y, en Grande, Mediano, Chico, una caja con el club
-elegido: en qué categoría va y cuándo aparece), «Ajustes» (tres cajas que se abren: Presentación, Tamaño y lugar de la
-gráfica, y Woosh, cada una con un resumen de una línea y los números para escribir) y «El video» (el formato, ARMAR
-VIDEO y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos en CapCut; en el celular, solo ENVIAR VIDEO y ENVIAR
-EFECTOS: BAJAR dejaba una copia en Archivos › Descargas). Las
-marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
+pasa desde ahí. Debajo del tablero, los mandos: el tiempo, ⏮ (todo desde el principio), un cuadro para atrás o para
+adelante y el botón verde (o Espacio), que pasa desde el cursor y pausa ahí mismo. Teclado: ← y → mueven el cursor de a
+un cuadro (con Mayús, 10), M pone la respuesta en el cursor, A cuándo aparece, ↑ y ↓ cambian de respuesta (marcando,
+Espacio es AHORA). Al elegir una respuesta, el cursor queda 1,5 s antes de su marca, o apenas entró lo suyo, para que
+en el tablero se vea esa y no la anterior. Con el dedo, un toque mueve el cursor.
+
+Los pasos van en pestañas (PF, 22/12/2026), iguales en todos los juegos; cada uno muestra solo las que usa:
+- «Presentación»: los que pasan, en fila (en «Mano a mano», de a dos), con una cruz para sacarlos, «+ Sumar»,
+  «Mezclar», «Ver la presentación», cuándo empieza y «Ubicarla sola»; los que no entran en el tiempo se ven apagados.
+- «Respuestas»: una por renglón, con su carita o su escudo (`mini` en `js/juegos-ronda.js`; las mismas caritas van arriba
+  de la onda). La elegida se abre: qué fue (en «Mano a mano», quién gana) y sus momentos, cada uno con «Poner acá».
+- «Ajustes»: las fotos o las gráficas y las cajas que se abren (transición, flecha, tamaño y lugar, woosh, colores).
+  Si falta alguna gráfica, lo dice la pestaña.
+- «Video»: el formato, ARMAR VIDEO (la pestaña muestra cuánto va) y, ya armado, BAJAR VIDEO, BAJAR EFECTOS y los pasos
+  en CapCut; en el celular, solo ENVIAR VIDEO y ENVIAR EFECTOS (BAJAR dejaba una copia en Archivos › Descargas). También
+  guardar una copia y borrar la ronda.
+
+Las marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
 `limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,

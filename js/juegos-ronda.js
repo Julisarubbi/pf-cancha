@@ -7,7 +7,8 @@
 //   inicio?(r) (el segundo de la ronda en que arranca el video limpio; si no está, el 0),
 //   salida? ({ ancho, alto } del video con fondo magenta), magenta?, transparente? ({ ancho, alto }: también sale sin
 //   fondo, con cada cuadro en PNG; dibujar recibe { fondo: false }),
-//   opciones?(r) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
+//   mini?(r, a) → { src, escudo?, contra?, a? } (la carita de la respuesta en Rondas; contra y a: a quién le ganó),
+//   opciones?(r, a) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
 //   presentacion?: { desde(r), limites(r) → [min, max], pasan(r) → [cuántos, de cuántos] } (dónde arranca la
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
@@ -64,6 +65,7 @@ const campeones = {
     duracion: (r) => decima(Math.max(r.fin, ...r.aciertos.map((a) => a.momento), 0) + 2),
     // Los «correcto» en las marcas; el reloj y lo demás, donde estaban.
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    mini: (r, a) => ({ src: r.items[a.i]?.escudo, escudo: true }),
     etiqueta: (r, a) => {
         const x = r.items[a.i];
         return { corto: x.corto, detalle: String(x.anio), color: x.color, frase: 'el escudo sale' };
@@ -74,6 +76,7 @@ const campeones = {
 };
 
 const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'] };
+const miniDeCarrera = (r, a) => ({ src: r.carreras[a.k]?.foto });
 const cortoCarrera = (placa) => {
     if (placa.length <= 12) return placa;
     const partes = placa.split(' ');
@@ -108,6 +111,7 @@ const carrera = {
         });
         return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
     },
+    mini: miniDeCarrera,
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
@@ -170,6 +174,7 @@ const falta = {
         });
         return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
     },
+    mini: miniDeCarrera,
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
@@ -350,6 +355,10 @@ const panyqueso = {
     // Hasta 2,5 s después de que aterriza el último elegido (o de que terminó).
     duracion: (r) => decima(Math.max(ultimoAterriza(r), Number.isFinite(r.fin) ? r.fin : 0) + 2.5),
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    mini: (r, a) => {
+        const d = r.duelos?.[a.k];
+        return a.cat === 1 ? { src: d?.b?.foto, contra: d?.a?.foto, a: d?.a?.nombre } : { src: d?.a?.foto, contra: d?.b?.foto, a: d?.b?.nombre };
+    },
     etiqueta: (r, a) => {
         const d = r.duelos?.[a.k];
         const e = equipoPyq(r, a.cat);
@@ -400,6 +409,7 @@ const ideal = {
         return decima(Math.max(Number.isFinite(aleja) ? aleja + ALEJA_IDEAL : 0, Number.isFinite(r.fin) ? r.fin : 0, ...r.aciertos.map((a) => a.momento)) + 2.5);
     },
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    mini: (r, a) => ({ src: r.duelos?.[a.k]?.a?.foto }),
     etiqueta: (r, a) => {
         const n = (r.duelos ?? []).length;
         return { corto: String(r.duelos?.[a.k]?.a?.nombre ?? '?').toUpperCase(), detalle: r.conDT && a.k === n - 1 ? 'DT' : 'LO DIJO', color: r.equipos?.[0]?.color ?? '#19e065', frase: 'aparece en su lugar' };
@@ -457,6 +467,10 @@ const elegidoDuelos = (r, a) => {
     const d = tiemposMano(r).find((x) => x.k === a.k);
     return (r.jugadores ?? [])[a.cat === 1 ? a.k + 1 : (d?.izq ?? 0)];
 };
+const paresDuelos = (r, a) => {
+    const d = tiemposMano(r).find((x) => x.k === a.k);
+    return [(r.jugadores ?? [])[d?.izq ?? 0], (r.jugadores ?? [])[a.k + 1]];
+};
 const itemDuelos = (r, id) => {
     const j = (r.jugadores ?? []).find((x) => x.id === id);
     return { src: id, img: j?.foto || '', nombre: j?.nombre ?? id };
@@ -476,11 +490,18 @@ const duelos = {
     duracion: (r) => decima(Math.max(finDuelos(r), ...r.aciertos.map((a) => a.momento)) + 2.5),
     // El pop cuando cae la flecha (cuando se ve) y un woosh cada vez que entra alguien.
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...eventosDuelos(r)].sort((a, b) => a.t - b.t),
+    // La carita del que ganó, a quién le ganó y, para elegir quién gana, los dos con su nombre.
+    mini: (r, a) => {
+        const [izq, der] = paresDuelos(r, a);
+        const [gana, pierde] = a.cat === 1 ? [der, izq] : [izq, der];
+        return { src: gana?.foto, contra: pierde?.foto, a: pierde?.nombre };
+    },
     etiqueta: (r, a) => {
         const [lado, color] = LADOS_DUELOS[a.cat === 1 ? 1 : 0];
         return { corto: String(elegidoDuelos(r, a)?.nombre ?? '?').toUpperCase(), detalle: `EL DE LA ${lado}`, color, frase: 'gana el duelo' };
     },
-    opciones: () => LADOS_DUELOS.map(([texto, color]) => ({ texto, color })),
+    rotuloOpciones: 'Gana',
+    opciones: (r, a) => LADOS_DUELOS.map(([texto, color], k) => ({ texto: a ? String(paresDuelos(r, a)[k]?.nombre ?? texto).toUpperCase() : texto, color })),
     resumen: (r) => {
         const n = Math.max(0, (r.jugadores ?? []).length - 1);
         if (r.aciertos.length < n) return `${r.aciertos.length} de ${n} duelos`;
@@ -508,6 +529,7 @@ const duelos = {
     // dos del primer duelo entran al final y se quedan.
     presentacion: {
         caras: true,
+        pares: true, // pasan de a dos: en la fila se ven de a dos
         items: (r) => puedenPasarDuelos(r).map((id) => itemDuelos(r, id)),
         primero: (r) => (r.jugadores ?? []).slice(0, 2).map((j) => itemDuelos(r, j.id)),
         lista: (r) => listaPresentacionDuelos(r),
@@ -537,6 +559,7 @@ const censo = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarCensoVideo(c, t, r, marcas, opciones),
     duracion: (r) => decima(finCenso(r)),
     eventos: (r) => r.eventos ?? [],
+    mini: (r, a) => ({ src: r.equipos?.[a.cat]?.src, escudo: true }),
     etiqueta: (r, a) => ({ corto: String(r.equipos?.[a.cat]?.nombre ?? '?').toUpperCase(), detalle: `PERSONA ${r.aciertos.indexOf(a) + 1}`, color: r.equipos?.[a.cat]?.cruz ? '#E8112D' : '#6CB4EE', frase: 'lo nombra' }),
     opciones: (r) => (r.equipos ?? []).map((e) => ({ texto: e.nombre, color: e.cruz ? '#E8112D' : '#6CB4EE' })),
     resumen: (r) => {
@@ -601,6 +624,7 @@ const svsq = {
     duracion: (r) => decima(Math.max(r.final ?? 0, ...r.aciertos.map((a) => a.momento), ...tiemposSvsq(r).map((x) => x.aterriza)) + 2.5),
     // El pop en cada elección (cuando se ve) y un woosh por cada cara de la presentación.
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'pop'), ...eventosSvsq(r)].sort((a, b) => a.t - b.t),
+    mini: (r, a) => ({ src: r.jugadores.find((x) => x.id === a.id)?.foto }),
     etiqueta: (r, a) => {
         const j = r.jugadores.find((x) => x.id === a.id);
         const queda = a.zona === 'q';
@@ -649,6 +673,7 @@ const categorias = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarCategorias(c, t, r, marcas, opciones),
     duracion: (r) => duracionCategorias(r),
     eventos: (r) => eventosCategorias(r),
+    mini: (r, a) => ({ src: r.items[a.i]?.src, escudo: r.tipo !== 'jugadores' }),
     etiqueta: (r, a) => {
         const it = r.items[a.i] ?? {};
         const placa = placaDeRonda(r);
@@ -717,6 +742,7 @@ const grilla = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => GR.dibujarGrilla(c, t, r, marcas, opciones),
     duracion: (r) => GR.duracionGrilla(r),
     eventos: (r) => GR.eventosGrilla(r),
+    mini: (r, a) => ({ src: r.items[a.i]?.src }),
     etiqueta: (r, a) => ({ corto: r.items[a.i]?.nombre ?? '?', detalle: GR.botonesDe(r)[a.cat] ?? '', color: GR.coloresDe(r)[a.cat] ?? '#888', frase: a.cat !== 1 ? 'cambia a la segunda gráfica' : GR.esRespondio(r) ? 'queda como estaba' : 'le aparece la X' }),
     resumen: (r) => GR.botonesDe(r).map((b, k) => `${r.aciertos.filter((a) => a.cat === k).length} ${b.toLowerCase()}`).join(' · '),
     limites: (r, a) => {
@@ -799,6 +825,7 @@ const escala = {
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => ES.dibujarEscala(c, t, r, marcas, opciones),
     duracion: (r) => ES.duracionEscala(r),
     eventos: (r) => ES.eventosEscala(r),
+    mini: (r, a) => ({ src: r.items[a.i]?.src, escudo: r.estilo !== 'mejor' }),
     etiqueta: (r, a) => {
         const color = ES.coloresDe(r)[a.cat] ?? '#888';
         return { corto: r.items[a.i]?.nombre ?? '?', detalle: ES.palabrasDe(r)[a.cat] ?? '', color: color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : color, frase: r.estilo === 'mejor' ? 'la gráfica va a la barra' : 'el escudo va a la barra' };
@@ -839,6 +866,7 @@ const piramide = {
     eventos: (r) => PI.eventosPiramide(r),
     fotos: () => true,
     faltan: (r) => r.items.filter((it) => !PI.esEscalon(it) && it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })),
+    mini: (r, a) => (PI.esEscalon(r.items[a.i]) ? {} : { src: r.items[a.i]?.src }),
     etiqueta: (r, a) => {
         const it = r.items[a.i];
         if (!PI.esEscalon(it)) return { corto: it?.nombre ?? '?', detalle: 'ARRIBA', color: '#BBBBBB', frase: 'aparece arriba de la punta' };
