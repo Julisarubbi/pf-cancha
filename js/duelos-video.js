@@ -111,16 +111,18 @@ function placaDeGrafica(src) {
     // Si el blanco le gana por poco a un color (los bastones de Racing), el fondo es el color.
     const cuenta = grupos.map((g) => g.n).sort((a, b) => b - a);
     if (colores.length > 1 && colores[0].every((v) => v === 255) && cuenta[0] < cuenta[1] * 1.6) colores.unshift(...colores.splice(1, 1));
-    let placa = null;
-    if (colores.length) {
-        const [fondo, ...otros] = colores;
-        const seLee = otros.filter((x) => contraste(fondo, x) >= 3.5).sort((a, b) => contraste(fondo, b) - contraste(fondo, a))[0];
-        const letra = seLee ?? (contraste(fondo, [255, 255, 255]) >= 3.5 ? [255, 255, 255] : [11, 11, 11]);
-        const sombra = otros.find((x) => x !== seLee) ?? letra;
-        placa = { fondo: aHex(fondo), letra: aHex(letra), sombra: aHex(sombra) };
-    }
+    const placa = placaDeColores(colores);
     placasLeidas.set(src, placa);
     return placa;
+}
+// La placa con unos colores ([r, g, b], el principal primero): los del aro, o los de una bandera o un escudo.
+export function placaDeColores(colores) {
+    if (!colores.length) return null;
+    const [fondo, ...otros] = colores;
+    const seLee = otros.filter((x) => contraste(fondo, x) >= 3.5).sort((a, b) => contraste(fondo, b) - contraste(fondo, a))[0];
+    const letra = seLee ?? (contraste(fondo, [255, 255, 255]) >= 3.5 ? [255, 255, 255] : [11, 11, 11]);
+    const sombra = otros.find((x) => x !== seLee) ?? letra;
+    return { fondo: aHex(fondo), letra: aHex(letra), sombra: aHex(sombra) };
 }
 // La que va: la misma para todos (r.placas 'iguales'), la elegida a mano para ese jugador (j.placa) o la de su gráfica.
 export function placaDeJugador(r, j) {

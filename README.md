@@ -256,7 +256,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   los jugadores con sus gráficas (y `placa`, si se eligió a mano), `flecha`, `placas`, `placa`, `tandas`, `desde` (cuándo arranca la presentación; vacío, sola) y
   `presentacion` (los que pasan, elegidos en Rondas como en «¿Se va o se queda?»); cada marca es `{ k, cat }`: el duelo y
   a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
-  Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller.
+  Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller. La flecha y los nombres pueden tomar los
+  colores de una bandera o de un escudo (`js/colores-de.js`, que los lee de la imagen): se aplican solos y quedan al
+  lado de cada campo para probar otras combinaciones. En la compu, la edición va en columnas con la vista previa fija
+  (tres desde 1500 px de ancho) y el orden también se cambia arrastrando el número de cada jugador.
 - **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
   cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
   completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,

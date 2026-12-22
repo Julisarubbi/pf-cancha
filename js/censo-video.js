@@ -168,13 +168,14 @@ function numero(c, s, x, y, tam, color, lado = 'center', linea = 'middle') {
     c.textBaseline = linea;
     c.lineJoin = 'round';
     c.strokeStyle = '#000000';
-    c.lineWidth = tam * 0.24;
+    c.lineWidth = tam * 0.21;
     c.strokeText(s, x, y);
     c.fillStyle = color;
     c.fillText(s, x, y);
 }
 // El escudo y su número apoyan en la misma línea (PF, 21/12/2026: «tiene que coincidir la base de ambos»).
-const BASE = 0.5;
+// Los números, del tamaño de los que PF les ponía a mano en sus censos (21/12/2026: «están algo chicos»).
+const BASE = 0.5, NUMERO = 0.47, NUMERO_GENTE = 92;
 function escudo(c, e, x, y, T, alfa, votos, color) {
     if (alfa <= 0 || !e) return;
     c.save();
@@ -227,7 +228,7 @@ function escudo(c, e, x, y, T, alfa, votos, color) {
         }
     }
     c.restore();
-    if (votos > 1) numero(c, `x${votos}`, 0, T * BASE, T * 0.326, color, 'center', 'alphabetic');
+    if (votos > 1) numero(c, `x${votos}`, 0, T * BASE, T * NUMERO, color, 'center', 'alphabetic');
     c.restore();
 }
 // La escena entera, en el cuadro de 1080 × 1920.
@@ -239,7 +240,7 @@ function escena(c, t, r, marcas) {
     const lugar = (i) => ({ x: BORDE + celda * ((i % cols) + 0.5), y: ARRIBA + Math.floor(i / cols) * T * 1.36 });
     let gente = 0;
     while (gente < personas.length && personas[gente] <= t) gente++;
-    if (gente) numero(c, r.meta ? `${gente}/${r.meta}` : String(gente), BORDE + 16, ARRIBA - T / 2 - 66, 76, '#FFFFFF', 'left');
+    if (gente) numero(c, r.meta ? `${gente}/${r.meta}` : String(gente), BORDE + 16, ARRIBA - T / 2 - 72, NUMERO_GENTE, '#FFFFFF', 'left');
     let v = 0;
     while (v + 1 < tablas.length && tablas[v + 1].t <= t) v++;
     if (!v) return;

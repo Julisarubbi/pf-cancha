@@ -15,9 +15,10 @@
 // duelos:<edición>:<jugador>. Cada hincha queda como ronda (juego 'duelos'), con los jugadores y sus gráficas de ese
 // momento.
 
-import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
+import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
 import { DIBUJOS_ARO, aroLimpio } from './dibujos-aro.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller } from './taller.js';
+import { elegirColoresDe, paletaDe, coloresParaFlecha } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
@@ -217,7 +218,7 @@ function pantallaEdiciones(app) {
 </a>`;
     }).join('');
     app.innerHTML = `
-<section class="pagina formacion-pagina">
+<section class="pagina formacion-pagina duelos-lista-pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${TITULO}</h1>
   <p class="bajada">${esc(BAJADA)}</p>
@@ -246,10 +247,15 @@ function pintarMuestraFlecha(cv, f) {
 }
 
 // ---------- Una edición ----------
+// La bandera o el escudo de donde se sacaron los colores: «<edición>:flecha», «<edición>:<jugador>» o «…:iguales» →
+// { nombre, src, colores }. Es para seguir probando: los colores elegidos quedan guardados en la edición.
+const referencias = new Map();
 let vistaEstado = 'duelo'; // la vista previa: 'presentacion', 'duelo' o 'final'
 function pantallaEdicion(app, ed0) {
     let fotos = new Map();
     let turno = 0;
+    const conMouse = matchMedia('(pointer: fine)').matches; // en la compu, el orden también se cambia arrastrando el número
+    let verA = ''; // el jugador del nombre que se está cambiando: la vista previa lo muestra
     let placaElegida = ''; // de quién se están eligiendo los colores del nombre
     const pintar = () => {
         const ed = edicionDe(ed0.id);
@@ -259,7 +265,7 @@ function pantallaEdicion(app, ed0) {
             const foto = fotos.get(claveFoto(ed.id, j.id));
             const rol = i < 2 ? (i ? 'Primer duelo · derecha' : 'Primer duelo · izquierda') : `Entra ${i - 1}.º`;
             return `<div class="duelos-fila" data-fila="${esc(j.id)}">
-  <span class="duelos-num">${i + 1}</span>
+  <span class="duelos-num" data-agarrar="${i}" draggable="${conMouse}"${conMouse ? ' title="Arrastralo para cambiar el orden"' : ''}>${i + 1}</span>
   <a class="duelos-foto" href="#/duelos/${ed.id}/foto/${encodeURIComponent(j.id)}" aria-label="La gráfica de ${esc(j.nombre || 'este jugador')}">${foto ? `<img src="${foto}" alt="">` : '<span>+ Gráfica</span>'}</a>
   <span class="duelos-datos"><input type="text" data-nombre="${esc(j.id)}" value="${esc(j.nombre)}" placeholder="NOMBRE" maxlength="30" aria-label="Nombre ${i + 1}"><small>${rol}</small></span>
   <span class="duelos-mover"><button class="chip" data-subir="${i}" aria-label="Más arriba"${i ? '' : ' disabled'}>${iconoArriba}</button><button class="chip" data-bajar="${i}" aria-label="Más abajo"${i < n - 1 ? '' : ' disabled'}>${iconoAbajo}</button><button class="chip" data-quitar="${esc(j.id)}" aria-label="Sacar a ${esc(j.nombre || 'este jugador')}">${iconoSacar}</button></span>
@@ -271,7 +277,13 @@ function pantallaEdicion(app, ed0) {
         if (!ed.jugadores.some((j) => j.id === placaElegida)) placaElegida = ed.jugadores[0]?.id ?? '';
         const elegido = ed.jugadores.find((j) => j.id === placaElegida);
         const p = iguales ? ed.placa : placaDeJugador(r, r.jugadores.find((j) => j.id === placaElegida));
-        const colores = `<div class="duelos-placa">${[['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Sombra']].map(([k, t]) => `<label class="pyq-color"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${t}</label>`).join('')}${!iguales && elegido?.placa ? '<button type="button" class="chip" data-placa-auto>Volver a los de su gráfica</button>' : ''}</div>`;
+        const refF = referencias.get(`${ed.id}:flecha`), refP = referencias.get(`${ed.id}:${iguales ? 'iguales' : placaElegida}`);
+        // De dónde salen los colores, y los de esa imagen para tocar al lado de cada campo.
+        const deDonde = (para, ref) => (ref
+            ? `<div class="colores-ref"><img src="${esc(ref.src)}" alt=""><span>Colores de <b>${esc(ref.nombre)}</b></span><button type="button" class="chip" data-colores-de="${para}">Cambiar</button><button type="button" class="chip" data-sin-ref="${para}" aria-label="Sacar la referencia">×</button></div>`
+            : `<button type="button" class="chip colores-elegir" data-colores-de="${para}">Usar los colores de una bandera o un equipo</button>`);
+        const paleta = (ref, campo, valor) => (ref ? `<span class="colores-paleta">${paletaDe(ref.colores).map((h) => `<button type="button" class="${h === valor.toUpperCase() ? 'activo' : ''}" style="background:${h}" data-pintar="${campo}" data-color="${h}" aria-label="${h}"></button>`).join('')}</span>` : '');
+        const colores = `${deDonde('placa', refP)}<div class="duelos-placa${refP ? ' con-ref' : ''}">${[['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Sombra']].map(([k, t]) => `<div class="duelos-campo"><label class="pyq-color"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${t}</label>${paleta(refP, `placa-${k}`, p[k])}</div>`).join('')}${!iguales && elegido?.placa ? '<button type="button" class="chip" data-placa-auto>Volver a los de su gráfica</button>' : ''}</div>`;
         const muestras = r.jugadores.map((j, i) => {
             const q = placaDeJugador(r, j);
             return `<button type="button" class="duelos-nombre${j.id === placaElegida ? ' elegido' : ''}" data-placa-de="${esc(j.id)}" aria-pressed="${j.id === placaElegida}"><span style="background:${q.fondo};color:${q.letra};box-shadow:3px 3px 0 ${q.sombra}">${esc(j.nombre || `JUGADOR ${i + 1}`)}</span></button>`;
@@ -279,24 +291,31 @@ function pantallaEdicion(app, ed0) {
         app.innerHTML = `
 <section class="pagina formacion-pagina pyq-pagina duelos-pagina">
   <div class="arriba"><a class="volver" href="#/duelos">${flecha} ${TITULO}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
-  <label class="cat-campo pyq-nombre"><span>Nombre de la edición</span><input type="text" id="duelos-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="duelos-cuerpo">
+  <label class="cat-campo pyq-nombre duelos-nom"><span>Nombre de la edición</span><input type="text" id="duelos-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="duelos-ve">
   <div class="filtros formacion-vista-modo"><span>Así se ve</span>${[['presentacion', 'Al empezar'], ['duelo', 'Al elegir'], ['final', 'Al terminar']].map(([v, t]) => `<button class="chip${vistaEstado === v ? ' activo' : ''}" data-vista="${v}">${t}</button>`).join('')}</div>
   <canvas class="formacion-vista pyq-vista" id="duelos-vista" width="1920" height="1080" aria-label="Vista previa"></canvas>
-  <div class="cat-bloques">
+  </div>
+  <div class="cat-bloques duelos-uno">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>Los jugadores</h2></div>
-      <p class="cat-bloque-nota">En el orden en que van: los dos primeros son el primer duelo y después entra cada uno por la derecha. Tocá el círculo para elegir su gráfica de la biblioteca del taller (o subirla). El nombre, como querés que se lea en la placa.</p>
+      <p class="cat-bloque-nota">En el orden en que van: los dos primeros son el primer duelo y después entra cada uno por la derecha. Tocá el círculo para elegir su gráfica de la biblioteca del taller (o subirla). El nombre, como querés que se lea en la placa.<span class="duelos-solo-compu"> Para cambiar el orden, agarrá el número y arrastralo.</span></p>
       <div class="duelos-lista">${ed.jugadores.map(fila).join('') || '<p class="cat-bloque-nota">Todavía no hay jugadores.</p>'}</div>
       <div class="duelos-sumar"><a class="boton gris" href="#/duelos/${ed.id}/taller">+ De la biblioteca del taller</a><button class="boton gris" data-sumar${n >= MAX_JUGADORES ? ' disabled' : ''}>+ Uno vacío</button></div>
     </section>
+  </div>
+  <div class="cat-bloques duelos-otros">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>La flecha</h2></div>
       <p class="cat-bloque-nota">Sus colores y cómo se pinta adentro, como el aro de una gráfica del taller, y el color del borde.</p>
-      <div class="duelos-flecha">
+      ${deDonde('flecha', refF)}
+      <div class="duelos-flecha${refF ? ' con-ref' : ''}">
         <canvas class="duelos-flecha-muestra" id="duelos-flecha-muestra" width="240" height="240" aria-label="Cómo queda la flecha"></canvas>
         <div class="duelos-flecha-campos">
+          ${refF ? f.colores.map((c, i) => `<div class="duelos-campo"><label class="pyq-color"><input type="color" data-flecha-color="${i}" value="${c.toLowerCase()}"> Color ${i + 1}</label>${paleta(refF, `flecha-${i}`, c)}</div>`).join('') + `<div class="duelos-campo"><label class="pyq-color"><input type="color" data-flecha-borde value="${f.borde.toLowerCase()}"> Borde</label>${paleta(refF, 'flecha-borde', f.borde)}</div><div class="taller-aro-colores">${f.colores.length > 1 ? '<button type="button" class="chip" data-flecha-menos>− Color</button>' : ''}${f.colores.length < 3 ? '<button type="button" class="chip" data-flecha-mas>+ Color</button>' : ''}</div>` : `
           <div class="taller-aro-colores"><span class="duelos-etq">Colores</span>${f.colores.map((c, i) => `<input type="color" data-flecha-color="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1}">`).join('')}${f.colores.length > 1 ? '<button type="button" class="chip" data-flecha-menos aria-label="Un color menos">−</button>' : ''}${f.colores.length < 3 ? '<button type="button" class="chip" data-flecha-mas>+ Color</button>' : ''}</div>
-          <div class="taller-aro-colores"><span class="duelos-etq">Borde</span><input type="color" data-flecha-borde value="${f.borde.toLowerCase()}" aria-label="Color del borde"></div>
+          <div class="taller-aro-colores"><span class="duelos-etq">Borde</span><input type="color" data-flecha-borde value="${f.borde.toLowerCase()}" aria-label="Color del borde"></div>`}
         </div>
       </div>
       <div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${f.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${f.dibujo === k}" data-flecha-dibujo="${k}">${t}</button>`).join('')}</div>
@@ -315,6 +334,7 @@ function pantallaEdicion(app, ed0) {
       <p class="cat-bloque-nota">${ed.tandas ? `Al empezar pasan de a dos, sin nombres, los ${ed.tandas * 2} que siguen en la lista (del 3 en adelante), con la flecha girando en el medio; al final entran los del primer duelo y se quedan.` : 'Sin presentación: los del primer duelo entran solos.'} En cada ronda, en Rondas, elegís quiénes pasan y en qué orden, sumás o sacás, o la sacás del todo.</p>
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
+  </div>
   </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
@@ -335,6 +355,9 @@ function pantallaEdicion(app, ed0) {
         const P = presentacionDuelos(r);
         if (vistaEstado === 'presentacion') return { r, t: P.tandas.length ? P.desde + 0.45 : P.e0 + ENTRA + 0.2 };
         if (vistaEstado === 'duelo') {
+            // El que se está cambiando, si no es de los del primer duelo, aparece a la derecha.
+            const v = r.jugadores.findIndex((j) => j.id === verA);
+            if (v > 1) r.jugadores = [r.jugadores[0], r.jugadores[v]];
             r.aciertos = conMomentos(r, [{ k: 0, cat: 0, momento: 0 }]);
             return { r, t: r.aciertos[0].momento + 0.25 };
         }
@@ -367,6 +390,66 @@ function pantallaEdicion(app, ed0) {
         if (ed) await prepararDuelos(rondaDe(ed, f)); // con las gráficas cargadas se leen los colores de cada aro
         if (document.getElementById('duelos-vista')) pintar();
     });
+    // Arrastrar una fila desde su número: la raya verde marca dónde queda (antes o después de la que está abajo).
+    let agarrada = -1, destino = -1;
+    const sinRaya = () => app.querySelectorAll('.duelos-fila.antes, .duelos-fila.despues').forEach((x) => x.classList.remove('antes', 'despues'));
+    const soltar = () => {
+        agarrada = destino = -1;
+        sinRaya();
+        app.querySelector('.duelos-fila.agarrada')?.classList.remove('agarrada');
+    };
+    app.ondragstart = (e) => {
+        const n = e.target.closest?.('[data-agarrar]');
+        if (!n) return;
+        agarrada = Number(n.dataset.agarrar);
+        const f = n.closest('.duelos-fila');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', '');
+        e.dataTransfer.setDragImage(f, 20, f.offsetHeight / 2);
+        requestAnimationFrame(() => f.classList.add('agarrada'));
+    };
+    app.ondragover = (e) => {
+        if (agarrada < 0) return;
+        const f = e.target.closest?.('.duelos-fila');
+        if (!f && !e.target.closest?.('.duelos-lista')) {
+            destino = -1;
+            return sinRaya();
+        }
+        e.preventDefault();
+        if (!f) return;
+        const c = f.getBoundingClientRect(), despues = e.clientY > c.top + c.height / 2;
+        sinRaya();
+        f.classList.add(despues ? 'despues' : 'antes');
+        destino = Number(f.querySelector('[data-agarrar]').dataset.agarrar) + (despues ? 1 : 0);
+    };
+    app.ondrop = (e) => {
+        if (agarrada < 0) return;
+        e.preventDefault();
+        const de = agarrada, a = destino;
+        soltar();
+        if (a < 0 || a === de || a === de + 1) return;
+        cambiarEdicion(ed0.id, (ed) => {
+            const [j] = ed.jugadores.splice(de, 1);
+            ed.jugadores.splice(a > de ? a - 1 : a, 0, j);
+        });
+        pintar();
+    };
+    app.ondragend = soltar;
+    // La placa que se está eligiendo: la de todos o la de ese jugador, completa con los colores que ya se ven.
+    const ponerPlaca = (cambio, cambiarse = false) => {
+        const ed0b = edicionDe(ed0.id);
+        const r = rondaDe(ed0b, fotos);
+        const actual = ed0b.placas === 'iguales' ? ed0b.placa : { ...placaDeJugador(r, r.jugadores.find((j) => j.id === placaElegida)) };
+        // Si el color que se tocó ya lo usa otra parte, se cambian entre ellas: el nombre se sigue leyendo.
+        if (cambiarse) for (const [k, v] of Object.entries(cambio)) for (const o of ['fondo', 'letra', 'sombra']) if (o !== k && actual[o] === v && (o === 'fondo' || k === 'fondo')) actual[o] = actual[k];
+        cambiarEdicion(ed0.id, (ed) => {
+            if (ed.placas === 'iguales') return (ed.placa = { ...actual, ...cambio });
+            const j = ed.jugadores.find((x) => x.id === placaElegida);
+            if (j) j.placa = { ...actual, ...cambio };
+        });
+        if (ed0b.placas !== 'iguales') verA = placaElegida;
+        vistaEstado = 'duelo';
+    };
     const cambiarFlecha = (cambio) => {
         cambiarEdicion(ed0.id, (ed) => cambio(ed.flecha));
         pintar();
@@ -383,6 +466,7 @@ function pantallaEdicion(app, ed0) {
         const d = b.dataset;
         if (d.vista) {
             vistaEstado = d.vista;
+            verA = '';
             for (const x of document.querySelectorAll('[data-vista]')) x.classList.toggle('activo', x === b);
             return pintarVista();
         }
@@ -419,7 +503,37 @@ function pantallaEdicion(app, ed0) {
             return pintar();
         }
         if (d.placaDe) {
-            placaElegida = d.placaDe;
+            placaElegida = verA = d.placaDe;
+            vistaEstado = 'duelo';
+            return pintar();
+        }
+        const claveRef = (para) => `${ed0.id}:${para === 'flecha' ? 'flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'iguales' : placaElegida}`;
+        if (d.sinRef) {
+            referencias.delete(claveRef(d.sinRef));
+            return pintar();
+        }
+        if (d.coloresDe) {
+            const para = d.coloresDe, clave = claveRef(para);
+            return elegirColoresDe(app, {
+                titulo: para === 'flecha' ? 'Los colores de la flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'Los colores de los nombres' : `Los colores de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este nombre'}`,
+                elegir: (ref) => {
+                    referencias.set(clave, ref);
+                    if (para === 'flecha') {
+                        const van = coloresParaFlecha(ref.colores);
+                        cambiarEdicion(ed0.id, (ed) => {
+                            ed.flecha.colores = van;
+                            if (van.length < 2) ed.flecha.dibujo = 'uno';
+                            else if (ed.flecha.dibujo === 'uno') ed.flecha.dibujo = 'franjas';
+                        });
+                    } else ponerPlaca(placaDeColores(ref.colores.map((c) => c.rgb)));
+                    pintar();
+                }
+            });
+        }
+        if (d.pintar) {
+            const [que, cual] = d.pintar.split('-');
+            if (que === 'placa') ponerPlaca({ [cual]: d.color }, true);
+            else cambiarEdicion(ed0.id, (ed) => (cual === 'borde' ? (ed.flecha.borde = d.color) : (ed.flecha.colores[Number(cual)] = d.color)));
             return pintar();
         }
         if (d.placaAuto !== undefined) {
@@ -527,7 +641,7 @@ function pantallaSumarDelTaller(app, ed) {
     const pasa = (j) => !buscarTaller || sinTildes(j.nombre).includes(sinTildes(buscarTaller));
     const lugar = MAX_JUGADORES - ed.jugadores.length;
     app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina-foto">
+<section class="pagina formacion-pagina pyq-pagina-foto duelos-sumar-pagina">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">De la biblioteca del taller</h1>
   <p class="bajada">Tocalos en el orden en que van a entrar: se suman al final de la lista, con su gráfica (la foto con su aro) y su nombre.</p>

@@ -1830,6 +1830,74 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .duelos-nombre span { display: block; padding: 3px 12px; font: 16px/1.3 Anton, Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; transform: skewX(-10deg); }
 .taller-mini .duelos-orden { position: absolute; top: 0; right: 0; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px; background: var(--queda); color: var(--fondo); font: 15px/26px Anton, Impact, sans-serif; }
 .taller-mini .duelos-orden[hidden] { display: none; }
+/* Los colores de una bandera o de un equipo (js/colores-de.js). */
+.colores-elegir { align-self: flex-start; }
+.colores-ref { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; color: var(--suave); }
+.colores-ref img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.colores-ref span { flex: 1; min-width: 0; }
+.colores-ref b { color: var(--texto); }
+.colores-ref .chip { flex: none; }
+.colores-paleta { display: flex; flex-wrap: wrap; gap: 8px; }
+.colores-paleta button { width: 32px; height: 32px; padding: 0; border: 2px solid var(--borde); border-radius: 50%; cursor: pointer; }
+.colores-paleta button.activo { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--queda); }
+.duelos-placa.con-ref { flex-direction: column; align-items: flex-start; }
+.duelos-campo { display: flex; align-items: center; gap: 12px; }
+.con-ref .duelos-campo .pyq-color { width: 118px; flex: none; }
+.duelos-flecha.con-ref { align-items: flex-start; }
+@media (max-width: 480px) { .duelos-flecha.con-ref { flex-direction: column; } }
+.hoja.hoja-colores { display: flex; flex-direction: column; max-height: min(82dvh, 760px); box-sizing: border-box; }
+.hoja-colores .pyq-buscar { flex: none; margin-bottom: 10px; }
+.colores-lista { flex: 1; min-height: 0; overflow-y: auto; }
+.colores-lista h3 { margin: 8px 0; font-size: 13px; color: var(--suave); }
+.colores-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.colores-uno { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 4px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--texto); font: 600 11.5px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.colores-uno:hover, .colores-uno:focus-visible { border-color: var(--queda); background: rgba(255, 255, 255, 0.05); }
+.colores-uno img { width: 46px; height: 46px; object-fit: contain; }
+.colores-uno span { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+
+/* En la compu (PF, 21/12/2026: «mejoremos y adaptemos para la computadora»): la vista previa queda fija mientras se
+   edita. En una ventana grande, tres columnas: los jugadores, la vista previa y los ajustes. */
+.cat-bloques.duelos-uno { margin-bottom: 0; }
+.cat-bloques.duelos-otros { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--borde); }
+.duelos-solo-compu { display: none; }
+@media (min-width: 1024px) and (pointer: fine) {
+    .pagina.duelos-pagina, .pagina.duelos-sumar-pagina { max-width: 1240px; padding: 28px 40px 150px; }
+    .pagina.duelos-lista-pagina { max-width: 980px; padding: 36px 40px 56px; }
+    .duelos-lista-pagina .pyq-nueva { width: 100%; max-width: 320px; }
+    .duelos-lista-pagina .bajada { max-width: 640px; }
+    .duelos-solo-compu { display: inline; }
+    .duelos-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); grid-template-areas: 'nom ve' 'uno ve' 'otros ve'; grid-template-rows: auto auto 1fr; gap: 0 32px; align-items: start; }
+    .duelos-ve { grid-area: ve; position: sticky; top: 20px; }
+    .duelos-uno { grid-area: uno; }
+    .pyq-nombre.duelos-nom { grid-area: nom; max-width: none; }
+    .duelos-ve .formacion-vista-modo { align-items: center; margin: 0 0 10px; }
+    .duelos-ve .formacion-vista { margin-top: 0; }
+    .duelos-otros { grid-area: otros; }
+    .duelos-uno, .duelos-otros { max-width: none; }
+    .duelos-ve .formacion-vista { max-width: none; cursor: default; }
+    .duelos-lista { gap: 5px; }
+    .duelos-fila { position: relative; padding: 5px 8px 5px 4px; }
+    .duelos-num { width: 34px; align-self: stretch; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: grab; user-select: none; -webkit-user-select: none; }
+    .duelos-num:hover { background: rgba(255, 255, 255, 0.07); color: var(--texto); }
+    .duelos-num:active { cursor: grabbing; }
+    .duelos-foto { transition: box-shadow 0.12s; }
+    .duelos-foto:hover { box-shadow: 0 0 0 3px var(--queda); }
+    .duelos-datos { flex-direction: row; align-items: center; gap: 12px; }
+    .duelos-pagina .duelos-datos input { height: 40px; }
+    .duelos-datos small { flex: none; width: 92px; font-size: 12px; line-height: 1.25; }
+    .duelos-fila.agarrada { opacity: 0.35; }
+    .duelos-fila.antes::before, .duelos-fila.despues::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--queda); }
+    .duelos-fila.antes::before { top: -4px; }
+    .duelos-fila.despues::before { bottom: -4px; }
+    .duelos-sumar-pagina .pyq-grilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px 14px; }
+    .duelos-sumar-pagina .pyq-buscar { max-width: 440px; }
+}
+@media (min-width: 1500px) and (pointer: fine) {
+    .pagina.duelos-pagina { max-width: 1840px; }
+    .pagina.duelos-pagina + .barra-abajo > div { max-width: 1760px; }
+    .duelos-cuerpo { grid-template-columns: minmax(0, 500px) minmax(0, 1fr) minmax(0, 400px); grid-template-areas: 'nom ve otros' 'uno ve otros'; grid-template-rows: auto 1fr; gap: 0 32px; }
+    .cat-bloques.duelos-otros { margin-top: 6px; padding-top: 0; border-top: 0; }
+}
 .pyq-elegir.duelos-elegir { --club: #1b2a21; --letra: #FFFFFF; }
 .pyq-elegir.duelos-elegir img { object-fit: contain; border: 0; background: none; width: 40px; height: 40px; }
 .pyq-elegir.duelos-elegir[data-cat="0"] { box-shadow: inset 6px 0 0 #6CB4EE, inset 0 -4px 0 rgba(0,0,0,.22); }
