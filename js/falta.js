@@ -2630,7 +2630,7 @@ export async function faltaVideo(app, id) {
     return abrirCargarVideo(app, {
         juego: M.id,
         rotulo: M.pregunta,
-        volver: { texto: ed.nombre, hash: `${M.ruta}/${encodeURIComponent(ed.id)}`, confirmar: '¿Volver a la edición? Se pierden las marcas de este video.' },
+        volver: { texto: ed.nombre, hash: `${M.ruta}/${encodeURIComponent(ed.id)}` },
         lista,
         cara: (j) => j.foto || j.esc.find((e, i) => i !== j.falta)?.src || '',
         caraLista: (j) => j.foto || '',

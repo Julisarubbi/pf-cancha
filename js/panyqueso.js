@@ -869,7 +869,7 @@ async function cargarVideo(app, ed) {
     const comun = {
         juego: M.id,
         rotulo: M.rotulo,
-        volver: { texto: ed.nombre, hash: `#/${M.id}/${ed.id}`, confirmar: '¿Volver a la edición? Se pierden las marcas de este video.' },
+        volver: { texto: ed.nombre, hash: `#/${M.id}/${ed.id}` },
         cara: (j) => j.foto ?? '',
         queAparece: null,
         termina: true,

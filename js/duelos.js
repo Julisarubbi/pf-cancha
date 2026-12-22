@@ -15,12 +15,12 @@
 // duelos:<edición>:<jugador>. Cada hincha queda como ronda (juego 'duelos'), con los jugadores y sus gráficas de ese
 // momento.
 
-import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
+import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, listaPresentacionDuelos, limitesPresentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
 import { DIBUJOS_ARO, FRANJAS_MAX, franjasDe, aroLimpio } from './dibujos-aro.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, ajustarDesdeJuego, ajustadosDesdeJuego, buscarEnTaller } from './taller.js';
 import { elegirColoresDe, paletaDe, coloresParaFlecha, enElMedio } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
-import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun, abrirHoja, cerrarHoja } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
@@ -1120,6 +1120,68 @@ function prepararPista(g) {
 // La pantalla de js/cargar-video.js, con los duelos en orden: en cada uno se toca a cuál eligió (1, el de la izquierda;
 // 2, el de la derecha). Con A se marca cuándo entra el de la derecha (en el primero, cuándo aparece todo); sin marcarlo,
 // entra solo cuando se va el anterior.
+// Mientras se marca el video, cambiar al que va (PF, 21/12/2026: «en vez de ir Samuel tendría que ir Rafa Márquez»): uno
+// de los que faltan pasa a ese lugar, o entra uno nuevo de la biblioteca del taller; los demás se corren uno para atrás.
+// Cambia la edición, y la pantalla se vuelve a armar con el mismo video y sus marcas.
+function cambiarElQueVa(app, edId, i) {
+    const ed = edicionDe(edId);
+    const va = ed?.jugadores[i];
+    if (!va) return;
+    const siguen = ed.jugadores.slice(i + 1);
+    const estan = new Set(ed.jugadores.map((j) => j.taller).filter(Boolean));
+    const nombres = new Set(ed.jugadores.map((j) => sinTildes(j.nombre)));
+    const otros = ed.jugadores.length < MAX_JUGADORES ? jugadoresDelTaller().filter((x) => !estan.has(x.id) && !nombres.has(sinTildes(x.nombre))).sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre))) : [];
+    const quien = esc(va.nombre || 'este jugador');
+    const uno = (dato, nombre, dibujo) => `<button type="button" class="colores-uno fv-uno" ${dato} data-clave="${esc(sinTildes(nombre))}">${dibujo}<span>${esc(nombre)}</span></button>`;
+    const seguir = () => {
+        cerrarHoja();
+        cargarVideo(app, edicionDe(edId));
+    };
+    let ocupado = false;
+    abrirHoja(app, {
+        armar: () => ({
+            titulo: `¿Quién va en lugar de ${va.nombre || 'este jugador'}?`,
+            cuerpo: `<p class="hoja-nota">${quien} queda para después. Las marcas que ya hiciste no cambian.</p>
+<input type="search" class="pyq-buscar" id="fv-buscar" placeholder="Buscar un jugador" autocomplete="off">
+<div class="colores-lista">${siguen.length ? `<h3>Los que siguen en la edición</h3><div class="colores-grilla">${siguen.map((j) => uno(`data-sube="${esc(j.id)}"`, j.nombre || 'Sin nombre', '<img alt="" hidden>')).join('')}</div>` : ''}${otros.length ? `<h3>Sumar uno de tu biblioteca del taller</h3><div class="colores-grilla">${otros.map((x) => uno(`data-suma="${esc(x.id)}"`, x.nombre, '<canvas aria-hidden="true"></canvas>')).join('')}</div>` : ''}</div>
+${siguen.length ? `<button type="button" class="ronda-texto" data-saca>Sacar a ${quien} de la edición</button>` : ''}`
+        }),
+        tocar: async (e) => {
+            if (ocupado) return;
+            const d = e.target.closest('[data-sube], [data-suma], [data-saca]')?.dataset;
+            if (!d) return;
+            if (d.saca !== undefined) {
+                if (!confirm(`¿Sacar a ${va.nombre || 'este jugador'} de la edición? En el taller queda.`)) return;
+                ocupado = true;
+                await borrarFoto(claveFoto(edId, va.id)).catch(() => {});
+                cambiarEdicion(edId, (x) => (x.jugadores = x.jugadores.filter((j) => j.id !== va.id)));
+                return seguir();
+            }
+            ocupado = true;
+            if (d.suma) await sumarDelTaller(edId, otros.filter((x) => x.id === d.suma));
+            cambiarEdicion(edId, (x) => {
+                const de = d.suma ? x.jugadores.length - 1 : x.jugadores.findIndex((j) => j.id === d.sube);
+                if (de > i) x.jugadores.splice(i, 0, ...x.jugadores.splice(de, 1));
+            });
+            seguir();
+        }
+    });
+    const campo = document.getElementById('fv-buscar');
+    const hoja = campo.closest('.hoja');
+    hoja.classList.add('hoja-colores');
+    fotosDe(edId).then((f) => siguen.forEach((j) => {
+        const im = hoja.querySelector(`[data-sube="${CSS.escape(j.id)}"] img`), src = f.get(claveFoto(edId, j.id));
+        if (im && src) {
+            im.src = src;
+            im.hidden = false;
+        }
+    }));
+    for (const b of hoja.querySelectorAll('[data-suma]')) pintarMiniDelTaller(b.querySelector('canvas'), b.dataset.suma);
+    campo.oninput = () => {
+        for (const b of hoja.querySelectorAll('.fv-uno')) b.hidden = !b.dataset.clave.includes(sinTildes(campo.value));
+    };
+    if (matchMedia('(pointer: fine)').matches) campo.focus();
+}
 async function cargarVideo(app, ed) {
     const hash = location.hash;
     const fotos = await fotosDe(ed.id).catch(() => new Map());
@@ -1129,7 +1191,7 @@ async function cargarVideo(app, ed) {
     return abrirCargarVideo(app, {
         juego: 'duelos',
         rotulo: ROTULO,
-        volver: { texto: ed.nombre, hash: `#/duelos/${ed.id}`, confirmar: '¿Volver a la edición? Se pierden las marcas de este video.' },
+        volver: { texto: ed.nombre, hash: `#/duelos/${ed.id}` },
         lista,
         cara: (j) => j.foto ?? '',
         queAparece: 'el de la derecha',
@@ -1143,15 +1205,23 @@ async function cargarVideo(app, ed) {
             sola: (k) => (k === 0 ? 'Aparece solo, antes de la primera respuesta (A: cuando vos quieras)' : 'Entra solo, cuando se va el anterior (A: cuando vos quieras)'),
             marcada: (t) => `Entra en ${t}`
         },
+        presentacion: {
+            pueden: base.jugadores.slice(2).map(({ id, nombre, foto }) => ({ id, nombre, foto })),
+            normal: listaPresentacionDuelos(base),
+            entran: (r) => presentacionDuelos(r).ids.length,
+            desde: (r) => presentacionDuelos(r).desde,
+            limite: (r) => limitesPresentacionDuelos(r)[1]
+        },
+        cambiar: (k) => cambiarElQueVa(app, ed.id, k + 1),
         preparar: (r) => prepararDuelos(r),
         dibujar: (c, t, r) => dibujarDuelosCancha(c, t, r, r.aciertos),
         // Las elecciones, como las de la cancha. Mientras falta alguna, la que sigue queda sin marcar (1e9), así se ve el
         // duelo que va. El A del primero es cuándo aparece todo (la presentación, si hay).
-        ronda: ({ n, aciertos, final, marcados = {} }) => {
+        ronda: ({ n, aciertos, final, marcados = {}, presentacion = null }) => {
             const entra = (k) => (k > 0 && Number.isFinite(marcados[k]) ? { aparece: marcados[k] } : {});
             const marcas = aciertos.map((a) => ({ k: a.k, cat: a.tipo === 'd' ? 1 : 0, toque: a.toque, momento: a.momento, movido: false, ...entra(a.k) }));
             if (marcas.length < n) marcas.push({ k: marcas.length, cat: 0, toque: 1e9, momento: 1e9, movido: false, ...entra(marcas.length) });
-            const r = { ...base, desde: Number.isFinite(marcados[0]) ? marcados[0] : null };
+            const r = { ...base, desde: Number.isFinite(marcados[0]) ? marcados[0] : null, ...(presentacion ? { presentacion } : {}) };
             r.aciertos = conMomentos(r, marcas);
             const marcadas = r.aciertos.filter((x) => x.momento < 1e8);
             const todos = marcadas.length === lista.length;

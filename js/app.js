@@ -189,7 +189,7 @@ function svsqVideo(slug) {
     return abrirCargarVideo(app, {
         juego: 'svsq',
         rotulo: '¿SE VA O SE QUEDA?',
-        volver: { texto: estilo.corto, hash: `#/svsq/${slug}`, confirmar: '¿Volver a los jugadores? Se pierden las marcas de este video.' },
+        volver: { texto: estilo.corto, hash: `#/svsq/${slug}` },
         lista,
         cara: (j) => j.foto || '',
         // ENTRA (A): cuándo entra cada jugador en el video, como en los otros juegos (PF, 21/12/2026). Sin tocarlo, entra

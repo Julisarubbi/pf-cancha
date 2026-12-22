@@ -187,7 +187,7 @@ export async function carreraVideo(app, slug) {
     return abrirCargarVideo(app, {
         juego: 'carrera',
         rotulo: '¿DE QUIÉN ES ESTA CARRERA?',
-        volver: { texto: estiloClub(slug).corto, hash: `#/carrera/${slug}`, confirmar: '¿Volver a la tanda? Se pierden las marcas de este video.' },
+        volver: { texto: estiloClub(slug).corto, hash: `#/carrera/${slug}` },
         lista: carreras,
         cara: (j) => j.foto || '',
         queAparece: 'la carrera',

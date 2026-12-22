@@ -333,7 +333,7 @@ export function topVideo(app, slug, id) {
     return abrirCargarVideo(app, {
         juego: 'top',
         rotulo: `EL TOP · ${l.titulo.toUpperCase()}`,
-        volver: { texto: 'Listas', hash: `#/top/${slug}`, confirmar: '¿Volver a las listas? Se pierden las marcas de este video.' },
+        volver: { texto: 'Listas', hash: `#/top/${slug}` },
         lista: items,
         cara: () => '',
         queAparece: null,

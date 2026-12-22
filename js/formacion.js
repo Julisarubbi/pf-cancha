@@ -667,7 +667,7 @@ function cargarVideo(app, club, p) {
     return abrirCargarVideo(app, {
         juego: 'formacion',
         rotulo: 'ADIVINA LA FORMACIÓN',
-        volver: { texto: p.titulo, hash: `#/formacion/${club}/${encodeURIComponent(p.id)}`, confirmar: '¿Volver al partido? Se pierden las marcas de este video.' },
+        volver: { texto: p.titulo, hash: `#/formacion/${club}/${encodeURIComponent(p.id)}` },
         lista,
         cara: () => base.escudos.club ?? '',
         queAparece: null,

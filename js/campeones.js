@@ -104,7 +104,7 @@ export function campeonesVideo(app) {
     return abrirCargarVideo(app, {
         juego: 'campeones',
         rotulo: 'LOS ÚLTIMOS 7 CAMPEONES',
-        volver: { texto: 'Campeones', hash: '#/campeones', confirmar: '¿Volver? Se pierden las marcas de este video.' },
+        volver: { texto: 'Campeones', hash: '#/campeones' },
         lista: items.map((x) => ({ ...x, nombre: `${x.club} · ${torneo(x)} ${x.anio}` })),
         cara: (x) => x.escudo,
         queAparece: null,

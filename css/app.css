@@ -1563,6 +1563,46 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .fv-orden b { min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fv-elegir { flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 320px; height: 56px; margin-top: 22px; cursor: pointer; }
 .fv-pagina .nota { text-align: left; }
+.fv-queda { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 640px; margin-top: 18px; padding: 12px 14px; border: 1px solid var(--queda); border-radius: 12px; background: var(--panel); }
+.fv-queda p { margin: 0; font-size: 14px; line-height: 1.45; }
+.cat-ahora .fv-cambiar { flex: none; margin-left: auto; min-height: 36px; padding: 0 12px; font-size: 13px; }
+.fv-uno[hidden] { display: none; }
+.fv-uno canvas { width: 56px; height: 56px; }
+.fv-uno img { width: 56px; height: 56px; }
+#fv-pres { display: flex; flex-direction: column; gap: 10px; }
+.fv-pres-cuando { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--suave); }
+.fv-pres-cuando > span { flex: 1 1 200px; }
+.fv-pres-cuando b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.fv-pres-cuando .ronda-chico, .fv-pres-pie .ronda-chico { min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.fv-pres-pie { display: flex; align-items: center; gap: 14px; }
+.fv-pres-pie .ronda-chico:disabled { opacity: 0.35; cursor: default; }
+.fv-duplas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.fv-duplas li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); }
+.fv-duplas li.afuera { opacity: 0.45; }
+.fv-duplas li > b { width: 14px; text-align: center; font: 15px Anton, Impact, sans-serif; color: var(--suave); }
+.fv-cara { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--texto); cursor: pointer; }
+.fv-cara:hover { border-color: var(--queda); }
+.fv-cara img, .fv-cara i { width: 46px; height: 46px; object-fit: contain; }
+.fv-cara i { box-sizing: border-box; border: 2px dashed var(--borde); border-radius: 50%; font: 20px/42px 'Plus Jakarta Sans', sans-serif; text-align: center; color: var(--suave); }
+.fv-cara span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.fv-dupla-botones { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.fv-dupla-botones .chip { width: 30px; height: 28px; padding: 0; border-radius: 8px; }
+.fv-dupla-botones .chip:disabled { opacity: 0.3; cursor: default; }
+.fv-uno.activo { border-color: var(--queda); }
+.fv-uno small { display: block; font-size: 10px; color: var(--apagado); }
+.cat-der { scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
+/* En una ventana ancha, el tablero al lado de los botones: entra todo sin bajar. */
+@media (min-width: 1400px) and (pointer: fine) {
+    .pagina.fv-marcar { max-width: 1840px; }
+    .pagina.fv-marcar .cat-cuerpo { grid-template-columns: minmax(300px, 1fr) minmax(0, 1080px); }
+    .fv-marcar .cat-der { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; }
+    .fv-marcar .cat-der > #fv-estado { grid-column: 1 / -1; }
+    .fv-s-tablero { grid-area: 2 / 1; }
+    .fv-s-marcar { grid-area: 2 / 2 / span 2; }
+    .fv-s-pres { grid-area: 3 / 1 / span 2; }
+    .fv-s-guardar { grid-area: 4 / 2; }
+    .fv-marcar .fv-tablero { max-width: 400px; margin: 0 auto; }
+}
 
 /* El fondo, encuadrable: la vista chica se toca, se arrastra y se corre con las flechas. */
 canvas.falta-fondo-lienzo { width: 320px; max-width: 100%; height: auto; aspect-ratio: 674 / 370; padding: 0; cursor: grab; touch-action: none; }

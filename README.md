@@ -165,7 +165,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   «Aparece», la carrera sale sola (la primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta
   anterior). Al guardar queda como ronda con el audio del video (`origen: 'video'`, tiempos del video, sin reloj) y se
   abre en la pantalla de marcar. La pantalla es `js/cargar-video.js`, compartida: la usan también carrera, ¿Se va o
-  se queda?, los campeones y el top (ver «Cargar video en todos los juegos»). Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
+  se queda?, los campeones y el top (ver «Cargar video en todos los juegos»). Las marcas
+  no se pierden al salir: quedan en `pfc:cargar-video:borradores` (las últimas 12 pantallas, por su dirección) y, si no
+  se recargó la página, el mismo video vuelve solo; si se recargó, se elige de nuevo y siguen. Al guardar la ronda se
+  borran. En «Mano a mano», además, se cambia ahí mismo al que va («Cambiar»: uno de los que faltan o uno de la
+  biblioteca del taller) y se arma la presentación: cuándo arranca (P), las duplas y quién va en cada una. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
