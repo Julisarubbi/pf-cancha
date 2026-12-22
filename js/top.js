@@ -69,6 +69,25 @@ export function enJuego(items, elegidos, n) {
     return items.filter((x) => elegidos.includes(x.nombre)).slice(0, n);
 }
 
+// En Rondas, «Traer lo que cambió»: los números (con las correcciones hechas acá), los nombres, el título y los colores del
+// club como están ahora. Van los mismos nombres que se jugaron; si con los números nuevos cambia el orden, la lista se
+// acomoda y cada marca sigue siendo del mismo. null: esa lista ya no está.
+export async function aspectoDeTop(r) {
+    const g = LISTAS[r.slug];
+    const l = g?.listas.find((x) => x.id === r.lista?.id);
+    if (!l) return null;
+    const ahora = new Map(itemsDe(l, leer(claveAjustes(r.slug, l.id), {})).map((x, lugar) => [x.nombre, { ...x, lugar }]));
+    const suyos = r.items.map((x, antes) => ({ antes, x, n: ahora.get(x.nombre) }));
+    if (suyos.every((q) => q.n)) suyos.sort((a, b) => a.n.lugar - b.n.lugar);
+    const donde = new Map(suyos.map((q, k) => [q.antes, k]));
+    return {
+        club: { nombre: g.nombre, corto: g.corto, escudo: g.escudo, colores: { ...g.colores } },
+        lista: { id: l.id, titulo: l.titulo, cabecera: l.cabecera, corta: l.corta, unidad: l.unidad },
+        items: suyos.map(({ x, n }) => (n ? { nombre: n.nombre, corto: n.corto, valor: n.valor } : x)),
+        aciertos: r.aciertos.map((a) => ({ ...a, i: donde.get(a.i) ?? a.i }))
+    };
+}
+
 // Los primeros `n` de la lista. Si en el último lugar hay empate, entran todos los empatados.
 export function recortar(items, n) {
     const orden = [...items].sort((a, b) => a.puesto - b.puesto);

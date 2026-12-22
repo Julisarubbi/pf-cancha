@@ -19,13 +19,15 @@
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
-//   aspecto?: { de(r) → lo que cambia (o null si la edición no está), trae } («Traer lo que cambié en la edición», para
-//   una ronda ya grabada) }
+//   aspecto: { de(r) → lo que cambia (o null si la edición no está), trae, datos? } («Traer lo que cambié en la edición»,
+//   para una ronda ya grabada; PF, 22/12/2026: en todos los juegos. Con `datos`, el juego no tiene ediciones y trae lo que
+//   cambió en la app). Uno nuevo lo trae también }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso as limitesCarrera, TIPOS_TRANSICION as TRANSICIONES_CARRERA, transicionDe as transicionCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
-import { aspectoDeOnce } from './panyqueso.js';
+import { PLANTELES } from './planteles.js';
+import { estiloDe } from './estilos.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto, aspectoDeFalta } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
@@ -46,6 +48,11 @@ import * as ES from './escala-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
+// Lo que se trae de la edición, de la pantalla de cada juego (se carga recién al tocar el botón).
+const traeDe = (modulo, funcion) => (r) => modulo().then((x) => x[funcion](r));
+const deOnce = traeDe(() => import('./panyqueso.js'), 'aspectoDeOnce');
+const deFormacion = traeDe(() => import('./formacion.js'), 'aspectoDeFormacion');
+const deCategorias = traeDe(() => import('./categorias.js'), 'aspectoDeCategorias');
 
 // «Termina» (campeones y el top; PF, 18/12/2026): cuándo termina la ronda (los que no dijo se destapan ahí), en r.fin.
 // Se ve y se arrastra con la última respuesta, y va después de todas.
@@ -78,7 +85,8 @@ const campeones = {
     },
     resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
     limites: () => [0, Infinity],
-    extras: [TERMINA]
+    extras: [TERMINA],
+    aspecto: { de: traeDe(() => import('./campeones.js'), 'aspectoDeCampeones'), datos: true, trae: 'Trae el club, el escudo y el color de cada título como están ahora en la app. Las marcas no se tocan.' }
 };
 
 const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'] };
@@ -147,7 +155,8 @@ const carrera = {
         }
     ],
     transiciones: { lista: TRANSICIONES_CARRERA, de: (r) => transicionCarrera(r), cambios: (r) => [...pasosCarrera(r).slice(1), r.final] },
-    fotos: true
+    fotos: true,
+    aspecto: { de: traeDe(() => import('./carrera.js'), 'aspectoDeCarrera'), datos: true, trae: 'Trae los escudos, los años, los nombres y las fotos de cada carrera como están ahora en la app. Las marcas no se tocan.' }
 };
 
 // ¿Qué equipo falta?: se marca como la carrera (cada respuesta entre que aparece su carrera y la siguiente), con su
@@ -348,7 +357,8 @@ const formacion = {
     limites: (r) => [(r.entra ?? 0) + 0.8, Math.max((r.entra ?? 0) + 0.8, r.fin - 0.05)],
     // El video arranca justo antes de que aparezca la cancha.
     inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
-    extras: [APARECE_CANCHA, extraSuplentes((r) => primeroDelBanco(r, (a) => a.i), (r) => saleBanco(r)), TERMINA]
+    extras: [APARECE_CANCHA, extraSuplentes((r) => primeroDelBanco(r, (a) => a.i), (r) => saleBanco(r)), TERMINA],
+    aspecto: { de: deFormacion, trae: 'Trae los nombres, el lugar de cada uno en la cancha, lo que dice la tira y los colores como están ahora en el partido. Las marcas no se tocan.' }
 };
 
 // Arma y comprueba (PF, 22/12/2026): el otro modo de la formación, con su motor (js/arma-video.js). Cada marca es un
@@ -425,7 +435,8 @@ const arma = {
             volver: 'Que vuelvan solos'
         },
         { ...TERMINA, nota: 'los que faltan, en gris' }
-    ]
+    ],
+    aspecto: { de: deFormacion, trae: 'Trae los nombres, el lugar de cada uno en la cancha, lo que dice la tira y los colores como están ahora en el partido. Las marcas no se tocan.' }
 };
 
 // Pan y queso (PF, 21/12/2026): cada marca es un duelo (a.k, en orden: el arquero primero) y el equipo del que eligió
@@ -481,7 +492,7 @@ const panyqueso = {
     // El video arranca con todo ya puesto.
     inicio: (r) => r.entra ?? 0,
     extras: [APARECE_PYQ, TERMINA],
-    aspecto: { de: (r) => aspectoDeOnce(r), trae: 'Trae los equipos con sus colores, la letra y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
+    aspecto: { de: deOnce, trae: 'Trae los equipos con sus colores, la letra y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };
 
@@ -533,7 +544,7 @@ const ideal = {
     },
     inicio: (r) => r.entra ?? 0,
     extras: [APARECE_IDEAL, TERMINA],
-    aspecto: { de: (r) => aspectoDeOnce(r), trae: 'Trae el equipo con su color, la letra, lo que dice el cartel y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
+    aspecto: { de: deOnce, trae: 'Trae el equipo con su color, la letra, lo que dice el cartel y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };
 
@@ -650,7 +661,8 @@ const duelos = {
             sin: 'los dos del primer duelo entran solos, sin que pase nadie antes',
             con: (quedan) => `Pasan de a dos antes de arrancar. Al final quedan ${quedan.map((q) => q.nombre).join(' y ') || 'los del primer duelo'}.`
         }
-    }
+    },
+    aspecto: { de: traeDe(() => import('./duelos.js'), 'aspectoDeEdicion'), trae: 'Trae las flechas, los nombres con sus colores y las fotos como están ahora en la edición. Las marcas no se tocan.' }
 };
 
 // Con qué persona quedó definido (si fue antes de la última).
@@ -691,7 +703,8 @@ const versus = {
         { que: 'numeros', campo: 'entra', rotulo: 'Números', nota: 'se va la pregunta', tiene: (r, k) => k === 0, tiempo: (r) => entraVersus(r), limites: (r) => [0, hastaEntra(r)], elegido: () => true, aca: 'Que los números entren en el cursor' },
         { ...TERMINA, tiempo: (r) => finVersus(r), limites: (r) => [ultimoVersus(r) + 0.5, Infinity] }
     ],
-    fotos: false
+    fotos: false,
+    aspecto: { de: traeDe(() => import('./versus.js'), 'aspectoDeVersus'), trae: 'Trae el título, los nombres, las gráficas y a cuántas personas se llega, como están ahora en el versus. Los votos no se tocan.' }
 };
 
 // Censo de hinchas (PF, 21/12/2026): cada marca es una persona (a.k, en orden) y el equipo que nombró (a.cat, cuál de
@@ -723,7 +736,8 @@ const censo = {
     },
     inicio: () => 0,
     extras: [{ ...TERMINA, tiempo: (r) => finCenso(r), limites: (r) => [ultimoVoto(r) + 0.5, Infinity] }],
-    fotos: false
+    fotos: false,
+    aspecto: { de: traeDe(() => import('./censo.js'), 'aspectoDeCenso'), trae: 'Trae los nombres y los escudos de los equipos, cuántos van por fila, cuántos se ven y a cuántas personas se llega, como están ahora en el censo. Los votos no se tocan.' }
 };
 
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
@@ -758,6 +772,19 @@ const itemSvsq = (r, id) => {
     const j = r.jugadores.find((x) => x.id === id);
     return { src: id, img: j?.foto || '', nombre: j?.apellido ?? j?.nombre ?? id };
 };
+// ¿Se va o se queda? no tiene ediciones: trae las fotos, los nombres y los colores del club de los planteles de ahora.
+async function aspectoDeSvsq(r) {
+    const club = PLANTELES[r.slug];
+    if (!club) return null;
+    const porId = new Map(club.jugadores.map((j) => [j.id, j]));
+    return {
+        estilo: estiloDe(r.slug, club),
+        jugadores: r.jugadores.map((j) => {
+            const n = porId.get(j.id);
+            return n ? { ...j, nombre: n.nombre, apellido: n.apellido, foto: n.foto ?? j.foto } : j;
+        })
+    };
+}
 const svsq = {
     titulo: '¿Se va o se queda?',
     // La vista previa de Rondas es el cuadro solo; el video sale sin fondo, en 1080 × 1920 (transparente o magenta en
@@ -807,7 +834,8 @@ const svsq = {
         llega: (r) => tiemposSvsq(r)[0]?.llega ?? presentacionSvsq(r).desde,
         limites: (r) => APARECE_SVSQ.limites(r),
         pasan: (r) => [presentacionSvsq(r).n, listaPresentacionSvsq(r).length]
-    }
+    },
+    aspecto: { de: aspectoDeSvsq, datos: true, trae: 'Trae las fotos, los nombres y los colores del club como están ahora en la app. Las marcas no se tocan.' }
 };
 
 // Los formatos de categorías (grande-mediano-chico, leyenda-ídolo-crack…): gráfica para poner encima de la cámara,
@@ -854,7 +882,8 @@ const categorias = {
         tiempo: (r, k) => apareceDe(r, k),
         limites: (r, k) => limitesAparece(r, k),
         elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece)
-    }
+    },
+    aspecto: { de: deCategorias, trae: 'Trae las gráficas y los nombres como están ahora y, si en el paso 1 siguen elegidos los mismos, los colores de la placa. Las marcas no se tocan.' }
 };
 
 // El top: como los campeones, cada marca es un nombre que dijo; en su momento se destapa su fila.
@@ -876,7 +905,8 @@ const top = {
     resumen: (r) => `${r.aciertos.length} de ${r.items.length}`,
     // Antes de que termine (después, ya se ven todos).
     limites: (r) => [0, Math.max(0, r.fin - 0.05)],
-    extras: [TERMINA]
+    extras: [TERMINA],
+    aspecto: { de: traeDe(() => import('./top.js'), 'aspectoDeTop'), datos: true, trae: 'Trae los números (con tus correcciones), los nombres, el título y los colores como están ahora en la lista. Si cambia el orden, la lista se acomoda. Las marcas no se tocan.' }
 };
 
 // La grilla de gráficas («¿Te hubiese gustado que juegue en…?» y parecidos): cada respuesta es SÍ (cambia a la
@@ -955,7 +985,8 @@ const grilla = {
             aca: `Nombró a ${j ? `un ${['', 'tercero', 'cuarto'][j]}` : 'otro'}: aparece en el cursor`,
             volver: j ? `No nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'No nombró a otro'
         }))
-    ]
+    ],
+    aspecto: { de: deCategorias, trae: 'Trae las gráficas y los nombres como están ahora y, si en el paso 1 siguen elegidos los mismos, el título. Las marcas no se tocan.' }
 };
 
 // «Más grande o más chico»: cada rival va a la barra, del lado que dijo el hincha (ver js/escala-video.js). Los tiempos
@@ -998,7 +1029,8 @@ const escala = {
         tiempo: (r, k) => ES.apareceDe(r, k),
         limites: (r, k) => ES.limitesAparece(r, k),
         elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece)
-    }
+    },
+    aspecto: { de: deCategorias, trae: 'Trae las gráficas y los nombres como están ahora y, si en el paso 1 siguen elegidos los mismos, la placa y los colores de la barra. Las marcas no se tocan.' }
 };
 
 // «Pirámide» (js/piramide-video.js): un escalón por número, que se pinta de verde con el SÍ y de rojo con el NO; el
@@ -1061,7 +1093,8 @@ const piramide = {
         cero: 'Volver a los de siempre',
         aMano: 'elegidos a mano',
         solos: 'los de siempre'
-    }
+    },
+    aspecto: { de: deCategorias, trae: 'Trae las gráficas y los nombres como están ahora y, si en el paso 1 siguen elegidos los mismos, los colores de la pirámide. Las marcas no se tocan.' }
 };
 
 // Calificá del 1 al 10 (PF, 22/12/2026): cada marca es la nota de un jugador (a.k, su lugar en la lista; a.cat, de 0 a 10
@@ -1106,8 +1139,7 @@ const calificar = {
         titulo: 'Al final',
         lista: [{ id: 'orden', texto: 'De mayor a menor' }, { id: 'salida', texto: 'Como salieron' }],
         de: (r) => (r.ordenar === false ? 'salida' : 'orden'),
-        cambio: (id) => ({ ordenar: id === 'orden' }),
-        trae: 'Trae los nombres, las fotos, la consigna, los colores y la grilla como están ahora en la edición. Las notas y sus momentos no se tocan.'
+        cambio: (id) => ({ ordenar: id === 'orden' })
     },
     extras: [
         {
@@ -1158,7 +1190,8 @@ const calificar = {
         llega: (r) => CAL.tiempos(r).J[0]?.llega ?? CAL.tiempos(r).desde,
         limites: (r) => CAL.limitesDesde(r),
         pasan: (r) => [CAL.tiempos(r).pasan, CAL.listaPresentacion(r).length]
-    }
+    },
+    aspecto: { de: traeDe(() => import('./calificar.js'), 'aspectoDeCalificar'), trae: 'Trae los nombres, las fotos, la consigna, los colores y la grilla como están ahora en la edición. Las notas y sus momentos no se tocan.' }
 };
 
 const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };

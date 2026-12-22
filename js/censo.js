@@ -108,6 +108,19 @@ function rondaDe(ed) {
     return { juego: 'censo', edicion: ed.id, nombreEdicion: ed.nombre, equipos, meta: ed.meta, porFila: ed.porFila, max: ed.max, cortes: ed.cortes, aciertos, eventos: [] };
 }
 
+// En Rondas, «Traer lo que cambié en la edición»: los nombres y los escudos de cada equipo (por su id: el que ya no está
+// queda como estaba), cuántos por fila, cuántos se ven y a cuántas personas se llega. Los votos no se tocan. null: ese
+// censo ya no está.
+export async function aspectoDeCenso(r) {
+    const ed = edicionDe(r.edicion);
+    if (!ed) return null;
+    const suyo = new Map(ed.equipos.map((e) => [e.id, e]));
+    return {
+        equipos: (r.equipos ?? []).map((e) => (suyo.has(e.id) ? { ...e, nombre: suyo.get(e.id).nombre, src: suyo.get(e.id).src || e.src } : e)),
+        meta: ed.meta, porFila: ed.porFila, max: ed.max
+    };
+}
+
 // Un censo de mentira para la vista previa: los equipos elegidos (o los cinco grandes) y «de ninguno», de más a menos
 // votos, hasta llenar los lugares.
 function ejemploDe(ed) {

@@ -134,6 +134,28 @@ export const rondaDe = (club, p, extra = {}) => ({
     ...extra
 });
 
+// En Rondas, «Traer lo que cambié» (Adivina la formación y Arma y comprueba): los nombres cortos y el lugar de cada uno en
+// la cancha, lo que dice la tira, los colores del club y los escudos. Los jugadores van por su nombre; los que entraron, a
+// quién se mostró desde el arranque y las marcas quedan como se grabó. null: ese partido ya no está.
+export async function aspectoDeFormacion(r) {
+    const p = partidoDe(r.club, r.partido?.id);
+    if (!p) return null;
+    const ya = rondaDe(r.club, p);
+    const banco = (x) => x.l === 'SUP';
+    return {
+        partido: {
+            ...r.partido, titulo: ya.partido.titulo, torneo: ya.partido.torneo, tira: ya.partido.tira,
+            titulares: r.partido.titulares.map((t, i) => {
+                const es = (x) => x?.nombre === t.nombre && banco(x) === banco(t);
+                const n = es(ya.partido.titulares[i]) ? ya.partido.titulares[i] : ya.partido.titulares.find(es);
+                return n ? { ...t, corto: n.corto || t.corto, u: n.u, v: n.v, ...(n.pista !== undefined ? { pista: n.pista } : {}) } : t;
+            })
+        },
+        colores: ya.colores,
+        escudos: { club: ya.escudos.club ?? r.escudos?.club ?? null, rival: ya.escudos.rival ?? r.escudos?.rival ?? null }
+    };
+}
+
 // ---------- Los clubes ----------
 export function pantallaFormacion(app, partes) {
     salirDeFormacion();

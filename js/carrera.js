@@ -271,6 +271,23 @@ export function salirDeCarrera() {
 // cada respuesta. Al final, guardarLaRonda lo pasa a segundos desde la pantalla marca.
 const anotacionNueva = () => ({ aparecen: [null], resp: [], final: 0, ronda: null });
 
+// En Rondas, «Traer lo que cambió»: los escudos, los años, los nombres y las fotos de cada carrera como están ahora en la app
+// (y la foto que PF puso para ese jugador). Las marcas no se tocan. null: ese club ya no está.
+export async function aspectoDeCarrera(r) {
+    const datos = CARRERAS[r.slug];
+    if (!datos) return null;
+    const porId = new Map(datos.jugadores.map((j) => [j.id, j]));
+    const propias = await fotosDe(r.carreras.map((cc) => `${r.slug}:${cc.id}`));
+    return {
+        estadio: datos.estadio,
+        carreras: r.carreras.map((cc) => {
+            const j = porId.get(cc.id);
+            const foto = propias.get(`${r.slug}:${cc.id}`) ?? j?.foto ?? cc.foto;
+            return j ? { ...cc, nombre: j.nombre, placa: j.placa, esc: j.esc.map((e) => ({ club: e.club, anios: e.anios, src: e.src })), foto } : cc;
+        })
+    };
+}
+
 function guardarLaRonda(g) {
     const a = g.anota;
     if (a.ronda) return;

@@ -125,6 +125,18 @@ export function campeonesVideo(app) {
     });
 }
 
+// En Rondas, «Traer lo que cambió»: el club, el escudo y el color de cada título como están ahora (el título que ya no está
+// en la lista queda como estaba). Las marcas no se tocan.
+export async function aspectoDeCampeones(r) {
+    const ahora = new Map(CAMPEONES.items.map((x) => [`${x.torneo} ${x.anio}`, x]));
+    return {
+        items: r.items.map((x) => {
+            const n = ahora.get(`${x.torneo} ${x.anio}`);
+            return n ? { torneo: n.torneo, anio: n.anio, club: n.club, corto: n.corto, escudo: n.escudo, color: n.color } : x;
+        })
+    };
+}
+
 // ---------- El juego ----------
 let juego = null;
 let guardando = 0; // rondas que todavía esperan su audio (se guardan 2,6 s después de terminar)

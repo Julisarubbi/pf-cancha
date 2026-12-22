@@ -109,6 +109,14 @@ function rondaDe(ed, fotos) {
         eventos: []
     };
 }
+// En Rondas, «Traer lo que cambié en la edición»: el título, los nombres, las gráficas y a cuántas personas se llega. Los
+// votos no se tocan. null: ese versus ya no está.
+export async function aspectoDeVersus(r) {
+    const ed = edicionDe(r.edicion);
+    if (!ed) return null;
+    const { titulo, meta, jugadores } = rondaDe(ed, await fotosDe(ed.id));
+    return { titulo, meta, jugadores: (r.jugadores ?? []).map((j, k) => ({ ...j, nombre: jugadores[k]?.nombre || j.nombre, foto: jugadores[k]?.foto ?? j.foto })) };
+}
 // El motor de la pantalla de marcar.
 const motorDe = (fotos) => ({
     rotulo: ROTULO,

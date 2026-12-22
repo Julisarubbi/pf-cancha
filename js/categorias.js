@@ -252,6 +252,63 @@ const itemDe = (n, k) => ({
     ...(esGrilla() && fotos.get(n)?.foto5 ? { src5: fotos.get(n).foto5 } : {})
 });
 
+// En Rondas, «Traer lo que cambié», en los formatos de categorías. Las gráficas y los nombres, por la clave de cada uno (los
+// escudos de las carpetas ya son los de ahora). Y lo del paso 1 (la placa, los colores, el título), solo si ahí siguen
+// elegidos los mismos (la mitad o más): si no, el paso 1 es de otro video. Las marcas no se tocan.
+function mismosDelPaso1(r, e, cual) {
+    const estan = new Set(e.juego);
+    return r.items.length > 0 && r.items.filter((it) => estan.has(cual(it))).length * 2 >= r.items.length;
+}
+async function graficasDeAhora(r) {
+    const una = r.items.map((it) => it.clave).find((k) => typeof k === 'string' && k.includes(':'));
+    if (!una) return { items: r.items, presentacion: r.presentacion ?? [], porNombre: new Map() };
+    const guardadas = await fotosQueEmpiezan(una.slice(0, una.indexOf(':') + 1));
+    const suya = new Map(guardadas.map((f) => [f.clave, f]));
+    const cambio = new Map(); // la imagen que tenía → la de ahora (la presentación va por la imagen)
+    const items = r.items.map((it) => {
+        const f = suya.get(it.clave);
+        if (!f) return it;
+        const { sinFoto, ...resto } = it;
+        const quedaLaDeLaRonda = f.sinFoto === true && !sinFoto; // acá ya tenía foto y en el paso 1 está solo el nombre
+        const src = quedaLaDeLaRonda ? it.src : f.foto ?? it.src;
+        if (src !== it.src) cambio.set(it.src, src);
+        const mas = r.juego === 'grilla' ? Object.fromEntries([2, 3, 4, 5].filter((n) => f[`foto${n}`]).map((n) => [`src${n}`, f[`foto${n}`]])) : {};
+        return { ...resto, nombre: f.nombre ?? it.nombre, src, ...(f.sinFoto === true && !quedaLaDeLaRonda ? { sinFoto: true } : {}), ...mas };
+    });
+    return { items, presentacion: (r.presentacion ?? []).map((x) => cambio.get(x) ?? x), porNombre: new Map(guardadas.map((f) => [f.nombre, f])) };
+}
+export async function aspectoDeCategorias(r) {
+    const { items, presentacion, porNombre } = await graficasDeAhora(r);
+    const cambios = { items, presentacion };
+    const porClave = (it) => it.clave;
+    const porEscudo = (e) => {
+        const nombre = new Map((ESCUDOS_PF[e.carpeta] ?? []).map((n) => [srcDe(e.carpeta, n), n]));
+        return (it) => nombre.get(it.src);
+    };
+    // La gráfica del círculo («Mejor o peor») o la del jugador (la pirámide), por su nombre.
+    const suya = r.propio && porNombre.get(r.propio.nombre);
+    if (suya?.foto) cambios.propio = { ...r.propio, src: suya.foto };
+    if (r.juego === 'categorias') {
+        const e = leer(CLAVE);
+        if (e.tipo === r.tipo && mismosDelPaso1(r, e, r.tipo === 'jugadores' ? porClave : porEscudo(e))) cambios.pais = e.pais;
+    } else if (r.juego === 'grilla') {
+        const estilo = Object.keys(ESTILOS_GRILLA).find((k) => r.items.some((it) => it.clave?.startsWith(ESTILOS_GRILLA[k].prefijo)));
+        const e = estilo ? leerGrilla(estilo) : null;
+        if (e && mismosDelPaso1(r, e, porClave)) cambios.titulo = e.titulo;
+    } else if (r.juego === 'piramide') {
+        const e = leerEscala('piramide');
+        if (mismosDelPaso1(r, e, porClave)) cambios.tonos = e.tonos ? PI.tonosDe({ tonos: e.tonos }) : undefined;
+    } else if (r.estilo === 'mejor') {
+        const e = leerEscala('mejor');
+        const src = (cambios.propio ?? r.propio)?.src;
+        if (mismosDelPaso1(r, e, porClave)) cambios.tonos = e.tonos ?? (src ? await tonosDeImagen(src) : null) ?? { barra: '#111111', circulo: '#FFFFFF' };
+    } else {
+        const e = leerEscala('escudos');
+        if (mismosDelPaso1(r, e, porEscudo(e))) Object.assign(cambios, { pais: e.pais, tonos: e.tonos ?? undefined });
+    }
+    return cambios;
+}
+
 async function agregarPorNombre(nombre) {
     try {
         const clave = `${prefijo()}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

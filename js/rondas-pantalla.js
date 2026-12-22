@@ -15,8 +15,7 @@ import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } fro
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
-import { banderasParaRonda, aspectoDeEdicion, pintarMuestraFlecha } from './duelos.js';
-import { aspectoDeCalificar } from './calificar.js';
+import { banderasParaRonda, pintarMuestraFlecha } from './duelos.js';
 import { elegirColoresDe } from './colores-de.js';
 import { dibujoDeColores } from './dibujos-aro.js';
 import { esEscalon as esEscalonPiramide } from './piramide-video.js';
@@ -1805,7 +1804,7 @@ function pintarExtra() {
     if (!caja || !m) return;
     const juego = juegoDe(m.ronda);
     const r = m.ronda;
-    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : '']);
+    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : 'aspecto']);
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     if (juego.transiciones) {
@@ -1817,15 +1816,16 @@ function pintarExtra() {
 </details>`;
     }
     if (juego.aspecto) {
-        // Los juegos de ediciones: lo que se cambió en la edición después de grabar (PF, 22/12/2026: los colores de cada
-        // jugador), para esta ronda.
-        html += `<details class="ronda-caja" data-caja="aspecto"${abierta('aspecto')}><summary><b>Cambios de la edición</b><small>los colores, las fotos y los nombres</small></summary>
+        // Lo que se cambió después de grabar, para esta ronda (PF, 22/12/2026: «sumalo a todos los juegos»): lo de la edición
+        // o, en los que no tienen (con `datos`), lo de la app.
+        const deLaApp = juego.aspecto.datos;
+        html += `<details class="ronda-caja" data-caja="aspecto"${abierta('aspecto')}><summary><b>${deLaApp ? 'Traer lo que cambió' : 'Cambios de la edición'}</b><small>${deLaApp ? 'después de grabar' : 'después de grabar esta ronda'}</small></summary>
 <p class="ronda-explica">${esc(juego.aspecto.trae)}</p>
-<div class="ronda-botones"><button class="ronda-chico" data-traer-aspecto>Traer lo que cambié en la edición</button></div>
+<div class="ronda-botones"><button class="ronda-chico" data-traer-aspecto>${deLaApp ? 'Traer lo que cambió' : 'Traer lo que cambié en la edición'}</button></div>
 </details>`;
     }
     if (juego.flechas) {
-        // La flecha de «Mano a mano»: la misma siempre o la del que gana, y lo que se cambió en la edición.
+        // La flecha de «Mano a mano»: la misma siempre o la del que gana.
         const segun = r.flechas === 'propias';
         const una = (id, nombre) => `<button type="button" class="duelos-una-flecha" data-flechas-ronda="una" data-flecha-de="${esc(id)}" title="Cambiar sus colores"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${esc(nombre)}</span></button>`;
         html += `<details class="ronda-caja" data-caja="flechas"${abierta('flechas')}><summary><b>La flecha</b><small>${segun ? 'según quién gana' : 'la misma siempre'}</small></summary>
@@ -1833,17 +1833,13 @@ function pintarExtra() {
 <p class="ronda-explica">${segun ? 'Cada vez que alguien gana sale su flecha, con los colores de su país o de su gráfica.' : 'Sale siempre la misma.'} Tocá una para ponerle los colores de una bandera o un equipo. Las marcas no se tocan.</p>
 <div class="duelos-flechas">${una('', segun ? 'Presentación' : 'La flecha')}${segun ? r.jugadores.map((j) => una(j.id, j.nombre)).join('') : ''}</div>
 ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data-flechas-ronda="suyas">Volver todas a las de su país o su gráfica</button>' : ''}
-<div class="ronda-botones"><button class="ronda-chico" data-flechas-ronda="traer">Traer lo que cambié en la edición</button></div>
-<p class="ronda-explica">Trae las flechas, los nombres con sus colores y las fotos como están ahora en la edición.</p>
 </details>`;
     }
     if (juego.final) {
-        // Cómo queda al final («Calificá del 1 al 10»: ordenados o como salieron), y lo que se cambió en la edición.
+        // Cómo queda al final («Calificá del 1 al 10»: ordenados o como salieron).
         const F = juego.final, ya = F.de(r);
         html += `<details class="ronda-caja" data-caja="final"${abierta('final')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
 <div class="ronda-opciones">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
-<div class="ronda-botones"><button class="ronda-chico" data-final="traer">Traer lo que cambié en la edición</button></div>
-<p class="ronda-explica">${esc(F.trae)}</p>
 </details>`;
     }
     if (juego.encuadre) {
@@ -2158,7 +2154,7 @@ async function vestirRonda(cambios, verA = null) {
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, cambios).catch(() => alert('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
+    cambiarRonda(m.id, { ...cambios, peso: undefined }).catch(() => alert('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
     await juegoDe(r).preparar(r).catch(() => {});
     if (m !== yo) return;
     const t = verA ? juegoDe(r).flechas.cuando(r, verA) : undefined;
@@ -2166,32 +2162,27 @@ async function vestirRonda(cambios, verA = null) {
     pintarExtra();
     dibujarTodo();
 }
-// Lo que se cambió en la edición después de grabar (el marco, los colores, las fotos), en los juegos de ediciones.
+// Lo que se cambió después de grabar (los colores, las fotos, los nombres), en todos los juegos.
 async function traerAspecto() {
     const r = m.ronda, yo = m;
     const cambios = await juegoDe(r).aspecto.de(r).catch(() => null);
     if (m !== yo) return;
-    if (!cambios) return alert('La edición de esta ronda ya no está.');
+    const deLaApp = juegoDe(r).aspecto.datos;
+    if (!cambios) return alert(deLaApp ? 'Lo de esta ronda ya no está en la app: queda como se grabó.' : 'La edición de esta ronda ya no está.');
     await vestirRonda(cambios);
     if (m !== yo) return;
     pintarAciertos();
     pintarFotos();
     const boton = document.querySelector('[data-traer-aspecto]');
-    if (boton) boton.textContent = 'Listo: quedó como en la edición';
+    if (boton) boton.textContent = deLaApp ? 'Listo: quedó como está ahora' : 'Listo: quedó como en la edición';
 }
-// «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo; o trae lo que se cambió en la edición.
+// «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo.
 async function tocarFinal(que) {
     const r = m.ronda, yo = m;
-    if (que !== 'traer') {
-        await vestirRonda(juegoDe(r).final.cambio(que));
-        if (m !== yo) return;
-        m.t = Math.max(0, duracionDeRonda(r) - 0.6);
-        return dibujarTodo();
-    }
-    const cambios = await aspectoDeCalificar(r).catch(() => null);
+    await vestirRonda(juegoDe(r).final.cambio(que));
     if (m !== yo) return;
-    if (!cambios) return alert('La edición de esta ronda ya no está.');
-    return vestirRonda(cambios);
+    m.t = Math.max(0, duracionDeRonda(r) - 0.6);
+    dibujarTodo();
 }
 async function tocarFlechas(que, id) {
     const r = m.ronda, yo = m;
@@ -2203,12 +2194,6 @@ async function tocarFlechas(que, id) {
         return m === yo ? vestirRonda({ flechas: 'propias', jugadores }, gano) : undefined;
     }
     if (que === 'suyas') return vestirRonda({ jugadores: r.jugadores.map(({ flecha, ...j }) => j) });
-    if (que === 'traer') {
-        const cambios = await aspectoDeEdicion(r).catch(() => null);
-        if (m !== yo) return;
-        if (!cambios) return alert('La edición de esta ronda ya no está.');
-        return vestirRonda(cambios);
-    }
     parar();
     elegirColoresDe(document.getElementById('app'), {
         titulo: id ? `La flecha de ${r.jugadores.find((j) => j.id === id)?.nombre ?? ''}` : 'Los colores de la flecha',

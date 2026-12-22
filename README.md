@@ -392,6 +392,15 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   En una ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae el marco, los colores, los fondos, las fotos y
   los nombres como están ahora en la edición (`aspectoDeFalta`, en `js/falta.js`; `aspecto`, en `js/juegos-ronda.js`): las
   marcas y el equipo que se tapó no se tocan, y se puede deshacer.
+- **Traer lo que cambió, en todos los juegos** (PF, 22/12/2026: «sumalo a todos los juegos, a todas las ediciones»): en una
+  ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae lo que se ve (colores, letras, fotos, gráficas,
+  nombres, títulos) como está ahora. Las marcas no se tocan, y se puede deshacer (`SE_DESHACE`, en
+  `js/rondas-pantalla.js`). Es `aspecto` en `js/juegos-ronda.js`: cada juego trae lo suyo con su función
+  (`aspectoDeOnce`, `aspectoDeFormacion`, `aspectoDeCenso`, `aspectoDeVersus`, `aspectoDeCategorias`…), que se carga
+  recién al tocar el botón. Los que no tienen ediciones (campeones, carreras, el Top y ¿Se va o se queda?, con `datos`)
+  traen lo de la app: «Traer lo que cambió». En el Top, si con los números nuevos cambia el orden, la lista se acomoda y
+  cada marca sigue siendo del mismo. En los formatos de categorías, las gráficas y los nombres van por su clave, y lo del
+  paso 1 (placa, colores, título) solo si ahí siguen elegidos los mismos (la mitad o más). Un juego nuevo lo trae también.
 - **Tomar los colores de una bandera o de un club** (`js/colores-de.js`; PF, 22/12/2026: «la opción de elegir o bandera o
   club, porque capaz que yo me quiero inspirar en los colores de un club»): se elige en una hoja con «Todo», «Banderas» y
   «Clubes» (las de `banderas/` y los de `escudos-pf/`, por carpeta) y buscador, y sus colores principales, leídos de la
