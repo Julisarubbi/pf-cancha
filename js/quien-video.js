@@ -28,26 +28,22 @@ function silueta(im) {
     while (siluetas.size > 40) siluetas.delete(siluetas.keys().next().value);
     return s;
 }
-// La foto del jugador: negra hasta que acierta; ahí la foto aparece encima de la silueta con un brillo blanco que se
-// apaga (como el escudo que entra en falta). También la usa «Adivinar la transferencia».
+// La foto del jugador: negra hasta que acierta; en ese mismo cuadro ya es la foto a color (PF, 22/12/2026: parado sobre
+// el ACERTÓ «queda solamente la figura en negro»), con un brillo blanco alrededor que se apaga (como el escudo que entra
+// en falta). También la usa «Adivinar la transferencia».
 export function figuraOculta(c, cc, t, resp) {
     const im = P.imagenDe(cc.foto);
     if (!im) return;
     const k = P.cajaFoto(im.naturalWidth, im.naturalHeight, cc.mover);
-    const acerto = resp?.tipo === 'si';
-    const q = acerto ? P.easeOut((t - resp.momento) / 0.35) : 0;
-    if (q < 1) c.drawImage(silueta(im), k.x, k.y, k.w, k.h);
-    if (q > 0) {
-        const brillo = Math.max(0, 1 - (t - resp.momento) / 0.9);
-        c.save();
-        c.globalAlpha *= q;
-        if (brillo > 0) {
-            c.shadowColor = `rgba(255,255,255,${0.95 * brillo})`;
-            c.shadowBlur = 26 * brillo * P.EY;
-        }
-        c.drawImage(im, k.x, k.y, k.w, k.h);
-        c.restore();
+    if (resp?.tipo !== 'si') return c.drawImage(silueta(im), k.x, k.y, k.w, k.h);
+    const brillo = Math.max(0, 1 - (t - resp.momento) / 0.9);
+    c.save();
+    if (brillo > 0) {
+        c.shadowColor = `rgba(255,255,255,${0.95 * brillo})`;
+        c.shadowBlur = 26 * brillo * P.EY;
     }
+    c.drawImage(im, k.x, k.y, k.w, k.h);
+    c.restore();
 }
 // La placa: «———» hasta que acierta (ahí entra el nombre); si no sabe, «DEJALO EN LOS COMENTARIOS».
 export const SIN_NOMBRE = '———';
@@ -58,8 +54,8 @@ export function placaOculta(c, t, cc, k, resp) {
     P.placa(c, t, { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: SIN_NOMBRE, tam: 34, icono: false, anim: false });
 }
 export function selloYReloj(c, t, r, k, i, resp, desde, pasos) {
-    if (resp?.tipo === 'si') P.sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
-    else if (resp?.tipo === 'tiempo') P.sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
+    if (resp?.tipo === 'si') P.sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento, true);
+    else if (resp?.tipo === 'tiempo') P.sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento, true);
     if (r.seg && !resp && t >= desde) P.reloj(c, Math.max(0, r.seg - Math.floor(t - pasos[i])), r.seg, k.acento);
 }
 

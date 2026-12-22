@@ -141,6 +141,10 @@ const duracionV = () => fv?.video?.duration || (fv?.audio ? fv.audio.muestras.le
 // Un salto por vez: al arrastrar la línea se pedían cientos seguidos, y con un .mov pesado el reproductor de Chrome se
 // caía (PF, 21/12/2026: «de un momento a otro no me lo reproduce más»). Mientras busca uno, queda anotado el último.
 const ahoraV = () => fv?.pendiente ?? fv?.video?.currentTime ?? 0;
+// El cuadro donde está el cursor, el mismo que dice el reloj: con ese se dibuja el tablero y se cuentan las marcas. El
+// navegador guarda el segundo con seis decimales (3,183333 y no 3,1833333…): con ese número, parado justo sobre una
+// marca se veía lo de antes de la respuesta (PF, 22/12/2026).
+const cuadroV = () => redondo(ahoraV());
 function irAV(t) {
     if (!fv?.video) return;
     const a = Math.max(0, Math.min(duracionV(), Math.round(t * 60) / 60));
@@ -337,11 +341,11 @@ function marcarLibreV(d) {
     pintarMarcasV();
     return true;
 }
-const ctxLibreV = () => ({ t: ahoraV(), marcas: fv.marcas, marcar: marcarLibreV, avisar: avisarV, pintar: () => pintarLibreV() });
+const ctxLibreV = () => ({ t: cuadroV(), marcas: fv.marcas, marcar: marcarLibreV, avisar: avisarV, pintar: () => pintarLibreV() });
 function pintarLibreV() {
     const caja = document.getElementById('fv-libre');
     if (!caja || !fv) return;
-    fv.libreVa = fv.marcas.filter((m) => m.momento <= ahoraV()).length;
+    fv.libreVa = fv.marcas.filter((m) => m.momento <= cuadroV()).length;
     caja.innerHTML = fv.motor.libre.html(ctxLibreV());
 }
 // Con `momentos`: ese momento, en el cursor (si ya estaba, se corre ahí).
@@ -365,7 +369,7 @@ function cartelV() {
 function pintarCartelV() {
     const C = fv.motor.cartel, b = document.getElementById('fv-cartel');
     if (!C || !b) return;
-    const puesto = Boolean(C.esta(fv.carteles, ahoraV()));
+    const puesto = Boolean(C.esta(fv.carteles, cuadroV()));
     fv.cartelVa = puesto;
     b.disabled = !fv.video;
     b.classList.toggle('prendido', puesto);
@@ -809,14 +813,15 @@ function dibujarTodoV() {
         dibujarLejosV(t);
         dibujarCercaV(t);
     }
+    const cuadro = cuadroV();
     // El panel del motor (`libre`) muestra cómo está todo en este momento del video.
-    if (fv.motor.libre && fv.marcas.filter((m) => m.momento <= t).length !== fv.libreVa) pintarLibreV();
-    if (fv.motor.cartel && Boolean(fv.motor.cartel.esta(fv.carteles, t)) !== fv.cartelVa) pintarCartelV();
-    const claveTablero = `${t}|${estado}|${fv.listoTablero}`;
+    if (fv.motor.libre && fv.marcas.filter((m) => m.momento <= cuadro).length !== fv.libreVa) pintarLibreV();
+    if (fv.motor.cartel && Boolean(fv.motor.cartel.esta(fv.carteles, cuadro)) !== fv.cartelVa) pintarCartelV();
+    const claveTablero = `${cuadro}|${estado}|${fv.listoTablero}`;
     if (claveTablero !== fv.tableroDibujado && fv.listoTablero) {
         fv.tableroDibujado = claveTablero;
         const c = document.getElementById('fv-tablero');
-        if (c) fv.motor.dibujar(c.getContext('2d'), t, rondaDelVideo());
+        if (c) fv.motor.dibujar(c.getContext('2d'), cuadro, rondaDelVideo());
     }
 }
 // ---------- Lo que se ve ----------

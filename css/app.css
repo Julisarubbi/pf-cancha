@@ -347,13 +347,15 @@ a { color: inherit; }
 .tablero { position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px; overflow: hidden; background-color: #d9d9d9; background-size: cover; background-position: center 35%; }
 .figura { position: absolute; left: 185px; top: 0; width: 300px; height: 190px; }
 .figura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; transition: filter 0.6s ease-out; }
-.figura img.aparece { animation: aparece 0.45s ease-out both; }
+/* Al contestar, la foto y la placa nuevas ya están enteras y se acomodan con un golpecito, igual que en el video (PF,
+   22/12/2026): antes arrancaban transparentes y por un instante no había ninguna. */
+.figura img.aparece { transform-origin: 50% 0; animation: aparece 0.25s ease-out; }
 .zocalo { position: absolute; left: 0; right: 0; top: 168px; display: flex; justify-content: center; }
 .zocalo p {
   margin: 0; min-width: 340px; height: 44px; box-sizing: border-box; padding: 0 20px; transform: skewX(-10deg);
   display: flex; align-items: center; justify-content: center; white-space: nowrap;
 }
-.zocalo p.entra { animation: zocalo 0.4s ease-out both; }
+.zocalo p.entra { animation: golpe 0.25s ease-out; }
 .zocalo span { display: inline-flex; align-items: center; gap: 10px; transform: skewX(10deg); font-family: Anton, Impact, sans-serif; line-height: 1; letter-spacing: 1px; }
 .fila-escudos { position: absolute; left: 0; right: 0; top: 228px; display: flex; justify-content: center; }
 .paso-carrera { display: flex; animation: escudo 0.35s ease-out both; }
@@ -421,7 +423,8 @@ a { color: inherit; }
 .girar a { margin-top: 12px; color: var(--queda); font-weight: 700; }
 @keyframes escudo { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes zocalo { from { opacity: 0; transform: skewX(-10deg) translateY(-10px) scale(1.15); } to { opacity: 1; transform: skewX(-10deg); } }
-@keyframes aparece { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes golpe { from { transform: skewX(-10deg) scale(1.08); } }
+@keyframes aparece { from { transform: scale(1.05); } }
 @keyframes sello { from { opacity: 0; transform: rotate(-6deg) scale(1.8); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
 @keyframes sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

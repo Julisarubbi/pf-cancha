@@ -296,18 +296,20 @@ function textoCentrado(c, t, cx, cy, fuente, color, espacio = 0) {
 }
 
 const comentario = new Path2D('M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z');
+// Al contestar (anim), la placa nueva ya está entera en el cuadro de la respuesta y se acomoda con un golpecito: antes
+// arrancaba transparente cuando la de antes ya no estaba, así que en ese cuadro no había ninguna (PF, 22/12/2026:
+// «estoy parado sobre donde acertó… se le va el container de repente»).
+const GOLPE = 0.08, DURA_GOLPE = 0.25;
 function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
-    const p = anim ? avance(t, desde, 0.4) : 1;
-    if (p <= 0) return;
+    const golpe = anim ? 1 - easeOut((t - desde) / DURA_GOLPE) : 0;
     const fuente = `${tam}px Anton, Impact, sans-serif`;
     c.font = fuente;
     const wTexto = anchoTexto(c, texto, 1) + (icono ? 34 : 0);
     const w = Math.max(340, wTexto + 40), h = 44;
-    const cx = TX + TW / 2, cy = TY + 168 + h / 2 - 10 * (1 - p);
+    const cx = TX + TW / 2, cy = TY + 168 + h / 2;
     c.save();
-    c.globalAlpha *= p;
     c.translate(cx, cy);
-    const s = 1.15 - 0.15 * p;
+    const s = 1 + GOLPE * golpe;
     c.scale(s, s);
     inclinado(c, 5, 5, w, h, sombra);
     inclinado(c, 0, 0, w, h, bg);
@@ -502,8 +504,9 @@ export function marcarFoto(c, cc) {
     c.restore();
 }
 
-function sello(c, t, texto, color, desde) {
-    const p = avance(t, desde, 0.35);
+// `ya`: entero desde el cuadro de la respuesta, como la placa (en los juegos de la silueta: ver js/quien-video.js).
+function sello(c, t, texto, color, desde, ya = false) {
+    const p = ya ? 1 : avance(t, desde, 0.35);
     if (p <= 0) return;
     c.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
     const w = c.measureText(texto).width + 28 + 6, h = 22 * 1.26 + 6 + 6;
@@ -512,7 +515,7 @@ function sello(c, t, texto, color, desde) {
     c.globalAlpha *= p;
     c.translate(x + w / 2, y + h / 2);
     c.rotate((-6 * Math.PI) / 180);
-    const s = 1.8 - 0.8 * p;
+    const s = ya ? 1.25 - 0.25 * easeOut((t - desde) / DURA_GOLPE) : 1.8 - 0.8 * p;
     c.scale(s, s);
     c.fillStyle = '#0b0b0b';
     c.fillRect(-w / 2 + 4, -h / 2 + 4, w, h);
@@ -693,9 +696,12 @@ function finalCon(c, t, r, k, marcas, { minis, texto: textoDe }) {
 //   a uno a medida que la franja les pasa por encima.
 // - fundido: la anterior (con su fondo) se apaga encima de la nueva, que ya está.
 // entra: cuándo arrancan los escudos de la nueva (y el final), contando desde el cambio. La primera carrera no tiene
-// nada antes: queda como estaba.
+// nada antes: queda como estaba. En «sale», llega: cuánto tarda la nueva hasta el centro, y aclara: en cuánto se ve
+// entera (si no está, lo mismo que `llega`).
+// Cada motor puede traer sus propios tiempos (piezas.ritmo, por tipo: ver js/pase-video.js), que valen de una gráfica a
+// la otra; al resultado se pasa siempre con estos.
 const TRANSICIONES = {
-    sale: { dura: 0.3, entra: 0.08 },
+    sale: { dura: 0.3, entra: 0.08, llega: 0.4 },
     corte: { dura: 0, entra: 0 },
     barrido: { dura: 0.5, entra: 0.2 },
     fundido: { dura: 0.35, entra: 0 }
@@ -707,7 +713,7 @@ export const TIPOS_TRANSICION = [
     { id: 'fundido', texto: 'Fundido' }
 ];
 export const transicionDe = (r) => (Object.hasOwn(TRANSICIONES, r?.transicion ?? '') ? r.transicion : 'sale');
-const ENTRA = 0.4, CORRE = 120, BANDA = 90;
+const CORRE = 120, BANDA = 90;
 
 // Cuándo aparece cada carrera: lo que se pasó en la cancha (r.pasos) o, si se corrió en la pantalla de Rondas, la marca
 // «aparece» de su respuesta (a.aparece). La primera no se corre: es el arranque.
@@ -729,7 +735,7 @@ export function limitesPaso(r, j) {
 // eso, en el barrido cada escudo de la nueva entra cuando la franja le pasa por encima (PF, 18/12/2026).
 const curvaBarrido = bezier(0.4, 0, 0.6, 1);
 const DIAG = H * Math.tan((14 * Math.PI) / 180);
-function pasaBarrido(x, y) {
+function pasaBarrido(x, y, dura = TRANSICIONES.barrido.dura) {
     const objetivo = (x + DIAG * (y / H) + 6) / (W + BANDA + DIAG + 12);
     let a = 0, b = 1;
     for (let n = 0; n < 24; n++) {
@@ -737,7 +743,7 @@ function pasaBarrido(x, y) {
         if (curvaBarrido(m) < objetivo) a = m;
         else b = m;
     }
-    return ((a + b) / 2) * TRANSICIONES.barrido.dura;
+    return ((a + b) / 2) * dura;
 }
 function comienzosBarrido(r, i, n) {
     const anchoFila = n * 104 + (n - 1) * 30;
@@ -842,7 +848,7 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
     let i = 0;
     while (i + 1 < P.length && t >= P[i + 1]) i++;
     const fin = t >= r.final;
-    const tipo = transicionDe(r), T = TRANSICIONES[tipo];
+    const tipo = transicionDe(r), T = { ...TRANSICIONES[tipo], ...(fin ? null : piezas.ritmo?.[tipo]) };
     // Cuánto va del cambio: desde que aparece esta carrera (si no es la primera) o desde el final.
     const cambio = fin ? t - r.final : i > 0 ? t - P[i] : Infinity;
     const enCambio = cambio < T.dura;
@@ -871,14 +877,14 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
     if (tipo !== 'sale' || !enCambio || cambio >= T.entra) {
         const e = cambio - T.entra;
         if (fin) piezas.final(c, t - T.entra, r, k, marcas);
-        else if (tipo === 'sale' && i > 0 && e < ENTRA) {
+        else if (tipo === 'sale' && i > 0 && e < T.llega) {
             // El nuevo, entero (foto, nombre y escudos, que igual entran de a uno), llega desde la derecha hasta el
             // centro apareciendo, mientras el anterior se va por la izquierda (PF, 18/12/2026).
-            const q = easeOut(e / ENTRA);
+            const q = (T.curva ?? easeOut)(e / T.llega);
             const v = capaVieja(t, r, k, i, marcas, false, 1, piezas);
             c.save();
             c.setTransform(1, 0, 0, 1, 0, 0);
-            c.globalAlpha *= q;
+            c.globalAlpha *= T.aclara ? easeOut(e / T.aclara) : q;
             c.drawImage(v, CORRE * (1 - q) * EX, 0);
             c.restore();
         } else piezas.tarjeta(c, t, r, kDe(r, i, k), i, marcas);

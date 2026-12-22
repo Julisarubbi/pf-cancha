@@ -32,6 +32,27 @@ const MEDIO = FILA + ESCUDO / 2; // la altura del medio de los escudos, que es l
 const PIE_FOTO = P.TY + 190 - SUBE_PLACA + 22;
 const CX = P.TX + P.TW / 2;
 
+// ---------- El ritmo (PF, 22/12/2026: «cuando aparecen las gráficas tienen que aparecer más rápido en lo posible») ----------
+// Antes el pase entraba de a una pieza, como los escudos de los otros juegos, y tardaba casi 1 s en verse entero: al que
+// contestaba enseguida no se le llegaba a ver el monto. Ahora entra entero con su transición, que también va más rápido
+// (ver TRANSICIONES en js/falta-video.js: son sus mismos nombres):
+// - sale: el anterior se va y el nuevo, con todo puesto, se ve entero a los 0,15 s y termina de acomodarse a los 0,3.
+// - fundido: el anterior se apaga encima del nuevo, que ya está con todo puesto.
+// - barrido: cada pieza entra cuando la franja le pasa por encima.
+// - corte (y el primero de todos, que no tiene transición): entran las cuatro juntas.
+// La pieza que entra ya se ve entera en ese cuadro, apenas más chica, y crece hasta su tamaño: nunca queda la fila vacía.
+const frena = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : 1 - (1 - x) ** 3); // arranca rápido y se acomoda de a poco
+const RITMO = {
+    sale: { dura: 0.12, entra: 0.03, llega: 0.27, aclara: 0.12, curva: frena },
+    corte: { dura: 0, entra: 0 },
+    barrido: { dura: 0.32, entra: 0.1 },
+    fundido: { dura: 0.2, entra: 0 }
+};
+const YA = -1e6; // puesta desde antes
+// El tamaño de una pieza que entra en `desde`: 0 si todavía no está; si no, de 0,9 a 1.
+const crece = (t, desde) => (t < desde ? 0 : 1 - 0.1 * (1 - P.easeOut((t - desde) / 0.2)));
+const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? RITMO[P.transicionDe(r)].entra : 0);
+
 // El monto como va escrito: «LIBRE», o el número con sus puntos y el signo que haya puesto PF («€45.000.000»).
 export function textoMonto(m) {
     const t = String(m ?? '').trim();
@@ -40,16 +61,12 @@ export function textoMonto(m) {
     return t.toUpperCase();
 }
 
-function escudo(c, t, src, cx, desde, brillo = 0) {
-    const p = P.avance(t, desde, 0.35);
-    if (p <= 0) return;
+function escudo(c, t, src, cx, desde) {
+    const s = crece(t, desde);
     const im = P.imagenDe(src);
-    if (!im) return;
+    if (!s || !im) return;
     c.save();
-    c.globalAlpha *= p;
-    const cy = FILA + ESCUDO / 2;
-    c.translate(cx, cy + 14 * (1 - p));
-    const s = 0.7 + 0.3 * p;
+    c.translate(cx, FILA + ESCUDO / 2);
     c.scale(s, s);
     const r = Math.min(ESCUDO / im.naturalWidth, ESCUDO / im.naturalHeight);
     const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
@@ -114,10 +131,10 @@ function formaCartel(c, x0, y0, w, h, color) {
     c.closePath();
     c.fill();
 }
-// cy: el centro del cartel. Entra creciendo de izquierda a derecha (desde `desde`) y el monto aparece en `montoDesde`.
-function cartel(c, t, monto, cy, col, desde, montoDesde) {
-    const p = P.easeOut((t - desde) / 0.4);
-    if (p <= 0) return;
+// cy: el centro del cartel, que entra en `desde`, ya con el monto escrito.
+function cartel(c, t, monto, cy, col, desde) {
+    const s = crece(t, desde);
+    if (!s) return;
     // El cartel es siempre el mismo (PF, 19/12/2026: «la flecha no varía»): del tamaño de un signo y 9 cifras
     // («€999.999.999»), con la misma letra; 3 millones, 200 millones o «LIBRE» van centrados adentro.
     const partes = partesMonto(monto);
@@ -132,17 +149,14 @@ function cartel(c, t, monto, cy, col, desde, montoDesde) {
     const anchoTexto = medir(partes, tamTexto);
     const x0 = CX - w / 2, y0 = cy - h / 2;
     c.save();
-    c.beginPath();
-    c.rect(x0 - 30, y0 - 10, (w + 50) * p, h + 30);
-    c.clip();
+    if (s < 1) {
+        c.translate(CX, cy);
+        c.scale(s, s);
+        c.translate(-CX, -cy);
+    }
     formaCartel(c, x0 + 5, y0 + 5, w, h, col.flechaSombra);
     formaCartel(c, x0, y0, w, h, col.flecha);
-    c.restore();
-    const q = P.avance(t, montoDesde, 0.3);
-    if (q <= 0) return;
-    c.save();
-    c.globalAlpha *= q;
-    escribirPartes(c, partes, tamTexto, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2 + 4 * (1 - q), cy, col.flechaLetra);
+    escribirPartes(c, partes, tamTexto, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2, cy, col.flechaLetra);
     c.restore();
 }
 // La muestra del cartel para «El marco y los colores» (PF, 20/12/2026: «que te muestre cómo quedaría la flecha, con su
@@ -167,37 +181,40 @@ export function muestraCartel(c, cx, cy, col, monto = '€45.000.000', anio = '2
 }
 // El año en su etiqueta (inclinada, con la sombra), centrada en cy.
 function etiquetaAnio(c, t, anio, cy, col, desde) {
-    const p = P.avance(t, desde, 0.35);
-    if (p <= 0 || !anio) return;
+    const s = crece(t, desde);
+    if (!s || !anio) return;
     c.font = `${LETRA_ANIO}px Anton, Impact, sans-serif`;
     const w = Math.max(c.measureText('0000').width, c.measureText(anio).width) + AIRE_ANIO; // siempre del ancho de un año
     c.save();
-    c.globalAlpha *= p;
-    c.translate(CX, cy + 8 * (1 - p));
+    c.translate(CX, cy);
+    c.scale(s, s);
     P.inclinado(c, 4, 4, w, ALTO_ANIO, col.flechaSombra);
     P.inclinado(c, 0, 0, w, ALTO_ANIO, col.flecha);
     P.textoCentrado(c, anio, 0, 0, `${LETRA_ANIO}px Anton, Impact, sans-serif`, col.flechaLetra, 0.5);
     c.restore();
 }
-// El pase: los dos escudos, la flecha, el monto y el año. `comienzos`: cuándo entra cada pieza (en el barrido, cuando
-// la franja le pasa por encima); si no, de a una desde que aparece.
-function fila(c, t, cc, desde, comienzos, col) {
+// El pase: los dos escudos, la flecha con el monto y el año. `cuando`: cuándo entra cada uno: [de dónde salió, la flecha,
+// adónde fue, el año].
+function fila(c, t, cc, cuando, col) {
     const [de, a] = cc.esc;
-    const cuando = comienzos ?? [desde + 0.1, desde + 0.25, desde + 0.4, desde + 0.55];
     if (de) escudo(c, t, de.src, CX - SEPARA, cuando[0]);
     if (a) escudo(c, t, a.src, CX + SEPARA, cuando[2]);
     // La flecha, siempre a la altura del medio de los escudos, tenga año o no; el año, abajo (PF, 22/12/2026: «la
     // flecha siempre debe ir centrada con los escudos… el año que vaya abajo»).
-    cartel(c, t, textoMonto(cc.monto), MEDIO, col, cuando[1], cuando[3]);
-    etiquetaAnio(c, t, String(cc.anio ?? '').trim(), MEDIO + ALTO_CARTEL / 2 + ENTRE + ALTO_ANIO / 2, col, cuando[1] + 0.3);
+    cartel(c, t, textoMonto(cc.monto), MEDIO, col, cuando[1]);
+    etiquetaAnio(c, t, String(cc.anio ?? '').trim(), MEDIO + ALTO_CARTEL / 2 + ENTRE + ALTO_ANIO / 2, col, cuando[3]);
 }
-function comienzos(r, i) {
+// Cuándo entra cada pieza del pase i (ver «El ritmo»).
+function comienzos(r, i, desde) {
+    const tipo = i > 0 ? P.transicionDe(r) : 'corte';
+    if (tipo === 'sale' || tipo === 'fundido') return [YA, YA, YA, YA];
+    if (tipo === 'corte') return [desde, desde, desde, desde];
     const p = pasosDe(r)[i];
-    return [CX - SEPARA - ESCUDO / 2, CX - ANCHO_MAX / 2, CX + SEPARA - ESCUDO / 2, CX - 60].map((x) => p + P.pasaBarrido(x + 8, MEDIO));
+    return [CX - SEPARA - ESCUDO / 2, CX - ANCHO_MAX / 2, CX + SEPARA - ESCUDO / 2, CX - 60].map((x) => p + P.pasaBarrido(x + 8, MEDIO, RITMO.barrido.dura));
 }
 function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
-    const desde = P.entraDesde(r, i);
+    const desde = entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
     // La placa del nombre, apenas más arriba que en las otras gráficas, y la foto apenas más chica para seguir apoyada
     // en ella.
@@ -214,7 +231,7 @@ function tarjeta(c, t, r, k, i, marcas) {
     c.translate(0, -SUBE_PLACA);
     placaOculta(c, t, cc, k, resp);
     c.restore();
-    fila(c, t, cc, desde, P.transicionDe(r) === 'barrido' && i > 0 ? comienzos(r, i) : null, coloresFlecha(deCarrera(r, cc)));
+    fila(c, t, cc, comienzos(r, i, desde), coloresFlecha(deCarrera(r, cc)));
     selloYReloj(c, t, r, k, i, resp, desde, pasosDe(r));
 }
 // En el resultado, cada tarjeta: los dos escudos con una flechita, y el nombre si lo sacó (si no, «?»).
@@ -244,6 +261,7 @@ function minis(c, cc, si, cx, y, mini) {
     c.restore();
 }
 const PASE = {
+    ritmo: RITMO,
     tarjeta,
     final: (c, t, r, k, marcas) => P.finalCon(c, t, r, k, marcas, { minis, texto: (cc, si) => (si ? P.corto(cc.placa) : '?') })
 };

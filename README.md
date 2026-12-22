@@ -179,14 +179,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `js/falta-video.js` con sus propias piezas: `dibujarTablero`). La edición dice de qué juego es (`ed.juego`: `quien` o
   `pase`; sin juego, falta) y se guarda con las demás en `pfc:falta:ediciones`. En los dos, el jugador va como silueta
   negra (su PNG sin fondo pintado de negro) con la placa sin el nombre («———»); con ACERTÓ, la silueta se vuelve la foto y
-  la placa dice el nombre; si no sabe, queda la silueta y «DEJALO EN LOS COMENTARIOS». En «¿Quién es?», abajo va la
+  la placa dice el nombre, todo en el mismo cuadro de la respuesta: parado sobre la marca ya se ve (PF, 22/12/2026; la
+  placa y el cartel del ACERTÓ se acomodan con un golpecito de 0,25 s); si no sabe, queda la silueta y «DEJALO EN LOS
+  COMENTARIOS». En «¿Quién es?», abajo va la
   carrera entera con sus años (hasta 5 escudos, también pegada de Wikipedia). En la transferencia, el escudo de donde
   salió, un cartel con forma de flecha con el monto adentro (`j.monto`, «€45.000.000» o «LIBRE») y el escudo adonde
   fue. El cartel va siempre a la altura del medio de los escudos, tenga año o no, y abajo, más chico, el año en su
   etiqueta, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ (PF, 22/12/2026). La foto va casi del tamaño de
   los otros juegos (184 de alto contra 190) y se corta en el borde de abajo de la placa: agrandándola se acerca la cara,
   sin que asome detrás del cartel. Los colores del cartel (fondo, sombra y letra) se eligen en la edición o en cada
-  jugador: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
+  jugador: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. El pase entra entero y rápido
+  (PF, 22/12/2026: «cuando aparecen las gráficas tienen que aparecer más rápido en lo posible»): con «sale y entra» se ve
+  completo a los 0,15 s (antes, de a una pieza, tardaba casi 1 s), con sus propios tiempos (`RITMO`, en
+  `js/pase-video.js`; los demás juegos siguen con los de siempre). En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
   **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
   MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
@@ -800,7 +805,8 @@ mira el video con el tablero al lado, se marca y queda como una ronda del juego 
 video, tiempos del video, sin reloj), que se abre en la pantalla de marcar. La pantalla es una sola,
 `js/cargar-video.js` (`abrirCargarVideo(app, motor)`), y cada juego trae su motor (como los formatos de categorías:
 un formato es un formato): sus botones, cómo se llama lo que aparece, cómo arma su ronda y con qué motor de video se
-dibuja el tablero. Hay dos formas de marcar:
+dibuja el tablero. El tablero muestra siempre el cuadro que dice el reloj (`cuadroV`): parado sobre una marca, ya se ve lo
+que esa marca hace (PF, 22/12/2026). Hay dos formas de marcar:
 
 - **Uno por uno, en orden.** ¿Qué equipo falta? (`#/falta/<edición>/video`), ¿De quién es esta carrera?
   (`#/carrera/<club>/video`, la tanda en su orden: 1 acertó, 2 no supo, A aparece la carrera) y ¿Se va o se queda?
@@ -974,7 +980,10 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   entero, llega desde la derecha hasta el centro en 0,4 s, cruzándose desde los 0,08 s, así nunca queda el fondo
   solo; sus escudos entran de a uno), «corte», «barrido» (cada escudo de la nueva entra cuando le pasa por encima una
   franja inclinada
-  del color del marco) o «fundido». Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
+  del color del marco) o «fundido». Un motor puede traer sus propios tiempos (`piezas.ritmo`; hoy, la transferencia). La
+  placa que cambia con la respuesta (el nombre o «DEJALO EN LOS COMENTARIOS») ya está entera en el cuadro de la
+  respuesta (PF, 22/12/2026: antes arrancaba transparente cuando la otra ya no estaba, y en ese cuadro no había ninguna;
+  igual en `js/carrera-video.js`, con la foto). Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya
   punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
   da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. La tecla A la
   pone en el cursor (también mientras suena), en el jugador al que le toca ese momento (`apareceAca`, en

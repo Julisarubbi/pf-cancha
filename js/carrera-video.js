@@ -215,18 +215,20 @@ function textoCentrado(c, t, cx, cy, fuente, color, espacio = 0) {
 }
 
 const comentario = new Path2D('M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z');
+// Al contestar (anim), la placa nueva ya está entera en el cuadro de la respuesta y se acomoda con un golpecito, igual
+// que la foto y el cartel del ACERTÓ: antes arrancaban transparentes cuando lo de antes ya no estaba, y en ese cuadro no
+// había ni foto ni placa (PF, 22/12/2026).
+const GOLPE = 0.08, DURA_GOLPE = 0.25;
 function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
-    const p = anim ? avance(t, desde, 0.4) : 1;
-    if (p <= 0) return;
+    const golpe = anim ? 1 - easeOut((t - desde) / DURA_GOLPE) : 0;
     const fuente = `${tam}px Anton, Impact, sans-serif`;
     c.font = fuente;
     const wTexto = anchoTexto(c, texto, 1) + (icono ? 34 : 0);
     const w = Math.max(340, wTexto + 40), h = 44;
-    const cx = TX + TW / 2, cy = TY + 168 + h / 2 - 10 * (1 - p);
+    const cx = TX + TW / 2, cy = TY + 168 + h / 2;
     c.save();
-    c.globalAlpha = p;
     c.translate(cx, cy);
-    const s = 1.15 - 0.15 * p;
+    const s = 1 + GOLPE * golpe;
     c.scale(s, s);
     inclinado(c, 5, 5, w, h, sombra);
     inclinado(c, 0, 0, w, h, bg);
@@ -336,13 +338,12 @@ function figura(c, t, cc, revelada) {
     const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
     const dx = bx + (bw - dw) / 2, dy = by + bh - dh;
     if (revelada?.tipo === 'si' && t >= revelada.momento) {
-        const p = avance(t, revelada.momento, 0.45);
+        // Crece desde arriba, así no se corta la cabeza: lo que baja queda atrás de la placa.
+        const s = 1.05 - 0.05 * easeOut((t - revelada.momento) / DURA_GOLPE), cx = bx + bw / 2;
         c.save();
-        c.globalAlpha = p;
-        const s = 1.08 - 0.08 * p, cx = bx + bw / 2, cy = by + bh / 2;
-        c.translate(cx, cy);
+        c.translate(cx, by);
         c.scale(s, s);
-        c.translate(-cx, -cy);
+        c.translate(-cx, -by);
         c.drawImage(im, dx, dy, dw, dh);
         c.restore();
     } else {
@@ -351,16 +352,13 @@ function figura(c, t, cc, revelada) {
 }
 
 function sello(c, t, texto, color, desde) {
-    const p = avance(t, desde, 0.35);
-    if (p <= 0) return;
     c.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
     const w = c.measureText(texto).width + 28 + 6, h = 22 * 1.26 + 6 + 6;
     const x = TX + 18, y = TY + 18;
     c.save();
-    c.globalAlpha = p;
     c.translate(x + w / 2, y + h / 2);
     c.rotate((-6 * Math.PI) / 180);
-    const s = 1.8 - 0.8 * p;
+    const s = 1.25 - 0.25 * easeOut((t - desde) / DURA_GOLPE);
     c.scale(s, s);
     c.fillStyle = '#0b0b0b';
     c.fillRect(-w / 2 + 4, -h / 2 + 4, w, h);
