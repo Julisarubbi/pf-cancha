@@ -1877,6 +1877,8 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .duelos-una-flecha.elegido { border-color: var(--queda); }
 .duelos-una-flecha canvas { width: 48px; height: 48px; }
 .duelos-una-flecha span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.ronda-caja .duelos-una-flecha { background: var(--fondo); }
+.ronda-opciones.ronda-flechas-modo { grid-template-columns: 1fr 1fr; }
 .duelos-nombres { user-select: none; -webkit-user-select: none; }
 .duelos-nombre.primero { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--queda); }
 .duelos-varios, .duelos-ajustar-vista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

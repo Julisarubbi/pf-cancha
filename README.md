@@ -268,7 +268,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   (tres desde 1500 px de ancho) y el orden también se cambia arrastrando el número de cada jugador.
   La flecha puede ser la misma siempre o, con «Según quién gana» (`flechas: 'propias'`), la del que ganó cada duelo:
   sale de la bandera de su país en el taller o del aro de su gráfica, y se cambia a mano la que se quiera (`flecha`, en el
-  jugador); la de la edición queda para la presentación. Los colores se le pueden poner a varios nombres (o flechas) a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
+  jugador); la de la edición queda para la presentación. En una ronda ya guardada se cambia
+  en Rondas («La flecha»), donde también se trae lo que cambió en la edición, sin tocar las marcas. Los colores se le pueden poner a varios nombres (o flechas) a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
   de cada uno se ajusta sin salir: abre «Ajustar» del taller con los de la edición (`ajustarDesdeJuego`, en
   `js/taller.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
   Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En

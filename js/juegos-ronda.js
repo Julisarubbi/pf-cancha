@@ -29,7 +29,7 @@ import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUAD
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
-import { prepararDuelos, dibujarDuelosVideo, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
+import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
@@ -494,6 +494,11 @@ const duelos = {
         const min = (d?.e ?? 0) + ENTRA_DUELOS + ELIGE_MIN_DUELOS;
         const sigue = r.aciertos[k + 1];
         return [min, sigue ? Math.max(min, sigue.momento - ENTRE_DUELOS) : Infinity];
+    },
+    // Las flechas, en Rondas: la de cada jugador (id null: la de todos) y cuándo se ve por primera vez.
+    flechas: {
+        de: (r, id) => flechaDeJugador(id ? r : { flecha: r.flecha }, (r.jugadores ?? []).find((j) => j.id === id)),
+        cuando: (r, id) => r.aciertos.find((a) => elegidoDuelos(r, a)?.id === id)?.momento
     },
     // El video arranca medio segundo antes de la presentación.
     inicio: (r) => Math.max(0, presentacionDuelos(r).desde - 0.5),

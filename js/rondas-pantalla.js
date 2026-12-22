@@ -14,6 +14,9 @@ import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } fro
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
+import { banderasParaRonda, aspectoDeEdicion, pintarMuestraFlecha } from './duelos.js';
+import { elegirColoresDe } from './colores-de.js';
+import { dibujoDeColores } from './dibujos-aro.js';
 import { esEscalon as esEscalonPiramide } from './piramide-video.js';
 const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
@@ -694,6 +697,8 @@ function tocar(e) {
         return ponerCarteles(lista, m.t);
     }
     if (transicion !== undefined) return ponerTransicion(transicion);
+    const flechaQue = e.target.closest('[data-flechas-ronda]')?.dataset.flechasRonda;
+    if (flechaQue && juegoDe(m.ronda).flechas) return tocarFlechas(flechaQue, e.target.closest('[data-flecha-de]')?.dataset.flechaDe);
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
@@ -1461,7 +1466,7 @@ function pintarExtra() {
     const juego = juegoDe(m.ronda);
     const r = m.ronda;
     const a = r.aciertos[m.sel];
-    m.abiertas ??= new Set();
+    m.abiertas ??= new Set(juego.flechas ? ['flechas'] : []);
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     // 1. Lo del club elegido: en qué categoría va y cuándo aparece.
@@ -1493,6 +1498,19 @@ ${!elegido && ex.nada ? '' : `<p class="ronda-explica">También podés arrastrar
         html += `<details class="ronda-caja" data-caja="transicion"${abierta('transicion')}><summary><b>Transición entre jugadores</b><small>${esc(T.find((x) => x.id === ya)?.texto ?? '')}</small></summary>
 <p class="ronda-explica">Cómo se pasa de un jugador al siguiente (y al final). Al elegir una, el tablero va al próximo cambio: tocá Escuchar para verla.</p>
 <div class="ronda-opciones">${T.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-transicion="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
+</details>`;
+    }
+    if (juego.flechas) {
+        // La flecha de «Mano a mano»: la misma siempre o la del que gana, y lo que se cambió en la edición.
+        const segun = r.flechas === 'propias';
+        const una = (id, nombre) => `<button type="button" class="duelos-una-flecha" data-flechas-ronda="una" data-flecha-de="${esc(id)}" title="Cambiar sus colores"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${esc(nombre)}</span></button>`;
+        html += `<details class="ronda-caja" data-caja="flechas"${abierta('flechas')}><summary><b>La flecha</b><small>${segun ? 'según quién gana' : 'la misma siempre'}</small></summary>
+<div class="ronda-opciones ronda-flechas-modo"><button class="ronda-opcion${segun ? '' : ' activo'}" data-flechas-ronda="iguales">La misma siempre</button><button class="ronda-opcion${segun ? ' activo' : ''}" data-flechas-ronda="propias">Según quién gana</button></div>
+<p class="ronda-explica">${segun ? 'Cada vez que alguien gana sale su flecha, con los colores de su país o de su gráfica.' : 'Sale siempre la misma.'} Tocá una para ponerle los colores de una bandera o un equipo. Las marcas no se tocan.</p>
+<div class="duelos-flechas">${una('', segun ? 'Presentación' : 'La flecha')}${segun ? r.jugadores.map((j) => una(j.id, j.nombre)).join('') : ''}</div>
+${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data-flechas-ronda="suyas">Volver todas a las de su país o su gráfica</button>' : ''}
+<div class="ronda-botones"><button class="ronda-chico" data-flechas-ronda="traer">Traer lo que cambié en la edición</button>${m.antesDeVestir ? '<button class="ronda-chico" data-flechas-ronda="deshacer">Deshacer</button>' : ''}</div>
+<p class="ronda-explica">Trae las flechas, los nombres con sus colores y las fotos como están ahora en la edición.</p>
 </details>`;
     }
     if (juego.encuadre) {
@@ -1553,6 +1571,7 @@ ${aMano ? '<button class="ronda-texto" data-campo-cero="tonos">Volver a los de l
 </details>`;
     }
     caja.innerHTML = html;
+    if (juego.flechas) for (const b of caja.querySelectorAll('[data-flecha-de]')) pintarMuestraFlecha(b.querySelector('canvas'), juego.flechas.de(r, b.dataset.flechaDe || null));
     pintarPresentacion();
 }
 
@@ -1788,6 +1807,60 @@ function ponerCarteles(lista, ver = null) {
 }
 
 // La transición entre jugadores (falta). Lleva el tablero un poco antes del próximo cambio, para verla con Escuchar.
+// La flecha de «Mano a mano» en una ronda guardada: cambia cómo se ve, nunca las marcas.
+async function vestirRonda(cambios, verA = null) {
+    const yo = m, r = m.ronda;
+    parar();
+    m.antesDeVestir = Object.fromEntries(['jugadores', 'flecha', 'flechas', 'placa', 'placas'].map((k) => [k, r[k]]));
+    Object.assign(r, cambios);
+    m.video = null;
+    m.efectos = null;
+    pintarSalida();
+    cambiarRonda(m.id, cambios).catch(() => alert('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
+    await juegoDe(r).preparar(r).catch(() => {});
+    if (m !== yo) return;
+    const t = verA ? juegoDe(r).flechas.cuando(r, verA) : undefined;
+    if (Number.isFinite(t) && t < 1e8) m.t = t + 0.25;
+    pintarExtra();
+    dibujarTodo();
+}
+async function tocarFlechas(que, id) {
+    const r = m.ronda, yo = m;
+    if (que === 'iguales') return vestirRonda({ flechas: 'iguales' });
+    if (que === 'propias') {
+        const jugadores = await banderasParaRonda(r);
+        const primero = r.aciertos.find((a) => a.momento < 1e8);
+        const gano = primero && r.jugadores[primero.cat === 1 ? primero.k + 1 : 0]?.id;
+        return m === yo ? vestirRonda({ flechas: 'propias', jugadores }, gano) : undefined;
+    }
+    if (que === 'suyas') return vestirRonda({ jugadores: r.jugadores.map(({ flecha, ...j }) => j) });
+    if (que === 'traer') {
+        const cambios = await aspectoDeEdicion(r).catch(() => null);
+        if (m !== yo) return;
+        if (!cambios) return alert('La edición de esta ronda ya no está.');
+        return vestirRonda(cambios);
+    }
+    if (que === 'deshacer') {
+        await vestirRonda(m.antesDeVestir);
+        if (m === yo) {
+            m.antesDeVestir = null;
+            pintarExtra();
+        }
+        return;
+    }
+    parar();
+    elegirColoresDe(document.getElementById('app'), {
+        titulo: id ? `La flecha de ${r.jugadores.find((j) => j.id === id)?.nombre ?? ''}` : 'Los colores de la flecha',
+        elegir: ({ colores }) => {
+            if (m !== yo) return;
+            const { colores: suyos, dibujo, franjas, ...resto } = juegoDe(r).flechas.de(r, id || null);
+            const flecha = { ...resto, ...dibujoDeColores(colores) };
+            if (id) vestirRonda({ jugadores: r.jugadores.map((j) => (j.id === id ? { ...j, flecha } : j)) }, id);
+            else vestirRonda({ flecha });
+        }
+    });
+}
+
 function ponerTransicion(id) {
     const juego = juegoDe(m.ronda);
     if (!juego.transiciones?.lista.some((x) => x.id === id)) return;

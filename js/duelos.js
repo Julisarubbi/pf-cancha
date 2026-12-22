@@ -124,10 +124,42 @@ async function prepararFlechas(edId) {
     const hallados = new Map(await Promise.all(sinDueno.map(async (j) => [j.id, await buscarEnTaller(j.nombre, null)])));
     if ([...hallados.values()].some(Boolean)) ed = cambiarEdicion(edId, (x) => x.jugadores.forEach((j) => hallados.get(j.id) && (j.taller = hallados.get(j.id))));
     const mios = new Set(ed.jugadores.map((j) => j.taller));
-    for (const { pais } of jugadoresDelTaller().filter((x) => mios.has(x.id) && x.pais && !x.aro)) {
-        if (!flechasDePais.has(pais)) flechasDePais.set(pais, dibujoDeColores(await coloresDeImagen(encodeURI(`banderas/${pais}.webp`))));
-    }
+    for (const { pais } of jugadoresDelTaller().filter((x) => mios.has(x.id) && x.pais && !x.aro)) await leerPais(pais);
 }
+async function leerPais(pais) {
+    if (!flechasDePais.has(pais)) flechasDePais.set(pais, dibujoDeColores(await coloresDeImagen(encodeURI(`banderas/${pais}.webp`))));
+    return flechasDePais.get(pais);
+}
+// ---------- Una ronda ya guardada ----------
+// En Rondas, las flechas y lo que se cambió en la edición se le ponen a la ronda sin tocar sus marcas (PF, 22/12/2026:
+// «la ronda que tengo guardada, no le puedo cargar ahí las flechas»). Las dos devuelven solo lo que cambia.
+// Sus jugadores con la bandera de su país en el taller, para «Según quién gana».
+export async function banderasParaRonda(r) {
+    const ed = edicionDe(r.edicion);
+    const taller = new Map(jugadoresDelTaller().map((x) => [x.id, x]));
+    return Promise.all((r.jugadores ?? []).map(async (j) => {
+        if (j.bandera) return j;
+        const suyo = ed?.jugadores.find((x) => x.id === j.id)?.taller;
+        const x = taller.get(suyo) ?? taller.get(await buscarEnTaller(j.nombre, null));
+        const bandera = x?.pais && !x.aro ? await leerPais(x.pais) : null;
+        return bandera ? { ...j, bandera } : j;
+    }));
+}
+// Lo que se ve de la edición: flechas, nombres con sus colores y gráficas. Los jugadores, por su id: si la edición ya no
+// tiene a uno, queda como estaba. null: esa edición ya no está.
+export async function aspectoDeEdicion(r) {
+    if (!edicionDe(r.edicion)) return null;
+    await prepararFlechas(r.edicion);
+    const { jugadores, flecha, flechas, placa, placas } = rondaDe(edicionDe(r.edicion), await fotosDe(r.edicion));
+    return {
+        jugadores: (r.jugadores ?? []).map((j) => {
+            const n = jugadores.find((x) => x.id === j.id);
+            return n ? { ...n, nombre: n.nombre || j.nombre, foto: n.foto ?? j.foto } : j;
+        }),
+        flecha, flechas, placa, placas
+    };
+}
+export { pintarMuestraFlecha };
 function rondaDe(ed, fotos) {
     const delTaller = ed.flechas === 'propias' ? new Map(jugadoresDelTaller().map((x) => [x.id, x])) : new Map();
     const banderaDe = (j) => {
