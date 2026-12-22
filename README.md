@@ -564,6 +564,10 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   ninguna gráfica queda con huecos (`limitar`). Si la foto es chica (agrandada más de 4 veces), avisa que puede verse
   borrosa, con una línea debajo de «Listo» (sin cartel). Lo corregido ocupa siempre el lugar de dos líneas, así el
   círculo no salta. «Automática» vuelve a como la dejó la automática (o, si el jugador entró sin ella, la corre ahí).
+- **Luz y color** en Ajustar (PF, 21/12/2026): brillo, contraste, luces, sombras y color, de -100 a 100 (`js/luz.js`,
+  píxel por píxel: el `filter` del canvas no anda en todos los iPhone). La foto guardada no se toca: el ajuste (`luz`) va
+  con el jugador y se aplica al dibujar, así sale igual en la biblioteca, el PNG y los juegos. Se deshace con lo demás,
+  «Volver a la foto original» lo saca y «Poner en toda la tanda» lo copia. Con «Otra foto» arranca sin ajustes.
 - **⌘Z y ⌘⇧Z** en Ajustar (PF, 19/12/2026): deshacen y rehacen lo que se movió, giró o agrandó (en Windows, Ctrl+Z y
   Ctrl+Shift+Z o Ctrl+Y), por jugador. El botón «Deshacer» hace lo mismo que ⌘Z.
 - **Borrar una gráfica** (PF, 19/12/2026): en Ajustar, «Borrar», al lado de «Cambiar nombre o país» (también está

@@ -27,6 +27,7 @@ import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { recibirDelTaller } from './categorias.js';
 import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
+import { AJUSTES_LUZ, luzLimpia, fotoConLuz } from './luz.js';
 import { DIBUJOS_ARO, EQUIPOS_ARO, aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
 
 const N = 3375;
@@ -123,10 +124,10 @@ function leerLista(clave) {
 }
 const jugadorValido = (j) =>
     j && typeof j.id === 'string' && typeof j.nombre === 'string' && Number(j.w) > 0 && Number(j.h) > 0 && esMatriz(j.A) && esMatriz(j.A0);
-const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '', aro: aroLimpio(j.aro) }));
+const leerJugadores = () => leerLista(DATOS).filter(jugadorValido).map((j) => ({ ...j, pais: BANDERAS.includes(j.pais) ? j.pais : '', aro: aroLimpio(j.aro), luz: luzLimpia(j.luz) }));
 function guardarJugadores(lista) {
     try {
-        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro, grupo }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(typeof grupo === 'string' ? { grupo } : {}), ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
+        localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro, grupo, luz }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(typeof grupo === 'string' ? { grupo } : {}), ...(luzLimpia(luz) ? { luz: luzLimpia(luz) } : {}), ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
         return true;
     } catch {
         alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
@@ -173,6 +174,16 @@ function achicada(img, lado) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     return { cv, f: cv.width / w };
+}
+// La vista con la luz de ese jugador (js/luz.js): se arma una vez por cada ajuste y queda junto a la vista.
+function vistaConLuz(vista, luz) {
+    const clave = JSON.stringify(luzLimpia(luz));
+    if (clave === 'null') return vista.vista;
+    if (vista.claveLuz !== clave) {
+        vista.conLuz = fotoConLuz(vista.vista, luz);
+        vista.claveLuz = clave;
+    }
+    return vista.conLuz;
 }
 async function vistaDe(j) {
     if (vistas.has(j.id)) return vistas.get(j.id);
@@ -298,7 +309,7 @@ function dibujar(cv, j, vista, guias) {
         const A = mul(j.A, [1 / vista.f, 0, 0, 1 / vista.f, 0, 0]);
         ctx.setTransform(A[0] * u, A[1] * u, A[2] * u, A[3] * u, A[4] * u, A[5] * u);
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(vista.vista, 0, 0);
+        ctx.drawImage(vistaConLuz(vista, j.luz), 0, 0);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     if (guias) {
@@ -357,7 +368,7 @@ export async function circuloDelTaller(id, lado = 768) {
     if (!blob) return null;
     const img = await cargarImagen(blob);
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    return circuloDe(img, mul(limitar(j.A, j.w, j.h), [j.w / w, 0, 0, j.h / h, 0, 0]), lado);
+    return circuloDe(fotoConLuz(img, j.luz), mul(limitar(j.A, j.w, j.h), [j.w / w, 0, 0, j.h / h, 0, 0]), lado);
 }
 export async function circuloDeArchivo(archivo, lado = 768) {
     const img = await cargarImagen(archivo);
@@ -390,7 +401,7 @@ export async function graficaDelTaller(id, lado = 768) {
 async function armarPNG(j, lado) {
     const blob = await fotoComoImagen(claveFoto(j.id));
     if (!blob) throw new Error(`No está la foto de ${j.nombre}.`);
-    const img = await cargarImagen(blob);
+    const img = fotoConLuz(await cargarImagen(blob), j.luz);
     const cv = document.createElement('canvas');
     cv.width = cv.height = lado;
     const ctx = cv.getContext('2d');
@@ -404,6 +415,7 @@ async function armarPNG(j, lado) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0);
     ctx.restore();
+    if (img instanceof HTMLCanvasElement) img.width = img.height = 1;
     await pintarAroDe(ctx, u, j, Math.max(720, Math.round((2 * Math.PI * R_ARO * u) / 3)));
     const png = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     cv.width = cv.height = 1; // libera la memoria enseguida (el iPhone tiene poca para canvas)
@@ -889,6 +901,7 @@ async function guardarSubidas(boton, decir) {
 // ---------- Ajustar ----------
 let actual = 0; // en la tanda
 let conGuias = true;
+let ajusteLuz = 'brillo'; // el que se está moviendo en «Luz y color»
 const pilas = new Map(); // lo que se puede deshacer, por jugador
 const rehechas = new Map(); // lo que se deshizo y se puede rehacer (⌘⇧Z), por jugador
 let guardarLuego = 0;
@@ -900,7 +913,7 @@ function tandaActual() {
 }
 function guardarCambio(j) {
     clearTimeout(guardarLuego);
-    guardarLuego = setTimeout(() => guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x))), 250);
+    guardarLuego = setTimeout(() => guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, luz: j.luz, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x))), 250);
 }
 
 // Los íconos de los botones del jugador (editar, otra foto, borrar), del mismo trazo que los demás.
@@ -945,6 +958,11 @@ function pantallaAjustar() {
     <button type="button" data-gesto="menos" aria-label="Achicar">−</button>
     <button type="button" data-gesto="mas" aria-label="Agrandar">+</button>
   </div>
+  <div class="taller-luz" role="group" aria-label="Luz y color">
+    <div class="taller-luz-cuales" role="radiogroup" aria-label="Qué se ajusta">${AJUSTES_LUZ.map(([k, t]) => `<button type="button" class="chip" role="radio" data-luz="${k}">${t}</button>`).join('')}</div>
+    <div class="taller-luz-fila"><input type="range" id="taller-luz-valor" min="-100" max="100" step="1" aria-label="Cuánto"><output id="taller-luz-numero" for="taller-luz-valor">0</output></div>
+    <div class="taller-luz-pie"><button type="button" class="ronda-texto" data-luz-cero>Volver a la foto original</button>${tanda.length > 1 ? '<button type="button" class="ronda-texto" data-luz-todos>Poner en toda la tanda</button>' : ''}</div>
+  </div>
   <button type="button" class="boton taller-listo" id="taller-listo">Listo, el siguiente</button>
   <p class="taller-chica" id="taller-chica" hidden></p>
   <div class="taller-tanda-lado">
@@ -984,7 +1002,7 @@ function pantallaAjustar() {
             }
             const llevar = (A) => (paso ? componer(A, paso) : conOtraFoto(A, j.w, j.h, w, h));
             await guardarFoto(claveFoto(j.id), blob, { nombre: j.nombre, fecha: Date.now() });
-            const nuevo = { w, h, A: limitar(llevar(j.A), w, h), A0: limitar(llevar(j.A0 ?? j.A), w, h) };
+            const nuevo = { w, h, luz: null, A: limitar(llevar(j.A), w, h), A0: limitar(llevar(j.A0 ?? j.A), w, h) };
             Object.assign(j, nuevo);
             guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, ...nuevo } : x)));
             pilas.delete(j.id); // lo de antes de deshacer era de la otra foto
@@ -1049,6 +1067,16 @@ function pantallaAjustar() {
             const chica = document.getElementById('taller-chica');
             chica.hidden = k <= 4;
             if (!chica.hidden) chica.textContent = `Foto chica (${j.w} × ${j.h}): en la gráfica grande puede verse borrosa.`;
+            const valor = j.luz?.[ajusteLuz] ?? 0;
+            const deslizador = document.getElementById('taller-luz-valor');
+            if (Number(deslizador.value) !== valor) deslizador.value = valor;
+            document.getElementById('taller-luz-numero').textContent = valor > 0 ? `+${valor}` : String(valor);
+            for (const x of app.querySelectorAll('[data-luz]')) {
+                x.classList.toggle('activo', x.dataset.luz === ajusteLuz);
+                x.classList.toggle('tocado', !!j.luz?.[x.dataset.luz]);
+                x.setAttribute('aria-checked', String(x.dataset.luz === ajusteLuz));
+            }
+            app.querySelector('[data-luz-cero]').disabled = !j.luz;
             document.getElementById('taller-deshacer').disabled = !pilaDe(j).length;
             document.getElementById('taller-cero').disabled = (!t && j.auto) || automaticaCorriendo;
             const bGuias = document.getElementById('taller-guias');
@@ -1063,9 +1091,11 @@ function pantallaAjustar() {
         guardarCambio(jug());
         pintar();
     };
+    // Lo que se deshace: el encuadre y la luz.
+    const estadoDe = (j) => ({ A: j.A.slice(), luz: j.luz ? { ...j.luz } : null });
     const recordar = () => {
         const p = pilaDe(jug());
-        p.push(jug().A.slice());
+        p.push(estadoDe(jug()));
         if (p.length > 50) p.shift();
         rehacerDe(jug()).length = 0; // lo que se había deshecho ya no se puede rehacer
     };
@@ -1181,6 +1211,51 @@ function pantallaAjustar() {
         });
     }
 
+    // «Luz y color»: se elige cuál y se mueve; doble clic en la barra lo deja en 0. Cada movida se puede deshacer.
+    const deslizador = document.getElementById('taller-luz-valor');
+    let moviendoLuz = false;
+    const ponerLuz = (v) => {
+        jug().luz = luzLimpia({ ...(jug().luz ?? {}), [ajusteLuz]: v });
+        guardarCambio(jug());
+        pintar();
+    };
+    deslizador.oninput = () => {
+        if (!moviendoLuz) recordar();
+        moviendoLuz = true;
+        ponerLuz(Math.abs(Number(deslizador.value)) <= 2 ? 0 : Number(deslizador.value));
+    };
+    deslizador.onchange = () => (moviendoLuz = false);
+    deslizador.ondblclick = () => {
+        recordar();
+        ponerLuz(0);
+    };
+    for (const b of app.querySelectorAll('[data-luz]')) b.onclick = () => {
+        ajusteLuz = b.dataset.luz;
+        pintar();
+    };
+    app.querySelector('[data-luz-cero]').onclick = () => {
+        recordar();
+        jug().luz = null;
+        guardarCambio(jug());
+        pintar();
+    };
+    const luzTodos = app.querySelector('[data-luz-todos]');
+    if (luzTodos) luzTodos.onclick = () => {
+        const luz = jug().luz;
+        if (!confirm(luz ? `¿Poner esta luz en los ${tanda.length} de la tanda? Reemplaza la que tenga cada uno.` : `¿Sacarle los ajustes de luz a los ${tanda.length} de la tanda?`)) return;
+        const ids = new Set(tanda.map((j) => j.id));
+        for (const j of tanda) {
+            pilaDe(j).push(estadoDe(j));
+            rehacerDe(j).length = 0;
+            j.luz = luz ? { ...luz } : null;
+        }
+        clearTimeout(guardarLuego);
+        guardarJugadores(leerJugadores().map((x) => (ids.has(x.id) ? { ...x, A: tanda.find((j) => j.id === x.id).A, luz } : x)));
+        armados = null;
+        pintarMinis(contTanda, tanda);
+        pintar();
+    };
+
     document.getElementById('taller-guias').onclick = () => {
         conGuias = !conGuias;
         pintar();
@@ -1188,15 +1263,15 @@ function pantallaAjustar() {
     const deshacer = () => {
         const p = pilaDe(jug());
         if (!p.length) return;
-        rehacerDe(jug()).push(jug().A.slice());
-        jug().A = p.pop();
+        rehacerDe(jug()).push(estadoDe(jug()));
+        Object.assign(jug(), p.pop());
         cambio();
     };
     const rehacer = () => {
         const r = rehacerDe(jug());
         if (!r.length) return;
-        pilaDe(jug()).push(jug().A.slice());
-        jug().A = r.pop();
+        pilaDe(jug()).push(estadoDe(jug()));
+        Object.assign(jug(), r.pop());
         cambio();
     };
     document.getElementById('taller-deshacer').onclick = deshacer;
@@ -1297,14 +1372,14 @@ let deshacerConTecla = null;
 let teclaQuieta = 0;
 addEventListener('keydown', (e) => {
     if (!location.hash.startsWith('#/taller/ajustar') || !ajustarConTecla || document.querySelector('.hoja-fondo')) return;
-    if (e.target.closest?.('input, select, textarea')) return;
+    if (e.target.closest?.('input:not([type="range"]), select, textarea')) return;
     // ⌘Z deshace y ⌘⇧Z rehace (en Windows, Ctrl+Z y Ctrl+Shift+Z o Ctrl+Y).
     const tecla = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && (tecla === 'z' || (tecla === 'y' && e.ctrlKey))) {
         e.preventDefault();
         return deshacerConTecla?.(tecla === 'z' && !e.shiftKey);
     }
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input')) return; // en la barra de luz, las flechas mueven la barra
     const m = e.shiftKey ? 40 : 8;
     const mover = { ArrowLeft: [-m, 0], ArrowRight: [m, 0], ArrowUp: [0, -m], ArrowDown: [0, m] }[e.key];
     const g = (0.5 * Math.PI) / 180;
@@ -1709,8 +1784,8 @@ async function compartirBiblioteca(boton, decir) {
             boton.textContent = `Preparando ${i + 1} de ${todos.length}…`;
             const blob = await fotoComoImagen(claveFoto(todos[i].id));
             if (!blob) continue;
-            const { nombre, pais, w, h, A, A0, hecha, auto, aro } = todos[i];
-            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, auto: !!auto, ...(aro ? { aro } : {}), foto: await fotoComoTexto(blob) });
+            const { nombre, pais, w, h, A, A0, hecha, auto, aro, luz } = todos[i];
+            jugadores.push({ nombre, pais, w, h, A, A0, hecha: !!hecha, auto: !!auto, ...(aro ? { aro } : {}), ...(luz ? { luz } : {}), foto: await fotoComoTexto(blob) });
         }
         const dia = new Date().toISOString().slice(0, 10);
         preparada = new File([JSON.stringify({ formato: FORMATO, version: VERSION, fecha: Date.now(), jugadores })], `Taller de graficas ${dia} - PF Cancha.json`, { type: 'application/json' });
@@ -1740,7 +1815,7 @@ export function leerBiblioteca(texto) {
         const w = Math.round(Number(j?.w));
         const h = Math.round(Number(j?.h));
         if (!nombre || !(w > 0 && w <= 20000 && h > 0 && h <= 20000) || !esMatriz(j.A) || !esMatriz(j.A0) || typeof j.foto !== 'string' || !IMAGEN.test(j.foto)) continue;
-        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, auto: j.auto === true, aro: aroLimpio(j.aro), foto: j.foto });
+        jugadores.push({ nombre, pais: BANDERAS.includes(j.pais) ? j.pais : '', w, h, A: j.A.map(Number), A0: j.A0.map(Number), hecha: j.hecha === true, auto: j.auto === true, aro: aroLimpio(j.aro), luz: luzLimpia(j.luz), foto: j.foto });
     }
     if (!jugadores.length) throw new Error('Este archivo no tiene ningún jugador.');
     return jugadores;
@@ -1776,7 +1851,7 @@ async function recibirBiblioteca(archivo, decir) {
             decir('No entró todo: el celular no tiene lugar.', true);
             break;
         }
-        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, aro: n.aro, fecha: Date.now(), grupo: viejo?.grupo ?? grupo };
+        const j = { id, nombre: n.nombre, pais: n.pais, w: n.w, h: n.h, A: n.A, A0: n.A0, hecha: n.hecha, auto: n.auto, aro: n.aro, luz: n.luz, fecha: Date.now(), grupo: viejo?.grupo ?? grupo };
         lista = viejo ? lista.map((x) => (x.id === id ? j : x)) : [...lista, j];
         vistas.delete(id);
         if (viejo) cambiados++;

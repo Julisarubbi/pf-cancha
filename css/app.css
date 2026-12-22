@@ -1703,6 +1703,16 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .taller-botones button:disabled { opacity: 0.35; cursor: default; }
 .taller-gestos button { font: 400 22px system-ui, sans-serif; touch-action: manipulation; }
 .taller-lado button.activo { border-color: var(--queda); background: var(--queda); color: var(--fondo); }
+.taller-luz { flex: none; margin-top: 12px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); }
+.taller-luz-cuales { display: flex; gap: 3px; }
+.taller-luz-cuales .chip { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 5px; font-size: 12.5px; text-align: center; }
+.taller-luz-cuales .chip.tocado:not(.activo) { color: var(--queda); }
+.taller-luz-fila { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.taller-luz-fila input { flex: 1; min-width: 0; height: 40px; margin: 0; accent-color: var(--queda); touch-action: pan-y; }
+.taller-luz-fila output { flex: none; width: 44px; text-align: right; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.taller-luz-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
+.taller-luz-pie .ronda-texto { padding: 6px 0; font-size: 13px; }
+.taller-luz-pie .ronda-texto:disabled { opacity: 0.35; cursor: default; }
 .taller-listo, .taller-guardar-png { margin-top: 10px; }
 .taller-guardar .boton.gris.taller-usar { margin-top: 4px; color: var(--texto); }
 .taller-chica { margin: 10px 0 0; font-size: 13px; font-weight: 700; line-height: 1.35; color: #ffd27a; text-align: center; }
