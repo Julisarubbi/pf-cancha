@@ -28,6 +28,7 @@ import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import { prepararCenso, dibujarCensoVideo, votosCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
@@ -516,6 +517,37 @@ const duelos = {
     }
 };
 
+// Censo de hinchas (PF, 21/12/2026): cada marca es una persona (a.k, en orden) y el equipo que nombró (a.cat, cuál de
+// r.equipos). Las personas se cuentan solas, por los cortes del video (r.cortes). Arranca en el segundo 0 del video que
+// se cargó, así puesta encima calza sola. Sale sin fondo, con escala y altura. Sin sonidos: el video ya tiene las voces.
+const censo = {
+    titulo: 'Censo de hinchas',
+    ancho: VISTA_CENSO.ancho,
+    alto: VISTA_CENSO.alto,
+    salida: SALIDA_CENSO,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_CENSO,
+    preparar: (r) => prepararCenso(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarCensoVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(finCenso(r)),
+    eventos: (r) => r.eventos ?? [],
+    etiqueta: (r, a) => ({ corto: String(r.equipos?.[a.cat]?.nombre ?? '?').toUpperCase(), detalle: `PERSONA ${r.aciertos.indexOf(a) + 1}`, color: r.equipos?.[a.cat]?.cruz ? '#E8112D' : '#6CB4EE', frase: 'lo nombra' }),
+    opciones: (r) => (r.equipos ?? []).map((e) => ({ texto: e.nombre, color: e.cruz ? '#E8112D' : '#6CB4EE' })),
+    resumen: (r) => {
+        const [primero] = votosCenso(r);
+        return `${r.aciertos.length}${r.meta ? ` de ${r.meta}` : ''} personas${primero ? ` · primero, ${r.equipos[primero[0]]?.nombre ?? '?'} con ${primero[1]}` : ''}`;
+    },
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        const antes = r.aciertos[k - 1], sigue = r.aciertos[k + 1];
+        return [antes ? antes.momento + ENTRE_CENSO : 0, sigue ? sigue.momento - ENTRE_CENSO : Infinity];
+    },
+    inicio: () => 0,
+    extras: [{ ...TERMINA, tiempo: (r) => finCenso(r), limites: (r) => [ultimoVoto(r) + 0.5, Infinity] }],
+    fotos: false
+};
+
 // ¿Se va o se queda?: cada marca es una elección; en su momento la cara cae en su fila y aparece el que sigue.
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 // «Aparece» (r.desde): cuándo arranca la presentación. Pasan las caras que entren antes de que el primero tenga que
@@ -848,7 +880,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, censo, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

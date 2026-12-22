@@ -21,6 +21,7 @@ import { pantallaTaller } from './taller.js';
 import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaPanYQueso, salirDePanYQueso } from './panyqueso.js';
 import { pantallaDuelos, salirDeDuelos } from './duelos.js';
+import { pantallaCenso, salirDeCenso } from './censo.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
@@ -326,6 +327,7 @@ function salirDelJuego() {
     salirDeFormacion();
     salirDePanYQueso();
     salirDeDuelos();
+    salirDeCenso();
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
@@ -591,6 +593,11 @@ function ir() {
     if (partes[0] === 'panyqueso' || partes[0] === 'ideal') {
         salirDelJuego();
         return pantallaPanYQueso(app, partes);
+    }
+    // Censo de hinchas (js/censo.js): los censos y, con el video, la pantalla de marcar.
+    if (partes[0] === 'censo') {
+        salirDelJuego();
+        return pantallaCenso(app, partes);
     }
     // Mano a mano (js/duelos.js): las ediciones, cada edición, las gráficas y el juego.
     if (partes[0] === 'duelos') {

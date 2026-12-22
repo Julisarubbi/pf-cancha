@@ -242,7 +242,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   una gráfica del taller, y el color del borde; los nombres, cada uno con los colores del aro de su gráfica, que se
   leen de la imagen (`placaDeGrafica`) y se pueden cambiar de a uno, o iguales para todos; y cuántas tandas de a dos pasan en
   la presentación, con la vista previa); sumar varios de la biblioteca del taller de una vez, en el orden en que se
-  tocan; la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller.js`, tal cual: la foto con su aro, o
+  tocan (o desde el taller, La tanda › «Usar en un juego»: a una edición nueva o a una que ya está); la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller.js`, tal cual: la foto con su aro, o
   subida: el PNG del taller o de Canva); el juego acostado (a la derecha, un botón por cada uno, con su gráfica, VOLVER
   y TERMINAR) y cargar video (1, el de la izquierda; 2, el de la derecha; A, cuándo entra el de la derecha). Se guardan
   en `pfc:duelos:ediciones` y las gráficas (768 px, transparentes afuera del aro) con las claves
@@ -257,6 +257,23 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `presentacion` (los que pasan, elegidos en Rondas como en «¿Se va o se queda?»); cada marca es `{ k, cat }`: el duelo y
   a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
   Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller.
+- **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
+  cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
+  completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,
+  cuando lo nombra. A las personas las encuentra `js/cortes.js`: reproduce el video sin sonido, más rápido, y compara
+  cada cuadro con el anterior (cada corte es una persona; si la compu saltea cuadros, baja la velocidad sola). Pantallas
+  en `js/censo.js`: los censos; cada censo (el video, los equipos de las teclas 1 a 9, cuántas personas, cuántos escudos
+  por fila y en total) y la de marcar: el video con la gráfica encima se frena en cada persona y se toca su equipo (1 a 9,
+  0 de ninguno, una letra busca otro, + otro en la misma toma, ↑ ↓ para corregir una de atrás). Todo se recalcula desde
+  las marcas. Se guardan en `pfc:censo:ediciones` (sin el video: para seguir se vuelve a elegir el mismo) y los ajustes
+  de la pantalla en `pfc:censo:marcar`. El dibujo, en `js/censo-video.js` (lo aprobado en la maqueta): los escudos
+  ordenados por votos (empatados, primero el que llegó antes); con los lugares llenos, un equipo nuevo reemplaza al
+  último que tenga un solo voto, de derecha a izquierda, y el que vuelve entra con lo que ya sumaba; al final el número
+  del primero queda amarillo. El video sale sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura) y
+  arranca en el segundo 0 del video cargado, así calza solo encima. El escudo y su número apoyan en la
+  misma línea, sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
+  `meta`, `porFila`, `max` y `fin`; cada marca es `{ k, cat }`: la persona y su equipo. Los números usan
+  `fonts/montserrat-numeros.woff2` (Montserrat 900, solo los números; licencia en `fonts/OFL-Montserrat.txt`).
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y

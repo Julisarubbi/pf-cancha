@@ -200,6 +200,15 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: 1.5 + M.SELLO + 0.1, cancha: (c, tt) => M.dibujarDuelosCancha(c, tt, r, r.aciertos) };
     };
 
+    // Censo de hinchas: 37 de 100, con seis equipos y la cruz de «de ninguno».
+    portadas.censo = async () => {
+        const equipos = [['RIVER', RIVER], ['BOCA', BOCA], ['RACING', RACING], ['INDEPENDIENTE', escudo('Argentina', 'INDEPENDIENTE')], ['SAN LORENZO', escudo('Argentina', 'SAN LORENZO')], ['ESTUDIANTES', escudo('Argentina', 'ESTUDIANTES (LP)')]].map(([nombre, src]) => ({ id: nombre, nombre, src }));
+        equipos.push({ id: 'ninguno', nombre: 'De ninguno', src: null, cruz: true });
+        const votos = [0, 1, 2, 3, 4, 5, 6, 0, 1, 0, 1, 2, 0, 1, 3, 0, 6, 1, 0, 2, 0, 1, 4, 0, 1, 5, 0, 2, 1, 0, 3, 0, 1, 0, 2, 1, 0];
+        const aciertos = votos.map((cat, k) => ({ k, cat, momento: k * 0.5 + 0.3 }));
+        return { r: ronda('censo', { equipos, meta: 100, porFila: 4, max: 12, cortes: votos.map((_, k) => k * 0.5), fin: 60, aciertos }), t: 18.9 };
+    };
+
     // Las de cada club (la página del club): cada juego con los datos de ese club, como los arma el juego.
     const { CLUBES } = await import('/js/inicio.js');
     const { CARRERAS } = await import('/js/carreras.js');

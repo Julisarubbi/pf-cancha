@@ -48,11 +48,11 @@ const botonDe = (cat) => fv?.motor.botones.find((b) => b.cat === cat) ?? { color
 const iconoPlayV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 const iconoPausaV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
-const tc = (t) => {
+export const tc = (t) => {
     const f = Math.max(0, Math.round(t * 60));
     return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
 };
-const claroV = (hex) => {
+export const claroV = (hex) => {
     const n = parseInt(hex.slice(1), 16);
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 };
@@ -308,7 +308,7 @@ function acercarV(paso) {
     fv.ventana = VENTANAS_V[k];
 }
 // ---------- La línea de tiempo (como la de js/categorias.js) ----------
-function picosV(audio, paso) {
+export function picosV(audio, paso) {
     const n = Math.max(1, Math.round(audio.frecuencia * paso));
     const salida = new Float32Array(Math.ceil(audio.muestras.length / n));
     for (let k = 0; k < salida.length; k++) {
@@ -338,7 +338,7 @@ function lienzoV(id) {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { c, x, w: c.clientWidth, h: c.clientHeight };
 }
-function barrasV(x, p, t0, t1, w, h, color) {
+export function barrasV(x, p, t0, t1, w, h, color) {
     if (!p) return;
     x.fillStyle = color;
     const porPx = (t1 - t0) / w;

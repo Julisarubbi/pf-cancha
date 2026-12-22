@@ -50,6 +50,7 @@ const CLAVE = 'pfc:duelos:ediciones';
 const HEX = /^#[0-9a-f]{6}$/i;
 const TANDAS = { min: 0, max: 8, normal: 2 };
 const MAX_JUGADORES = 40;
+const NOMBRE_NUEVA = 'El mejor que enfrentaste';
 const claveFoto = (ed, j) => `duelos:${ed}:${j}`;
 const prefijoFotos = (ed) => `duelos:${ed}:`;
 const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -230,7 +231,7 @@ function pantallaEdiciones(app) {
     app.onchange = app.oninput = null;
     app.onclick = (e) => {
         if (!e.target.closest('[data-nueva]')) return;
-        const ed = edicionLimpia({ id: nuevoId('d'), nombre: 'El mejor que enfrentaste', fecha: Date.now() });
+        const ed = edicionLimpia({ id: nuevoId('d'), nombre: NOMBRE_NUEVA, fecha: Date.now() });
         if (guardarEdiciones([...ediciones(), ed])) location.hash = `#/duelos/${ed.id}`;
     };
 }
@@ -488,6 +489,36 @@ function pantallaEdicion(app, ed0) {
 }
 
 // ---------- Sumar varios de la biblioteca del taller ----------
+// Suma al final de la edición a esos jugadores del taller ({ id, nombre }), cada uno con su gráfica.
+async function sumarDelTaller(edId, jugadores, alAvanzar = () => {}) {
+    const nuevos = [];
+    for (const [i, j] of jugadores.entries()) {
+        alAvanzar(i + 1, jugadores.length);
+        const id = nuevoId('j');
+        try {
+            const foto = await graficaDelTaller(j.id);
+            if (foto) await guardarFoto(claveFoto(edId, id), foto, { fecha: Date.now() });
+        } catch {
+            /* sin gráfica: queda con el nombre, y se le pone después */
+        }
+        nuevos.push({ id, nombre: String(j.nombre ?? '').toUpperCase() });
+    }
+    cambiarEdicion(edId, (x) => x.jugadores.push(...nuevos));
+}
+// Desde el taller, «Usar en un juego» (PF, 21/12/2026: «no me aparece el Mano a mano»): las ediciones que hay, y llevar
+// la tanda a una de ellas (los que no están, sin pasarse del máximo) o, sin edición, a una nueva. Devuelve su dirección.
+export const edicionesDeDuelos = () => ediciones().sort((a, b) => b.fecha - a.fecha).map((ed) => ({ id: ed.id, nombre: ed.nombre, jugadores: ed.jugadores.length }));
+export async function llevarADuelos(edId, jugadores, alAvanzar) {
+    let ed = edId ? edicionDe(edId) : null;
+    if (!ed) {
+        ed = edicionLimpia({ id: nuevoId('d'), nombre: NOMBRE_NUEVA, fecha: Date.now() });
+        if (!guardarEdiciones([...ediciones(), ed])) return null;
+    }
+    const como = (n) => sinTildes(String(n ?? '').slice(0, 30)).trim();
+    const estan = new Set(ed.jugadores.map((j) => como(j.nombre)));
+    await sumarDelTaller(ed.id, jugadores.filter((j) => !estan.has(como(j.nombre))).slice(0, MAX_JUGADORES - ed.jugadores.length), alAvanzar);
+    return `#/duelos/${ed.id}`;
+}
 let buscarTaller = '';
 function pantallaSumarDelTaller(app, ed) {
     const volver = `#/duelos/${ed.id}`;
@@ -540,20 +571,7 @@ function pantallaSumarDelTaller(app, ed) {
         }
         if (ev.target.closest('[data-sumar-taller]') && elegidos.length && !sumando) {
             sumando = true;
-            const nuevos = [];
-            for (let i = 0; i < elegidos.length; i++) {
-                decir(`Preparando las gráficas… ${i + 1} de ${elegidos.length}`);
-                const j = biblioteca.find((x) => x.id === elegidos[i]);
-                const id = nuevoId('j');
-                try {
-                    const foto = await graficaDelTaller(elegidos[i]);
-                    if (foto) await guardarFoto(claveFoto(ed.id, id), foto, { fecha: Date.now() });
-                } catch {
-                    /* sin gráfica: queda con el nombre, y se le pone después */
-                }
-                nuevos.push({ id, nombre: String(j?.nombre ?? '').toUpperCase() });
-            }
-            cambiarEdicion(ed.id, (x) => x.jugadores.push(...nuevos));
+            await sumarDelTaller(ed.id, elegidos.map((id) => biblioteca.find((x) => x.id === id) ?? { id, nombre: '' }), (i, n) => decir(`Preparando las gráficas… ${i} de ${n}`));
             location.hash = volver;
         }
     };

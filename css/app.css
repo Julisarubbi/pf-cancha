@@ -15,6 +15,15 @@
     src: url('../fonts/anton.woff2') format('woff2');
 }
 
+/* Los números del censo de hinchas (js/censo-video.js): Montserrat 900, solo 0 a 9, x, / y %. */
+@font-face {
+    font-family: 'Montserrat Numeros';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url('../fonts/montserrat-numeros.woff2') format('woff2');
+}
+
 :root {
     --fondo: #0a0f0c;
     --panel: #111a14;
@@ -1825,3 +1834,57 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .pyq-elegir.duelos-elegir img { object-fit: contain; border: 0; background: none; width: 40px; height: 40px; }
 .pyq-elegir.duelos-elegir[data-cat="0"] { box-shadow: inset 6px 0 0 #6CB4EE, inset 0 -4px 0 rgba(0,0,0,.22); }
 .pyq-elegir.duelos-elegir[data-cat="1"] { box-shadow: inset -6px 0 0 #FFB020, inset 0 -4px 0 rgba(0,0,0,.22); }
+
+/* Censo de hinchas (js/censo.js) */
+.censo-cruz { display: block; flex: none; width: 32px; height: 32px; }
+.censo-caras { flex: none; display: flex; }
+.censo-caras > * { width: 34px; height: 34px; object-fit: contain; }
+.censo-caras > * + * { margin-left: -8px; }
+.censo-equipos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.censo-equipo { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px 0 10px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; font-size: 13px; }
+.censo-equipo.fijo { padding-right: 12px; }
+.censo-equipo img, .censo-equipo .censo-cruz { width: 28px; height: 28px; object-fit: contain; }
+.censo-equipo button { width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--suave); font-size: 18px; cursor: pointer; }
+.censo-equipo kbd, .censo-boton kbd { font: 800 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); }
+.censo-resultados { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.censo-resultados:empty { display: none; }
+.censo-resultado { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 700 12.5px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.censo-resultado.primero { border-color: var(--queda); }
+.censo-resultado img { flex: none; width: 32px; height: 32px; object-fit: contain; }
+.censo-resultado span { min-width: 0; overflow-wrap: anywhere; }
+.censo-resultado small { display: block; font-size: 11px; font-weight: 600; color: var(--apagado); }
+.censo-subir { border-style: dashed; color: var(--suave); }
+.censo-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.censo-numeros label { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 12px; font-weight: 700; color: var(--suave); }
+.censo-numeros input, .censo-numeros select { width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.censo-barra { height: 10px; border-radius: 5px; background: var(--fondo); overflow: hidden; }
+.censo-barra i { display: block; height: 100%; background: var(--queda); }
+.censo-velocidad { display: flex; gap: 4px; }
+.censo-marcar .ronda-chico.activo { border-color: var(--queda); color: var(--queda); }
+#censo-votar.apagado { opacity: 0.35; pointer-events: none; }
+.censo-marcar .cat-ahora > img, .censo-marcar .cat-ahora > .censo-cruz { width: 48px; height: 48px; }
+.censo-marcar .cat-ahora.espera { border-color: var(--queda); background: rgba(25, 224, 101, 0.1); }
+.censo-hueco { flex: none; width: 48px; height: 48px; border: 2px dashed var(--borde); border-radius: 50%; color: var(--suave); font: 26px/44px Anton, Impact, sans-serif; text-align: center; box-sizing: border-box; }
+.censo-botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.censo-boton { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 80px; padding: 8px 4px 6px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); cursor: pointer; touch-action: manipulation; }
+.censo-boton:active, .censo-boton.toco { border-color: var(--queda); }
+.censo-boton img, .censo-boton .censo-cruz { width: 40px; height: 40px; object-fit: contain; }
+.censo-boton i { width: 40px; height: 40px; border-radius: 50%; background: var(--borde); font: 24px/40px Anton, Impact, sans-serif; text-align: center; }
+.censo-boton kbd { position: absolute; top: 5px; left: 5px; }
+.censo-boton span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--suave); }
+.censo-boton b { position: absolute; top: 4px; right: 7px; font: 15px Anton, Impact, sans-serif; color: var(--queda); }
+.censo-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.censo-acciones .ronda-chico { min-height: 38px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+.censo-acciones .ancho { grid-column: 1 / -1; }
+.censo-acciones .ronda-chico:disabled { opacity: 0.4; cursor: default; }
+.censo-lista { display: flex; flex-wrap: wrap; gap: 4px; }
+.censo-persona { width: 36px; height: 36px; padding: 3px; border: 1px solid transparent; border-radius: 8px; background: var(--fondo); color: var(--suave); font: 16px Anton, Impact, sans-serif; cursor: pointer; }
+.censo-persona img, .censo-persona .censo-cruz { width: 100%; height: 100%; object-fit: contain; }
+.censo-persona i { font-style: normal; }
+.censo-persona.vacia { border: 1px dashed var(--borde); }
+.censo-persona.actual { border: 1px solid var(--queda); }
+/* Lo que se toca, arriba de todo; mientras busca un equipo, los botones le dejan el lugar a los resultados. */
+.censo-marcar .cat-der > .cat-seccion:has(#censo-ahora) { order: -1 !important; }
+#censo-votar.buscando .censo-botones { display: none; }
+.censo-datos label.boton { flex: none; width: 100%; box-sizing: border-box; }
+@media (max-width: 959px) { .censo-marcar .ronda-teclas { display: none; } }

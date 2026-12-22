@@ -25,6 +25,7 @@ import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem } from '
 import { entregar, notaEn, preguntar, tamano } from './compartir.js';
 import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { recibirDelTaller } from './categorias.js';
+import { edicionesDeDuelos, llevarADuelos } from './duelos.js';
 import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { AJUSTES_LUZ, luzLimpia, fotoConLuz } from './luz.js';
@@ -1681,7 +1682,9 @@ let ladoElegido = 3375;
 // Los juegos que usan este círculo. Las gráficas entran por el «+ Subir» de su paso 1 (recibirDelTaller, en
 // js/categorias.js), con el nombre que espera cada uno: el del jugador, o en «El mejor, por país», el país y «-si»
 // (Brasil-si.png; si hay dos del mismo país, Brasil-si2.png, hasta 4). Van en 1400, que es lo que guardan.
+// «Mano a mano» no pasa por ahí: la tanda se suma, en orden, a una edición nueva o a una que ya está (js/duelos.js).
 const JUEGOS = [
+    { id: 'duelos', nombre: 'Mano a mano', detalle: 'Los suma en orden a una edición, con su nombre.' },
     { id: 'lic', nombre: 'Leyenda, Ídolo, Crack', href: '#/categorias/jugadores', detalle: 'Con el nombre del jugador.' },
     { id: 'pais', nombre: 'Grilla · El mejor, por país', href: '#/grilla/pais', detalle: 'Como el jugador que nombró para su país (Brasil-si).' },
     { id: 'mejor', nombre: 'Mejor o peor', href: '#/escala/mejor', detalle: 'Con el nombre del jugador.' },
@@ -1710,9 +1713,35 @@ function elegirJuego(tanda, boton, decir) {
             const id = e.target.closest('[data-juego]')?.dataset.juego;
             if (!id) return;
             cerrarHoja();
+            if (id === 'duelos') return elegirEdicionDeDuelos(tanda, boton, decir);
             mandarAlJuego(JUEGOS.find((x) => x.id === id), tanda, boton, decir);
         }
     });
+}
+// Con alguna edición armada, primero se elige a cuál; si no, van derecho a una nueva.
+function elegirEdicionDeDuelos(tanda, boton, decir) {
+    const lista = edicionesDeDuelos();
+    if (!lista.length) return mandarADuelos(null, tanda, boton, decir);
+    abrirHoja(app, {
+        armar: () => ({ titulo: '¿A qué Mano a mano?', cuerpo: opcion('data-edicion=""', 'Una edición nueva', `Con ${tanda.length === 1 ? 'este jugador' : `estos ${tanda.length}`}.`, false) + lista.map((ed) => opcion(`data-edicion="${esc(ed.id)}"`, ed.nombre, ed.jugadores ? `Tiene ${ed.jugadores}: se suman al final los que no están.` : 'Todavía sin jugadores.', false)).join('') }),
+        tocar: (e) => {
+            const b = e.target.closest('[data-edicion]');
+            if (!b) return;
+            cerrarHoja();
+            mandarADuelos(b.dataset.edicion || null, tanda, boton, decir);
+        }
+    });
+}
+async function mandarADuelos(edId, tanda, boton, decir) {
+    boton.disabled = true;
+    try {
+        const ir = await llevarADuelos(edId, tanda, (i, n) => (boton.textContent = `Armando ${i} de ${n}…`));
+        if (ir) return (location.hash = ir);
+    } catch (err) {
+        decir(err?.message || 'No se pudieron armar las gráficas.', true);
+    }
+    boton.disabled = false;
+    boton.textContent = 'Elegir el juego';
 }
 async function mandarAlJuego(juego, tanda, boton, decir) {
     const { van, quedan } = nombresParaJuego(juego.id, tanda);
