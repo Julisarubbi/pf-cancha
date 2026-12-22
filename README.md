@@ -208,7 +208,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   jugadores, sin decir, el resultado y el cartel; con «Césped» y «Pizarra»; en `pfc:formacion:colores:<club>`) y cada
   partido con la vista previa, donde se arrastra a cada jugador, los nombres cortos («R. CARLOS») y la tira (en
   `pfc:formacion:ajustes:<club>:<partido>`). El dibujo, en `js/formacion-video.js`: en la cancha (1920 × 1080) y el
-  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El cartel LED de MAPAFUT.COM al pie
+  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El resultado y la tira van arriba
+  de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). El cartel LED de MAPAFUT.COM al pie
   de la cancha aparece en los tramos que se elijan en Rondas, en «Cartel de MapaFut» (`r.carteles`: `[{ desde, hasta }]`,
   los que se quiera); en cada uno se prende de izquierda a derecha y se apaga al revés. La ronda (juego `formacion`)
   guarda la formación, los colores y los lugares de ese momento; cada marca es `{ i }`, el lugar del jugador.
