@@ -31,7 +31,6 @@
 2	Pune City
 2	Los Andes
 2	Deportivo Maipú
-2	Al-Nassr
 2	Hamburgo
 2	Pelita Jaya
 2	Metalist Járkov

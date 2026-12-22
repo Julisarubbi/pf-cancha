@@ -429,6 +429,7 @@ export const ESCUDOS_PF = {
   "AL AHLY",
   "AL AIN",
   "AL HILAL",
+  "AL NASSR",
   "ANDERLECHT",
   "ARSENAL (S)",
   "AUCKLAND CITY",
