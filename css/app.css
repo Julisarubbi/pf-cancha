@@ -1872,6 +1872,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .duelos-nombre span { display: block; padding: 3px 12px; font: 16px/1.3 Anton, Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; transform: skewX(-10deg); }
 .taller-mini .duelos-orden { position: absolute; top: 0; right: 0; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px; background: var(--queda); color: var(--fondo); font: 15px/26px Anton, Impact, sans-serif; }
 .taller-mini .duelos-orden[hidden] { display: none; }
+.duelos-flechas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; user-select: none; -webkit-user-select: none; }
+.duelos-una-flecha { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 4px 7px; border: 2px solid transparent; border-radius: 10px; background: #0d1410; color: var(--texto); cursor: pointer; }
+.duelos-una-flecha.elegido { border-color: var(--queda); }
+.duelos-una-flecha canvas { width: 48px; height: 48px; }
+.duelos-una-flecha span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .duelos-nombres { user-select: none; -webkit-user-select: none; }
 .duelos-nombre.primero { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--queda); }
 .duelos-varios, .duelos-ajustar-vista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

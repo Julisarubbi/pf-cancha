@@ -27,14 +27,15 @@
 //
 // La ronda trae: jugadores [{ id, nombre, foto, placa? }] en orden (los dos primeros son el primer duelo; la foto, la gráfica
 // entera con su aro; placa, si sus colores se eligieron a mano), placas ('iguales': todos con `placa` { fondo, letra,
-// sombra }; si no, cada uno con los colores de su aro), flecha { colores, dibujo, cantidad, sentido, borde }, aciertos
+// sombra }; si no, cada uno con los colores de su aro), flecha { colores, dibujo, cantidad, sentido, borde }, flechas
+// ('propias': cada elección, con la del que ganó; ver flechaDeJugador), aciertos
 // [{ k, cat, momento, aparece? }] (k: el duelo; cat: 0 si eligió al de la izquierda, 1 si eligió al de la derecha;
 // aparece: cuándo entra el de la derecha de ese duelo, si se eligió), desde (cuándo arranca la presentación; null, sola),
 // presentacion (los ids que pasan, en orden; si no está, los `tandas` pares que siguen en la lista) y fin (cuándo
 // terminó, si quedó un duelo sin elegir).
 
 import { MAGENTA } from './motor-magenta.js';
-import { aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
+import { aroLimpio, pintarDibujoAro, dibujoDeColores } from './dibujos-aro.js';
 
 // ---------- Las imágenes ----------
 const imagenes = new Map();
@@ -70,6 +71,7 @@ export async function prepararDuelos(r) {
 // aro de su gráfica, leído en la imagen (así anda igual con las del taller y con las subidas): el fondo es el que más
 // ocupa; la letra, otro color del aro si se lee bien encima (si no, blanco o negro), y la sombra, el que queda.
 const placasLeidas = new Map();
+const flechasLeidas = new Map(); // de la misma lectura, el dibujo de su flecha (ver flechaDeJugador)
 const luz = (c) => {
     const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -101,7 +103,9 @@ function placaDeGrafica(src) {
         if (g) {
             g.n++;
             g.suma = g.suma.map((v, k) => v + color[k]);
-        } else grupos.push({ n: 1, suma: color });
+            g.x += cos;
+            g.y += sen;
+        } else grupos.push({ n: 1, suma: color, x: cos, y: sen });
     }
     const total = grupos.reduce((s, g) => s + g.n, 0);
     const colores = grupos.filter((g) => g.n > total * 0.05).sort((a, b) => b.n - a.n).map((g) => {
@@ -113,6 +117,12 @@ function placaDeGrafica(src) {
     if (colores.length > 1 && colores[0].every((v) => v === 255) && cuenta[0] < cuenta[1] * 1.6) colores.unshift(...colores.splice(1, 1));
     const placa = placaDeColores(colores);
     placasLeidas.set(src, placa);
+    const deFlecha = grupos.filter((g) => g.n > total * 0.05).sort((a, b) => b.n - a.n).map((g) => {
+        const m = g.suma.map((v) => v / g.n);
+        const rgb = Math.min(...m) > 235 ? [255, 255, 255] : m;
+        return { hex: aHex(rgb), gris: Math.max(...rgb) - Math.min(...rgb) < 28, parte: g.n / total, x: (g.x / g.n + 1) / 2, y: (g.y / g.n + 1) / 2 };
+    });
+    flechasLeidas.set(src, dibujoDeColores([...deFlecha.filter((c) => !c.gris), ...deFlecha.filter((c) => c.gris)]));
     return placa;
 }
 // La placa con unos colores ([r, g, b], el principal primero): los del aro, o los de una bandera o un escudo.
@@ -212,7 +222,8 @@ export function alCentroDuelos(r, D = tiemposDuelos(r)) {
     const n = (r.jugadores ?? []).length;
     const ultimo = D.at(-1);
     if (!ultimo) return Infinity;
-    if (D.length === n - 1 && Number.isFinite(ultimo.m)) return ultimo.m + 0.7;
+    // Si el último lo ganó el de la derecha, va derecho al centro, sin pasar por la izquierda (PF, 21/12/2026).
+    if (D.length === n - 1 && Number.isFinite(ultimo.m)) return ultimo.cat === 1 ? ultimo.m : ultimo.m + 0.7;
     return Number.isFinite(r.fin) ? r.fin + 0.2 : Infinity;
 }
 // Hasta cuándo se mueve algo (para la duración).
@@ -247,6 +258,19 @@ export const placaDe = (r) => Object.fromEntries(Object.entries(PLACA_NORMAL).ma
 export function flechaDe(r) {
     const a = aroLimpio({ ...FLECHA_NORMAL, ...(r?.flecha ?? {}) }) ?? aroLimpio(FLECHA_NORMAL);
     return { ...a, borde: HEX.test(r?.flecha?.borde ?? '') ? r.flecha.borde : FLECHA_NORMAL.borde };
+}
+
+// La flecha de una elección: la misma para todas o, con r.flechas 'propias', la del que ganó (PF, 21/12/2026: «si gana
+// Rafa Márquez, que aparezca la flecha con los colores de México»): la elegida a mano (j.flecha), la de la bandera de su
+// país (j.bandera, el dibujo ya sacado: ver flechasDePais en js/duelos.js) o la que sale de los colores del aro de su
+// gráfica, con el borde de la de todos.
+export function flechaDeJugador(r, j) {
+    const comun = flechaDe(r);
+    if (r?.flechas !== 'propias' || !j) return comun;
+    if (j.flecha) return flechaDe({ flecha: j.flecha });
+    if (j.foto) placaDeGrafica(j.foto);
+    const suya = j.bandera ?? flechasLeidas.get(j.foto);
+    return suya ? flechaDe({ flecha: { ...FLECHA_NORMAL, ...suya, borde: comun.borde } }) : comun;
 }
 
 // Una gráfica: la imagen del taller (con su aro) y, si va, la placa con el nombre.
@@ -352,6 +376,12 @@ export function lienzoFlecha(f, abre) {
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.drawImage(adentro, 0, 0);
     adentro.width = adentro.height = 1;
+    // Quedan las últimas: cada una ocupa unos 4 MB.
+    if (flechas.size >= 24) {
+        const [vieja, lienzo] = flechas.entries().next().value;
+        lienzo.width = lienzo.height = 1;
+        flechas.delete(vieja);
+    }
     flechas.set(clave, cv);
     return cv;
 }
@@ -398,6 +428,7 @@ function xDe(p, t, r, D, P, centro) {
             const q = tramo(t, d.m, SALE);
             return q >= 1 ? null : lerp(XD, 1080 + FUERA, sale(q)); // sigue de largo
         }
+        if (p === (r.jugadores ?? []).length - 1) return lerp(XD, CX, suave(tramo(t, d.m, CENTRO))); // el último: derecho al centro
         x = lerp(XD, XI, suave(tramo(t, d.m, CORRE))); // lo corre de su lugar
         desde = p;
     }
@@ -449,7 +480,7 @@ function escena(c, t, r, marcas) {
     }
     for (const d of D) {
         if (!Number.isFinite(d.d) || t < d.d || t >= d.m + SE_VA) continue;
-        flecha(c, f, d.cat === 1 ? 'd' : 'i', CX, Y, sello(t, d.d, d.m));
+        flecha(c, flechaDeJugador(r, jug[d.cat === 1 ? d.der : d.izq]), d.cat === 1 ? 'd' : 'i', CX, Y, sello(t, d.d, d.m));
     }
 }
 

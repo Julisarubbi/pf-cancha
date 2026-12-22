@@ -168,7 +168,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   se queda?, los campeones y el top (ver «Cargar video en todos los juegos»). Las marcas
   no se pierden al salir: quedan en `pfc:cargar-video:borradores` (las últimas 12 pantallas, por su dirección) y, si no
   se recargó la página, el mismo video vuelve solo; si se recargó, se elige de nuevo y siguen. Al guardar la ronda se
-  borran. En «Mano a mano», además, se cambia ahí mismo al que va («Cambiar»: uno de los que faltan o uno de la
+  borran. Al arrastrar la línea se pide un salto por vez, y si el reproductor del navegador se cae se arma de nuevo en el
+  mismo momento (a la tercera seguida, sigue con el sonido). En «Mano a mano», además, se cambia ahí mismo al que va («Cambiar»: uno de los que faltan o uno de la
   biblioteca del taller) y se arma la presentación: cuándo arranca (P), las duplas y quién va en cada una. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
@@ -265,7 +266,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   lado de cada campo para probar otras combinaciones. En la compu, la edición (y las de Pan y queso, 11 ideal y Censo de
   hinchas: la clase `edicion-ancha`, en `css/app.css`) va en columnas con la vista previa fija
   (tres desde 1500 px de ancho) y el orden también se cambia arrastrando el número de cada jugador.
-  Los colores se le pueden poner a varios nombres a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
+  La flecha puede ser la misma siempre o, con «Según quién gana» (`flechas: 'propias'`), la del que ganó cada duelo:
+  sale de la bandera de su país en el taller o del aro de su gráfica, y se cambia a mano la que se quiera (`flecha`, en el
+  jugador); la de la edición queda para la presentación. Los colores se le pueden poner a varios nombres (o flechas) a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
   de cada uno se ajusta sin salir: abre «Ajustar» del taller con los de la edición (`ajustarDesdeJuego`, en
   `js/taller.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
   Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En

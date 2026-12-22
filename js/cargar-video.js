@@ -115,10 +115,37 @@ function salirDelVideo() {
     fv = null;
 }
 const duracionV = () => fv?.video?.duration || (fv?.audio ? fv.audio.muestras.length / fv.audio.frecuencia : 0) || 1;
-const ahoraV = () => fv?.video?.currentTime || 0;
+// Un salto por vez: al arrastrar la línea se pedían cientos seguidos, y con un .mov pesado el reproductor de Chrome se
+// caía (PF, 21/12/2026: «de un momento a otro no me lo reproduce más»). Mientras busca uno, queda anotado el último.
+const ahoraV = () => fv?.pendiente ?? fv?.video?.currentTime ?? 0;
 function irAV(t) {
     if (!fv?.video) return;
-    fv.video.currentTime = Math.max(0, Math.min(duracionV(), Math.round(t * 60) / 60));
+    const a = Math.max(0, Math.min(duracionV(), Math.round(t * 60) / 60));
+    if (fv.video.seeking && performance.now() - (fv.salto ?? 0) < 1200) fv.pendiente = a;
+    else saltarYaV(a);
+}
+function saltarYaV(t) {
+    fv.pendiente = null;
+    fv.salto = performance.now();
+    fv.video.currentTime = t;
+}
+// Si el reproductor se cae después de haber andado, se arma de nuevo en el mismo momento. Si se cae otra vez enseguida,
+// se sigue con el sonido, que ya está leído: las marcas no se tocan.
+function seCayoV() {
+    const t = ahoraV(), sonaba = fv.sonaba;
+    const ahora = performance.now();
+    fv.caidas = [...(fv.caidas ?? []).filter((x) => ahora - x < 20000), ahora];
+    fv.pendiente = null;
+    fv.volverA = t;
+    if (fv.caidas.length > 2 && fv.audio) {
+        fv.soloSonido = true; // solo por esta vez: no se guarda
+        pintarPantallaVideo();
+        return avisarV('El navegador no pudo seguir mostrando el video: seguís con el sonido. Para volver a verlo, tocá «Ver el video».');
+    }
+    URL.revokeObjectURL(fv.url);
+    fv.url = URL.createObjectURL(fv.archivo);
+    pintarPantallaVideo();
+    if (sonaba) fv.video?.addEventListener('seeked', (e) => e.target.play().catch(() => {}), { once: true });
 }
 // Cuándo aparece cada carrera (lo marcado, o lo que sale solo) y las respuestas, como en una ronda.
 function tiemposDelVideo() {
@@ -447,8 +474,10 @@ function saltarV(d) {
 function alternarV() {
     const video = fv?.video;
     if (!video) return;
-    if (video.paused) video.play().catch(() => {});
-    else video.pause();
+    if (video.paused) {
+        if (Number.isFinite(fv.pendiente)) saltarYaV(fv.pendiente);
+        video.play().catch(() => {});
+    } else video.pause();
 }
 function acercarV(paso) {
     const k = Math.max(0, Math.min(VENTANAS_V.length - 1, VENTANAS_V.indexOf(fv.ventana) + paso));
@@ -723,7 +752,7 @@ async function elegirVideo(archivo, { nuevo = false, previo = null } = {}) {
         if (!confirm(`Tenías ${cuantasV(queda)} de «${queda.archivo}». ¿Este es el mismo video?\n\nAceptar: seguís con esas marcas.\nCancelar: empezás de cero.`)) queda = null;
     }
     if (fv.url) URL.revokeObjectURL(fv.url);
-    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null });
+    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false });
     if (queda) ponerBorradorV(queda);
     else borrarBorradorV(fv.clave);
     if (previo?.audio) Object.assign(fv, { audio: previo.audio, picos: previo.picos, leyendo: false });
@@ -790,7 +819,10 @@ const soloSonidoGuardado = () => {
     }
 };
 function cambiarSoloSonido() {
-    const t = fv.video?.currentTime ?? 0;
+    const t = ahoraV();
+    fv.pendiente = null;
+    fv.caidas = [];
+    fv.errorVideo = false;
     fv.video?.pause();
     fv.soloSonido = !fv.soloSonido;
     try {
@@ -913,14 +945,26 @@ function pintarPantallaVideo() {
         video.src = fv.url;
         video.onloadedmetadata = () => {
             fv.lineaDibujada = '';
+            fv.errorVideo = false;
+            fv.anduvo = true;
             if (fv.volverA) irAV(fv.volverA); // donde estaba
             fv.volverA = 0;
+            pintarEstadoV();
+        };
+        video.onseeked = () => {
+            if (fv?.video === video && Number.isFinite(fv.pendiente)) saltarYaV(fv.pendiente);
         };
         video.onerror = () => {
+            if (fv?.video !== video) return;
+            if (fv.anduvo && (!fv.caidas || fv.caidas.length < 6)) return seCayoV();
             fv.errorVideo = true;
             pintarEstadoV();
         };
-        video.onplay = video.onpause = () => pintarPlayV();
+        video.onplay = video.onpause = () => {
+            if (fv?.video !== video) return;
+            if (!video.error) fv.sonaba = !video.paused;
+            pintarPlayV();
+        };
     }
     document.getElementById('fv-archivo').onchange = (e) => {
         const archivo = e.target.files?.[0];

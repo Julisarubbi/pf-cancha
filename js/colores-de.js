@@ -73,16 +73,6 @@ export function coloresDeImagen(src) {
     }));
     return leidos.get(src);
 }
-// Los de la flecha: hasta tres, los que ocupan lugar de verdad (el sol de la bandera argentina queda para tocarlo
-// aparte), en el orden en que están en la bandera: de arriba abajo o de izquierda a derecha.
-export function coloresParaFlecha(colores) {
-    const van = colores.filter((c, i) => !i || c.parte >= 0.12).slice(0, 3);
-    const largo = (k) => Math.max(...van.map((c) => c[k])) - Math.min(...van.map((c) => c[k]));
-    const eje = largo('y') >= largo('x') ? 'y' : 'x';
-    return (largo(eje) > 0.15 ? van.sort((a, b) => a[eje] - b[eje]) : van).map((c) => c.hex);
-}
-// Dos colores con el mismo centro: uno va en el medio del otro (celeste, blanco y celeste).
-export const enElMedio = ([a, b]) => !!b && Math.abs(a.y - b.y) < 0.06 && Math.abs(a.x - b.x) < 0.06;
 // Para tocar: los de la imagen y, si no están, el blanco y el negro.
 export const paletaDe = (colores) => [...colores.map((c) => c.hex), ...['#FFFFFF', '#0B0B0B'].filter((h) => !colores.some((c) => c.hex === h))];
 

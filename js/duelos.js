@@ -15,10 +15,10 @@
 // duelos:<edición>:<jugador>. Cada hincha queda como ronda (juego 'duelos'), con los jugadores y sus gráficas de ese
 // momento.
 
-import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, listaPresentacionDuelos, limitesPresentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
-import { DIBUJOS_ARO, FRANJAS_MAX, franjasDe, aroLimpio } from './dibujos-aro.js';
+import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, listaPresentacionDuelos, limitesPresentacionDuelos, flecha as dibujarFlecha, flechaDe, flechaDeJugador, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
+import { DIBUJOS_ARO, FRANJAS_MAX, franjasDe, aroLimpio, dibujoDeColores } from './dibujos-aro.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, ajustarDesdeJuego, ajustadosDesdeJuego, buscarEnTaller } from './taller.js';
-import { elegirColoresDe, paletaDe, coloresParaFlecha, enElMedio } from './colores-de.js';
+import { elegirColoresDe, paletaDe, coloresDeImagen } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun, abrirHoja, cerrarHoja } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
@@ -57,7 +57,7 @@ const claveFoto = (ed, j) => `duelos:${ed}:${j}`;
 const prefijoFotos = (ed) => `duelos:${ed}:`;
 const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30), ...(typeof j.taller === 'string' ? { taller: j.taller.slice(0, 40) } : {}), ...(j.placa ? { placa: placaLimpia(j.placa) } : {}) } : null);
+const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30), ...(typeof j.taller === 'string' ? { taller: j.taller.slice(0, 40) } : {}), ...(j.placa ? { placa: placaLimpia(j.placa) } : {}), ...(j.flecha ? { flecha: flechaLimpia(j.flecha) } : {}) } : null);
 function flechaLimpia(f) {
     const a = aroLimpio({ ...FLECHA_NORMAL, ...(f ?? {}) }) ?? aroLimpio(FLECHA_NORMAL);
     return { colores: a.colores, dibujo: a.dibujo, ...(a.franjas ? { franjas: a.franjas } : {}), cantidad: a.cantidad, sentido: a.sentido, borde: HEX.test(f?.borde ?? '') ? f.borde.toUpperCase() : FLECHA_NORMAL.borde };
@@ -73,6 +73,7 @@ function edicionLimpia(ed) {
         nombre: texto(ed.nombre, 60) || TITULO,
         jugadores,
         flecha: flechaLimpia(ed.flecha),
+        flechas: ed.flechas === 'propias' ? 'propias' : 'iguales', // la misma siempre, o la del que gana cada duelo
         placa: placaLimpia(ed.placa),
         placas: ed.placas === 'iguales' ? 'iguales' : 'propias', // de entrada, cada nombre con los colores de su gráfica
         tandas: Number.isFinite(tandas) ? Math.max(TANDAS.min, Math.min(TANDAS.max, tandas)) : TANDAS.normal,
@@ -112,13 +113,34 @@ async function fotosDe(id) {
 // Se juega con al menos dos jugadores, todos con nombre.
 const conNombre = (ed) => ed.jugadores.filter((j) => j.nombre.trim()).length;
 const listo = (ed) => ed.jugadores.length >= 2 && conNombre(ed) === ed.jugadores.length;
+// Con «Según quién gana», los que en el taller van con la bandera de su país llevan los colores de la bandera entera: en
+// el aro no se ve el amarillo de Brasil, por ejemplo. Se leen una vez (prepararFlechas) y quedan en la ronda.
+const flechasDePais = new Map();
+async function prepararFlechas(edId) {
+    let ed = edicionDe(edId);
+    if (ed?.flechas !== 'propias') return;
+    // De quién es cada una, si no se sabe (las que se sumaron antes): por el nombre.
+    const sinDueno = ed.jugadores.filter((j) => !j.taller && j.nombre.trim());
+    const hallados = new Map(await Promise.all(sinDueno.map(async (j) => [j.id, await buscarEnTaller(j.nombre, null)])));
+    if ([...hallados.values()].some(Boolean)) ed = cambiarEdicion(edId, (x) => x.jugadores.forEach((j) => hallados.get(j.id) && (j.taller = hallados.get(j.id))));
+    const mios = new Set(ed.jugadores.map((j) => j.taller));
+    for (const { pais } of jugadoresDelTaller().filter((x) => mios.has(x.id) && x.pais && !x.aro)) {
+        if (!flechasDePais.has(pais)) flechasDePais.set(pais, dibujoDeColores(await coloresDeImagen(encodeURI(`banderas/${pais}.webp`))));
+    }
+}
 function rondaDe(ed, fotos) {
+    const delTaller = ed.flechas === 'propias' ? new Map(jugadoresDelTaller().map((x) => [x.id, x])) : new Map();
+    const banderaDe = (j) => {
+        const x = delTaller.get(j.taller);
+        return x && !x.aro ? flechasDePais.get(x.pais) ?? null : null;
+    };
     return {
         juego: 'duelos',
         edicion: ed.id,
         nombreEdicion: ed.nombre,
-        jugadores: ed.jugadores.map((j) => ({ id: j.id, nombre: j.nombre.trim().toUpperCase(), foto: fotos.get(claveFoto(ed.id, j.id)) ?? null, ...(j.placa ? { placa: j.placa } : {}) })),
+        jugadores: ed.jugadores.map((j) => ({ id: j.id, nombre: j.nombre.trim().toUpperCase(), foto: fotos.get(claveFoto(ed.id, j.id)) ?? null, ...(j.placa ? { placa: j.placa } : {}), ...(j.flecha ? { flecha: j.flecha } : {}), ...(banderaDe(j) ? { bandera: banderaDe(j) } : {}) })),
         flecha: ed.flecha,
+        flechas: ed.flechas,
         placa: ed.placa,
         placas: ed.placas,
         tandas: ed.tandas,
@@ -281,7 +303,16 @@ function pantallaEdicion(app, ed0) {
     // Command pueda seleccionar varios jugadores y ponerles los mismos colores»): placaElegida es el primero.
     let placaElegida = '';
     let marcados = new Set();
+    let flechaComun = false; // con «Según quién gana»: se está cambiando la de la presentación, no la de un jugador
     let deAVarios = false; // en el celular, sin teclado: cada toque suma o saca
+    // La flecha que se está cambiando: la de todos (o la de la presentación), o la del jugador elegido.
+    const esComun = (ed) => ed.flechas !== 'propias' || flechaComun || !ed.jugadores.length;
+    const flechaQueVa = (ed) => {
+        if (esComun(ed)) return ed.flecha;
+        const r = rondaDe(ed, fotos);
+        return flechaLimpia(flechaDeJugador(r, r.jugadores.find((j) => j.id === placaElegida)));
+    };
+    const claveFlecha = (ed) => `${ed.id}:flecha${esComun(ed) ? '' : `:${placaElegida}`}`;
     const pintar = () => {
         const ed = edicionDe(ed0.id);
         if (!ed) return (location.hash = '#/duelos');
@@ -297,16 +328,16 @@ function pantallaEdicion(app, ed0) {
   <span class="duelos-mover"><button class="chip" data-subir="${i}" aria-label="Más arriba"${i ? '' : ' disabled'}>${iconoArriba}</button><button class="chip" data-bajar="${i}" aria-label="Más abajo"${i < n - 1 ? '' : ' disabled'}>${iconoAbajo}</button><button class="chip" data-quitar="${esc(j.id)}" aria-label="Sacar a ${esc(j.nombre || 'este jugador')}">${iconoSacar}</button></span>
 </div>`;
         };
-        const f = ed.flecha;
-        const iguales = ed.placas === 'iguales';
+        const iguales = ed.placas === 'iguales', segunGana = ed.flechas === 'propias' && ed.jugadores.length > 0;
         const r = rondaDe(ed, fotos);
         if (!ed.jugadores.some((j) => j.id === placaElegida)) placaElegida = ed.jugadores[0]?.id ?? '';
         marcados = new Set([...marcados].filter((id) => ed.jugadores.some((j) => j.id === id)));
         if (!marcados.has(placaElegida)) marcados = new Set([placaElegida]);
         const varios = !iguales && marcados.size > 1;
+        const f = flechaQueVa(ed), deUno = segunGana && !flechaComun, variasF = deUno && marcados.size > 1;
         const elegido = ed.jugadores.find((j) => j.id === placaElegida);
         const p = iguales ? ed.placa : placaDeJugador(r, r.jugadores.find((j) => j.id === placaElegida));
-        const refF = referencias.get(`${ed.id}:flecha`), refP = referencias.get(`${ed.id}:${iguales ? 'iguales' : placaElegida}`);
+        const refF = referencias.get(claveFlecha(ed)), refP = referencias.get(`${ed.id}:${iguales ? 'iguales' : placaElegida}`);
         // De dónde salen los colores, y los de esa imagen para tocar al lado de cada campo.
         const deDonde = (para, ref) => (ref
             ? `<div class="colores-ref"><img src="${esc(ref.src)}" alt=""><span>Colores de <b>${esc(ref.nombre)}</b></span><button type="button" class="chip" data-colores-de="${para}">Cambiar</button><button type="button" class="chip" data-sin-ref="${para}" aria-label="Sacar la referencia">×</button></div>`
@@ -339,7 +370,10 @@ function pantallaEdicion(app, ed0) {
   <div class="cat-bloques duelos-otros">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>La flecha</h2></div>
-      <p class="cat-bloque-nota">Sus colores y cómo se pinta adentro, como el aro de una gráfica del taller, y el color del borde.</p>
+      <div class="filtros"><button type="button" class="chip${segunGana ? '' : ' activo'}" data-flechas="iguales">La misma siempre</button><button type="button" class="chip${segunGana ? ' activo' : ''}" data-flechas="propias"${ed.jugadores.length ? '' : ' disabled'}>Según quién gana</button></div>
+      <p class="cat-bloque-nota">${segunGana ? `Cada vez que alguien gana, sale su flecha, con los colores del aro de su gráfica. Si querés cambiar una, tocala${conMouse ? ' (Cmd o Shift + clic, para varias)' : ''}.` : 'Sus colores y cómo se pinta adentro, como el aro de una gráfica del taller, y el color del borde.'}</p>
+      ${segunGana ? `<div class="duelos-flechas"><button type="button" class="duelos-una-flecha${flechaComun ? ' elegido' : ''}" data-flecha-comun aria-pressed="${flechaComun}"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Presentación</span></button>${r.jugadores.map((j, i) => `<button type="button" class="duelos-una-flecha${deUno && marcados.has(j.id) ? ' elegido' : ''}" data-placa-de="${esc(j.id)}" data-de-flecha aria-pressed="${deUno && marcados.has(j.id)}"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${esc(j.nombre || `JUGADOR ${i + 1}`)}</span></button>`).join('')}</div>
+      <div class="duelos-varios">${conMouse || !deUno ? '' : `<button type="button" class="chip${deAVarios ? ' activo' : ''}" data-de-a-varios aria-pressed="${deAVarios}">Elegir varias</button>`}${variasF ? `<button type="button" class="chip" data-igualar-flecha>Poner a los ${marcados.size} la flecha de ${esc(elegido?.nombre || 'el primero')}</button><button type="button" class="chip" data-soltar>Soltar</button>` : ''}${deUno && ed.jugadores.some((j) => marcados.has(j.id) && j.flecha) ? `<button type="button" class="chip" data-flecha-auto>Volver a la de su gráfica${variasF ? ` (los ${marcados.size})` : ''}</button>` : ''}</div>` : ''}
       ${deDonde('flecha', refF)}
       <div class="duelos-flecha${refF ? ' con-ref' : ''}">
         <canvas class="duelos-flecha-muestra" id="duelos-flecha-muestra" width="240" height="240" aria-label="Cómo queda la flecha"></canvas>
@@ -377,8 +411,14 @@ function pantallaEdicion(app, ed0) {
     <a class="boton${listo(ed) ? '' : ' apagado'}" href="#/duelos/${ed.id}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
-        pintarMuestraFlecha(document.getElementById('duelos-flecha-muestra'), ed.flecha);
+        pintarFlechas();
         pintarVista();
+    };
+    // La muestra de la que se está cambiando y, con «Según quién gana», la de cada uno.
+    const pintarFlechas = () => {
+        const ed = edicionDe(ed0.id), r = rondaDe(ed, fotos);
+        pintarMuestraFlecha(document.getElementById('duelos-flecha-muestra'), flechaQueVa(ed));
+        for (const b of app.querySelectorAll('.duelos-una-flecha')) pintarMuestraFlecha(b.querySelector('canvas'), b.dataset.placaDe ? flechaDeJugador(r, r.jugadores.find((j) => j.id === b.dataset.placaDe)) : ed.flecha);
     };
     const rondaVista = () => {
         const ed = edicionDe(ed0.id);
@@ -392,7 +432,9 @@ function pantallaEdicion(app, ed0) {
             const v = r.jugadores.findIndex((j) => j.id === verA);
             const primero = marcados.size > 1 && verA && verA !== placaElegida ? r.jugadores.findIndex((j) => j.id === placaElegida) : 0;
             if (v > 1 || primero > 0) r.jugadores = [r.jugadores[primero], r.jugadores[v < 0 ? 1 : v]];
-            r.aciertos = conMomentos(r, [{ k: 0, cat: 0, momento: 0 }]);
+            // Con «Según quién gana», gana el elegido: así se ve su flecha.
+            const gana = r.flechas === 'propias' && verA && r.jugadores[1].id === verA ? 1 : 0;
+            r.aciertos = conMomentos(r, [{ k: 0, cat: gana, momento: 0 }]);
             return { r, t: r.aciertos[0].momento + 0.25 };
         }
         let t = P.e0 + ENTRA + ELIGE_MIN;
@@ -443,6 +485,7 @@ function pantallaEdicion(app, ed0) {
         return fotosDe(ed0.id);
     })().then(async (f) => {
         fotos = f;
+        await prepararFlechas(ed0.id).catch(() => {});
         const ed = edicionDe(ed0.id);
         if (ed) await prepararDuelos(rondaDe(ed, f)); // con las gráficas cargadas se leen los colores de cada aro
         if (document.getElementById('duelos-vista')) pintar();
@@ -506,8 +549,18 @@ function pantallaEdicion(app, ed0) {
         if (ed0b.placas !== 'iguales' && !marcados.has(verA)) verA = placaElegida;
         vistaEstado = 'duelo';
     };
+    // Cambia la flecha que va: la de todos, o la de los jugadores elegidos (todas quedan iguales a la del primero).
+    const ponerFlecha = (cambio) => {
+        const antes = edicionDe(ed0.id);
+        if (esComun(antes)) return cambiarEdicion(ed0.id, (ed) => void cambio(ed.flecha));
+        const f = structuredClone(flechaQueVa(antes));
+        cambio(f);
+        if (!marcados.has(verA)) verA = placaElegida;
+        vistaEstado = 'duelo';
+        return cambiarEdicion(ed0.id, (ed) => ed.jugadores.forEach((j) => marcados.has(j.id) && (j.flecha = structuredClone(f))));
+    };
     const cambiarFlecha = (cambio) => {
-        cambiarEdicion(ed0.id, (ed) => cambio(ed.flecha));
+        ponerFlecha(cambio);
         pintar();
     };
     app.onclick = async (e) => {
@@ -558,7 +611,26 @@ function pantallaEdicion(app, ed0) {
             cambiarEdicion(ed0.id, (ed) => (ed.placas = d.placas));
             return pintar();
         }
+        if (d.flechas) {
+            cambiarEdicion(ed0.id, (ed) => (ed.flechas = d.flechas));
+            flechaComun = false;
+            verA = d.flechas === 'propias' ? placaElegida : '';
+            vistaEstado = 'duelo';
+            await prepararFlechas(ed0.id).catch(() => {});
+            return pintar();
+        }
+        if (d.flechaComun !== undefined) {
+            flechaComun = true;
+            vistaEstado = 'presentacion';
+            return pintar();
+        }
+        if (d.igualarFlecha !== undefined) return cambiarFlecha(() => {});
+        if (d.flechaAuto !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => ed.jugadores.forEach((j) => marcados.has(j.id) && delete j.flecha));
+            return pintar();
+        }
         if (d.placaDe) {
+            if (d.deFlecha !== undefined && flechaComun) flechaComun = false;
             const orden = edicionDe(ed0.id).jugadores.map((j) => j.id);
             if (e.shiftKey) {
                 const [a, z] = [orden.indexOf(placaElegida), orden.indexOf(d.placaDe)].sort((x, y) => x - y);
@@ -587,7 +659,7 @@ function pantallaEdicion(app, ed0) {
             marcados = new Set([placaElegida]);
             return pintar();
         }
-        const claveRef = (para) => `${ed0.id}:${para === 'flecha' ? 'flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'iguales' : placaElegida}`;
+        const claveRef = (para) => para === 'flecha' ? claveFlecha(edicionDe(ed0.id)) : `${ed0.id}:${edicionDe(ed0.id).placas === 'iguales' ? 'iguales' : placaElegida}`;
         if (d.sinRef) {
             referencias.delete(claveRef(d.sinRef));
             return pintar();
@@ -595,17 +667,16 @@ function pantallaEdicion(app, ed0) {
         if (d.coloresDe) {
             const para = d.coloresDe, clave = claveRef(para);
             return elegirColoresDe(app, {
-                titulo: para === 'flecha' ? 'Los colores de la flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'Los colores de los nombres' : marcados.size > 1 ? `Los colores de los ${marcados.size} elegidos` : `Los colores de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este nombre'}`,
+                titulo: para === 'flecha' ? (esComun(edicionDe(ed0.id)) ? 'Los colores de la flecha' : marcados.size > 1 ? `La flecha de los ${marcados.size} elegidos` : `La flecha de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este jugador'}`) : edicionDe(ed0.id).placas === 'iguales' ? 'Los colores de los nombres' : marcados.size > 1 ? `Los colores de los ${marcados.size} elegidos` : `Los colores de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este nombre'}`,
                 elegir: (ref) => {
                     referencias.set(clave, ref);
                     if (para === 'flecha') {
-                        const van = coloresParaFlecha(ref.colores);
-                        cambiarEdicion(ed0.id, (ed) => {
-                            ed.flecha.colores = van;
-                            if (van.length < 2) ed.flecha.dibujo = 'uno';
-                            else if (ed.flecha.dibujo === 'uno') ed.flecha.dibujo = 'franjas';
-                            delete ed.flecha.franjas; // de entrada, las de la bandera: Argentina, tres
-                            if (van.length === 2 && enElMedio(ref.colores)) ed.flecha.franjas = 3;
+                        const van = dibujoDeColores(ref.colores);
+                        ponerFlecha((f) => {
+                            f.colores = van.colores;
+                            if (van.dibujo === 'uno' || f.dibujo === 'uno') f.dibujo = van.dibujo;
+                            delete f.franjas; // de entrada, las de la bandera: Argentina, tres
+                            if (van.franjas) f.franjas = van.franjas;
                         });
                     } else ponerPlaca(placaDeColores(ref.colores.map((c) => c.rgb)));
                     pintar();
@@ -615,7 +686,7 @@ function pantallaEdicion(app, ed0) {
         if (d.pintar) {
             const [que, cual] = d.pintar.split('-');
             if (que === 'placa') ponerPlaca({ [cual]: d.color }, true);
-            else cambiarEdicion(ed0.id, (ed) => (cual === 'borde' ? (ed.flecha.borde = d.color) : (ed.flecha.colores[Number(cual)] = d.color)));
+            else ponerFlecha((f) => (cual === 'borde' ? (f.borde = d.color) : (f.colores[Number(cual)] = d.color)));
             return pintar();
         }
         if (d.placaAuto !== undefined) {
@@ -639,8 +710,7 @@ function pantallaEdicion(app, ed0) {
     };
     // Los colores se ven mientras se eligen (sin volver a pintar toda la pantalla) y quedan al soltar.
     const muestra = () => {
-        const ed = edicionDe(ed0.id);
-        pintarMuestraFlecha(document.getElementById('duelos-flecha-muestra'), ed.flecha);
+        pintarFlechas();
         vistaLuego();
     };
     app.oninput = (e) => {
@@ -654,19 +724,19 @@ function pantallaEdicion(app, ed0) {
             const ed = edicionDe(ed0.id);
             for (const a of app.querySelectorAll('.barra-fila .boton')) a.classList.toggle('apagado', !listo(ed));
         } else if (t.dataset.flechaColor !== undefined) {
-            cambiarEdicion(ed0.id, (ed) => (ed.flecha.colores[Number(t.dataset.flechaColor)] = t.value));
+            ponerFlecha((f) => (f.colores[Number(t.dataset.flechaColor)] = t.value));
             return muestra();
         } else if (t.dataset.flechaBorde !== undefined) {
-            cambiarEdicion(ed0.id, (ed) => (ed.flecha.borde = t.value));
+            ponerFlecha((f) => (f.borde = t.value));
             return muestra();
         } else if (t.dataset.flechaFranjas !== undefined) {
-            const ed = cambiarEdicion(ed0.id, (x) => (x.flecha.franjas = Number(t.value)));
+            const ed = ponerFlecha((f) => (f.franjas = Number(t.value)));
             const b = t.closest('label')?.querySelector('b');
-            t.value = franjasDe(ed.flecha);
+            t.value = franjasDe(flechaQueVa(ed));
             if (b) b.textContent = t.value;
             return muestra();
         } else if (t.dataset.flechaCantidad !== undefined) {
-            cambiarEdicion(ed0.id, (ed) => (ed.flecha.cantidad = Number(t.value)));
+            ponerFlecha((f) => (f.cantidad = Number(t.value)));
             const b = t.closest('label')?.querySelector('b');
             if (b) b.textContent = t.value;
             return muestra();
@@ -685,8 +755,8 @@ function pantallaEdicion(app, ed0) {
         else return;
         vistaLuego();
     };
-    // Al soltar un color del nombre, aparece «Volver a los de su gráfica».
-    app.onchange = (e) => e.target.dataset.placa && pintar();
+    // Al soltar un color del nombre o de la flecha de uno, aparece «Volver a los de su gráfica».
+    app.onchange = (e) => (e.target.dataset.placa || (!esComun(edicionDe(ed0.id)) && Object.keys(e.target.dataset).some((k) => k.startsWith('flecha')))) && pintar();
 }
 
 // ---------- Sumar varios de la biblioteca del taller ----------
@@ -928,8 +998,9 @@ function jugar(app, ed) {
     // Con las gráficas listas arranca la presentación (desde ahí cuentan los tiempos).
     fotosDe(ed.id)
         .catch(() => new Map())
-        .then((fotos) => {
-            g.base = rondaDe(ed, fotos);
+        .then(async (fotos) => {
+            await prepararFlechas(ed.id).catch(() => {});
+            g.base = rondaDe(edicionDe(ed.id) ?? ed, fotos);
             return prepararDuelos(g.base).catch(() => {});
         })
         .then(() => {
@@ -1185,8 +1256,9 @@ ${siguen.length ? `<button type="button" class="ronda-texto" data-saca>Sacar a $
 async function cargarVideo(app, ed) {
     const hash = location.hash;
     const fotos = await fotosDe(ed.id).catch(() => new Map());
+    await prepararFlechas(ed.id).catch(() => {});
     if (location.hash !== hash) return; // se fue mientras cargaban las gráficas
-    const base = rondaDe(ed, fotos);
+    const base = rondaDe(edicionDe(ed.id) ?? ed, fotos);
     const lista = base.jugadores.slice(1).map((j, k) => ({ nombre: j.nombre, detalle: `Duelo ${k + 1}`, foto: j.foto }));
     return abrirCargarVideo(app, {
         juego: 'duelos',

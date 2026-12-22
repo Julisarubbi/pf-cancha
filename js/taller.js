@@ -345,7 +345,7 @@ function dibujar(cv, j, vista, guias) {
 // La biblioteca, la miniatura de uno (como en la biblioteca) y la foto recortada en su círculo, sin el aro: un cuadrado
 // de `lado` px con lo que entra en el círculo de la gráfica, en WebP. La de un archivo subido va con la automática
 // (si no encuentra la cara, como entra al subirla en el taller).
-export const jugadoresDelTaller = () => leerJugadores().map(({ id, nombre, pais }) => ({ id, nombre, pais }));
+export const jugadoresDelTaller = () => leerJugadores().map(({ id, nombre, pais, aro }) => ({ id, nombre, pais, aro }));
 export function pintarMiniDelTaller(cv, id) {
     const j = leerJugadores().find((x) => x.id === id);
     if (!j) return;

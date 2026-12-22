@@ -92,3 +92,15 @@ export function pintarDibujoAro(ctx, aro, cx, cy, r1, r2, medioAlto = r2) {
     }
     ctx.restore();
 }
+// El dibujo con los colores de una bandera, un escudo o el aro de una gráfica: [{ hex, parte, x, y }] (parte: cuánto
+// ocupa; x, y: dónde está su centro, de 0 a 1), el principal primero. Van hasta tres, los que ocupan lugar de verdad (el
+// sol de la bandera argentina no), en franjas y en su orden: de arriba abajo o de izquierda a derecha. Dos con el mismo
+// centro van con uno en el medio del otro: celeste, blanco y celeste.
+export function dibujoDeColores(colores) {
+    const van = colores.filter((c, i) => !i || c.parte >= 0.12).slice(0, 3);
+    if (!van.length) return null;
+    const largo = (k) => Math.max(...van.map((c) => c[k])) - Math.min(...van.map((c) => c[k]));
+    const eje = largo('y') >= largo('x') ? 'y' : 'x';
+    const orden = largo(eje) > 0.15 ? [...van].sort((a, b) => a[eje] - b[eje]) : van;
+    return { colores: orden.map((c) => c.hex), dibujo: van.length < 2 ? 'uno' : 'franjas', ...(van.length === 2 && largo(eje) <= 0.15 ? { franjas: 3 } : {}) };
+}
