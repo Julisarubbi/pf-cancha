@@ -287,12 +287,13 @@ const primeraDe = (r) => r.aciertos.reduce((u, a, k) => (u < 0 || a.momento < r.
 const APARECE_CANCHA = {
     que: 'cancha',
     campo: 'entra',
-    rotulo: 'Aparece',
+    rotulo: 'Arranca',
+    nota: 'la cancha',
     tiene: (r, k) => k === primeraDe(r),
     tiempo: (r) => r.entra ?? 0,
     limites: (r) => [0, Math.max(0, Math.min(...r.aciertos.map((a) => a.momento)) - 0.8)],
     elegido: () => true,
-    aca: 'Que aparezca en el cursor'
+    aca: 'Que arranque en el cursor'
 };
 const formacion = {
     titulo: 'Adivina la formación',
@@ -332,13 +333,14 @@ const formacion = {
 const APARECE_PYQ = {
     que: 'presentacion',
     campo: 'entra',
-    rotulo: 'Aparece',
+    rotulo: 'Arranca',
+    nota: 'la presentación',
     tiene: (r, k) => k === 0,
     tiempo: (r) => r.entra ?? 0,
     // Hasta donde la primera elección todavía queda ELIGE_MIN después de que entran los arqueros.
     limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ELIGE_MIN - (inicioDuelos(r) - (r.entra ?? 0)))],
     elegido: () => true,
-    aca: 'Que aparezca en el cursor'
+    aca: 'Que arranque en el cursor'
 };
 const equipoPyq = (r, cat) => r.equipos?.[cat === 1 ? 1 : 0] ?? { nombre: '?', color: '#888888' };
 const panyqueso = {
@@ -385,12 +387,13 @@ const panyqueso = {
 const APARECE_IDEAL = {
     que: 'cancha',
     campo: 'entra',
-    rotulo: 'Aparece',
+    rotulo: 'Arranca',
+    nota: 'la cancha',
     tiene: (r, k) => k === 0,
     tiempo: (r) => r.entra ?? 0,
     limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ENTRA_IDEAL - ZOOM_IDEAL - MIN_IDEAL)],
     elegido: () => true,
-    aca: 'Que aparezca en el cursor'
+    aca: 'Que arranque en el cursor'
 };
 const ideal = {
     titulo: '11 ideal',
@@ -437,12 +440,13 @@ const ideal = {
 const APARECE_DUELOS = {
     que: 'presentacion',
     campo: 'desde',
-    rotulo: 'Aparece',
+    rotulo: 'Arranca',
+    nota: 'la presentación',
     tiene: (r, k) => k === 0,
     tiempo: (r) => presentacionDuelos(r).desde,
     limites: (r) => limitesPresentacionDuelos(r),
     elegido: () => true,
-    aca: 'Que aparezca en el cursor'
+    aca: 'Que arranque en el cursor'
 };
 // Lo mínimo entre una marca y la siguiente: la flecha, lo que tarda en entrar el que sigue y que llegue a quedarse.
 const ENTRE_DUELOS = MUESTRA_DUELOS + 0.2 + ENTRA_DUELOS + ELIGE_MIN_DUELOS;
@@ -539,7 +543,7 @@ const duelos = {
         pasan: (r) => [presentacionDuelos(r).ids.length, listaPresentacionDuelos(r).length],
         explica: {
             sin: 'los dos del primer duelo entran solos, sin que pase nadie antes',
-            con: (quedan) => `Antes de arrancar pasan de a dos, sin nombres, con la flecha girando en el medio: cada par entra desde los costados y se va para su lado. Al final entran ${quedan.map((q) => q.nombre).join(' y ') || 'los del primer duelo'} y se quedan.`
+            con: (quedan) => `Pasan de a dos antes de arrancar. Al final quedan ${quedan.map((q) => q.nombre).join(' y ') || 'los del primer duelo'}.`
         }
     }
 };
@@ -583,12 +587,13 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const APARECE_SVSQ = {
     que: 'presentacion',
     campo: 'desde',
-    rotulo: 'Aparece',
+    rotulo: 'Arranca',
+    nota: 'la presentación',
     tiene: (r, k) => k === 0,
     tiempo: (r) => presentacionSvsq(r).desde,
     limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ESPERA_SVSQ - 0.4)],
     elegido: () => true,
-    aca: 'Que aparezca en el cursor'
+    aca: 'Que arranque en el cursor'
 };
 // «Entra» de cada jugador (menos el primero, que entra con la presentación): cuándo llega al centro. Sin elegir, entra
 // cuando la cara anterior vuela a su fila; si se corre más tarde, mientras tanto se ve la tabla entera.

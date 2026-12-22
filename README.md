@@ -371,7 +371,7 @@ que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el
 elección. El video (`js/svsq-video.js`, PF, 21/12/2026) es el cuadro del juego, pensado para la edición: sin los
 botones. Sale sin fondo, en 1080 × 1920 (transparente, o magenta en 4K): el cuadro con la escala y la altura de «Tamaño
 y lugar de la gráfica» en Rondas (de entrada, 80 %; se recomienda de 75 a 80 %; en CapCut se deja en 100 % y 0) y las caras entrando y saliendo desde el borde de la
-pantalla, así no quedan cortadas en el borde del cuadro. La vista previa de Rondas muestra el cuadro solo. Arranca con la presentación (`r.desde`, «Aparece» en Rondas): las caras, grandes y sin
+pantalla, así no quedan cortadas en el borde del cuadro. La vista previa de Rondas muestra el cuadro solo. Arranca con la presentación (`r.desde`, «Arranca» en Rondas): las caras, grandes y sin
 nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que el primero tenga que
 estar en el centro). En Rondas, «1 · Presentación» elige cuáles y en qué orden (`r.presentacion`, los ids), igual que
 en los formatos de categorías; sin elegir, pasan los que se eligen después del primero, 6 como mucho. «Entra» de cada
@@ -396,12 +396,15 @@ cursor amarillo hasta donde dice el nombre y se toca «Poner acá» (M), o se ag
 «Efectos» calla el «correcto» y los demás al escuchar, para oír bien dónde dice el nombre. En compu, la pantalla de
 marcar va en dos columnas (el tablero y la onda a la izquierda, lo demás a la derecha) y entra entera, sin bajar: el
 tablero se achica lo que haga falta. En la onda de cerca, clic o arrastrar mueve el cursor (no la marca); la marca se
-corre solo agarrándola (con el mouse encima aparece ↔), y al soltar se guarda; la ruedita corre la onda. En la onda de
+corre solo agarrándola (con el mouse encima aparece ↔), y al soltar se guarda; la ruedita corre la onda, y − y + (o pellizcar en el trackpad) la
+alejan y la acercan, de 0,8 s a toda la ronda. Las otras respuestas que se ven van en gris. En la onda de
 arriba, clic lleva el cursor a ese momento (y elige el acierto más cercano), arrastrar recorre la ronda y doble clic la
 pasa desde ahí. Debajo del tablero, los mandos: el tiempo, ⏮ (todo desde el principio), un cuadro para atrás o para
 adelante y el botón verde (o Espacio), que pasa desde el cursor y pausa ahí mismo. Teclado: ← y → mueven el cursor de a
 un cuadro (con Mayús, 10), M pone la respuesta en el cursor, A cuándo aparece, ↑ y ↓ cambian de respuesta (marcando,
-Espacio es AHORA). Al elegir una respuesta, el cursor queda 1,5 s antes de su marca, o apenas entró lo suyo, para que
+Espacio es AHORA). Cmd + Z (o «Deshacer») vuelve atrás hasta 60 cambios, y con Mayús los rehace: marcas, quién ganó,
+presentación, flecha y ajustes, mientras la ronda está abierta; «Volver a marcar todas» es un solo paso, y al cambiar
+una foto se empieza de nuevo. Al elegir una respuesta, el cursor queda 1,5 s antes de su marca, o apenas entró lo suyo, para que
 en el tablero se vea esa y no la anterior. Con el dedo, un toque mueve el cursor.
 
 Los pasos van en pestañas (PF, 22/12/2026), iguales en todos los juegos; cada uno muestra solo las que usa:

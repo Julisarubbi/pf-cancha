@@ -777,6 +777,13 @@ a { color: inherit; }
 .ronda-mini-cara.escudo { border-radius: 9px; background: #0d1410; padding: 2px; }
 .ronda-mini-cara.escudo img { object-fit: contain; }
 .ronda-mini-cara.letra { font: 400 15px Anton, Impact, sans-serif; color: var(--suave); }
+.ronda-cerca-arriba { display: flex; align-items: center; gap: 8px; }
+.ronda-cerca-arriba .ronda-ayuda { flex: 1; min-width: 0; min-height: 0; }
+.ronda-cerca-arriba .ronda-chico { flex: none; min-height: 34px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ronda-cerca-arriba .ronda-chico:disabled { opacity: 0.35; cursor: default; }
+.ronda-lupa { flex: none; display: flex; gap: 4px; }
+.ronda-lupa .ronda-chico { width: 38px; padding: 0; font-size: 18px; }
+.pres-empieza .ronda-chico { margin-left: auto; }
 .ronda-atajos { font-size: 12px; color: var(--apagado); display: none; }
 .ronda-atajos summary { cursor: pointer; font-weight: 700; width: max-content; }
 .ronda-atajos p { margin: 6px 0 0; line-height: 1.8; }
@@ -840,6 +847,11 @@ a { color: inherit; }
   .ronda-momento kbd, .ronda-gana kbd { display: none; }
   .ronda-sonido.ronda-chico { padding: 0; width: 42px; height: 42px; font-size: 0; gap: 0; }
   .ronda-play { gap: 2px; }
+  .ronda-resp-texto { flex-direction: column; align-items: flex-start; gap: 0; }
+  .ronda-resp-texto small { max-width: 100%; }
+  .ronda-cerca-arriba .ronda-chico { min-height: 40px; min-width: 40px; }
+  #ronda-deshacer span { display: none; }
+  .pres-empieza .ronda-etq { flex: none; width: auto; min-width: 0; }
 }
 @media (min-width: 960px) {
   .pagina.ronda-pagina { max-width: 1760px; padding-left: 32px; padding-right: 32px; }
@@ -864,7 +876,6 @@ a { color: inherit; }
   .ronda-panel { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
   .ronda-panel > * { flex: none; }
   .ronda-atajos { display: block; }
-  .ronda-cerca .ronda-ayuda { min-height: 0; }
   .ronda-modo:not(:empty) ~ .ronda-atajos { display: none; } /* marcando, el lugar es para el tablero */
   .ronda-zoom { touch-action: none; }
 }
