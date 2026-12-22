@@ -280,7 +280,12 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
   (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
-  `pfc:ideal:ediciones` y las fotos en `ideal:<edición>:<puesto>:a`. La ronda (juego `ideal`) lleva lo mismo que la del
+  `pfc:ideal:ediciones` y las fotos en `ideal:<edición>:<puesto>:a`. Los suplentes (PF, 22/12/2026), hasta 4: se suman en
+  la edición con «+ Suplente» (`suplentes: [{ id: 'sup-…', nombre }]`, su foto va con ese id) y se pueden nombrar en
+  cualquier momento, con su botón, aparte de LO DIJO. No se ven hasta que los nombra: la cámara va y aparecen abajo a la
+  izquierda, con «SUP», enfrente del DT (`fichasSuplentes`). En la ronda van en `duelos` después del DT, y `suplentes` dice
+  cuántos son; las marcas quedan en el orden en que los dijo, y la cámara lo sigue (`tiemposIdeal`, `esperaIdeal`). Con
+  los once completos y un suplente sin nombrar, la cámara espera en el último. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
 - **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un

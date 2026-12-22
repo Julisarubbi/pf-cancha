@@ -334,7 +334,7 @@ function insignia(c, eq, x, y, r) {
 }
 // Una ficha: la foto en círculo con el aro de su equipo, la insignia arriba a la derecha y la placa inclinada montada
 // sobre la parte de abajo. Sin jugador (eq null), un lugar vacío: una silueta clarita.
-function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false } = {}) {
+function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false, sup = false, tope = r * 2.5 } = {}) {
     if (alfa <= 0) return;
     c.save();
     c.globalAlpha *= alfa;
@@ -383,6 +383,12 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
         inclinado(c, x - r * 0.72, y - r * 0.78, tt * 1.9, tt * 1.25, '#FFD23F');
         texto(c, 'DT', x - r * 0.72, y - r * 0.78 - 1, `${tt}px Anton`, '#0B0B0B');
     }
+    // Y un suplente del 11 ideal, el suyo.
+    if (sup) {
+        const tt = Math.round(r * 0.32);
+        inclinado(c, x - r * 0.72, y - r * 0.78, tt * 2.4, tt * 1.25, '#FFFFFF');
+        texto(c, 'SUP', x - r * 0.72, y - r * 0.78 - 1, `${tt}px Anton`, '#0B0B0B');
+    }
     const nombre = String(jug?.nombre ?? '').trim().toUpperCase();
     if (eq && conNombre && nombre && nombreAlfa > 0) {
         c.save();
@@ -390,7 +396,6 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
         const y0 = py + (1 - nombreAlfa) * 10;
         c.font = `${tam}px Anton`;
         const ancho = c.measureText(nombre).width;
-        const tope = maxTexto({ r });
         const t2 = ancho > tope ? Math.max(8, Math.floor((tam * tope) / ancho)) : tam;
         c.font = `${t2}px Anton`;
         const w = c.measureText(nombre).width + tam, h = tam * 1.38;

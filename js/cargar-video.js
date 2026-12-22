@@ -28,7 +28,8 @@
 //   libre: { html(ctx), tocar(e, ctx), tecla(k, ctx), de(m), sirve(m) }  en vez de los botones, su propio panel, que
 //                                        marca lo que quiera, las veces que quiera y en el orden que sea («Arma y
 //                                        comprueba»). Cada marca es { momento, d }, con d lo que le dio el panel;
-//                                        de(m): { texto, color }; sirve(m): si una guardada todavía va. ctx: { t, marcas,
+//                                        de(m): { texto, color }; sirve(m): si una guardada todavía va; deAntes(m), si
+//                                        antes iba con `botones`: lo que es ahora una marca de aquellas. ctx: { t, marcas,
 //                                        marcar(d), avisar(texto), pintar() }. `lista` es solo la de arranque
 //   ancha: true                          en la compu, el panel de marcar más ancho que el tablero (los que tienen muchos
 //                                        para tocar: la formación), así entra todo sin bajar
@@ -117,7 +118,9 @@ function ponerBorradorV(b) {
     const libre = fv.motor.libre;
     fv.momentos = Object.fromEntries(Object.entries(b.momentos ?? {}).filter(([id, x]) => fv.motor.momentos?.some((y) => y.id === id) && Number.isFinite(x?.t)));
     fv.carteles = fv.motor.cartel && Array.isArray(b.carteles) ? fv.motor.cartel.limpiar(b.carteles) : [];
-    const bien = b.marcas.filter((m) => Number.isFinite(m.momento) && (libre ? m.tipo === 'libre' && m.d && libre.sirve(m) : fv.motor.botones.some((x) => x.cat === m.tipo)));
+    // Las marcas de antes de que el juego tuviera su propio panel, si el motor las sabe leer (`libre.deAntes`).
+    const suyas = libre?.deAntes ? b.marcas.map((m) => (m.tipo === 'libre' ? m : { ...m, k: 0, tipo: 'libre', d: libre.deAntes(m) })) : b.marcas;
+    const bien = suyas.filter((m) => Number.isFinite(m.momento) && (libre ? m.tipo === 'libre' && m.d && libre.sirve(m) : fv.motor.botones.some((x) => x.cat === m.tipo)));
     if (libre) fv.marcas = bien.map(({ nombre, ...m }) => m).sort((x, y) => x.momento - y.momento);
     else fv.marcas = bien.map(({ nombre, ...m }) => (fv.motor.elegir ? { ...m, k: fv.lista.findIndex((j) => j.nombre === nombre) } : m)).filter((m, i) => m.k >= 0 && m.k < n && (fv.motor.elegir || m.k === i));
     fv.aparece = Object.fromEntries(Object.entries(b.aparece ?? {}).filter(([k, t]) => Number(k) < n && Number.isFinite(t)));

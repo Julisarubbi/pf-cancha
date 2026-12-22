@@ -18,7 +18,7 @@
 // o 'ideal'), con los equipos, los duelos y las fotos de ese momento.
 
 import { FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
-import { dibujarIdealCancha, ordenIdeal, tiemposIdeal, alejaIdeal, MIN as MIN_IDEAL, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL } from './ideal-video.js';
+import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, tiemposIdeal, minimoIdeal, alejaIdeal, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { coloresDeEscudo } from './juntos-video.js';
@@ -98,6 +98,8 @@ function edicionLimpia(ed, m = M) {
         // El DT (PF, 21/12/2026): si va, con su lugar en la cancha y su duelo (o su nombre) al final.
         conDT: ed.conDT === true,
         dt: dueloLimpio(ed.dt),
+        // Los suplentes del 11 ideal (PF, 22/12/2026), cada uno con su id: su foto va con ese id.
+        suplentes: (Array.isArray(ed.suplentes) ? ed.suplentes : []).filter((x) => typeof x?.id === 'string' && /^sup-[a-z0-9]+$/.test(x.id)).slice(0, SUPLENTES_MAX).map((x) => ({ id: x.id, nombre: texto(x.nombre, 30) })),
         // Lo que dice el cartel del 11 ideal.
         titulo: texto(ed.titulo, 30),
         formacion: formacionPorClave(ed.formacion) ? ed.formacion : '4-3-3',
@@ -150,16 +152,22 @@ function puestosDe(ed) {
     const L = lugaresDe(ed);
     const conDT = ed.conDT ? [{ k: 'dt', l: LUGAR_DT }] : [];
     if (M.dos) return [...L.map((l, k) => ({ k, l })), ...conDT];
-    return ordenIdeal({ formacion: ed.formacion, conDT: ed.conDT }).map((k) => (k === L.length ? { k: 'dt', l: LUGAR_DT } : { k, l: L[k] }));
+    return [...ordenIdeal({ formacion: ed.formacion, conDT: ed.conDT }).map((k) => (k === L.length ? { k: 'dt', l: LUGAR_DT } : { k, l: L[k] })), ...ed.suplentes.map((x) => ({ k: x.id, l: LUGAR_SUPLENTE }))];
 }
-const jugadoresDe = (ed, k) => (k === 'dt' ? ed.dt : ed.duelos[k]);
+// Un suplente (k: su id) no es un lugar de la formación: el que nombre el hincha, cuando lo nombre.
+const LUGAR_SUPLENTE = { puesto: 'SUP', lado: '' };
+const esSuplente = (k) => typeof k === 'string' && k.startsWith('sup-');
+const rotuloDe = (ed, k) => (k === 'dt' ? 'DT' : esSuplente(k) ? 'Suplente' : nombreDelLugar(lugaresDe(ed)[k]));
+// Lo que tiene cada lugar: { a, b }, con el nombre. El de un suplente es él mismo, así se cambia ahí.
+const jugadoresDe = (ed, k) => (k === 'dt' ? ed.dt : esSuplente(k) ? { a: ed.suplentes.find((x) => x.id === k) ?? { nombre: '' }, b: { nombre: '' } } : ed.duelos[k]);
 const completo = (ed, k) => Boolean(jugadoresDe(ed, k).a.nombre.trim() && (!M.dos || jugadoresDe(ed, k).b.nombre.trim()));
 // El DT (PF, 21/12/2026: «muy probable que en algunas ocasiones no haya entrenador»): si su lugar queda vacío, se juega
 // sin DT, aunque esté «Con DT». A medias (en el pan y queso, uno solo de los dos) no se puede jugar.
 const dtVacio = (ed) => !ed.dt.a.nombre.trim() && (!M.dos || !ed.dt.b.nombre.trim());
 const conDTDe = (ed) => ed.conDT && !dtVacio(ed);
-// Los puestos que se juegan (el DT, solo si tiene nombre) y cuántos están listos.
-const deJuego = (ed) => puestosDe(ed).filter(({ k }) => k !== 'dt' || conDTDe(ed));
+// Los puestos que se juegan (el DT y los suplentes, solo si tienen nombre) y cuántos están listos.
+const deJuego = (ed) => puestosDe(ed).filter(({ k }) => (k === 'dt' ? conDTDe(ed) : !esSuplente(k) || jugadoresDe(ed, k).a.nombre.trim()));
+const suplentesDe = (ed) => (M.dos ? [] : ed.suplentes.filter((x) => x.nombre.trim()));
 function cuenta(ed) {
     const P = deJuego(ed);
     const hechos = P.filter(({ k }) => completo(ed, k)).length;
@@ -180,8 +188,9 @@ function rondaDe(ed, fotos) {
         conDT: conDTDe(ed),
         ...(M.dos ? { presenta: ed.pares - 1 } : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
         equipos: ed.equipos.slice(0, lados.length).map(equipoDeRonda),
-        // Uno por lugar, en el orden de la formación, y el DT al final.
-        duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(conDTDe(ed) ? [duelo(ed.dt, 'dt')] : [])],
+        // Uno por lugar, en el orden de la formación, y el DT al final. En el 11 ideal, después van los suplentes.
+        duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(conDTDe(ed) ? [duelo(ed.dt, 'dt')] : []), ...suplentesDe(ed).map((x) => ({ id: x.id, ...duelo({ a: x }, x.id) }))],
+        ...(suplentesDe(ed).length ? { suplentes: suplentesDe(ed).length } : {}),
         aciertos: [],
         entra: 0,
         fin: Infinity
@@ -202,7 +211,7 @@ export async function aspectoDeOnce(r) {
         ...(m.dos ? {} : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
         ...(ed.formacion === r.formacion ? {
             duelos: r.duelos.map((d, i) => {
-                const k = i < n ? i : 'dt';
+                const k = i < n ? i : d.id ?? 'dt'; // un suplente lleva su id
                 const ya = jugadoresDe(ed, k);
                 return { ...d, ...Object.fromEntries(lados.map((l) => [l, { nombre: ya[l].nombre.trim().toUpperCase() || d[l]?.nombre, foto: fotos.get(claveFoto(ed.id, k, l, m)) ?? d[l]?.foto ?? null }])) };
             })
@@ -222,15 +231,10 @@ function conMomentos(r, marcas) {
     return out;
 }
 
-// Los del 11 ideal: en el orden de la cámara, cada uno al menos MIN_IDEAL después de que la cámara llegó a su lugar.
+// Los del 11 ideal: en el orden en que los dijo, cada uno cuando la cámara ya tuvo tiempo de llegar a su lugar.
 function momentosIdeal(r, marcas) {
-    const orden = ordenIdeal(r);
     const out = [];
-    for (const m of [...marcas].sort((x, y) => orden.indexOf(x.k) - orden.indexOf(y.k))) {
-        const T = tiemposIdeal(r, out);
-        const llega = T.at(-1)?.llega ?? (r.entra ?? 0) + ENTRA_IDEAL + ZOOM_IDEAL;
-        out.push({ ...m, momento: Math.round(Math.max(m.momento, llega + MIN_IDEAL) * 1000) / 1000 });
-    }
+    for (const m of [...marcas].sort((x, y) => x.momento - y.momento)) out.push({ ...m, momento: Math.round(Math.max(m.momento, minimoIdeal(r, out)) * 1000) / 1000 });
     return out;
 }
 // Cuándo termina una ronda con todos dichos: el pan y queso, cuando aterriza el último; el 11 ideal, cuando terminó de
@@ -334,13 +338,13 @@ function pantallaEdicion(app, ed0) {
             const j = jugadoresDe(ed, k)[lado];
             const foto = fotos.get(claveFoto(ed.id, k, lado));
             const e = ed.equipos[lado === 'a' ? 0 : 1];
-            const lugar = k === 'dt' ? 'DT' : nombreDelLugar(L[k]);
+            const lugar = rotuloDe(ed, k);
             return `<div class="pyq-celda" style="--club:${e.color}">
   <a class="pyq-foto" href="#/${M.id}/${ed.id}/foto/${k}/${lado}" aria-label="La foto de ${esc(j.nombre || 'este jugador')}">${foto ? `<img src="${foto}" alt="">` : '<span>+ Foto</span>'}</a>
   <input type="text" data-nombre="${k}:${lado}" value="${esc(j.nombre)}" placeholder="${esc(k === 'dt' ? 'SIN DT' : M.dos ? nombreEquipo(e, lado === 'a' ? 0 : 1) : 'EL JUGADOR')}" maxlength="30" aria-label="Nombre (${esc(lugar)}${M.dos ? `, ${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}` : ''})">
 </div>`;
         };
-        const filas = P.map(({ k, l }) => `<div class="pyq-duelo${M.dos ? '' : ' uno'}"><span class="pyq-lugar">${esc(k === 'dt' ? 'DT' : nombreDelLugar(l))}</span>${celda(k, 'a')}${M.dos ? `<b class="pyq-vs">VS</b>${celda(k, 'b')}` : ''}</div>`).join('');
+        const filas = P.map(({ k }) => `<div class="pyq-duelo${M.dos ? '' : ' uno'}${esSuplente(k) ? ' suplente' : ''}"><span class="pyq-lugar">${esc(rotuloDe(ed, k))}${esSuplente(k) ? `<button type="button" class="pyq-sacar" data-sacar-suplente="${k}" aria-label="Sacar a este suplente" title="Sacar">×</button>` : ''}</span>${celda(k, 'a')}${M.dos ? `<b class="pyq-vs">VS</b>${celda(k, 'b')}` : ''}</div>`).join('');
         const { hechos, total } = cuenta(ed);
         const cuales = M.dos ? 'duelos' : 'puestos';
         const vistas = M.dos ? [['presentacion', 'Al empezar'], ['duelo', 'Un duelo'], ['final', 'Al terminar']] : [['presentacion', 'Al empezar'], ['duelo', 'En un puesto'], ['final', 'Al terminar']];
@@ -374,6 +378,8 @@ function pantallaEdicion(app, ed0) {
       <div class="cat-bloque-cabeza"><h2><span>3</span>${M.dos ? 'Los duelos' : 'Los jugadores'}</h2></div>
       <p class="cat-bloque-nota">${M.dos ? 'Uno por puesto, en este orden (el arquero primero).' : 'En el orden en que los nombra: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros, cada línea de derecha a izquierda.'} Escribí el nombre como querés que se lea en la placa; tocá el círculo para ponerle la foto (de la biblioteca del taller de gráficas o subida).</p>
       <div class="pyq-duelos">${filas}</div>
+      ${M.dos ? '' : `${ed.suplentes.length < SUPLENTES_MAX ? '<button type="button" class="chip pyq-mas-suplente" data-mas-suplente>+ Suplente</button>' : ''}
+      <p class="cat-bloque-nota">Si nombra a un suplente, sumalo acá (hasta ${SUPLENTES_MAX}). No se ve hasta que lo nombra: ahí la cámara va y aparece abajo a la izquierda. Lo podés marcar en cualquier momento, aunque falten del once.</p>`}
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
   </div>
@@ -410,7 +416,7 @@ function pantallaEdicion(app, ed0) {
         const n = r.duelos.length;
         if (!M.dos) {
             // El 11 ideal: la cancha vacía; la cámara en el segundo puesto, ya dicho; o todos dichos, ya alejada.
-            const orden = ordenIdeal(r);
+            const orden = todosIdeal(r);
             if (vistaEstado === 'presentacion') return { r, t: 0.3 };
             const hasta = vistaEstado === 'duelo' ? 2 : orden.length;
             r.aciertos = momentosIdeal(r, orden.slice(0, hasta).map((k) => ({ k, cat: 0, momento: 0 })));
@@ -487,6 +493,19 @@ function pantallaEdicion(app, ed0) {
             escribiendo = !escribiendo;
             pintar();
             return document.getElementById('pyq-otra-texto')?.focus();
+        }
+        if (b.dataset.masSuplente !== undefined) {
+            const id = `sup-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+            cambiarEdicion(ed0.id, (ed) => ed.suplentes.push({ id, nombre: '' }));
+            pintar();
+            return document.querySelector(`[data-nombre="${id}:a"]`)?.focus();
+        }
+        if (b.dataset.sacarSuplente) {
+            const id = b.dataset.sacarSuplente;
+            cambiarEdicion(ed0.id, (ed) => (ed.suplentes = ed.suplentes.filter((x) => x.id !== id)));
+            fotos.delete(claveFoto(ed0.id, id, 'a'));
+            pintar();
+            return borrarFoto(claveFoto(ed0.id, id, 'a')).catch(() => {});
         }
         if (b.dataset.letraSola !== undefined) {
             cambiarEdicion(ed0.id, (ed) => delete ed.equipos[b.dataset.letraSola].letra);
@@ -570,7 +589,6 @@ function pantallaEdicion(app, ed0) {
 // ---------- La foto de un jugador ----------
 let buscarFoto = '';
 function pantallaFoto(app, ed, k, lado) {
-    const L = lugaresDe(ed);
     const e = ed.equipos[lado === 'a' ? 0 : 1];
     const clave = claveFoto(ed.id, k, lado);
     const volver = `#/${M.id}/${ed.id}`;
@@ -579,7 +597,7 @@ function pantallaFoto(app, ed, k, lado) {
     app.innerHTML = `
 <section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
-  <h1 class="titulo">${esc(k === 'dt' ? 'DT' : nombreDelLugar(L[k]))}</h1>
+  <h1 class="titulo">${esc(rotuloDe(ed, k))}</h1>
   <p class="bajada">${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}${e.anio.trim() ? ` ${esc(e.anio.trim())}` : ''}</p>
   <div class="pyq-foto-arriba" style="--club:${e.color}">
     <span class="pyq-foto pyq-foto-grande" id="pyq-foto-actual"><span>Sin foto</span></span>
@@ -741,7 +759,8 @@ function acomodar() {
 // La ronda «en vivo»: lo elegido hasta ahora, en segundos desde que arrancó la presentación.
 function rondaViva(g) {
     const s = (h) => (h - g.t0) / 1000;
-    return { ...g.base, aciertos: conMomentos(g.base, g.anota.elegidos.map((x) => ({ k: x.k, cat: x.cat, momento: s(x.hora) }))), fin: g.anota.fin ? s(g.anota.fin) : Infinity };
+    // A uno que no se esperaba (un suplente) la cámara lo va a buscar: aparece cuando llega.
+    return { ...g.base, aciertos: conMomentos(g.base, g.anota.elegidos.map((x) => ({ k: x.k, cat: x.cat, momento: s(x.hora) + (x.tarde ? VA_A_BUSCARLO : 0) }))), fin: g.anota.fin ? s(g.anota.fin) : Infinity };
 }
 function tocar(e) {
     const g = juego;
@@ -761,16 +780,18 @@ function tocar(e) {
         if (g.anota.elegidos.length === n) terminar(g, true);
         return pintarCostados();
     }
-    // El 11 ideal: LO DIJO, el que va (cuando la cámara ya llegó a su lugar).
+    // El 11 ideal: LO DIJO, el que va (cuando la cámara ya llegó a su lugar), o un suplente, cuando sea.
     if (accion === 'dijo' && !fin && g.listo && !M.dos) {
-        const orden = ordenIdeal(g.base);
-        const i = g.anota.elegidos.length;
+        const k = Number(e.target.closest('[data-k]')?.dataset.k);
+        const dichos = new Set(g.anota.elegidos.map((x) => x.k));
+        if (!todosIdeal(g.base).includes(k) || dichos.has(k)) return;
         const r = rondaViva(g);
-        const T = tiemposIdeal(r, r.aciertos);
-        if (orden[i] === undefined || !T[i] || (performance.now() - g.t0) / 1000 < T[i].llega - 0.2) return;
-        g.anota.elegidos.push({ k: orden[i], cat: 0, hora: performance.now() });
+        const ahora = (performance.now() - g.t0) / 1000;
+        const tarde = esperaIdeal(g.base, dichos) !== k;
+        if (ahora < (tarde ? ENTRA_IDEAL : tiemposIdeal(r, r.aciertos).at(-1).llega - 0.2)) return;
+        g.anota.elegidos.push({ k, cat: 0, hora: performance.now(), tarde });
         sonar('si');
-        if (g.anota.elegidos.length === orden.length) terminar(g, true);
+        if (g.anota.elegidos.length === todosIdeal(g.base).length) terminar(g, true);
         return pintarCostados();
     }
     if (accion === 'volver' && !fin && g.anota.elegidos.length) {
@@ -807,7 +828,7 @@ function terminar(g, completo) {
     if (M.dos) {
         const [a, b] = [0, 1].map((cat) => g.anota.elegidos.filter((x) => x.cat === cat).length);
         anotarResultado(`${g.base.equipos[0].nombre} ${a} · ${g.base.equipos[1].nombre} ${b}`);
-    } else anotarResultado(`Dijo ${g.anota.elegidos.length} de ${ordenIdeal(g.base).length}`);
+    } else anotarResultado(`Dijo ${g.anota.elegidos.length} de ${todosIdeal(g.base).length}`);
     guardarLaRonda(g);
     prepararPista(g);
 }
@@ -849,11 +870,15 @@ ${tanteo}${conMicrofono() ? htmlIndicador() : ''}${izq}`;
     let der;
     if (fin) der = `<p class="formacion-cuenta"><b>${k === n ? 'COMPLETO' : `${k} DE ${n}`}</b></p><span class="relleno"></span><div class="formacion-botones"><button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button></div>`;
     else if (!M.dos) {
-        // El 11 ideal: el que va, con LO DIJO.
-        const orden = ordenIdeal(g.base);
-        const i = orden[k];
+        // El 11 ideal: el que va, con LO DIJO, y aparte cada suplente que falta (los puede decir en cualquier momento).
+        const dichos = new Set(g.anota.elegidos.map((x) => x.k));
+        const orden = ordenIdeal(g.base), faltan = orden.filter((x) => !dichos.has(x));
+        const banco = suplentesIdeal(g.base).filter((x) => !dichos.has(x));
+        const i = faltan[0] ?? banco.shift();
         const j = g.base.duelos[i]?.a;
-        der = `<p class="formacion-cuenta"><b>PUESTO ${k + 1}/${orden.length}</b> <span>${esc(puestoCorto(lugarDe(i)).toUpperCase())}</span></p><button class="pyq-elegir pyq-dijo" data-accion="dijo" style="--club:${ea.color};--letra:${letraDeBoton(ea)}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button><div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
+        const cuentaPuesto = faltan.length ? `<b>PUESTO ${orden.length - faltan.length + 1}/${orden.length}</b> <span>${esc(puestoCorto(lugarDe(i)).toUpperCase())}</span>` : '<b>SUPLENTE</b>';
+        const suplentes = banco.length ? `<div class="pyq-suplentes">${banco.map((x) => `<button data-accion="dijo" data-k="${x}"${g.listo ? '' : ' disabled'}><small>SUPLENTE</small>${esc(g.base.duelos[x].a.nombre)}</button>`).join('')}</div>` : '';
+        der = `<p class="formacion-cuenta">${cuentaPuesto}</p><button class="pyq-elegir pyq-dijo" data-accion="dijo" data-k="${i}" style="--club:${ea.color};--letra:${letraDeBoton(ea)}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button>${suplentes}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
     } else {
         const lugar = lugarDe(k);
         const boton = (cat) => {
@@ -929,8 +954,10 @@ async function cargarVideo(app, ed) {
     const base = rondaDe(ed, fotos);
     const P = deJuego(ed);
     const nF = lugaresDe(ed).length;
-    const lugar = (k) => (k === 'dt' ? 'DT' : nombreDelLugar(lugaresDe(ed)[k]));
-    const indice = (k) => (k === 'dt' ? nF : k); // el lugar en la ronda (el DT va al final)
+    const lugar = (k) => rotuloDe(ed, k);
+    const banco = suplentesDe(ed);
+    // El lugar en la ronda: el DT va después de los once y, después, los suplentes.
+    const indice = (k) => (k === 'dt' ? nF : esSuplente(k) ? nF + (conDTDe(ed) ? 1 : 0) + banco.findIndex((x) => x.id === k) : k);
     const comun = {
         juego: M.id,
         rotulo: M.rotulo,
@@ -943,25 +970,58 @@ async function cargarVideo(app, ed) {
         dibujar: (c, t, r) => M.dibujar(c, t, r, r.aciertos)
     };
     if (!M.dos) {
-        const lista = P.map(({ k }) => ({ nombre: base.duelos[indice(k)].a.nombre, detalle: lugar(k), foto: base.duelos[indice(k)].a.foto, i: indice(k) }));
+        const lista = P.map(({ k }) => ({ q: k, nombre: base.duelos[indice(k)].a.nombre, detalle: lugar(k), foto: base.duelos[indice(k)].a.foto }));
         const antes = ENTRA_IDEAL + ZOOM_IDEAL + 0.6;
+        // Cada marca dice a quién nombró: { q: su lugar en la edición (0 a 10, 'dt' o el id del suplente) }.
+        const quien = (q) => lista.find((x) => String(x.q) === String(q));
+        const falta = (marcas) => lista.filter((x) => !marcas.some((m) => String(m.d.q) === String(x.q)));
+        const color = base.equipos[0].color, letra = letraDeBoton(base.equipos[0]);
+        const botones = (marcas) => {
+            const quedan = falta(marcas), va = quedan.find((x) => !esSuplente(x.q));
+            return { va, suplentes: quedan.filter((x) => esSuplente(x.q)) };
+        };
+        const marcar = (x, ctx) => x && ctx.marcar({ q: x.q });
         return abrirCargarVideo(app, {
             ...comun,
             lista,
-            botones: [{ cat: 'si', texto: 'LO DIJO', color: base.equipos[0].color, tecla: '1' }],
+            botones: [],
+            // Su propio panel: LO DIJO, para el que va, y un botón por cada suplente, que se pueden decir en cualquier momento.
+            libre: {
+                html: (ctx) => {
+                    const { va, suplentes } = botones(ctx.marcas);
+                    const boton = (x, texto, tecla, estilo) => `<button type="button" class="cat-categoria" data-dijo="${esc(x.q)}" style="${estilo}"><kbd>${tecla}</kbd>${texto}<small>${esc(x.nombre)}</small></button>`;
+                    return `<div class="cat-botones pyq-marcar">${va ? boton(va, 'LO DIJO', 1, `--club:${color};color:${letra};text-shadow:none`) : ''}${suplentes.map((x, i) => boton(x, 'SUPLENTE', i + 2, '--club:#1b2a21')).join('')}${va || suplentes.length ? '' : '<p class="cat-bloque-nota">Ya están todos. Tocá «Guardar y ajustar».</p>'}</div>`;
+                },
+                tocar: (e, ctx) => marcar(quien(e.target.closest('[data-dijo]')?.dataset.dijo), ctx),
+                tecla: (k, ctx) => {
+                    const { va, suplentes } = botones(ctx.marcas);
+                    const x = k === '1' ? va : suplentes[Number(k) - 2];
+                    if (!/^[1-6]$/.test(k) || !x) return false;
+                    marcar(x, ctx);
+                    return true;
+                },
+                de: (m) => ({ texto: quien(m.d.q)?.nombre ?? '?', detalle: quien(m.d.q)?.detalle ?? '', color: esSuplente(m.d.q) ? '#FFFFFF' : color }),
+                sirve: (m) => Boolean(quien(m.d.q)),
+                // Las de antes de los suplentes iban de a una, en el orden de la lista.
+                deAntes: (m) => (m.tipo === 'si' && lista[m.k] ? { q: lista[m.k].q } : null)
+            },
             textos: {
                 bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado y, cada vez que el hincha nombra al del puesto que va, tocás LO DIJO. Después lo ajustás en Rondas y armás el video.',
                 nota: 'Son los puestos en el orden de la cámara: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros.',
-                paso1: 'Cuando el hincha nombra al del puesto que va, tocá LO DIJO; si termina antes, TERMINÓ',
-                sola: () => 'Si no la marcás, termina 3 s después del último',
-                tecla: 'lo dijo'
+                paso1: `Cuando el hincha nombra al del puesto que va, tocá LO DIJO${banco.length ? '; si nombra a un suplente, el suyo' : ''}; si termina antes, TERMINÓ`,
+                va: (marcas) => {
+                    const { va, suplentes } = botones(marcas);
+                    return va ? `Ahora va: ${va.nombre}` : suplentes.length ? 'Falta el suplente' : 'Están todos';
+                },
+                teclas: `<kbd>1</kbd> lo dijo${banco.length ? ' · <kbd>2</kbd> el suplente' : ''}`,
+                sola: () => 'Si no la marcás, termina 3 s después del último'
             },
             ronda: ({ aciertos, final }) => {
-                const marcas = aciertos.map((a) => ({ k: lista[a.k].i, cat: 0, toque: a.toque, momento: a.momento, movido: false }));
+                const marcas = aciertos.filter((a) => quien(a.d.q)).map((a) => ({ k: indice(quien(a.d.q).q), cat: 0, toque: a.toque, momento: a.momento, movido: false }));
                 const primera = marcas.length ? marcas[0].momento : antes;
                 const r = { ...base, entra: Math.max(0, Math.round((primera - antes) * 100) / 100) };
                 r.aciertos = momentosIdeal(r, marcas);
-                r.fin = r.aciertos.length === lista.length ? Math.max(final, finCompleto(r, r.aciertos)) : final;
+                r.fin = r.aciertos.length === lista.length ? Math.max(final < 1e8 ? final : 0, finCompleto(r, r.aciertos)) : final;
                 return r;
             }
         });

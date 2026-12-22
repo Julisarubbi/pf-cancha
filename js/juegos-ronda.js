@@ -39,7 +39,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -529,17 +529,15 @@ const ideal = {
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
     mini: (r, a) => ({ src: r.duelos?.[a.k]?.a?.foto }),
     etiqueta: (r, a) => {
-        const n = (r.duelos ?? []).length;
-        return { corto: String(r.duelos?.[a.k]?.a?.nombre ?? '?').toUpperCase(), detalle: r.conDT && a.k === n - 1 ? 'DT' : 'LO DIJO', color: r.equipos?.[0]?.color ?? '#19e065', frase: 'aparece en su lugar' };
+        const n = (r.duelos ?? []).length - (r.suplentes ?? 0); // los once y el DT; después, los suplentes
+        return { corto: String(r.duelos?.[a.k]?.a?.nombre ?? '?').toUpperCase(), detalle: a.k >= n ? 'SUPLENTE' : r.conDT && a.k === n - 1 ? 'DT' : 'LO DIJO', color: r.equipos?.[0]?.color ?? '#19e065', frase: 'aparece en su lugar' };
     },
-    resumen: (r) => `${r.aciertos.length} de ${ordenIdeal(r).filter((k) => k < (r.duelos ?? []).length).length}`,
+    resumen: (r) => `${r.aciertos.length} de ${todosIdeal(r).length}`,
     // Cada uno, después de que la cámara llegó a su lugar, y sin pisar el siguiente.
     limites: (r, a) => {
         const k = r.aciertos.indexOf(a);
-        const T = tiemposIdeal(r, r.aciertos.slice(0, Math.max(0, k)));
-        const llega = T.at(-1)?.llega ?? 0;
         const sigue = r.aciertos[k + 1];
-        const min = llega + MIN_IDEAL;
+        const min = minimoIdeal(r, r.aciertos.slice(0, Math.max(0, k)));
         return [min, sigue ? Math.max(min, sigue.momento - QUEDA_IDEAL - PASA_IDEAL - MIN_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
