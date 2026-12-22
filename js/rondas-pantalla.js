@@ -2240,10 +2240,6 @@ function formatoDe(juego) {
     if (f === 'png' || f === 'magenta') return f;
     return matchMedia('(pointer: fine)').matches ? 'png' : 'magenta';
 }
-const pesoAprox = (seg) => {
-    const mb = seg * 17.5; // medido: entre 12 y 17,5 MB por segundo en 1080, según cuánto se mueve
-    return mb >= 1000 ? `${(Math.round(mb / 100) / 10).toLocaleString('es-AR')} GB` : `${Math.round(mb / 10) * 10} MB`;
-};
 
 // ---------- Lo que falta ----------
 // Las gráficas que todavía no están (lo dice cada juego, en juegos-ronda.js: `faltan`). En la lista de rondas, cuántas;
@@ -2313,7 +2309,7 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transp
     }
     const largo = largoDelVideo(m.ronda);
     const queSale = juego.transparente && formato === 'png'
-        ? `Sale sin fondo, en 1080 × 1920 a 60 cuadros por segundo, de ${seg(largo)} (cerca de ${pesoAprox(largo)}).`
+        ? `Sale sin fondo, en 1080 × 1920 a 60 cuadros por segundo, de ${seg(largo)}.`
         : juego.magenta
             ? `Sale con fondo magenta (o verde, si la gráfica tiene rosa o violeta), en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
             : `Sale el video del tablero, de ${seg(largo)}.`;

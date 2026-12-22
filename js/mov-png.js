@@ -4,7 +4,7 @@
 // probado por PF el 14/12/2026). En CapCut del iPhone no se puede abrir: para el celular queda el fondo magenta.
 //
 // armarMovPng({ cuadros, ancho, alto, fps, audio }) → Blob
-//   cuadros: [Blob] un PNG por cuadro, en orden. audio: { muestras: Int16Array (una pista), frecuencia } o nada.
+//   cuadros: [Blob] un PNG por cuadro, en orden; los repetidos seguidos, el mismo Blob: ocupan una sola vez. audio: { muestras: Int16Array (una pista), frecuencia } o nada.
 // El archivo se arma con los Blob de los cuadros tal cual (no se copian a la memoria): solo las cajas del principio y
 // del final se escriben acá.
 
@@ -72,17 +72,20 @@ function pistaAudio({ id, muestras, frecuencia, offset, duracionPelicula }) {
 export function armarMovPng({ cuadros, ancho, alto, fps = 60, audio = null }) {
     const ftyp = new Uint8Array(caja('ftyp', texto4('qt  '), u32(0x20050300), texto4('qt  ')));
     const tamanos = cuadros.map((b) => b.size);
+    // Un cuadro igual al anterior es el mismo Blob: se guarda una sola vez y el índice apunta de nuevo a ese lugar.
+    const unicos = cuadros.filter((b, k) => k === 0 || b !== cuadros[k - 1]);
     const pcm = audio ? new Uint8Array(audio.muestras.buffer, audio.muestras.byteOffset, audio.muestras.byteLength) : null;
-    const datos = tamanos.reduce((a, b) => a + b, 0) + (pcm ? pcm.length : 0);
+    const datos = unicos.reduce((a, b) => a + b.size, 0) + (pcm ? pcm.length : 0);
     // mdat con tamaño de 64 bits (puede pasar los 4 GB).
     const cabeza = new Uint8Array([...u32(1), ...texto4('mdat'), ...u64(16 + datos)]);
     const inicio = ftyp.length + cabeza.length;
     const offsets = [];
     let o = inicio;
-    for (const t of tamanos) {
+    cuadros.forEach((b, k) => {
+        if (k > 0 && b === cuadros[k - 1]) return offsets.push(offsets[k - 1]);
         offsets.push(o);
-        o += t;
-    }
+        o += b.size;
+    });
     const escala = 1000;
     const duracionPelicula = Math.round((cuadros.length / fps) * escala);
     const pistas = [pistaVideo({ id: 1, cuadros: cuadros.length, tamanos, offsets, ancho, alto, fps, duracionPelicula })];
@@ -90,5 +93,5 @@ export function armarMovPng({ cuadros, ancho, alto, fps = 60, audio = null }) {
     const mvhd = caja('mvhd', u32(0), u32(0), u32(0), u32(escala), u32(duracionPelicula), fijo16(1), u16(0x100), ceros(10),
         MATRIZ, ceros(24), u32(pistas.length + 1));
     const moov = new Uint8Array(caja('moov', mvhd, ...pistas));
-    return new Blob([ftyp, cabeza, ...cuadros, ...(pcm ? [pcm] : []), moov], { type: 'video/quicktime' });
+    return new Blob([ftyp, cabeza, ...unicos, ...(pcm ? [pcm] : []), moov], { type: 'video/quicktime' });
 }

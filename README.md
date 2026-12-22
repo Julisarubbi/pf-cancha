@@ -457,7 +457,9 @@ Si alguien quiere que además suenen en el celular, en la tanda está «Video y 
 
 En «El video», al final de la ronda, se elige el formato: **Transparente** (para CapCut de la Mac: cada cuadro en PNG
 con transparencia, en un .mov de 1080 × 1920 a 60 cuadros, con el audio de la cámara en PCM; va arriba de la cámara
-sin «Eliminar fondo»; lo arma `js/mov-png.js`, y pesa entre 12 y 17,5 MB por segundo) o **Con fondo magenta** (para
+sin «Eliminar fondo»; lo arma `js/mov-png.js`, y pesa entre 1 y 8 MB por segundo, según cuánto se
+mueve: un cuadro igual al anterior, píxel por píxel, se guarda una sola vez, y los demás los vuelve a comprimir
+`js/png-chico.js` en segundo plano, sin tocar la imagen; probado en CapCut de la Mac, PF, 22/12/2026) o **Con fondo magenta** (para
 CapCut del celular, que no abre ese .mov; lo de abajo). Queda el último elegido (`pfc:formato-video`); la primera vez,
 transparente en la compu y magenta en el celular. Sin magenta, los escudos van con bordes suaves también afuera de la
 placa. PF probó en CapCut de la Mac que el PNG en .mov respeta la transparencia; ProRes 4444 y WebM con transparencia

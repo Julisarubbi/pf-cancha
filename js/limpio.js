@@ -505,30 +505,71 @@ const cederTurno = () => new Promise((ok) => {
 // pedirlo), así se aprovecha el equipo mientras se dibuja el que sigue.
 export async function armarTransparente({ ancho, alto, dibujar, duracion, audio, nombre, alAvanzar = () => {} }) {
     const { armarMovPng } = await import('./mov-png.js');
+    const { obreros } = await import('./png-chico.js');
     const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
     const ctx = lienzo.getContext('2d');
     const png = () => (lienzo.convertToBlob ? lienzo.convertToBlob({ type: 'image/png' }) : new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('sin PNG'))), 'image/png')));
     const total = Math.max(1, Math.round(duracion * CUADROS));
     const cuadros = new Array(total);
     const enCurso = new Set();
+    // Mientras la gráfica está quieta, los cuadros salen iguales: se compara cada uno con el anterior y el que es igual,
+    // píxel por píxel, no se vuelve a guardar. Primero se miran en chico (si ahí ya cambió algo, son distintos y no hace
+    // falta más); si en chico son iguales, se comparan enteros. Se mira en copias, para no cambiar cómo dibuja el lienzo.
+    const hoja = (w, h) => {
+        const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.globalCompositeOperation = 'copy';
+        x.imageSmoothingEnabled = false;
+        const leer = () => new Uint32Array(x.getImageData(0, 0, w, h).data.buffer);
+        return { c, x, leer };
+    };
+    const chica = hoja(Math.ceil(ancho / 6), Math.ceil(alto / 6));
+    const enteras = [hoja(ancho, alto), hoja(ancho, alto)];
+    const iguales = (a, b) => {
+        for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false;
+        return true;
+    };
+    let chicaAntes = null, enteraAntes = null; // lo leído del cuadro anterior (la entera, solo si hizo falta)
+    const repetido = (f) => {
+        const esta = enteras[f % 2], otra = enteras[(f + 1) % 2];
+        esta.x.drawImage(lienzo, 0, 0);
+        chica.x.drawImage(esta.c, 0, 0, chica.c.width, chica.c.height);
+        const enChico = chica.leer();
+        const puede = chicaAntes && iguales(chicaAntes, enChico);
+        chicaAntes = enChico;
+        if (!puede) {
+            enteraAntes = null;
+            return false;
+        }
+        const antes = enteraAntes ?? otra.leer();
+        enteraAntes = esta.leer();
+        return iguales(antes, enteraAntes);
+    };
+    const deQuien = new Array(total); // de qué cuadro es la imagen de cada uno
     const despierto = await mantenerDespierto();
+    const chicos = obreros(); // vuelven a comprimir cada PNG en segundo plano: los mismos píxeles, menos peso
     try {
         for (let f = 0; f < total; f++) {
             ctx.clearRect(0, 0, ancho, alto);
             dibujar(ctx, f / CUADROS);
-            const p = png().then((b) => {
-                cuadros[f] = b;
-                enCurso.delete(p);
-            });
-            enCurso.add(p);
-            if (enCurso.size >= 6) await Promise.race(enCurso);
+            deQuien[f] = repetido(f) ? deQuien[f - 1] : f;
+            if (deQuien[f] === f) {
+                const p = png().then((b) => chicos.achicar(b)).then((b) => {
+                    cuadros[f] = b;
+                    enCurso.delete(p);
+                });
+                enCurso.add(p);
+                if (enCurso.size >= 6 + chicos.cuantos) await Promise.race(enCurso);
+            }
             if (f % 15 === 0) {
                 alAvanzar(f / total);
                 await cederTurno(); // que la pantalla se actualice
             }
         }
         await Promise.all(enCurso);
+        for (let f = 0; f < total; f++) cuadros[f] = cuadros[deQuien[f]];
     } finally {
+        chicos.cerrar();
         despierto?.release?.().catch(() => {});
     }
     alAvanzar(1);
