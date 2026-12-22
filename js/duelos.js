@@ -16,9 +16,9 @@
 // momento.
 
 import { prepararDuelos, dibujarDuelosCancha, tiemposDuelos, alCentroDuelos, presentacionDuelos, flecha as dibujarFlecha, flechaDe, placaDeJugador, placaDeColores, FLECHA_NORMAL, PLACA_NORMAL, ENTRA, ELIGE_MIN, CENTRO, MUESTRA } from './duelos-video.js';
-import { DIBUJOS_ARO, aroLimpio } from './dibujos-aro.js';
-import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller } from './taller.js';
-import { elegirColoresDe, paletaDe, coloresParaFlecha } from './colores-de.js';
+import { DIBUJOS_ARO, FRANJAS_MAX, franjasDe, aroLimpio } from './dibujos-aro.js';
+import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, ajustarDesdeJuego, ajustadosDesdeJuego, buscarEnTaller } from './taller.js';
+import { elegirColoresDe, paletaDe, coloresParaFlecha, enElMedio } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
@@ -40,6 +40,7 @@ const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h1
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 const iconoArriba = icono('<path d="M12 19V5M6 11l6-6 6 6"/>', 18);
 const iconoAbajo = icono('<path d="M12 5v14M6 13l6 6 6-6"/>', 18);
+const iconoAjustar = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/></svg>';
 const iconoSacar = icono('<path d="M6 6l12 12M18 6L6 18"/>', 18);
 
 const TITULO = 'Mano a mano';
@@ -56,10 +57,10 @@ const claveFoto = (ed, j) => `duelos:${ed}:${j}`;
 const prefijoFotos = (ed) => `duelos:${ed}:`;
 const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30), ...(j.placa ? { placa: placaLimpia(j.placa) } : {}) } : null);
+const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30), ...(typeof j.taller === 'string' ? { taller: j.taller.slice(0, 40) } : {}), ...(j.placa ? { placa: placaLimpia(j.placa) } : {}) } : null);
 function flechaLimpia(f) {
     const a = aroLimpio({ ...FLECHA_NORMAL, ...(f ?? {}) }) ?? aroLimpio(FLECHA_NORMAL);
-    return { colores: a.colores, dibujo: a.dibujo, cantidad: a.cantidad, sentido: a.sentido, borde: HEX.test(f?.borde ?? '') ? f.borde.toUpperCase() : FLECHA_NORMAL.borde };
+    return { colores: a.colores, dibujo: a.dibujo, ...(a.franjas ? { franjas: a.franjas } : {}), cantidad: a.cantidad, sentido: a.sentido, borde: HEX.test(f?.borde ?? '') ? f.borde.toUpperCase() : FLECHA_NORMAL.borde };
 }
 const placaLimpia = (p) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, HEX.test(p?.[k] ?? '') ? p[k].toUpperCase() : v]));
 function edicionLimpia(ed) {
@@ -218,7 +219,7 @@ function pantallaEdiciones(app) {
 </a>`;
     }).join('');
     app.innerHTML = `
-<section class="pagina formacion-pagina duelos-lista-pagina">
+<section class="pagina formacion-pagina lista-ancha">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${TITULO}</h1>
   <p class="bajada">${esc(BAJADA)}</p>
@@ -246,6 +247,26 @@ function pintarMuestraFlecha(cv, f) {
     dibujarFlecha(c, flechaDe({ flecha: f }), 'i', 180, 180 * (cv.height / cv.width), { escala: 1 });
 }
 
+// Abrir «Ajustar» del taller con la gráfica de un jugador (PF, 21/12/2026): los demás de la edición quedan al lado. Las
+// que se sumaron antes de guardar de quién eran se buscan en la biblioteca.
+async function ajustarGrafica(edId, jid, decir) {
+    decir('Buscando su foto en el taller…');
+    const fotos = await fotosDe(edId);
+    const esta = new Set(jugadoresDelTaller().map((x) => x.id));
+    const hallados = new Map();
+    for (const j of edicionDe(edId)?.jugadores ?? []) {
+        if (j.taller && esta.has(j.taller)) continue;
+        const foto = fotos.get(claveFoto(edId, j.id));
+        const id = foto ? await buscarEnTaller(j.nombre, j.id === jid ? foto : null) : null;
+        if (id) hallados.set(j.id, id);
+    }
+    const ed = hallados.size ? cambiarEdicion(edId, (x) => x.jugadores.forEach((j) => hallados.has(j.id) && (j.taller = hallados.get(j.id)))) : edicionDe(edId);
+    const cual = ed?.jugadores.find((j) => j.id === jid)?.taller;
+    if (!cual || !esta.has(cual)) return decir('Esta gráfica no salió de tu biblioteca del taller (o ya no está ahí), así que no se puede ajustar. Tocá su círculo y elegí otra.', true);
+    decir('');
+    ajustarDesdeJuego({ ids: [...new Set(ed.jugadores.map((j) => j.taller).filter(Boolean))], cual, titulo: ed.nombre, volver: `#/duelos/${edId}` });
+}
+
 // ---------- Una edición ----------
 // La bandera o el escudo de donde se sacaron los colores: «<edición>:flecha», «<edición>:<jugador>» o «…:iguales» →
 // { nombre, src, colores }. Es para seguir probando: los colores elegidos quedan guardados en la edición.
@@ -256,7 +277,11 @@ function pantallaEdicion(app, ed0) {
     let turno = 0;
     const conMouse = matchMedia('(pointer: fine)').matches; // en la compu, el orden también se cambia arrastrando el número
     let verA = ''; // el jugador del nombre que se está cambiando: la vista previa lo muestra
-    let placaElegida = ''; // de quién se están eligiendo los colores del nombre
+    // De quién se están eligiendo los colores del nombre. Se pueden marcar varios (PF, 21/12/2026: «que con Shift o con
+    // Command pueda seleccionar varios jugadores y ponerles los mismos colores»): placaElegida es el primero.
+    let placaElegida = '';
+    let marcados = new Set();
+    let deAVarios = false; // en el celular, sin teclado: cada toque suma o saca
     const pintar = () => {
         const ed = edicionDe(ed0.id);
         if (!ed) return (location.hash = '#/duelos');
@@ -268,6 +293,7 @@ function pantallaEdicion(app, ed0) {
   <span class="duelos-num" data-agarrar="${i}" draggable="${conMouse}"${conMouse ? ' title="Arrastralo para cambiar el orden"' : ''}>${i + 1}</span>
   <a class="duelos-foto" href="#/duelos/${ed.id}/foto/${encodeURIComponent(j.id)}" aria-label="La gráfica de ${esc(j.nombre || 'este jugador')}">${foto ? `<img src="${foto}" alt="">` : '<span>+ Gráfica</span>'}</a>
   <span class="duelos-datos"><input type="text" data-nombre="${esc(j.id)}" value="${esc(j.nombre)}" placeholder="NOMBRE" maxlength="30" aria-label="Nombre ${i + 1}"><small>${rol}</small></span>
+  ${foto ? `<button type="button" class="chip duelos-ajustar duelos-solo-compu" data-ajustar="${esc(j.id)}" title="Ajustar su foto: moverla, agrandarla o cambiarle la luz" aria-label="Ajustar la foto de ${esc(j.nombre || 'este jugador')}">${iconoAjustar}</button>` : ''}
   <span class="duelos-mover"><button class="chip" data-subir="${i}" aria-label="Más arriba"${i ? '' : ' disabled'}>${iconoArriba}</button><button class="chip" data-bajar="${i}" aria-label="Más abajo"${i < n - 1 ? '' : ' disabled'}>${iconoAbajo}</button><button class="chip" data-quitar="${esc(j.id)}" aria-label="Sacar a ${esc(j.nombre || 'este jugador')}">${iconoSacar}</button></span>
 </div>`;
         };
@@ -275,6 +301,9 @@ function pantallaEdicion(app, ed0) {
         const iguales = ed.placas === 'iguales';
         const r = rondaDe(ed, fotos);
         if (!ed.jugadores.some((j) => j.id === placaElegida)) placaElegida = ed.jugadores[0]?.id ?? '';
+        marcados = new Set([...marcados].filter((id) => ed.jugadores.some((j) => j.id === id)));
+        if (!marcados.has(placaElegida)) marcados = new Set([placaElegida]);
+        const varios = !iguales && marcados.size > 1;
         const elegido = ed.jugadores.find((j) => j.id === placaElegida);
         const p = iguales ? ed.placa : placaDeJugador(r, r.jugadores.find((j) => j.id === placaElegida));
         const refF = referencias.get(`${ed.id}:flecha`), refP = referencias.get(`${ed.id}:${iguales ? 'iguales' : placaElegida}`);
@@ -283,19 +312,21 @@ function pantallaEdicion(app, ed0) {
             ? `<div class="colores-ref"><img src="${esc(ref.src)}" alt=""><span>Colores de <b>${esc(ref.nombre)}</b></span><button type="button" class="chip" data-colores-de="${para}">Cambiar</button><button type="button" class="chip" data-sin-ref="${para}" aria-label="Sacar la referencia">×</button></div>`
             : `<button type="button" class="chip colores-elegir" data-colores-de="${para}">Usar los colores de una bandera o un equipo</button>`);
         const paleta = (ref, campo, valor) => (ref ? `<span class="colores-paleta">${paletaDe(ref.colores).map((h) => `<button type="button" class="${h === valor.toUpperCase() ? 'activo' : ''}" style="background:${h}" data-pintar="${campo}" data-color="${h}" aria-label="${h}"></button>`).join('')}</span>` : '');
-        const colores = `${deDonde('placa', refP)}<div class="duelos-placa${refP ? ' con-ref' : ''}">${[['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Sombra']].map(([k, t]) => `<div class="duelos-campo"><label class="pyq-color"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${t}</label>${paleta(refP, `placa-${k}`, p[k])}</div>`).join('')}${!iguales && elegido?.placa ? '<button type="button" class="chip" data-placa-auto>Volver a los de su gráfica</button>' : ''}</div>`;
+        const colores = `${deDonde('placa', refP)}<div class="duelos-placa${refP ? ' con-ref' : ''}">${[['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Sombra']].map(([k, t]) => `<div class="duelos-campo"><label class="pyq-color"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${t}</label>${paleta(refP, `placa-${k}`, p[k])}</div>`).join('')}${!iguales && ed.jugadores.some((j) => marcados.has(j.id) && j.placa) ? `<button type="button" class="chip" data-placa-auto>Volver a los de su gráfica${varios ? ` (los ${marcados.size})` : ''}</button>` : ''}</div>`;
         const muestras = r.jugadores.map((j, i) => {
             const q = placaDeJugador(r, j);
-            return `<button type="button" class="duelos-nombre${j.id === placaElegida ? ' elegido' : ''}" data-placa-de="${esc(j.id)}" aria-pressed="${j.id === placaElegida}"><span style="background:${q.fondo};color:${q.letra};box-shadow:3px 3px 0 ${q.sombra}">${esc(j.nombre || `JUGADOR ${i + 1}`)}</span></button>`;
+            return `<button type="button" class="duelos-nombre${marcados.has(j.id) ? ' elegido' : ''}${varios && j.id === placaElegida ? ' primero' : ''}" data-placa-de="${esc(j.id)}" aria-pressed="${marcados.has(j.id)}"><span style="background:${q.fondo};color:${q.letra};box-shadow:3px 3px 0 ${q.sombra}">${esc(j.nombre || `JUGADOR ${i + 1}`)}</span></button>`;
         }).join('');
         app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina duelos-pagina">
+<section class="pagina formacion-pagina pyq-pagina duelos-pagina edicion-ancha">
   <div class="arriba"><a class="volver" href="#/duelos">${flecha} ${TITULO}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <div class="duelos-cuerpo">
   <label class="cat-campo pyq-nombre duelos-nom"><span>Nombre de la edición</span><input type="text" id="duelos-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
   <div class="duelos-ve">
   <div class="filtros formacion-vista-modo"><span>Así se ve</span>${[['presentacion', 'Al empezar'], ['duelo', 'Al elegir'], ['final', 'Al terminar']].map(([v, t]) => `<button class="chip${vistaEstado === v ? ' activo' : ''}" data-vista="${v}">${t}</button>`).join('')}</div>
   <canvas class="formacion-vista pyq-vista" id="duelos-vista" width="1920" height="1080" aria-label="Vista previa"></canvas>
+  <div class="duelos-ajustar-vista" id="duelos-ajustar-vista"></div>
+  <p class="cat-bloque-nota" id="duelos-estado" hidden></p>
   </div>
   <div class="cat-bloques duelos-uno">
     <section class="cat-bloque">
@@ -320,13 +351,14 @@ function pantallaEdicion(app, ed0) {
       </div>
       <div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${f.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${f.dibujo === k}" data-flecha-dibujo="${k}">${t}</button>`).join('')}</div>
       ${f.dibujo === 'banda' ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Hacia dónde va la banda"><button type="button" class="chip${f.sentido !== 'sube' ? ' activo' : ''}" role="radio" aria-checked="${f.sentido !== 'sube'}" data-flecha-sentido="baja">↘ Baja</button><button type="button" class="chip${f.sentido === 'sube' ? ' activo' : ''}" role="radio" aria-checked="${f.sentido === 'sube'}" data-flecha-sentido="sube">↗ Sube</button></div>` : ''}
+      ${f.dibujo === 'franjas' ? `<label class="taller-campo taller-aro-cantidad"><span>Franjas: <b>${franjasDe(f)}</b></span><input type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${franjasDe(f)}" data-flecha-franjas></label>` : ''}
       ${['bastones', 'salvavidas'].includes(f.dibujo) ? `<label class="taller-campo taller-aro-cantidad"><span>${f.dibujo === 'bastones' ? 'Bastones' : 'Pedazos de cada color'}: <b>${f.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${f.cantidad}" data-flecha-cantidad></label>` : ''}
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>Los nombres</h2></div>
       <div class="filtros"><button type="button" class="chip${iguales ? '' : ' activo'}" data-placas="propias">Según cada gráfica</button><button type="button" class="chip${iguales ? ' activo' : ''}" data-placas="iguales">Iguales para todos</button></div>
-      <p class="cat-bloque-nota">${iguales ? 'Todos los nombres con estos colores.' : 'Cada nombre toma solo los colores del aro de su gráfica. Si querés cambiar uno, tocalo y elegí sus colores.'}</p>
-      ${iguales ? colores : ed.jugadores.length ? `<div class="duelos-nombres">${muestras}</div>${colores}` : ''}
+      <p class="cat-bloque-nota">${iguales ? 'Todos los nombres con estos colores.' : 'Cada nombre toma solo los colores del aro de su gráfica. Si querés cambiar uno, tocalo y elegí sus colores.'}${!iguales && conMouse ? ' Para varios a la vez: Cmd + clic suma de a uno y Shift + clic, un tramo.' : ''}</p>
+      ${iguales ? colores : ed.jugadores.length ? `<div class="duelos-nombres">${muestras}</div>${conMouse && !varios ? '' : `<div class="duelos-varios">${conMouse ? '' : `<button type="button" class="chip${deAVarios ? ' activo' : ''}" data-de-a-varios aria-pressed="${deAVarios}">Elegir varios</button>`}${varios ? `<button type="button" class="chip" data-igualar>Poner a los ${marcados.size} los colores de ${esc(elegido?.nombre || 'el primero')}</button><button type="button" class="chip" data-soltar>Soltar</button>` : ''}</div>`}${colores}` : ''}
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>4</span>La presentación</h2></div>
@@ -356,8 +388,10 @@ function pantallaEdicion(app, ed0) {
         if (vistaEstado === 'presentacion') return { r, t: P.tandas.length ? P.desde + 0.45 : P.e0 + ENTRA + 0.2 };
         if (vistaEstado === 'duelo') {
             // El que se está cambiando, si no es de los del primer duelo, aparece a la derecha.
+            // Con varios elegidos, el primero que se eligió y el último.
             const v = r.jugadores.findIndex((j) => j.id === verA);
-            if (v > 1) r.jugadores = [r.jugadores[0], r.jugadores[v]];
+            const primero = marcados.size > 1 && verA && verA !== placaElegida ? r.jugadores.findIndex((j) => j.id === placaElegida) : 0;
+            if (v > 1 || primero > 0) r.jugadores = [r.jugadores[primero], r.jugadores[v < 0 ? 1 : v]];
             r.aciertos = conMomentos(r, [{ k: 0, cat: 0, momento: 0 }]);
             return { r, t: r.aciertos[0].momento + 0.25 };
         }
@@ -369,11 +403,20 @@ function pantallaEdicion(app, ed0) {
         }));
         return { r, t: finCompleto(r, r.aciertos) + 1 };
     };
+    const decir = (t, mal = false) => {
+        const p = document.getElementById('duelos-estado');
+        if (!p) return;
+        p.hidden = !t;
+        p.textContent = t;
+        p.classList.toggle('error', mal);
+    };
     const pintarVista = async () => {
         const yo = ++turno;
         const lienzo = document.getElementById('duelos-vista');
         if (!lienzo) return;
         const { r, t } = rondaVista();
+        // Debajo, para ajustar las fotos de los dos que se están viendo.
+        document.getElementById('duelos-ajustar-vista').innerHTML = vistaEstado === 'duelo' ? r.jugadores.slice(0, 2).filter((j) => j.foto).map((j) => `<button type="button" class="chip" data-ajustar="${esc(j.id)}">Ajustar la foto de ${esc(j.nombre || 'este jugador')}</button>`).join('') : '';
         await prepararDuelos(r);
         if (yo !== turno || !lienzo.isConnected) return;
         dibujarDuelosCancha(lienzo.getContext('2d'), t, r, r.aciertos);
@@ -383,8 +426,22 @@ function pantallaEdicion(app, ed0) {
         clearTimeout(luego);
         luego = setTimeout(pintarVista, 200);
     };
+    const ajustados = ajustadosDesdeJuego(); // si se vuelve de ajustar una foto en el taller
     pintar();
-    fotosDe(ed0.id).then(async (f) => {
+    (async () => {
+        // Las que cambiaron se arman de nuevo, con su encuadre, su luz y su aro de ahora.
+        const van = (edicionDe(ed0.id)?.jugadores ?? []).filter((j) => ajustados.includes(j.taller));
+        for (const j of van) {
+            const foto = await graficaDelTaller(j.taller).catch(() => null);
+            if (foto) await guardarFoto(claveFoto(ed0.id, j.id), foto, { fecha: Date.now() });
+        }
+        if (van.length) {
+            [placaElegida, verA] = [van[0].id, van[0].id];
+            marcados = new Set([placaElegida]);
+            vistaEstado = 'duelo';
+        }
+        return fotosDe(ed0.id);
+    })().then(async (f) => {
         fotos = f;
         const ed = edicionDe(ed0.id);
         if (ed) await prepararDuelos(rondaDe(ed, f)); // con las gráficas cargadas se leen los colores de cada aro
@@ -444,10 +501,9 @@ function pantallaEdicion(app, ed0) {
         if (cambiarse) for (const [k, v] of Object.entries(cambio)) for (const o of ['fondo', 'letra', 'sombra']) if (o !== k && actual[o] === v && (o === 'fondo' || k === 'fondo')) actual[o] = actual[k];
         cambiarEdicion(ed0.id, (ed) => {
             if (ed.placas === 'iguales') return (ed.placa = { ...actual, ...cambio });
-            const j = ed.jugadores.find((x) => x.id === placaElegida);
-            if (j) j.placa = { ...actual, ...cambio };
+            for (const j of ed.jugadores) if (marcados.has(j.id)) j.placa = { ...actual, ...cambio };
         });
-        if (ed0b.placas !== 'iguales') verA = placaElegida;
+        if (ed0b.placas !== 'iguales' && !marcados.has(verA)) verA = placaElegida;
         vistaEstado = 'duelo';
     };
     const cambiarFlecha = (cambio) => {
@@ -503,8 +559,32 @@ function pantallaEdicion(app, ed0) {
             return pintar();
         }
         if (d.placaDe) {
-            placaElegida = verA = d.placaDe;
+            const orden = edicionDe(ed0.id).jugadores.map((j) => j.id);
+            if (e.shiftKey) {
+                const [a, z] = [orden.indexOf(placaElegida), orden.indexOf(d.placaDe)].sort((x, y) => x - y);
+                marcados = new Set([...(e.metaKey || e.ctrlKey ? marcados : []), ...orden.slice(a, z + 1)]);
+            } else if (e.metaKey || e.ctrlKey || deAVarios) {
+                if (!marcados.has(d.placaDe)) marcados.add(d.placaDe);
+                else if (marcados.size > 1) {
+                    marcados.delete(d.placaDe);
+                    if (placaElegida === d.placaDe) placaElegida = orden.find((id) => marcados.has(id));
+                }
+            } else {
+                placaElegida = d.placaDe;
+                marcados = new Set([placaElegida]);
+            }
+            verA = marcados.has(d.placaDe) ? d.placaDe : placaElegida;
             vistaEstado = 'duelo';
+            return pintar();
+        }
+        if (d.ajustar) return ajustarGrafica(ed0.id, d.ajustar, decir);
+        if (d.igualar !== undefined) {
+            ponerPlaca({});
+            return pintar();
+        }
+        if (d.soltar !== undefined || d.deAVarios !== undefined) {
+            deAVarios = d.deAVarios !== undefined && !deAVarios;
+            marcados = new Set([placaElegida]);
             return pintar();
         }
         const claveRef = (para) => `${ed0.id}:${para === 'flecha' ? 'flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'iguales' : placaElegida}`;
@@ -515,7 +595,7 @@ function pantallaEdicion(app, ed0) {
         if (d.coloresDe) {
             const para = d.coloresDe, clave = claveRef(para);
             return elegirColoresDe(app, {
-                titulo: para === 'flecha' ? 'Los colores de la flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'Los colores de los nombres' : `Los colores de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este nombre'}`,
+                titulo: para === 'flecha' ? 'Los colores de la flecha' : edicionDe(ed0.id).placas === 'iguales' ? 'Los colores de los nombres' : marcados.size > 1 ? `Los colores de los ${marcados.size} elegidos` : `Los colores de ${edicionDe(ed0.id).jugadores.find((j) => j.id === placaElegida)?.nombre || 'este nombre'}`,
                 elegir: (ref) => {
                     referencias.set(clave, ref);
                     if (para === 'flecha') {
@@ -524,6 +604,8 @@ function pantallaEdicion(app, ed0) {
                             ed.flecha.colores = van;
                             if (van.length < 2) ed.flecha.dibujo = 'uno';
                             else if (ed.flecha.dibujo === 'uno') ed.flecha.dibujo = 'franjas';
+                            delete ed.flecha.franjas; // de entrada, las de la bandera: Argentina, tres
+                            if (van.length === 2 && enElMedio(ref.colores)) ed.flecha.franjas = 3;
                         });
                     } else ponerPlaca(placaDeColores(ref.colores.map((c) => c.rgb)));
                     pintar();
@@ -537,7 +619,7 @@ function pantallaEdicion(app, ed0) {
             return pintar();
         }
         if (d.placaAuto !== undefined) {
-            cambiarEdicion(ed0.id, (ed) => delete ed.jugadores.find((j) => j.id === placaElegida)?.placa);
+            cambiarEdicion(ed0.id, (ed) => ed.jugadores.forEach((j) => marcados.has(j.id) && delete j.placa));
             return pintar();
         }
         if (d.tandas) {
@@ -577,6 +659,12 @@ function pantallaEdicion(app, ed0) {
         } else if (t.dataset.flechaBorde !== undefined) {
             cambiarEdicion(ed0.id, (ed) => (ed.flecha.borde = t.value));
             return muestra();
+        } else if (t.dataset.flechaFranjas !== undefined) {
+            const ed = cambiarEdicion(ed0.id, (x) => (x.flecha.franjas = Number(t.value)));
+            const b = t.closest('label')?.querySelector('b');
+            t.value = franjasDe(ed.flecha);
+            if (b) b.textContent = t.value;
+            return muestra();
         } else if (t.dataset.flechaCantidad !== undefined) {
             cambiarEdicion(ed0.id, (ed) => (ed.flecha.cantidad = Number(t.value)));
             const b = t.closest('label')?.querySelector('b');
@@ -586,11 +674,10 @@ function pantallaEdicion(app, ed0) {
             cambiarEdicion(ed0.id, (ed) => {
                 if (ed.placas === 'iguales') return (ed.placa[t.dataset.placa] = t.value);
                 // A mano: los tres colores que se ven, con el que se cambió.
-                const j = ed.jugadores.find((x) => x.id === placaElegida);
-                if (j) j.placa = Object.fromEntries([...app.querySelectorAll('[data-placa]')].map((x) => [x.dataset.placa, x.value]));
+                const placa = Object.fromEntries([...app.querySelectorAll('[data-placa]')].map((x) => [x.dataset.placa, x.value]));
+                for (const j of ed.jugadores) if (marcados.has(j.id)) j.placa = { ...placa };
             });
-            const muestraNombre = app.querySelector('.duelos-nombre.elegido span');
-            if (muestraNombre) {
+            for (const muestraNombre of app.querySelectorAll('.duelos-nombre.elegido span')) {
                 const de = (k) => app.querySelector(`[data-placa="${k}"]`).value;
                 muestraNombre.style.cssText = `background:${de('fondo')};color:${de('letra')};box-shadow:3px 3px 0 ${de('sombra')}`;
             }
@@ -615,7 +702,7 @@ async function sumarDelTaller(edId, jugadores, alAvanzar = () => {}) {
         } catch {
             /* sin gráfica: queda con el nombre, y se le pone después */
         }
-        nuevos.push({ id, nombre: String(j.nombre ?? '').toUpperCase() });
+        nuevos.push({ id, nombre: String(j.nombre ?? '').toUpperCase(), taller: j.id });
     }
     cambiarEdicion(edId, (x) => x.jugadores.push(...nuevos));
 }
@@ -641,7 +728,7 @@ function pantallaSumarDelTaller(app, ed) {
     const pasa = (j) => !buscarTaller || sinTildes(j.nombre).includes(sinTildes(buscarTaller));
     const lugar = MAX_JUGADORES - ed.jugadores.length;
     app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina-foto duelos-sumar-pagina">
+<section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">De la biblioteca del taller</h1>
   <p class="bajada">Tocalos en el orden en que van a entrar: se suman al final de la lista, con su gráfica (la foto con su aro) y su nombre.</p>
@@ -705,7 +792,7 @@ function pantallaFoto(app, ed, j) {
     const pasa = (x) => !buscarTaller || sinTildes(x.nombre).includes(sinTildes(buscarTaller));
     const i = ed.jugadores.indexOf(ed.jugadores.find((x) => x.id === j.id));
     app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina-foto">
+<section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${esc(j.nombre || `Jugador ${i + 1}`)}</h1>
   <p class="bajada">El ${i + 1}.º de la lista.</p>
@@ -713,7 +800,7 @@ function pantallaFoto(app, ed, j) {
     <span class="duelos-foto duelos-foto-grande" id="duelos-foto-actual"><span>Sin gráfica</span></span>
     <div class="pyq-foto-datos">
       <label class="cat-campo"><span>Nombre en la placa</span><input type="text" id="duelos-foto-nombre" value="${esc(j.nombre)}" maxlength="30"></label>
-      <div class="pyq-foto-botones"><label class="boton gris pyq-subir">Subir la gráfica<input type="file" accept="image/png,image/webp,image/*" id="duelos-subir" hidden></label><button class="boton gris" data-sacar hidden>Sacarla</button></div>
+      <div class="pyq-foto-botones"><label class="boton gris pyq-subir">Subir la gráfica<input type="file" accept="image/png,image/webp,image/*" id="duelos-subir" hidden></label><button class="boton gris" data-ajustar hidden>Ajustarla</button><button class="boton gris" data-sacar hidden>Sacarla</button></div>
       <p class="cat-bloque-nota" id="duelos-foto-estado">La gráfica va tal cual: el PNG del taller o de Canva, con su aro y sin fondo. Para una foto común, subila al taller de gráficas, ajustala ahí y elegila de la biblioteca.</p>
     </div>
   </div>
@@ -735,7 +822,7 @@ function pantallaFoto(app, ed, j) {
         const caja = document.getElementById('duelos-foto-actual');
         if (!caja) return;
         caja.innerHTML = f ? `<img src="${f}" alt="">` : '<span>Sin gráfica</span>';
-        app.querySelector('[data-sacar]').hidden = !f;
+        app.querySelector('[data-sacar]').hidden = app.querySelector('[data-ajustar]').hidden = !f;
     };
     mostrar();
     const ponerNombre = (nombre) => {
@@ -745,12 +832,16 @@ function pantallaFoto(app, ed, j) {
             cambiarEdicion(ed.id, (x) => (x.jugadores.find((y) => y.id === j.id).nombre = campo.value));
         }
     };
-    const usar = async (pedido, nombre) => {
+    const usar = async (pedido, nombre, taller = null) => {
         decir('Preparando la gráfica…');
         try {
             const foto = await pedido;
             if (!foto) throw new Error();
             await guardarFoto(clave, foto, { fecha: Date.now() });
+            cambiarEdicion(ed.id, (x) => {
+                const y = x.jugadores.find((z) => z.id === j.id);
+                if (y) y.taller = taller ?? undefined;
+            });
             ponerNombre(nombre);
             location.hash = volver;
         } catch {
@@ -759,7 +850,8 @@ function pantallaFoto(app, ed, j) {
     };
     app.onclick = async (ev) => {
         const t = ev.target.closest('[data-taller]');
-        if (t) return usar(graficaDelTaller(t.dataset.taller), biblioteca.find((x) => x.id === t.dataset.taller)?.nombre);
+        if (t) return usar(graficaDelTaller(t.dataset.taller), biblioteca.find((x) => x.id === t.dataset.taller)?.nombre, t.dataset.taller);
+        if (ev.target.closest('[data-ajustar]')) return ajustarGrafica(ed.id, j.id, decir);
         if (ev.target.closest('[data-sacar]')) {
             await borrarFoto(clave);
             return mostrar();

@@ -108,6 +108,15 @@ function rondaDe(ed) {
     return { juego: 'censo', edicion: ed.id, nombreEdicion: ed.nombre, equipos, meta: ed.meta, porFila: ed.porFila, max: ed.max, cortes: ed.cortes, aciertos, eventos: [] };
 }
 
+// Un censo de mentira para la vista previa: los equipos elegidos (o los cinco grandes) y «de ninguno», de más a menos
+// votos, hasta llenar los lugares.
+function ejemploDe(ed) {
+    const equipos = ed.equipos.length ? ed.equipos : ['RIVER', 'BOCA JUNIORS', 'RACING CLUB', 'INDEPENDIENTE', 'SAN LORENZO'].map((nombre) => ({ id: `ej-${nombre}`, nombre, src: srcDe('Argentina', nombre) }));
+    const ids = [...equipos.slice(0, 3), NINGUNO, ...equipos.slice(3)].slice(0, ed.max).map((e) => e.id);
+    const votos = ids.flatMap((e, i) => Array.from({ length: Math.max(1, Math.round(14 / (i + 1))) }, () => e)).map((e, k) => ({ t: k + 0.5, e }));
+    return { equipos, votos, cortes: votos.map((_, k) => k) };
+}
+
 // ---------- Los escudos ----------
 const srcDe = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
 const TODOS = Object.entries(ESCUDOS_PF).flatMap(([carpeta, nombres]) => nombres.map((nombre) => ({ carpeta, nombre, src: srcDe(carpeta, nombre), clave: sinTildes(nombre) })));
@@ -157,7 +166,7 @@ export function pantallaCenso(app, partes) {
 function pantallaLista(app) {
     const lista = ediciones().sort((a, b) => b.fecha - a.fecha);
     app.innerHTML = `
-<section class="pagina formacion-pagina">
+<section class="pagina formacion-pagina lista-ancha">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${TITULO}</h1>
   <p class="bajada">${esc(BAJADA)}</p>
@@ -182,10 +191,11 @@ function pantallaDatos(app, ed) {
     const pintar = () => {
         const n = ed.votos.length;
         app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina censo-datos">
+<section class="pagina formacion-pagina pyq-pagina edicion-ancha censo-datos">
   <div class="arriba"><a class="volver" href="#/censo">${flecha} ${TITULO}</a><p class="paso" style="margin:0">${ROTULO}</p></div>
-  <label class="cat-campo pyq-nombre"><span>Nombre del censo</span><input type="text" id="censo-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
-  <div class="cat-bloques">
+  <div class="duelos-cuerpo equipos-antes">
+  <label class="cat-campo pyq-nombre duelos-nom"><span>Nombre del censo</span><input type="text" id="censo-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="cat-bloques duelos-uno">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>El video</h2></div>
       <p class="cat-bloque-nota">${n ? `Ya marcaste ${n} ${n === 1 ? 'respuesta' : 'respuestas'}. Volvé a elegir el mismo video${ed.archivo ? ` («${esc(ed.archivo)}»)` : ''} y seguís donde quedaste.` : 'El que exportás de CapCut con todas las respuestas juntas, sin gráficas. PF Cancha lo mira y encuentra a cada persona por los cortes.'}</p>
@@ -198,6 +208,12 @@ function pantallaDatos(app, ed) {
       <input type="search" class="pyq-buscar" id="censo-buscar" placeholder="Sumar un equipo" value="${esc(q)}" autocomplete="off">
       <div class="censo-resultados" id="censo-resultados">${htmlResultados(q)}</div>
     </section>
+  </div>
+  <div class="duelos-ve">
+    <p class="censo-vista-nota" id="censo-vista-nota"></p>
+    <canvas class="censo-vista" id="censo-vista" width="1080" height="860" aria-label="Cómo queda la gráfica"></canvas>
+  </div>
+  <div class="cat-bloques duelos-otros">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>La gráfica</h2></div>
       <div class="censo-numeros">
@@ -209,7 +225,23 @@ function pantallaDatos(app, ed) {
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar este censo</button></section>
   </div>
+  </div>
 </section>`;
+        pintarVista();
+    };
+    // Cómo queda la gráfica: con lo que ya se marcó o, si todavía no hay nada, un ejemplo con los equipos elegidos.
+    let turno = 0;
+    const pintarVista = async () => {
+        const yo = ++turno;
+        let r = rondaDe(ed);
+        const hay = r.aciertos.length > 0;
+        if (!hay) r = rondaDe({ ...ed, ...ejemploDe(ed) });
+        const nota = document.getElementById('censo-vista-nota');
+        if (nota) nota.textContent = hay ? 'Así va quedando, con lo que ya marcaste' : 'Así se va a ver (los votos son de ejemplo)';
+        await prepararCenso(r);
+        const lienzo = document.getElementById('censo-vista');
+        if (yo !== turno || !lienzo) return;
+        dibujarCensoVideo(lienzo.getContext('2d'), 1e7, r, r.aciertos, { fondo: false });
     };
     pintar();
     const sumar = (nombre, src) => {
@@ -259,6 +291,7 @@ function pantallaDatos(app, ed) {
         else if (t.id === 'censo-max') ed.max = entero(t.value, 3, 24, 12);
         else return;
         guardarEdicion(ed);
+        if (t.id !== 'censo-nombre') pintarVista();
     };
     app.onkeydown = (e) => {
         if (e.key !== 'Enter' || e.target.id !== 'censo-buscar') return;

@@ -21,6 +21,10 @@ export const EQUIPOS_ARO = [
     { nombre: 'Real Madrid', colores: ['#FFFFFF', '#FEBE10', '#FFFFFF'], dibujo: 'franjas' },
     { nombre: 'Barcelona', colores: ['#A50044', '#004D98'], dibujo: 'bastones', cantidad: 9 }
 ];
+// Cuántas franjas (PF, 21/12/2026: «celeste, blanco, celeste, blanco, celeste»): a.franjas, que alternan los colores. Sin
+// elegir, una por color. Nunca menos que los colores.
+export const FRANJAS_MAX = 12;
+export const franjasDe = (a) => Math.max(a.colores.length, Math.min(FRANJAS_MAX, Math.round(Number(a.franjas)) || 0));
 const HEX_ARO = /^#[0-9a-f]{6}$/i;
 export function aroLimpio(a) {
     if (!a || typeof a !== 'object') return null;
@@ -28,11 +32,13 @@ export function aroLimpio(a) {
     if (!colores.length) return null;
     const dibujo = DIBUJOS_ARO.some(([k]) => k === a.dibujo) ? a.dibujo : 'uno';
     const n = Math.round(Number(a.cantidad));
-    return { colores, dibujo, cantidad: Number.isFinite(n) ? Math.max(4, Math.min(24, n)) : 8, sentido: a.sentido === 'sube' ? 'sube' : 'baja', nombre: typeof a.nombre === 'string' ? a.nombre.trim().slice(0, 40) : '' };
+    const franjas = Math.round(Number(a.franjas));
+    return { colores, dibujo, ...(franjas >= 2 ? { franjas: Math.min(FRANJAS_MAX, franjas) } : {}), cantidad: Number.isFinite(n) ? Math.max(4, Math.min(24, n)) : 8, sentido: a.sentido === 'sube' ? 'sube' : 'baja', nombre: typeof a.nombre === 'string' ? a.nombre.trim().slice(0, 40) : '' };
 }
 // Pinta el dibujo del aro en el anillo de centro (cx, cy) entre los radios r1 y r2 (r1 = 0: el círculo entero, para la
 // muestra de la ficha). Lo de cada color pisa un poquito al de al lado, para que no queden rayitas entre medio.
-export function pintarDibujoAro(ctx, aro, cx, cy, r1, r2) {
+// medioAlto: hasta dónde llega de verdad el dibujo, para que las franjas salgan parejas (la flecha es más baja que ancha).
+export function pintarDibujoAro(ctx, aro, cx, cy, r1, r2, medioAlto = r2) {
     const c = aro.colores;
     const x0 = cx - r2, y0 = cy - r2, lado = 2 * r2, pisa = Math.max(0.5, r2 / 800);
     ctx.save();
@@ -46,12 +52,12 @@ export function pintarDibujoAro(ctx, aro, cx, cy, r1, r2) {
         ctx.fillStyle = c[1];
         ctx.fillRect(cx - pisa, y0 - 2, r2 + 2 + pisa, lado + 4);
     } else if (aro.dibujo === 'franjas') {
-        const alto = lado / c.length;
-        c.forEach((color, i) => {
-            if (!i) return;
-            ctx.fillStyle = color;
-            ctx.fillRect(x0 - 2, y0 + i * alto - pisa, lado + 4, i === c.length - 1 ? alto + 2 + pisa : alto + 2 * pisa);
-        });
+        const n = franjasDe(aro), alto = (2 * medioAlto) / n;
+        for (let i = 1; i < n; i++) {
+            const y = cy - medioAlto + i * alto - pisa;
+            ctx.fillStyle = c[i % c.length];
+            ctx.fillRect(x0 - 2, y, lado + 4, i === n - 1 ? cy + r2 + 2 - y : alto + 2 * pisa);
+        }
     } else if (aro.dibujo === 'bastones') {
         const ancho = lado / aro.cantidad;
         for (let i = 0; i < aro.cantidad; i++) {

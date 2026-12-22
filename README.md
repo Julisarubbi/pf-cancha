@@ -258,8 +258,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
   Los dibujos del aro están en `js/dibujos-aro.js`, para la flecha y el taller. La flecha y los nombres pueden tomar los
   colores de una bandera o de un escudo (`js/colores-de.js`, que los lee de la imagen): se aplican solos y quedan al
-  lado de cada campo para probar otras combinaciones. En la compu, la edición va en columnas con la vista previa fija
+  lado de cada campo para probar otras combinaciones. En la compu, la edición (y las de Pan y queso, 11 ideal y Censo de
+  hinchas: la clase `edicion-ancha`, en `css/app.css`) va en columnas con la vista previa fija
   (tres desde 1500 px de ancho) y el orden también se cambia arrastrando el número de cada jugador.
+  Los colores se le pueden poner a varios nombres a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
+  de cada uno se ajusta sin salir: abre «Ajustar» del taller con los de la edición (`ajustarDesdeJuego`, en
+  `js/taller.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
+  Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En
+  «Franjas», `franjas` dice cuántas (de 2 a 12, alternando los colores; sin elegir, una por color), acá y en el taller.
 - **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
   cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
   completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,
@@ -274,7 +280,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   último que tenga un solo voto, de derecha a izquierda, y el que vuelve entra con lo que ya sumaba; al final el número
   del primero queda amarillo. El video sale sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura) y
   arranca en el segundo 0 del video cargado, así calza solo encima. El escudo y su número apoyan en la
-  misma línea, sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
+  misma línea (el borde negro del número incluido), sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
   `meta`, `porFila`, `max` y `fin`; cada marca es `{ k, cat }`: la persona y su equipo. Los números usan
   `fonts/montserrat-numeros.woff2` (Montserrat 900, solo los números; licencia en `fonts/OFL-Montserrat.txt`).
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),

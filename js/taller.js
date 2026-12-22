@@ -29,7 +29,7 @@ import { edicionesDeDuelos, llevarADuelos } from './duelos.js';
 import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { AJUSTES_LUZ, luzLimpia, fotoConLuz } from './luz.js';
-import { DIBUJOS_ARO, EQUIPOS_ARO, aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
+import { DIBUJOS_ARO, EQUIPOS_ARO, FRANJAS_MAX, franjasDe, aroLimpio, pintarDibujoAro } from './dibujos-aro.js';
 
 const N = 3375;
 const C = N / 2;
@@ -463,6 +463,7 @@ export function pantallaTaller(raiz, partes) {
     app = raiz;
     app.onclick = null;
     pintarAjustar = null;
+    if (partes[1] !== 'ajustar') prestada = null;
     if (partes[1] === 'subir') return pantallaSubir();
     if (partes[1] === 'ajustar') return pantallaAjustar();
     if (partes[1] === 'tanda') return pantallaTanda();
@@ -907,14 +908,76 @@ const pilas = new Map(); // lo que se puede deshacer, por jugador
 const rehechas = new Map(); // lo que se deshizo y se puede rehacer (⌘⇧Z), por jugador
 let guardarLuego = 0;
 
+// Ajustar desde otro juego (PF, 21/12/2026: «que yo pueda ajustarla ya estando acá, en el Mano a mano»): la misma
+// pantalla, con los jugadores de esa edición en lugar de la tanda del taller, que queda como estaba. Al volver, por el
+// botón o por donde sea, el juego pregunta con ajustadosDesdeJuego() cuáles cambiaron, para armar de nuevo su gráfica.
+let prestada = null; // { ids, titulo, volver, firmas, otraFoto }
+const firmaDe = (j) => JSON.stringify([j.A, j.luz, j.aro, j.pais, j.w, j.h]);
+export function ajustarDesdeJuego({ ids, cual, titulo, volver }) {
+    const todos = leerJugadores();
+    const van = ids.filter((id) => todos.some((j) => j.id === id));
+    prestada = { ids: van, titulo, volver, firmas: new Map(todos.filter((j) => van.includes(j.id)).map((j) => [j.id, firmaDe({ ...j, A: limitar(j.A, j.w, j.h) })])), otraFoto: new Set() };
+    actual = Math.max(0, van.indexOf(cual));
+    location.hash = '#/taller/ajustar';
+}
+export function ajustadosDesdeJuego() {
+    if (!prestada) return [];
+    guardarYa();
+    const { firmas, otraFoto } = prestada;
+    prestada = null;
+    return leerJugadores().filter((j) => firmas.has(j.id) && (otraFoto.has(j.id) || firmas.get(j.id) !== firmaDe({ ...j, A: limitar(j.A, j.w, j.h) }))).map((j) => j.id);
+}
+// Cuál de la biblioteca es la gráfica de un juego, para las que se sumaron antes de guardar de quién eran: por el
+// nombre (SCHIAVI es Flaco Schiavi) y, si no alcanza, por la imagen.
+export async function buscarEnTaller(nombre, foto) {
+    const todos = leerJugadores();
+    const palabras = (t) => sinTildes(t).split(/[^a-z0-9]+/).filter(Boolean);
+    const mias = palabras(nombre);
+    const porNombre = mias.length ? todos.filter((j) => { const p = palabras(j.nombre); return mias.every((x) => p.includes(x)); }) : [];
+    if (porNombre.length === 1) return porNombre[0].id;
+    if (!foto) return null;
+    const N = 40;
+    const leer = async (src) => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = N;
+        const c = cv.getContext('2d', { willReadFrequently: true });
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(await cargarImagen(typeof src === 'string' ? await (await fetch(src)).blob() : src), 0, 0, N, N);
+        return c.getImageData(0, 0, N, N).data;
+    };
+    let mejor = null, menos = 14; // lo que se acepta de diferencia, de 0 a 255
+    try {
+        const mia = await leer(foto);
+        for (const j of porNombre.length ? porNombre : todos) {
+            const otra = await armarPNG(j, 160).then(leer).catch(() => null);
+            if (!otra) continue;
+            let s = 0;
+            for (let k = 0; k < mia.length; k++) s += Math.abs(mia[k] - otra[k]);
+            if (s / mia.length < menos) [mejor, menos] = [j.id, s / mia.length];
+        }
+    } catch {
+        return null;
+    }
+    return mejor;
+}
+
 function tandaActual() {
     const todos = leerJugadores();
-    const ids = leerTanda();
+    const ids = prestada ? prestada.ids : leerTanda();
     return ids.map((id) => todos.find((j) => j.id === id)).filter(Boolean);
 }
-function guardarCambio(j) {
+let porGuardar = null;
+function guardarYa() {
     clearTimeout(guardarLuego);
-    guardarLuego = setTimeout(() => guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, luz: j.luz, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x))), 250);
+    const j = porGuardar;
+    porGuardar = null;
+    if (j) guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, A: j.A, luz: j.luz, hecha: j.hecha, nombre: j.nombre, pais: j.pais } : x)));
+}
+function guardarCambio(j) {
+    if (porGuardar && porGuardar.id !== j.id) guardarYa();
+    clearTimeout(guardarLuego);
+    porGuardar = j;
+    guardarLuego = setTimeout(guardarYa, 250);
 }
 
 // Los íconos de los botones del jugador (editar, otra foto, borrar), del mismo trazo que los demás.
@@ -936,14 +999,14 @@ function pantallaAjustar() {
     const toque = matchMedia('(pointer: coarse)').matches;
     app.innerHTML = `
 <section class="pagina taller taller-ajustar">
-  <div class="arriba"><a class="volver" href="#/taller">${flecha} Biblioteca</a><p class="marca">PF CANCHA</p></div>
+  <div class="arriba"><a class="volver" href="${prestada ? prestada.volver : '#/taller'}">${flecha} ${prestada ? esc(prestada.titulo) : 'Biblioteca'}</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" id="taller-titulo"></h1>
   <p class="taller-pais"><img class="taller-bandera" id="taller-bandera" alt="" hidden><canvas class="taller-bandera taller-colores" id="taller-colores" width="44" height="44" hidden></canvas><span id="taller-pais"></span></p>
   <div class="taller-acciones" role="group" aria-label="El jugador">
     <button type="button" data-datos title="Nombre, país y aro">${ICONO_EDITAR}Editar</button>
     <label title="Otra foto del mismo jugador, con el mismo ajuste">${ICONO_FOTO}Otra foto<input type="file" id="taller-otra-foto" accept="image/*" hidden></label>
-    <button type="button" data-duplicar title="Una copia, para hacerla con otro aro">${ICONO_DUPLICAR}Duplicar</button>
-    <button type="button" class="peligro" data-borrar-aca>${ICONO_BORRAR}Borrar</button>
+    ${prestada ? '' : `<button type="button" data-duplicar title="Una copia, para hacerla con otro aro">${ICONO_DUPLICAR}Duplicar</button>
+    <button type="button" class="peligro" data-borrar-aca>${ICONO_BORRAR}Borrar</button>`}
   </div>
   <p class="taller-ayuda">${toque ? 'Movela con un dedo; con dos, agrandala o girala. También con los botones ↺ ↻ − +.' : 'Arrastrala para moverla; con ↺ ↻ la girás y con − + la agrandás. También pellizcando el trackpad sobre la foto, o con las flechas del teclado.'} La foto no se sale de sus bordes: si se frena, es que llegó al borde de la foto.</p>
   <div class="taller-lienzo" id="taller-lienzo"><canvas id="taller-grande"></canvas></div>
@@ -967,10 +1030,10 @@ function pantallaAjustar() {
   <button type="button" class="boton taller-listo" id="taller-listo">Listo, el siguiente</button>
   <p class="taller-chica" id="taller-chica" hidden></p>
   <div class="taller-tanda-lado">
-    <h2 class="rotulo">La tanda</h2>
+    <h2 class="rotulo">${prestada ? `Los de ${esc(prestada.titulo)}` : 'La tanda'}</h2>
     <p class="taller-ayuda">Así se ven juntos. El que estás ajustando cambia acá mientras lo movés. Tocá cualquiera para ajustarlo.</p>
     <div class="taller-grilla taller-grilla-tanda" id="taller-tanda">${htmlMinis(tanda, { actual: tanda[actual].id, hechas: true })}</div>
-    <button type="button" class="boton gris" data-ir-tanda>Ver la tanda y guardar los PNG</button>
+    ${prestada ? '' : '<button type="button" class="boton gris" data-ir-tanda>Ver la tanda y guardar los PNG</button>'}
   </div>
 </section>`;
     const lienzo = document.getElementById('taller-lienzo');
@@ -1006,6 +1069,7 @@ function pantallaAjustar() {
             const nuevo = { w, h, luz: null, A: limitar(llevar(j.A), w, h), A0: limitar(llevar(j.A0 ?? j.A), w, h) };
             Object.assign(j, nuevo);
             guardarJugadores(leerJugadores().map((x) => (x.id === j.id ? { ...x, ...nuevo } : x)));
+            prestada?.otraFoto.add(j.id);
             pilas.delete(j.id); // lo de antes de deshacer era de la otra foto
             rehechas.delete(j.id);
             const vista = achicada(img, LADO_VISTA);
@@ -1084,7 +1148,7 @@ function pantallaAjustar() {
             bGuias.textContent = conGuias ? 'Sin guías' : 'Con guías';
             bGuias.classList.toggle('activo', conGuias);
             const quedan = tanda.filter((x) => !x.hecha && x !== j).length;
-            document.getElementById('taller-listo').textContent = quedan ? 'Listo, el siguiente' : 'Listo, ver la tanda';
+            document.getElementById('taller-listo').textContent = prestada ? 'Listo, volver al juego' : quedan ? 'Listo, el siguiente' : 'Listo, ver la tanda';
         });
     }
     const cambio = () => {
@@ -1314,6 +1378,7 @@ function pantallaAjustar() {
     document.getElementById('taller-listo').onclick = () => {
         jug().hecha = true;
         guardarCambio(jug());
+        if (prestada) return (location.hash = prestada.volver);
         const sig = tanda.findIndex((x, i) => i > actual && !x.hecha);
         const otro = tanda.findIndex((x) => !x.hecha);
         if (sig < 0 && otro < 0) {
@@ -1425,6 +1490,7 @@ function htmlAro(b, todos) {
   ${b.colores ? `<div class="taller-equipos" role="group" aria-label="Equipos">${EQUIPOS_ARO.map((q, i) => `<button type="button" class="chip${a.nombre === q.nombre ? ' activo' : ''}" data-equipo-aro="${i}"><canvas width="40" height="40" aria-hidden="true"></canvas>${esc(q.nombre)}</button>`).join('')}</div>
   <div class="taller-aro-dibujos" role="radiogroup" aria-label="Cómo se pinta">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" role="radio" aria-checked="${a.dibujo === k}" data-aro-dibujo="${k}">${t}</button>`).join('')}</div>
   ${a.dibujo === 'banda' ? `<div class="taller-aro-dibujos" role="radiogroup" aria-label="Hacia dónde va la banda"><button type="button" class="chip${a.sentido !== 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido !== 'sube'}" data-aro-sentido="baja">↘ Baja</button><button type="button" class="chip${a.sentido === 'sube' ? ' activo' : ''}" role="radio" aria-checked="${a.sentido === 'sube'}" data-aro-sentido="sube">↗ Sube</button></div>` : ''}
+  ${a.dibujo === 'franjas' ? `<label class="taller-campo taller-aro-cantidad"><span>Franjas: <b>${franjasDe(a)}</b></span><input type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${franjasDe(a)}" data-aro-franjas></label>` : ''}
   ${['bastones', 'salvavidas'].includes(a.dibujo) ? `<label class="taller-campo taller-aro-cantidad"><span>${a.dibujo === 'bastones' ? 'Bastones' : 'Pedazos de cada color'}: <b>${a.cantidad}</b></span><input type="range" min="4" max="24" step="1" value="${a.cantidad}" data-aro-cantidad></label>` : ''}` : ''}`;
 }
 // `subida`: la foto todavía no está en la biblioteca (pantalla «Subir fotos»): sin «Borrar» y, si hay varias, con
@@ -1497,7 +1563,12 @@ function hojaDatos({ titulo, j, b, todos, subida, guardarTodas, guardar, despues
         else if (t.id === 'taller-pais-elegir') b.pais = t.value;
         else if (t.id === 'taller-aro-nombre') b.aro.nombre = t.value;
         else if (t.dataset.aroColor !== undefined) b.aro.colores[+t.dataset.aroColor] = t.value.toUpperCase();
-        else if (t.dataset.aroCantidad !== undefined) {
+        else if (t.dataset.aroFranjas !== undefined) {
+            b.aro.franjas = +t.value;
+            t.value = franjasDe(b.aro);
+            const rotulo = t.previousElementSibling?.querySelector('b');
+            if (rotulo) rotulo.textContent = t.value;
+        } else if (t.dataset.aroCantidad !== undefined) {
             b.aro.cantidad = +t.value;
             const rotulo = t.previousElementSibling?.querySelector('b');
             if (rotulo) rotulo.textContent = t.value;

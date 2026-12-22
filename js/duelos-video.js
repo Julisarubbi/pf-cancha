@@ -341,7 +341,7 @@ export function lienzoFlecha(f, abre) {
     adentro.height = cv.height;
     const a = adentro.getContext('2d');
     a.setTransform(Q, 0, 0, Q, MEDIO_ANCHO * Q, MEDIO_ALTO * Q);
-    pintarDibujoAro(a, f, 0, 0, 0, Math.hypot(MEDIO_ANCHO, MEDIO_ALTO) + 4);
+    pintarDibujoAro(a, f, 0, 0, 0, Math.hypot(MEDIO_ANCHO, MEDIO_ALTO) + 4, L * Math.sin(ANG) + GRUESO / 2);
     a.globalCompositeOperation = 'destination-in';
     a.lineCap = 'round';
     a.lineJoin = 'round';

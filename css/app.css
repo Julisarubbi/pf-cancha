@@ -1798,6 +1798,8 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 }
 
 /* Mano a mano (js/duelos.js) */
+.formacion-club .censo-caras { flex: none; flex-direction: row; gap: 0; }
+.formacion-club .censo-caras > * { width: 34px; height: 34px; }
 .formacion-club .duelos-tarjeta-flecha { flex: none; width: 46px; height: 46px; display: block; }
 .duelos-tarjeta-flecha canvas { width: 46px; height: 46px; display: block; }
 .duelos-lista { display: flex; flex-direction: column; gap: 8px; }
@@ -1830,6 +1832,17 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .duelos-nombre span { display: block; padding: 3px 12px; font: 16px/1.3 Anton, Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; transform: skewX(-10deg); }
 .taller-mini .duelos-orden { position: absolute; top: 0; right: 0; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px; background: var(--queda); color: var(--fondo); font: 15px/26px Anton, Impact, sans-serif; }
 .taller-mini .duelos-orden[hidden] { display: none; }
+.duelos-nombres { user-select: none; -webkit-user-select: none; }
+.duelos-nombre.primero { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--queda); }
+.duelos-varios, .duelos-ajustar-vista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.duelos-varios:empty, .duelos-ajustar-vista:empty { display: none; }
+#duelos-estado.error { color: var(--va); }
+.chip.duelos-ajustar { flex: none; width: 32px; height: 56px; padding: 0; align-items: center; justify-content: center; border-radius: 8px; }
+
+/* La vista previa del censo, en la pantalla de sus datos. */
+.censo-vista-nota { margin: 18px 0 10px; font-size: 14px; color: var(--suave); }
+.censo-vista { display: block; width: 100%; max-width: 640px; height: auto; margin-bottom: 18px; border-radius: 14px; background: radial-gradient(#24352a, #111a14); }
+
 /* Los colores de una bandera o de un equipo (js/colores-de.js). */
 .colores-elegir { align-self: flex-start; }
 .colores-ref { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; color: var(--suave); }
@@ -1859,13 +1872,15 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
    edita. En una ventana grande, tres columnas: los jugadores, la vista previa y los ajustes. */
 .cat-bloques.duelos-uno { margin-bottom: 0; }
 .cat-bloques.duelos-otros { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--borde); }
-.duelos-solo-compu { display: none; }
+.duelos-solo-compu, .chip.duelos-solo-compu { display: none; }
 @media (min-width: 1024px) and (pointer: fine) {
-    .pagina.duelos-pagina, .pagina.duelos-sumar-pagina { max-width: 1240px; padding: 28px 40px 150px; }
-    .pagina.duelos-lista-pagina { max-width: 980px; padding: 36px 40px 56px; }
-    .duelos-lista-pagina .pyq-nueva { width: 100%; max-width: 320px; }
-    .duelos-lista-pagina .bajada { max-width: 640px; }
+    .pagina.edicion-ancha, .pagina.sumar-ancha { max-width: 1240px; padding: 28px 40px 150px; }
+    .pagina.lista-ancha { max-width: 980px; padding: 36px 40px 56px; }
+    .lista-ancha .pyq-nueva { width: 100%; max-width: 320px; }
+    .lista-ancha .bajada { max-width: 640px; }
     .duelos-solo-compu { display: inline; }
+    .chip.duelos-solo-compu { display: inline-flex; }
+    .duelos-ajustar-vista { margin: 10px 0; }
     .duelos-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); grid-template-areas: 'nom ve' 'uno ve' 'otros ve'; grid-template-rows: auto auto 1fr; gap: 0 32px; align-items: start; }
     .duelos-ve { grid-area: ve; position: sticky; top: 20px; }
     .duelos-uno { grid-area: uno; }
@@ -1884,18 +1899,35 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .duelos-foto:hover { box-shadow: 0 0 0 3px var(--queda); }
     .duelos-datos { flex-direction: row; align-items: center; gap: 12px; }
     .duelos-pagina .duelos-datos input { height: 40px; }
-    .duelos-datos small { flex: none; width: 92px; font-size: 12px; line-height: 1.25; }
+    .pyq-duelos { gap: 5px; }
+    .pyq-duelo { padding: 6px 10px 8px; }
+    .pyq-duelo.uno { grid-template-columns: 130px minmax(0, 1fr); padding: 5px 10px; }
+    .pyq-duelo.uno .pyq-lugar { grid-column: 1; }
+    .pyq-foto { transition: box-shadow 0.12s; }
+    a.pyq-foto:hover { box-shadow: 0 0 0 3px var(--queda); }
+    .sumar-ancha .pyq-foto-datos { max-width: 520px; }
+    .censo-datos .censo-vista { max-width: none; margin: 0; }
+    .censo-datos .censo-vista-nota { margin-top: 0; }
+    .duelos-datos small { flex: none; width: 74px; font-size: 12px; line-height: 1.25; }
     .duelos-fila.agarrada { opacity: 0.35; }
     .duelos-fila.antes::before, .duelos-fila.despues::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--queda); }
     .duelos-fila.antes::before { top: -4px; }
     .duelos-fila.despues::before { bottom: -4px; }
-    .duelos-sumar-pagina .pyq-grilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px 14px; }
-    .duelos-sumar-pagina .pyq-buscar { max-width: 440px; }
+    .sumar-ancha .pyq-grilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px 14px; }
+    .sumar-ancha .pyq-buscar { max-width: 440px; }
 }
 @media (min-width: 1500px) and (pointer: fine) {
-    .pagina.duelos-pagina { max-width: 1840px; }
-    .pagina.duelos-pagina + .barra-abajo > div { max-width: 1760px; }
+    .pagina.edicion-ancha { max-width: 1840px; }
+    .pagina.edicion-ancha + .barra-abajo > div { max-width: 1760px; }
     .duelos-cuerpo { grid-template-columns: minmax(0, 500px) minmax(0, 1fr) minmax(0, 400px); grid-template-areas: 'nom ve otros' 'uno ve otros'; grid-template-rows: auto 1fr; gap: 0 32px; }
+    .duelos-cuerpo.equipos-antes { grid-template-columns: minmax(0, 420px) minmax(0, 1fr) minmax(0, 500px); }
+    .equipos-antes .pyq-equipos { grid-template-columns: minmax(0, 1fr); }
+    /* Cada equipo, en tres renglones: así entran los dos sin bajar. */
+    .equipos-antes .pyq-equipo { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px; }
+    .equipos-antes .pyq-equipo > :nth-child(n + 3) { grid-column: 1 / -1; }
+    .equipos-antes .pyq-equipo > div.cat-campo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+    .equipos-antes .pyq-equipo > div.cat-campo > span { grid-column: 1 / -1; }
+    .equipos-antes .pyq-equipo > div.cat-campo .filtros { flex-wrap: nowrap; }
     .cat-bloques.duelos-otros { margin-top: 6px; padding-top: 0; border-top: 0; }
 }
 .pyq-elegir.duelos-elegir { --club: #1b2a21; --letra: #FFFFFF; }

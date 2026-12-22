@@ -162,13 +162,14 @@ const tramo = (t, a, d) => cl((t - a) / d);
 const lerp = (a, b, q) => a + (b - a) * q;
 const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const BORDE = 46, ARRIBA = 1235; // el margen de los costados de la plantilla de portada y el centro de la primera fila
+const BORDE_LETRA = 0.21; // el borde negro de los números, en partes de su tamaño (la mitad queda por fuera)
 function numero(c, s, x, y, tam, color, lado = 'center', linea = 'middle') {
     c.font = `900 ${tam}px ${LETRA}`;
     c.textAlign = lado;
     c.textBaseline = linea;
     c.lineJoin = 'round';
     c.strokeStyle = '#000000';
-    c.lineWidth = tam * 0.21;
+    c.lineWidth = tam * BORDE_LETRA;
     c.strokeText(s, x, y);
     c.fillStyle = color;
     c.fillText(s, x, y);
@@ -228,7 +229,8 @@ function escudo(c, e, x, y, T, alfa, votos, color) {
         }
     }
     c.restore();
-    if (votos > 1) numero(c, `x${votos}`, 0, T * BASE, T * NUMERO, color, 'center', 'alphabetic');
+    // El borde negro termina en la base del escudo: no asoma por debajo.
+    if (votos > 1) numero(c, `x${votos}`, 0, T * (BASE - (NUMERO * BORDE_LETRA) / 2), T * NUMERO, color, 'center', 'alphabetic');
     c.restore();
 }
 // La escena entera, en el cuadro de 1080 × 1920.

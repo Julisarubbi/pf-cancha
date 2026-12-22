@@ -261,7 +261,7 @@ function pantallaEdiciones(app) {
 </a>`;
     }).join('');
     app.innerHTML = `
-<section class="pagina formacion-pagina">
+<section class="pagina formacion-pagina lista-ancha">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
   <h1 class="titulo">${esc(M.titulo)}</h1>
   <p class="bajada">${esc(M.bajada)}</p>
@@ -314,12 +314,15 @@ function pantallaEdicion(app, ed0) {
         const cuales = M.dos ? 'duelos' : 'puestos';
         const vistas = M.dos ? [['presentacion', 'Al empezar'], ['duelo', 'Un duelo'], ['final', 'Al terminar']] : [['presentacion', 'Al empezar'], ['duelo', 'En un puesto'], ['final', 'Al terminar']];
         app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina">
+<section class="pagina formacion-pagina pyq-pagina edicion-ancha">
   <div class="arriba"><a class="volver" href="#/${M.id}">${flecha} ${esc(M.titulo)}</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
-  <label class="cat-campo pyq-nombre"><span>Nombre de la edición</span><input type="text" id="pyq-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="duelos-cuerpo equipos-antes">
+  <label class="cat-campo pyq-nombre duelos-nom"><span>Nombre de la edición</span><input type="text" id="pyq-nombre" value="${esc(ed.nombre)}" maxlength="60"></label>
+  <div class="duelos-ve">
   <div class="filtros formacion-vista-modo"><span>Así se ve</span>${vistas.map(([v, t]) => `<button class="chip${vistaEstado === v ? ' activo' : ''}" data-vista="${v}">${t}</button>`).join('')}</div>
   <canvas class="formacion-vista pyq-vista" id="pyq-vista" width="1920" height="1080" aria-label="Vista previa"></canvas>
-  <div class="cat-bloques">
+  </div>
+  <div class="cat-bloques duelos-uno">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>1</span>${M.dos ? 'Los equipos' : 'El equipo'}</h2></div>
       <p class="cat-bloque-nota">${M.dos ? 'El de la izquierda y el de la derecha: van en el cartel de arriba y en el aro de cada jugador.' : 'Va en el cartel de arriba y en el aro de cada jugador.'} Al elegir la bandera o el escudo, el color sale de ahí (lo podés cambiar).</p>
@@ -333,12 +336,15 @@ function pantallaEdicion(app, ed0) {
       ${M.dos ? `<div class="pyq-pares"><span>Pares en la presentación</span><button class="chip" data-pares="-1" aria-label="Uno menos"${ed.pares <= PARES.min ? ' disabled' : ''}>−</button><b>${ed.pares}</b><button class="chip" data-pares="1" aria-label="Uno más"${ed.pares >= Math.min(PARES.max, L.length) ? ' disabled' : ''}>+</button></div>
       <p class="cat-bloque-nota">Al empezar pasan de a dos, sin nombres, de los delanteros para atrás; el último par es el de los arqueros, que se queda: es el primer duelo.</p>` : ''}
     </section>
+  </div>
+  <div class="cat-bloques duelos-otros">
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>3</span>${M.dos ? 'Los duelos' : 'Los jugadores'}</h2></div>
       <p class="cat-bloque-nota">${M.dos ? 'Uno por puesto, en este orden (el arquero primero).' : 'En el orden en que los nombra: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros, cada línea de derecha a izquierda.'} Escribí el nombre como querés que se lea en la placa; tocá el círculo para ponerle la foto (de la biblioteca del taller de gráficas o subida).</p>
       <div class="pyq-duelos">${filas}</div>
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
+  </div>
   </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
@@ -508,7 +514,7 @@ function pantallaFoto(app, ed, k, lado) {
     const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
     const pasa = (j) => !buscarFoto || sinTildes(j.nombre).includes(sinTildes(buscarFoto));
     app.innerHTML = `
-<section class="pagina formacion-pagina pyq-pagina-foto">
+<section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
   <h1 class="titulo">${esc(k === 'dt' ? 'DT' : nombreDelLugar(L[k]))}</h1>
   <p class="bajada">${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}${e.anio.trim() ? ` ${esc(e.anio.trim())}` : ''}</p>
