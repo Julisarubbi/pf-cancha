@@ -87,7 +87,7 @@ export function coloresDeClub(club) {
 const coloresDe = (r) => ({ ...coloresDeClub(null), ...(r.coloresBase ?? {}), ...Object.fromEntries(Object.entries(r.colores ?? {}).filter(([, v]) => HEX.test(v))) });
 
 // ---------- Dónde va cada uno (lo arma solo; después se puede mover a mano) ----------
-const ALTURA = { ARQ: 0.1, DEF: 0.34, MED: 0.6, DEL: 0.86 };
+const ALTURA = { ARQ: 0.1, DEF: 0.325, MED: 0.575, DEL: 0.81 }; // los delanteros, con su camiseta adentro de la cancha
 const ANCHOS = { 1: [0], 2: [0.3, -0.3], 3: [0.55, 0, -0.55], 4: [0.72, 0.25, -0.25, -0.72], 5: [0.8, 0.4, 0, -0.4, -0.8], 6: [0.85, 0.51, 0.17, -0.17, -0.51, -0.85] };
 // titulares: [[nombre, apellido, línea, orden], …] (js/formaciones.js) → el lugar de cada uno ({ u, v }). El orden va de
 // derecha a izquierda: el 1 de los defensores es el lateral derecho, que en la cancha va a la derecha.
@@ -103,7 +103,7 @@ export function lugaresSolos(titulares) {
 }
 
 // ---------- La cancha (en medidas de la escena: 1080 de ancho) ----------
-const ESC = { cx: 540, yb: 1440, yt: 850, Wb: 1040, d: 0.5, marcador: 775 };
+const ESC = { cx: 540, yb: 1440, yt: 850, Wb: 1040, d: 0.5, marcador: 740 }; // marcador: la tira termina antes de la cancha y no tapa las camisetas de los delanteros
 const s1 = 1 / (1 + ESC.d);
 const sv = (v) => 1 / (1 + ESC.d * v);
 const Y = (v) => ESC.yb - ((ESC.yb - ESC.yt) * (1 - sv(v))) / (1 - s1);
@@ -250,6 +250,33 @@ function escena(c, t, r, marcas, cajas) {
     c.stroke();
     c.restore();
 
+    // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira. Va antes que los jugadores: si a
+    // uno se lo sube hasta el borde, su camiseta queda por delante (PF, 22/12/2026: la tira tapaba las de los delanteros).
+    const pm = easeOut(av(t, e0 + 0.15, 0.45));
+    if (pm > 0) {
+        const y = ESC.marcador - 30 * (1 - pm);
+        c.save();
+        c.globalAlpha *= pm;
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,.5)';
+        c.shadowBlur = 24;
+        c.shadowOffsetY = 8;
+        inclinado(c, ESC.cx, y, 560, 92, k.marcador);
+        c.restore();
+        const club = imagenes.get(r.escudos?.club) ?? null, rival = imagenes.get(r.escudos?.rival) ?? null;
+        const [izq, der] = p.local ? [club, rival] : [rival, club];
+        const [gi, gd] = p.local ? [p.gl, p.gr] : [p.gr, p.gl];
+        escudo(c, izq, ESC.cx - 205, y, 76);
+        escudo(c, der, ESC.cx + 205, y, 76);
+        texto(c, `${gi} - ${gd}`, ESC.cx, y - 6, '64px Anton, Impact, sans-serif', k.marcadorLetra);
+        const tira = String(p.tira || p.titulo || '').toUpperCase();
+        if (tira) {
+            c.translate(ESC.cx, y + 64);
+            placa(c, tira, tamQueEntra(c, tira, 30, 640), k.tira, k.tiraLetra, null);
+        }
+        c.restore();
+    }
+
     // Los jugadores.
     const orden = ordenDe(ts);
     const dijo = new Map(marcas.filter((a) => t >= a.momento).map((a) => [a.i, a.momento]));
@@ -308,32 +335,6 @@ function escena(c, t, r, marcas, cajas) {
 
     // El cartel LED al pie de la cancha, en sus tramos.
     cartel(c, t, r, k);
-
-    // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira.
-    const pm = easeOut(av(t, e0 + 0.15, 0.45));
-    if (pm > 0) {
-        const y = ESC.marcador - 30 * (1 - pm);
-        c.save();
-        c.globalAlpha *= pm;
-        c.save();
-        c.shadowColor = 'rgba(0,0,0,.5)';
-        c.shadowBlur = 24;
-        c.shadowOffsetY = 8;
-        inclinado(c, ESC.cx, y, 560, 92, k.marcador);
-        c.restore();
-        const club = imagenes.get(r.escudos?.club) ?? null, rival = imagenes.get(r.escudos?.rival) ?? null;
-        const [izq, der] = p.local ? [club, rival] : [rival, club];
-        const [gi, gd] = p.local ? [p.gl, p.gr] : [p.gr, p.gl];
-        escudo(c, izq, ESC.cx - 205, y, 76);
-        escudo(c, der, ESC.cx + 205, y, 76);
-        texto(c, `${gi} - ${gd}`, ESC.cx, y - 6, '64px Anton, Impact, sans-serif', k.marcadorLetra);
-        const tira = String(p.tira || p.titulo || '').toUpperCase();
-        if (tira) {
-            c.translate(ESC.cx, y + 64);
-            placa(c, tira, tamQueEntra(c, tira, 30, 640), k.tira, k.tiraLetra, null);
-        }
-        c.restore();
-    }
 }
 
 // ---------- El cartel LED ----------
