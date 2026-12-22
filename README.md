@@ -251,7 +251,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   puesto por puesto, el hincha elige con cuál de los dos se queda; el elegido vuela a su lugar en la cancha en
   perspectiva y al final queda el once que armó. Pantallas en `js/panyqueso.js`: las ediciones, cada edición (los dos
   equipos con su nombre, año, bandera de `banderas/` o escudo de `escudos-pf/` y color; la formación: 4-3-3, 4-4-2,
-  3-5-2, 4-2-3-1 con los volantes adelantados o fútbol 7 2-3-1; cuántos pares pasan en la presentación, y un duelo
+  3-5-2, 3-4-3, 4-2-3-1 con los volantes adelantados o fútbol 7 2-3-1; cuántos pares pasan en la presentación, y un duelo
   por puesto, el arquero primero, con la vista previa), la foto de cada jugador (de la biblioteca del taller de gráficas,
   con su encuadre, o subida, con la automática: `circuloDelTaller` y `circuloDeArchivo`, en `js/taller.js`), el juego
   acostado (a la derecha, un botón grande por equipo con el jugador, VOLVER y TERMINAR) y cargar video. Se guardan en

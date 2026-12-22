@@ -91,6 +91,7 @@ export const FORMACIONES_PYQ = {
     '4-3-3': { texto: '4-3-3', escala: 0.86, lugares: porLineas([1, 4, 3, 3], ['ARQ', 'DEF', 'MED', 'DEL']) },
     '4-4-2': { texto: '4-4-2', escala: 0.86, lugares: porLineas([1, 4, 4, 2], ['ARQ', 'DEF', 'MED', 'DEL']) },
     '3-5-2': { texto: '3-5-2', escala: 0.86, lugares: porLineas([1, 3, 5, 2], ['ARQ', 'DEF', 'MED', 'DEL']) },
+    '3-4-3': { texto: '3-4-3', escala: 0.86, lugares: porLineas([1, 3, 4, 3], ['ARQ', 'DEF', 'MED', 'DEL']) },
     '4-2-3-1': { texto: '4-2-3-1', escala: 0.77, lugares: porLineas([1, 4, 2, 3, 1], ['ARQ', 'DEF', 'VOL', 'ENG', 'DEL'], [0, 0.3, 0.6, 0.7, 1], [null, [-0.76, -0.25, 0.25, 0.76], [-0.36, 0.36], [-0.74, 0, 0.74], null]) },
     '2-3-1': { texto: 'Fútbol 7 · 2-3-1', escala: 0.74, lugares: porLineas([1, 2, 3, 1], ['ARQ', 'DEF', 'MED', 'DEL']) }
 };
