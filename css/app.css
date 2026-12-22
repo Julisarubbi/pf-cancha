@@ -1713,7 +1713,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-foto { flex: none; width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--club); background: var(--fondo); box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--suave); font-size: 10px; font-weight: 800; text-decoration: none; text-align: center; line-height: 1.1; }
 .pyq-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pyq-foto-arriba { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-.pyq-foto-grande { width: 132px; height: 132px; border-width: 5px; font-size: 13px; }
 .pyq-foto-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pyq-foto-botones { display: flex; gap: 8px; }
 .pyq-foto-botones .boton.gris { margin-top: 0; height: 46px; font-size: 14px; white-space: nowrap; }
@@ -1721,6 +1720,19 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-foto-botones [hidden] { display: none; }
 #pyq-foto-estado.error { color: var(--va); }
 @media (max-width: 480px) { .pyq-foto-arriba { flex-direction: column; align-items: center; } .pyq-foto-datos { width: 100%; } }
+/* Ajustar la foto ahí mismo (js/taller.js, montarAjuste): la ficha como sale en el video, y los botones abajo. */
+.foto-ajuste { flex: none; width: 100%; max-width: 400px; }
+.foto-ajuste-lienzo { position: relative; border-radius: 16px; background: #14532a; overflow: hidden; }
+.foto-ajuste-lienzo canvas { width: 100%; height: 100%; display: block; }
+.foto-ajuste-zona { position: absolute; clip-path: circle(50%); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.foto-ajuste-zona:focus { outline: none; }
+.foto-ajuste-lienzo:has(.foto-ajuste-zona:focus-visible) { outline: 2px solid var(--queda); outline-offset: 2px; }
+.foto-ajuste-zona.agarrado { cursor: grabbing; }
+.foto-ajuste-controles { margin-top: 10px; }
+.foto-ajuste [hidden] { display: none; }
+.pyq-ajuste .boton:not(.gris) { flex: none; box-sizing: border-box; min-height: 54px; margin-top: 4px; }
+.pyq-ajuste { flex-direction: column; align-items: center; }
+.pyq-ajuste .pyq-foto-datos { width: 100%; }
 .pyq-buscar { max-width: 420px; margin: 4px 0 12px; }
 .costado.der.pyq-control { gap: 6px; }
 .pyq-elegir { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: 14px; background: var(--club); color: var(--letra); text-align: left; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,.22); }
@@ -2270,6 +2282,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .pyq-foto { transition: box-shadow 0.12s; }
     a.pyq-foto:hover { box-shadow: 0 0 0 3px var(--queda); }
     .sumar-ancha .pyq-foto-datos { max-width: 520px; }
+    .pyq-ajuste { flex-direction: row; align-items: flex-start; gap: 28px; }
     .censo-datos .censo-vista { max-width: none; margin: 0; }
     .censo-datos .censo-vista-nota { margin-top: 0; }
     .duelos-datos small { flex: none; width: 74px; font-size: 12px; line-height: 1.25; }

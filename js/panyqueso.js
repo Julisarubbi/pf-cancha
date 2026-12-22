@@ -17,17 +17,17 @@
 // dice el cartel, y solo el lado a) y fotos ideal:<edición>:<puesto>:a. Cada hincha queda como ronda (juego 'panyqueso'
 // o 'ideal'), con los equipos, los duelos y las fotos de ese momento.
 
-import { FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import { PIEZAS, fichasDe, FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, tiemposIdeal, minimoIdeal, alejaIdeal, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { coloresDeEscudo } from './juntos-video.js';
-import { jugadoresDelTaller, pintarMiniDelTaller, circuloDelTaller, circuloDeArchivo } from './taller.js';
+import { jugadoresDelTaller, pintarMiniDelTaller, ajustableDeArchivo, ajustableDelTaller, ajustableDe, circuloAjustado, montarAjuste } from './taller.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
+import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotoComoImagen, fotosQueEmpiezan } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 
@@ -73,6 +73,9 @@ const claveDe = (m = M) => `pfc:${m.id}:ediciones`;
 // La foto de un jugador: k es el lugar en la formación, o 'dt'.
 const claveFoto = (ed, k, lado, m = M) => `${m.id}:${ed}:${k}:${lado}`;
 const prefijoFotos = (ed, m = M) => `${m.id}:${ed}:`;
+// La subida entera, para volver a ajustarla (ver pantallaFoto). Con otro principio, así las pantallas que leen las fotos
+// de una edición no la cargan.
+const claveEntera = (clave) => `entera:${clave}`;
 const nuevoId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const equipoLimpio = (e, color) => ({
@@ -244,6 +247,7 @@ const finCompleto = (r, aciertos) => (M.dos ? aciertos.at(-1).momento + SIGUE : 
 // ---------- La papelera ----------
 // Al borrar una edición, sus fotos quedan en el almacén con la clave «papelera:<formato>:…» y la edición va en la
 // papelera. Cada formato con su tipo (panyqueso, ideal), así cada una vuelve a su lista.
+const todasLasFotos = async (id, m, antes = '') => [...(await fotosQueEmpiezan(`${antes}${prefijoFotos(id, m)}`)), ...(await fotosQueEmpiezan(`${antes}${claveEntera(prefijoFotos(id, m))}`))];
 for (const m of [MOTOR_PYQ, MOTOR_IDEAL]) {
     registrarEnPapelera(m.id, {
         rotulo: () => `Edición de ${m.titulo}`,
@@ -251,16 +255,16 @@ for (const m of [MOTOR_PYQ, MOTOR_IDEAL]) {
             const ed = edicionLimpia(it.ed, m);
             if (!ed) return 'No se pudo recuperar.';
             if (edicionDe(ed.id, m)) return 'Ya hay una edición con ese nombre.';
-            for (const f of await fotosQueEmpiezan(`papelera:${prefijoFotos(ed.id, m)}`)) await moverFoto(f.clave, f.clave.slice('papelera:'.length));
+            for (const f of await todasLasFotos(ed.id, m, 'papelera:')) await moverFoto(f.clave, f.clave.slice('papelera:'.length));
             return guardarEdiciones([...ediciones(m), ed], m) ? '' : 'No hay lugar en el celular.';
         },
         borrar: async (it) => {
-            for (const f of await fotosQueEmpiezan(`papelera:${prefijoFotos(it.ed?.id ?? '-', m)}`)) await borrarFoto(f.clave);
+            for (const f of await todasLasFotos(it.ed?.id ?? '-', m, 'papelera:')) await borrarFoto(f.clave);
         }
     });
 }
 async function borrarEdicion(ed) {
-    for (const f of await fotosQueEmpiezan(prefijoFotos(ed.id))) await moverFoto(f.clave, `papelera:${f.clave}`);
+    for (const f of await todasLasFotos(ed.id, M)) await moverFoto(f.clave, `papelera:${f.clave}`);
     const item = aLaPapelera({ tipo: M.id, nombre: ed.nombre, ed });
     guardarEdiciones(ediciones().filter((e) => e.id !== ed.id));
     return item;
@@ -505,7 +509,8 @@ function pantallaEdicion(app, ed0) {
             cambiarEdicion(ed0.id, (ed) => (ed.suplentes = ed.suplentes.filter((x) => x.id !== id)));
             fotos.delete(claveFoto(ed0.id, id, 'a'));
             pintar();
-            return borrarFoto(claveFoto(ed0.id, id, 'a')).catch(() => {});
+            const clave = claveFoto(ed0.id, id, 'a');
+            return Promise.all([borrarFoto(clave), borrarFoto(claveEntera(clave))]).catch(() => {});
         }
         if (b.dataset.letraSola !== undefined) {
             cambiarEdicion(ed0.id, (ed) => delete ed.equipos[b.dataset.letraSola].letra);
@@ -587,24 +592,49 @@ function pantallaEdicion(app, ed0) {
 }
 
 // ---------- La foto de un jugador ----------
+// Se guarda como siempre, en su círculo (`clave`), y al lado con qué encuadre salió (`ajuste`: { w, h, A, A0, luz } y,
+// si es de la biblioteca, `taller`: de quién). La subida queda además entera, en `entera:<clave>`, para poder ajustarla
+// otra vez. Las de antes del 22/12/2026 solo tienen el círculo: se ajustan a partir de él (`recortada`).
 let buscarFoto = '';
+let guardarFotoYa = null; // lo que falta guardar de la foto que se está ajustando (al irse de la pantalla)
+async function fotoParaAjustar(clave) {
+    const g = (await fotosQueEmpiezan(clave)).find((f) => f.clave === clave);
+    if (!g) return null;
+    const ya = g.ajuste ?? null;
+    const deTaller = ya?.taller ? await ajustableDelTaller(ya.taller, ya) : null;
+    if (deTaller) return { f: deTaller, taller: ya.taller };
+    const entera = ya && !ya.taller ? await fotoComoImagen(claveEntera(clave)) : null;
+    if (entera) return { f: await ajustableDe(entera, ya), recortada: ya.recortada };
+    const circulo = await fotoComoImagen(clave);
+    return { f: await ajustableDe(circulo), entera: circulo, recortada: true }; // al ajustarla se guarda como entera
+}
+// Va primero el círculo: la pantalla que sigue ya lo lee cambiado.
+function guardarAjustada(clave, { f, taller, entera, recortada }) {
+    const ajuste = { w: f.w, h: f.h, A: f.A, A0: f.A0, luz: f.luz, ...(taller ? { taller } : {}), ...(recortada ? { recortada } : {}) };
+    const circulo = guardarFoto(clave, circuloAjustado(f), { fecha: Date.now(), ajuste });
+    const otra = entera ? guardarFoto(claveEntera(clave), entera, { fecha: Date.now() }) : taller ? borrarFoto(claveEntera(clave)) : null;
+    return Promise.all([circulo, otra?.catch(() => {})]); // sin lugar para la entera, queda el círculo
+}
 function pantallaFoto(app, ed, k, lado) {
-    const e = ed.equipos[lado === 'a' ? 0 : 1];
+    const cual = lado === 'a' ? 0 : 1;
+    const e = ed.equipos[cual];
     const clave = claveFoto(ed.id, k, lado);
     const volver = `#/${M.id}/${ed.id}`;
+    const toque = matchMedia('(pointer: coarse)').matches;
     const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
     const pasa = (j) => !buscarFoto || sinTildes(j.nombre).includes(sinTildes(buscarFoto));
     app.innerHTML = `
 <section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
   <h1 class="titulo">${esc(rotuloDe(ed, k))}</h1>
-  <p class="bajada">${esc(nombreEquipo(e, lado === 'a' ? 0 : 1))}${e.anio.trim() ? ` ${esc(e.anio.trim())}` : ''}</p>
-  <div class="pyq-foto-arriba" style="--club:${e.color}">
-    <span class="pyq-foto pyq-foto-grande" id="pyq-foto-actual"><span>Sin foto</span></span>
+  <p class="bajada">${esc(nombreEquipo(e, cual))}${e.anio.trim() ? ` ${esc(e.anio.trim())}` : ''}</p>
+  <div class="pyq-foto-arriba pyq-ajuste">
+    <div class="foto-ajuste" id="pyq-ajuste"></div>
     <div class="pyq-foto-datos">
       <label class="cat-campo"><span>Nombre en la placa</span><input type="text" id="pyq-foto-nombre" value="${esc(jugadoresDe(ed, k)[lado].nombre)}" maxlength="30"></label>
-      <div class="pyq-foto-botones"><label class="boton gris pyq-subir">Subir foto<input type="file" accept="image/*" id="pyq-subir" hidden></label><button class="boton gris" data-sacar hidden>Sacar la foto</button></div>
-      <p class="cat-bloque-nota" id="pyq-foto-estado">La subida se acomoda sola en el círculo, como en el taller. Para ajustarla a mano, subila al taller de gráficas y elegila de la biblioteca.</p>
+      <div class="pyq-foto-botones"><label class="boton gris pyq-subir"><span id="pyq-subir-texto">Subir foto</span><input type="file" accept="image/*" id="pyq-subir" hidden></label><button class="boton gris" data-sacar hidden>Sacar la foto</button></div>
+      <p class="cat-bloque-nota" id="pyq-foto-estado" aria-live="polite"></p>
+      <a class="boton" href="${volver}" id="pyq-foto-listo">Listo</a>
     </div>
   </div>
   <h2 class="rotulo">De la biblioteca del taller de gráficas</h2>
@@ -620,54 +650,98 @@ function pantallaFoto(app, ed, k, lado) {
             p.classList.toggle('error', mal);
         }
     };
-    const mostrar = async () => {
-        const f = (await fotosDe(ed.id)).get(clave);
-        const caja = document.getElementById('pyq-foto-actual');
-        if (!caja) return;
-        caja.innerHTML = f ? `<img src="${f}" alt="">` : '<span>Sin foto</span>';
-        app.querySelector('[data-sacar]').hidden = !f;
+    // El ajuste, sobre la ficha tal como sale en el video: con su aro, su insignia y la placa, que tapa la parte de abajo.
+    const eq = equipoDeRonda(e, cual);
+    const p = esSuplente(k) ? null : fichasDe({ formacion: ed.formacion, conDT: true }).at(k === 'dt' ? -1 : k);
+    const letra = p ? p.tam / p.r : 0.38;
+    const nombre = () => document.getElementById('pyq-foto-nombre')?.value ?? '';
+    let actual = null; // { f, taller?, entera?, recortada? }
+    let espera = 0;
+    const guardarYa = () => {
+        clearTimeout(espera);
+        if (!espera || !actual) return null;
+        espera = 0;
+        const x = actual;
+        const pedido = guardarAjustada(clave, x).catch(() => decir('No se pudo guardar el cambio: el celular no tiene lugar.', true));
+        actual = { ...x, entera: null };
+        return pedido;
     };
-    mostrar();
-    const ponerNombre = (nombre) => {
+    guardarFotoYa = guardarYa;
+    const ajuste = montarAjuste(document.getElementById('pyq-ajuste'), {
+        marco: { ancho: 3.1, alto: 2.5, x: 1.55, y: 1.2 },
+        dibujar: (c, x, y, r, foto) => PIEZAS.ficha(c, x, y, r, { nombre: nombre() }, eq, { tam: letra * r, py: y + r * 0.86, foto, dt: k === 'dt', sup: esSuplente(k), tope: r * 2.5 }),
+        alCambiar: () => {
+            clearTimeout(espera);
+            espera = setTimeout(guardarYa, 400);
+        }
+    });
+    prepararPanYQueso({ equipos: [eq] }).then(ajuste.pintar);
+    const mostrar = (x) => {
+        if (!document.getElementById('pyq-ajuste')) return;
+        actual = x;
+        ajuste.poner(x?.f ?? null);
+        app.querySelector('[data-sacar]').hidden = !x;
+        document.getElementById('pyq-subir-texto').textContent = x ? 'Subir otra' : 'Subir foto';
+        decir(!x ? 'Subí una foto o elegila de la biblioteca. La subida se acomoda sola y después la ajustás acá.'
+            : `${toque ? 'Movela con un dedo; con dos, agrandala o girala.' : 'Arrastrala para moverla; con − + cambia el tamaño y con ↺ ↻ la girás.'} Se guarda sola.${x.recortada ? ' Esta quedó recortada de antes: primero agrandala y después movela. Para verla entera, subila de nuevo.' : ''}${x.taller ? ' La del taller no cambia.' : ''}`);
+    };
+    mostrar(null);
+    fotoParaAjustar(clave).then((x) => x && !actual && mostrar(x)).catch(() => decir('No se pudo abrir la foto. Subila de nuevo.', true));
+    const ponerNombre = (n) => {
         const campo = document.getElementById('pyq-foto-nombre');
-        if (campo && !campo.value.trim() && nombre) {
-            campo.value = nombre.toUpperCase();
+        if (campo && !campo.value.trim() && n) {
+            campo.value = n.toUpperCase();
             cambiarEdicion(ed.id, (x) => (jugadoresDe(x, k)[lado].nombre = campo.value));
         }
     };
-    const usar = async (pedido, nombre) => {
+    // Una nueva: la guarda y devuelve lo que se muestra, o null si no se pudo.
+    const usar = async (pedido) => {
         decir('Preparando la foto…');
+        clearTimeout(espera);
+        espera = 0;
         try {
-            const foto = await pedido;
-            if (!foto) throw new Error();
-            await guardarFoto(clave, foto, { fecha: Date.now() });
-            ponerNombre(nombre);
-            location.hash = volver;
+            const x = await pedido;
+            if (!x?.f) throw new Error();
+            await guardarAjustada(clave, x);
+            return { ...x, entera: null };
         } catch {
             decir('No se pudo usar esta foto. Probá con otra.', true);
+            return null;
         }
     };
     app.onclick = async (ev) => {
         const t = ev.target.closest('[data-taller]');
         if (t) {
-            const j = biblioteca.find((x) => x.id === t.dataset.taller);
-            return usar(circuloDelTaller(t.dataset.taller), j?.nombre);
+            // De la biblioteca ya viene ajustada: vuelve a la edición. Para tocarla, se entra otra vez a su foto.
+            const id = t.dataset.taller;
+            if (!(await usar(ajustableDelTaller(id).then((f) => ({ f, taller: id }))))) return;
+            ponerNombre(biblioteca.find((x) => x.id === id)?.nombre);
+            location.hash = volver;
+            return;
         }
         if (ev.target.closest('[data-sacar]')) {
-            await borrarFoto(clave);
-            return mostrar();
+            clearTimeout(espera);
+            espera = 0;
+            await Promise.all([borrarFoto(clave), borrarFoto(claveEntera(clave))]);
+            return mostrar(null);
         }
     };
     app.oninput = (ev) => {
-        if (ev.target.id === 'pyq-foto-nombre') cambiarEdicion(ed.id, (x) => (jugadoresDe(x, k)[lado].nombre = ev.target.value));
+        if (ev.target.id === 'pyq-foto-nombre') {
+            cambiarEdicion(ed.id, (x) => (jugadoresDe(x, k)[lado].nombre = ev.target.value));
+            ajuste.pintar();
+        }
         if (ev.target.id === 'pyq-buscar') {
             buscarFoto = ev.target.value;
             for (const b of app.querySelectorAll('[data-taller]')) b.hidden = !pasa(biblioteca.find((j) => j.id === b.dataset.taller) ?? { nombre: '' });
         }
     };
-    app.onchange = (ev) => {
+    app.onchange = async (ev) => {
         const archivo = ev.target.id === 'pyq-subir' ? ev.target.files?.[0] : null;
-        if (archivo) usar(circuloDeArchivo(archivo), '');
+        if (!archivo) return;
+        ev.target.value = '';
+        const x = await usar(ajustableDeArchivo(archivo).then((f) => ({ f, entera: f.blob })));
+        if (x) mostrar(x);
     };
 }
 
@@ -678,6 +752,8 @@ function apagarSiSeFue() {
     if (!juego && !guardando) apagarMicrofono();
 }
 export function salirDePanYQueso() {
+    guardarFotoYa?.();
+    guardarFotoYa = null;
     salirDeCargarVideo();
     if (!juego) return;
     cancelAnimationFrame(juego.cuadro ?? 0);

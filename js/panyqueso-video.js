@@ -334,7 +334,7 @@ function insignia(c, eq, x, y, r) {
 }
 // Una ficha: la foto en círculo con el aro de su equipo, la insignia arriba a la derecha y la placa inclinada montada
 // sobre la parte de abajo. Sin jugador (eq null), un lugar vacío: una silueta clarita.
-function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false, sup = false, tope = r * 2.5 } = {}) {
+function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false, sup = false, tope = r * 2.5, foto = null } = {}) {
     if (alfa <= 0) return;
     c.save();
     c.globalAlpha *= alfa;
@@ -352,7 +352,7 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.clip();
-    const im = jug ? lista(jug.foto) : null;
+    const im = foto ?? (jug ? lista(jug.foto) : null);
     if (im) {
         c.drawImage(im, x - r, y - r, 2 * r, 2 * r);
         if (gris > 0) {

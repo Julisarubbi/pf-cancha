@@ -253,10 +253,15 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   equipos con su nombre, año, bandera de `banderas/` o escudo de `escudos-pf/` y color; la formación: 4-3-3, 4-4-2,
   3-5-2, 3-4-3, 4-2-3-1 con los volantes adelantados, fútbol 7 2-3-1 o la que PF escriba con «+ Otra»; cuántos pares pasan en la presentación, y un duelo
   por puesto, el arquero primero, con la vista previa), la foto de cada jugador (de la biblioteca del taller de gráficas,
-  con su encuadre, o subida, con la automática: `circuloDelTaller` y `circuloDeArchivo`, en `js/taller.js`), el juego
+  con su encuadre, o subida, con la automática), que se ajusta en la misma pantalla (ver abajo), el juego
   acostado (a la derecha, un botón grande por equipo con el jugador, VOLVER y TERMINAR) y cargar video. Se guardan en
   `pfc:panyqueso:ediciones` y las fotos, ya recortadas en su círculo (768 px), con las claves
-  `panyqueso:<edición>:<puesto>:<a|b>`. El dibujo, en `js/panyqueso-video.js` (lo aprobado en las maquetas): desde el
+  `panyqueso:<edición>:<puesto>:<a|b>`. **Ajustar la foto ahí mismo** (PF, 22/12/2026, también en el 11 ideal):
+  `pantallaFoto` muestra la ficha como sale en el video y la foto se arrastra, se agranda y se gira (`montarAjuste`, en
+  `js/taller.js`, con las cuentas del taller); se guarda sola. Al lado del círculo queda su encuadre
+  (`ajuste: { w, h, A, A0, luz, taller?, recortada? }`) y la subida entera, en `entera:<clave>`. La de la biblioteca no se
+  copia: `taller` dice de quién es, y lo que se ajusta acá no toca la del taller. Las guardadas antes tienen solo el
+  círculo (`recortada`): se ajustan a partir de él. La papelera se lleva las dos. El dibujo, en `js/panyqueso-video.js` (lo aprobado en las maquetas): desde el
   primer cuadro, la cancha, el cartel del partido y el primer par; la presentación pasa de a dos, sin nombres, y
   termina con los arqueros, que son el primer duelo; en cada duelo aparecen los nombres y el VS, el otro se pone gris
   y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. En la cancha (1920 × 1080) y el
