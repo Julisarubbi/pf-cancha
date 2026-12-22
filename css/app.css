@@ -858,12 +858,15 @@ a { color: inherit; }
   .ronda-tab i { display: none; }
   .ronda-tab small { font-size: 11px; line-height: 1; }
   .ronda-gana > span, .ronda-momento > span { width: 68px; }
-  .ronda-momento kbd, .ronda-gana kbd { display: none; }
+  .ronda-momento kbd, .ronda-gana kbd, .ronda-led kbd { display: none; }
   .ronda-sonido.ronda-chico { padding: 0; width: 42px; height: 42px; font-size: 0; gap: 0; }
   .ronda-play { gap: 2px; }
   .ronda-resp-texto { flex-direction: column; align-items: flex-start; gap: 0; }
   .ronda-resp-texto small { max-width: 100%; }
   .ronda-cerca-arriba .ronda-chico { min-height: 40px; min-width: 40px; }
+  .ronda-cerca-arriba:has(.ronda-led) { flex-wrap: wrap; }
+  .ronda-cerca-arriba .ronda-led { order: 9; flex: 1 0 100%; min-height: 44px; }
+  .ronda-caja .ronda-led { width: calc(100% - 24px); box-sizing: border-box; }
   #ronda-deshacer span { display: none; }
   .pres-empieza .ronda-etq { flex: none; width: auto; min-width: 0; }
 }
@@ -1596,10 +1599,12 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .formacion-banco.pedir { border: 2px solid rgba(255,255,255,.35); color: #fff; font: 800 12px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0.6px; cursor: pointer; }
 /* Arma y comprueba (js/arma.js): en la cancha, los nombres para elegir y COMPROBAR; en cargar video, los puestos. */
 .arma-puesto b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Más ancho que en los demás: ocupa el lugar vacío a la derecha de la cancha, así entran todos los nombres sin bajar. */
+/* Más ancho que en los demás: ocupa el lugar vacío a la derecha de la cancha. Los renglones de los nombres se achican lo
+   justo, así entran todos sin bajar en los 71 partidos (hasta 21 nombres y «+ Otro»). */
 .costado.der.formacion-control.arma-control { width: 268px; }
-.arma-nombres { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(33px, 46px); align-content: start; gap: 5px; scrollbar-width: none; }
+.arma-nombres { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(26px, 46px); align-content: start; gap: 4px 5px; scrollbar-width: none; }
 .arma-nombres button { min-width: 0; padding: 0 4px; border: 0; border-radius: 8px; background: #1b2a21; color: #fff; font: 13px/1.08 Anton, Impact, sans-serif; letter-spacing: 0.2px; overflow: hidden; cursor: pointer; touch-action: manipulation; }
+.arma-nombres button.largo { font-size: 10.5px; letter-spacing: 0; }
 .arma-nombres button:active { background: var(--queda); color: #0a0f0c; }
 .arma-nombres.espera button { opacity: 0.4; }
 .arma-nombres .arma-otro { background: none; border: 1px dashed rgba(255,255,255,.4); font: 800 10.5px 'Plus Jakarta Sans', system-ui, sans-serif; }
@@ -1629,9 +1634,15 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .arma-lista .chip.ya { opacity: 0.4; }
 .arma-lista .chip.arma-otro { background: none; border: 1px dashed var(--borde); font: 700 12px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-aparece.arma-comprueba { background: #FFD23F; border-color: #FFD23F; }
-.cat-aparece[data-momento] { min-height: 40px; background: var(--panel); border-color: var(--borde); color: var(--texto); font-size: 13px; }
-.cat-aparece[data-momento] kbd { border-color: var(--borde); }
+/* Los de un solo toque: SALEN LOS SUPLENTES, SALE EL CARTEL LED (lila mientras está puesto) y TERMINÓ. */
+.fv-momentos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fv-momentos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cat-aparece[data-momento], #fv-cartel { min-height: 48px; padding: 0 8px; background: var(--panel); border-color: var(--borde); color: var(--texto); font-size: 13px; letter-spacing: 0.4px; line-height: 1.2; }
+.cat-aparece[data-momento] kbd, #fv-cartel kbd { border-color: var(--borde); }
 .cat-aparece[data-momento].puesto { border-color: var(--queda); }
+#fv-cartel i, .ronda-led i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #B794F6; box-sizing: border-box; }
+#fv-cartel.prendido, .ronda-chico.ronda-led.prendido { background: #2b2044; border-color: #B794F6; }
+#fv-cartel.prendido i, .ronda-led.prendido i { background: #B794F6; box-shadow: 0 0 8px #B794F6; }
 .formacion-control .grande { width: auto; flex: 1 1 0; min-width: 0; gap: 6px; font-size: 10px; letter-spacing: 0.2px; }
 /* Pan y queso (js/panyqueso.js): las ediciones, la edición, la foto de un jugador y el juego acostado. */
 .pyq-nueva { flex: none; width: 100%; max-width: 444px; margin-top: 14px; }
@@ -1690,11 +1701,16 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-botones { height: 64px; }
 .pyq-tanteo { display: flex; align-items: center; gap: 5px; font-size: 15px !important; }
 .pyq-tanteo::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--club); border: 1px solid rgba(255,255,255,.6); }
-/* Rondas: los tramos del cartel de MapaFut (js/rondas-pantalla.js). */
-.cartel-fila { flex-wrap: wrap; gap: 6px; }
-.cartel-fila .ronda-campo { width: 72px; }
-.cartel-fila .ronda-etq { min-width: 52px; }
-.cartel-fila .ronda-texto { padding: 0 6px; white-space: nowrap; }
+/* Rondas: el cartel LED de MapaFut (js/rondas-pantalla.js): el botón, arriba de la onda de cerca y en Ajustes, y cada vez
+   que sale. */
+.ronda-chico.ronda-led { white-space: nowrap; gap: 7px; }
+.cartel-vez { padding-top: 8px; border-top: 1px solid var(--borde); }
+.cartel-vez p { display: flex; align-items: center; justify-content: space-between; margin: 0 0 2px; font-size: 14px; }
+.cartel-vez .ronda-campo { width: 76px; }
+.cartel-vez .ronda-momento > span { width: 48px; }
+.cartel-vez .ronda-texto { white-space: nowrap; }
+@media (max-width: 480px) { .cartel-vez .ronda-momento, .cartel-vez .ronda-momento > div { gap: 7px; } .cartel-vez .ronda-momento > span { width: 40px; } .cartel-vez .ronda-campo { width: 70px; padding: 0 8px; } }
+.ronda-caja em { font-style: normal; font-weight: 700; color: #ffd34d; }
 /* ¿Dónde jugaron juntos?: los dos jugadores de la pareja, cada uno con su figurita para encuadrar la foto (js/falta.js). */
 .juntos-jugadores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .juntos-jugador { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border-radius: 12px; background: #0d1410; }
@@ -1807,8 +1823,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .fv-ancha .fv-s-guardar { grid-area: 3 / 1; }
     .fv-ancha .fv-s-marcar { grid-area: 2 / 2 / span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fv-ancha .fv-s-marcar > * { grid-column: 1 / -1; }
-    .fv-ancha .fv-s-marcar > [data-momento] { grid-column: 1; min-height: 44px; }
-    .fv-ancha .fv-s-marcar > [data-momento] + #fv-termina { grid-column: 2; min-height: 44px; font-size: 14px; }
+    .fv-ancha .fv-momentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .fv-ancha .fv-momentos > * { grid-column: auto !important; min-height: 44px !important; font-size: 13px; }
     .fv-ancha .cat-ahora { min-height: 0; padding: 7px 12px; }
     .fv-ancha .cat-ahora span { flex-flow: row wrap; align-items: baseline; gap: 0 12px; }
     .fv-ancha .cat-ahora b { font-size: 18px; }

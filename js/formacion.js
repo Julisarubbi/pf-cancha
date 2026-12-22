@@ -21,7 +21,7 @@
 // y los lugares de ese momento.
 
 import { CLUBES_FORMACION, ESCUDOS_FORMACION, FORMACIONES } from './formaciones.js';
-import { prepararFormacion, dibujarFormacionCancha, dibujarFormacionVideo, coloresDeClub, lugaresSolos, lugarDe, escenaDe, aEscena, LUGARES_FORMACION } from './formacion-video.js';
+import { prepararFormacion, dibujarFormacionCancha, dibujarFormacionVideo, coloresDeClub, lugaresSolos, lugarDe, escenaDe, aEscena, LUGARES_FORMACION, CARTELES } from './formacion-video.js';
 import { dibujarArmaCancha, historia, GIRA } from './arma-video.js';
 import { jugarArma, cargarVideoArma, salirDeArma } from './arma.js';
 import { mostrarMarca } from './marca.js';
@@ -70,7 +70,7 @@ export function coloresDe(club) {
 }
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const suplenteLimpio = (x) => ({ nombre: texto(x?.nombre, 40), corto: texto(x?.corto, 22) || texto(x?.nombre, 22), pista: texto(x?.pista, 30) });
-// modo: cómo se juega ('adivina' o 'arma'); suplentes: false, sin ellos; banco y otros: null, los de MapaFut.
+// modo: cómo se juega ('adivina' o 'arma'); suplentes: false, sin ellos; banco y otros: null, los de js/formaciones.js.
 export const ajustesDe = (club, id) => {
     const a = leer(claveAjustes(club, id), {});
     return {
@@ -82,14 +82,14 @@ export const ajustesDe = (club, id) => {
     };
 };
 export const guardarAjustes = (club, id, a) => guardar(claveAjustes(club, id), a);
-// Los que entraron: los que se cambiaron acá o los de MapaFut, cada uno con su pista.
+// Los que entraron: los que se cambiaron acá o los que trae el partido, cada uno con su pista.
 const bancoDe = (p, a) => a.banco ?? (p.banco ?? []).map(([nombre, corto, pista]) => ({ nombre, corto, pista }));
-// Los que no jugaron, para «Arma y comprueba»: los que se escribieron acá, las trampas de MapaFut o, si ese partido no
+// Los que no jugaron, para «Arma y comprueba»: los que se escribieron acá, las trampas que trae el partido o, si no
 // tiene, cuatro del mismo club de los partidos más cercanos (que no estén en este).
 export function otrosDe(club, p, a = ajustesDe(club, p.id)) {
     if (a.otros) return a.otros;
-    if (p.trampas?.length) return p.trampas.map(([, corto]) => corto);
     const estan = new Set([...p.titulares.map((t) => t[1]), ...bancoDe(p, a).map((x) => x.corto)]);
+    if (p.trampas?.length) return p.trampas.map(([, corto]) => corto).filter((nombre) => !estan.has(nombre));
     const dia = (x) => Date.parse(x.fecha) || 0;
     const otros = [];
     for (const q of (FORMACIONES[club] ?? []).filter((x) => x.id !== p.id).sort((x, y) => Math.abs(dia(x) - dia(p)) - Math.abs(dia(y) - dia(p)))) {
@@ -306,7 +306,7 @@ function pantallaPartido(app, club, p) {
         cambio(a);
         guardarAjustes(club, p.id, a);
     };
-    // Para tocar a los que entraron, primero se copian los de MapaFut a los ajustes.
+    // Para tocar a los que entraron, primero se copian los que venían a los ajustes.
     const cambiarBanco = (cambio) => cambiar((a) => {
         a.banco = bancoDe(p, a).map((x) => ({ ...x }));
         cambio(a.banco);
@@ -353,15 +353,15 @@ function pantallaPartido(app, club, p) {
     <section class="cat-bloque">
       ${cabeza('Los que entraron')}
       <div class="filtros"><button type="button" class="chip${a.suplentes ? ' activo' : ''}" data-suplentes="1">Con suplentes</button><button type="button" class="chip${a.suplentes ? '' : ' activo'}" data-suplentes="0">Sin suplentes</button></div>
-      ${a.suplentes ? `<p class="cat-bloque-nota">${banco.length ? 'No están desde el principio: salen de abajo de la cancha cuando preguntás por ellos. La pista se lee arriba de cada «?».' : 'MapaFut no tiene suplentes de este partido. Si querés, sumalos vos, con su pista (por ejemplo, «Volante ofensivo»).'}</p>
+      ${a.suplentes ? `<p class="cat-bloque-nota">${banco.length ? 'No están desde el principio: salen de abajo de la cancha cuando tocás SUPLENTES. La pista se lee arriba de cada «?».' : 'Este partido no trae suplentes. Si querés, sumalos vos, con su pista (por ejemplo, «Volante ofensivo»).'}</p>
       <div class="formacion-suplentes">${suplentes}</div>
-      <div class="formacion-sumar"><button type="button" class="chip" data-sup-sumar${banco.length >= MAX_SUPLENTES ? ' disabled' : ''}>+ Sumar un suplente</button>${a.banco && p.banco?.length ? '<button class="ronda-texto" data-sup-cero>Volver a los de MapaFut</button>' : ''}</div>` : '<p class="cat-bloque-nota">Van solo los once.</p>'}
+      <div class="formacion-sumar"><button type="button" class="chip" data-sup-sumar${banco.length >= MAX_SUPLENTES ? ' disabled' : ''}>+ Sumar un suplente</button>${a.banco && p.banco?.length ? '<button class="ronda-texto" data-sup-cero>Volver a los que venían</button>' : ''}</div>` : '<p class="cat-bloque-nota">Van solo los once.</p>'}
     </section>
     ${arma ? `<section class="cat-bloque">
       ${cabeza('Los que no jugaron')}
-      <p class="cat-bloque-nota">Aparecen mezclados con los demás para elegir, uno por renglón. Si el hincha nombra a otro, lo podés escribir en el momento.</p>
+      <p class="cat-bloque-nota">Son para confundir, uno por renglón: aparecen mezclados en la lista de nombres. En el video se ve a uno solo si el hincha lo elige (en rojo, al comprobar). Si nombra a otro, lo podés escribir en el momento.</p>
       <textarea class="calificar-consigna" id="formacion-otros" rows="4" maxlength="280" aria-label="Los que no jugaron, uno por renglón">${esc(otrosDe(club, p, a).join('\n'))}</textarea>
-      ${a.otros ? `<button class="ronda-texto" data-otros-cero>Volver a los ${p.trampas?.length ? 'de MapaFut' : 'sugeridos'}</button>` : ''}
+      ${a.otros ? `<button class="ronda-texto" data-otros-cero>Volver a los que venían</button>` : ''}
     </section>` : ''}
     <section class="cat-bloque">
       ${cabeza('La tira del partido')}
@@ -839,6 +839,8 @@ function prepararPista(g) {
 
 // Cuándo salen los suplentes, en las dos pantallas de cargar video.
 export const BOTON_SUPLENTES = { id: 'banco', texto: 'SALEN LOS SUPLENTES', tecla: 'S', linea: 'salen los suplentes', que: 'Si no lo marcás, salen solos un poco antes del primero' };
+// Y cuándo sale y cuándo se va el cartel LED (PF, 22/12/2026), con las cuentas de su motor.
+export const BOTON_CARTEL = { ...CARTELES, texto: { sale: 'SALE EL CARTEL LED', seVa: 'SE VA EL CARTEL LED' }, linea: { sale: 'sale el cartel', seVa: 'se va el cartel' }, tecla: 'L', atajo: 'sale o se va el cartel LED', que: 'El de MAPAFUT.COM, al pie de la cancha. Puede salir las veces que quieras; si no marcás cuándo se va, queda hasta el final' };
 // ---------- Cargar un video ya grabado (PF, 20/12/2026: los del hincha del Real Madrid) ----------
 // La pantalla de js/cargar-video.js, con un botón por jugador (se toca el que nombra, en cualquier orden) y TERMINÓ.
 // La cancha aparece 4 s antes de la primera respuesta (en Rondas se corre con la raya «Aparece»).
@@ -861,6 +863,7 @@ function cargarVideo(app, club, p) {
         elegir: { texto: (x) => String(x.corto || x.nombre).toUpperCase(), detalle: (x) => (x.l === 'SUP' ? `Entró${x.pista ? ` · ${x.pista}` : ''}` : LINEAS[x.l] ?? x.l), color: (x) => (x.l === 'ARQ' ? base.colores.arquero : base.colores.borde) },
         termina: true,
         momentos: hayBanco ? [BOTON_SUPLENTES] : [],
+        cartel: BOTON_CARTEL,
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado y, cada vez que el hincha nombra a uno de la formación, tocás su botón (en el orden en que los dice). Después lo ajustás en Rondas y armás el video.',
             nota: `Son los once titulares, del arquero a los delanteros${hayBanco ? ', y los que entraron' : ''}; el hincha los puede decir en cualquier orden.`,
@@ -869,12 +872,12 @@ function cargarVideo(app, club, p) {
             tecla: 'el jugador que nombró'
         },
         tablero: { ancho: 1920, alto: 1080 },
-        ronda: ({ aciertos, final, momentos }) => {
+        ronda: ({ aciertos, final, momentos, carteles }) => {
             const marcas = aciertos.map((a) => ({ i: deVuelta(a.k), toque: a.toque, momento: a.momento, movido: false }));
             const primera = marcas.length ? Math.min(...marcas.map((a) => a.momento)) : 4;
-            return { ...base, entra: Math.max(0, Math.round((primera - 4) * 100) / 100), fin: final, aciertos: marcas, ...(Number.isFinite(momentos?.banco) ? { banco: momentos.banco } : {}) };
+            return { ...base, entra: Math.max(0, Math.round((primera - 4) * 100) / 100), fin: final, aciertos: marcas, carteles: carteles ?? [], ...(Number.isFinite(momentos?.banco) ? { banco: momentos.banco } : {}) };
         },
         preparar: (r) => prepararFormacion(r),
-        dibujar: (c, t, r) => dibujarFormacionCancha(c, t, r, r.aciertos)
+        dibujar: (c, t, r) => dibujarFormacionCancha(c, t, { ...r, lugarCartel: true }, r.aciertos)
     });
 }

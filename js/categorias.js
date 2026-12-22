@@ -1333,6 +1333,8 @@ const tc = (t) => {
     const f = Math.max(0, Math.round(t * 60));
     return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
 };
+// Sin los minutos mientras no hacen falta: «04:30» es a los 4 segundos y 30 cuadros; al minuto, «01:04:30».
+const tcCorto = (t) => tc(t).replace(/^00:/, '');
 const colorDe = (k) => {
     if (esGrilla()) return GR.coloresDe({ botones: s.botones })[k] ?? '#888';
     if (esPiramide()) return PI.coloresDe({ tonos: s.tonos })[k] ?? '#888';
@@ -1707,7 +1709,7 @@ function dibujarCerca(t) {
         x.fillStyle = 'rgba(255,255,255,0.12)';
         x.fillRect(Math.round(enX(s2)), 0, 1, h);
         x.fillStyle = 'rgba(255,255,255,0.45)';
-        x.fillText(tc(s2).slice(3), Math.round(enX(s2)) + 3, 3);
+        if (s2 < 60 || (w / W) * cada > 52 || s2 % (2 * cada) === 0) x.fillText(tcCorto(s2), Math.round(enX(s2)) + 3, 3); // con los minutos, en el celular no entran todos
     }
     barras(x, v.picos?.cerca, t0, t1, w, h, '#5d8f6e');
     // Las marcas, con su cartel.
@@ -1920,16 +1922,16 @@ function pintarMarcas() {
                 : `<span><small>LISTO</small><b>Los ${n} ubicados</b><small class="cat-cuando">Si nombra a los de arriba, sumalos con «+ Sumar uno de arriba».</small></span>`)
             : k < n
             ? `<img src="${r.items[k].src}" alt=""><span><small>${k + 1} DE ${n} · AHORA VA</small><b>${esc(r.items[k].nombre)}</b><small class="cat-cuando">${esGrilla()
-                ? (Number.isFinite(v.aparece[k]) ? `Crece en ${tc(v.aparece[k]).slice(3)}` : k === 0 ? 'Crece solo, 1 s antes de la respuesta (con APARECE lo corrés)' : 'Crece solo, apenas vuelve el anterior (con APARECE lo corrés)')
+                ? (Number.isFinite(v.aparece[k]) ? `Crece en ${tcCorto(v.aparece[k])}` : k === 0 ? 'Crece solo, 1 s antes de la respuesta (con APARECE lo corrés)' : 'Crece solo, apenas vuelve el anterior (con APARECE lo corrés)')
                 : k === 0
-                ? (v.desde == null ? 'Aparece al final de la presentación (con APARECE la corrés)' : `Aparece al final de la presentación, en ${tc(M().tiempos(r).entra[0]).slice(3)}`)
-                : Number.isFinite(v.aparece[k]) ? `Aparece en ${tc(v.aparece[k]).slice(3)}` : 'Aparece solo, medio segundo después de la respuesta anterior'}</small></span>`
+                ? (v.desde == null ? 'Aparece al final de la presentación (con APARECE la corrés)' : `Aparece al final de la presentación, en ${tcCorto(M().tiempos(r).entra[0])}`)
+                : Number.isFinite(v.aparece[k]) ? `Aparece en ${tcCorto(v.aparece[k])}` : 'Aparece solo, medio segundo después de la respuesta anterior'}</small></span>`
             : `<span><small>LISTO</small><b>Los ${n} ubicados</b></span>`;
     }
     const palabras = palabrasJuego();
     const caja = document.getElementById('cat-marcas');
     if (caja) {
-        caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabraDeMarca(r, a))} · ${tc(a.momento).slice(3)}</small></button>`).join('');
+        caja.innerHTML = v.marcas.map((a) => `<button class="ronda-acierto" data-ir="${a.momento}" style="--club:${colorDe(a.cat)}"><b>${esc(r.items[a.i].nombre)}</b><small>${esc(palabraDeMarca(r, a))} · ${tcCorto(a.momento)}</small></button>`).join('');
     }
     const pres = document.getElementById('cat-pres');
     if (pres) {
@@ -1941,10 +1943,10 @@ function pintarMarcas() {
             : !r.aciertos.length
             ? (v.desde == null
                 ? `Ahora van solos: van a pasar justo antes de la primera respuesta. Si querés que empiecen en otro momento, llevá el video hasta ahí y tocá «Acá arrancan».`
-                : `Empiezan a pasar en ${tc(v.desde).slice(3)}. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
+                : `Empiezan a pasar en ${tcCorto(v.desde)}. Cuántos pasan depende de cuándo conteste el hincha la primera: van los que entren.`)
             : v.desde == null
                 ? `Van solos: ${cuantos} y ${primero} ${seg1(ESPERA)} antes de que el hincha conteste.`
-                : `Empiezan a pasar en ${tc(v.desde).slice(3)}: ${cuantos} y ${primero} en ${tc(M().tiempos(r).llega[0]).slice(3)}.`;
+                : `Empiezan a pasar en ${tcCorto(v.desde)}: ${cuantos} y ${primero} en ${tcCorto(M().tiempos(r).llega[0])}.`;
     }
     pintarPool();
     // Con la presentación o sin ella: un toque saca a todos o los vuelve a poner.
@@ -1965,7 +1967,7 @@ function pintarMarcas() {
     pintarArriba();
     const notaAchica = document.getElementById('cat-achica-nota');
     if (notaAchica) notaAchica.textContent = Number.isFinite(v.achica)
-        ? `El jugador arranca grande y se achica en ${tc(v.achica).slice(3)}. Tocalo de nuevo para correrlo; «Deshacer» lo saca.`
+        ? `El jugador arranca grande y se achica en ${tcCorto(v.achica)}. Tocalo de nuevo para correrlo; «Deshacer» lo saca.`
         : 'Tocalo cuando dice «top 100»: el jugador arranca grande al lado de la pirámide y ahí se achica a su lugar. Si no lo tocás, arranca chico.';
     const ap = document.getElementById('cat-aparece');
     if (ap) ap.disabled = k >= n;
@@ -1996,7 +1998,7 @@ function pintarArriba() {
             const a = v.marcas[j];
             return `<div class="cat-arriba-fila">
   <span class="cat-arriba-num">${k + 1}</span><img src="${src(n)}" alt="">
-  <span class="cat-arriba-datos"><b title="${esc(nombreDe(n))}">${esc(nombreDe(n))}</b><small>${a ? `aparece en ${tc(a.momento).slice(3)}` : j === v.marcas.length ? 'va ahora: APARECE ARRIBA (1)' : 'todavía no'}</small></span>
+  <span class="cat-arriba-datos"><b title="${esc(nombreDe(n))}">${esc(nombreDe(n))}</b><small>${a ? `aparece en ${tcCorto(a.momento)}` : j === v.marcas.length ? 'va ahora: APARECE ARRIBA (1)' : 'todavía no'}</small></span>
   <span class="cat-arriba-botones"><button class="ronda-chico" data-mover-arriba="${esc(n)}|-1" aria-label="Subir" title="Que vaya antes"${k ? '' : ' disabled'}>↑</button><button class="ronda-chico" data-mover-arriba="${esc(n)}|1" aria-label="Bajar" title="Que vaya después"${k < arriba.length - 1 ? '' : ' disabled'}>↓</button><label class="ronda-chico" title="Cambiarle la gráfica">Cambiar<input type="file" accept="image/*" data-cambiar-arriba="${esc(n)}" hidden></label><button class="ronda-chico" data-sacar-arriba="${esc(n)}" title="Sacarlo">Sacar</button></span>
 </div>`;
         }).join('')

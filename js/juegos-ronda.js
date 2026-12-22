@@ -27,7 +27,7 @@ import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFo
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
-import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
+import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTELES } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import * as CAL from './calificar-video.js';
 import * as ARMA from './arma-video.js';
@@ -283,8 +283,8 @@ const juntos = {
 
 // Adivina la formación (PF, 20/12/2026): cada marca es un jugador que dijo (a.i, el lugar en la formación); en su
 // momento su placa gira y aparece el nombre. Al terminar (r.fin, la raya «Termina»), los que no dijo aparecen en gris.
-// Sale sin fondo (transparente o magenta en 4K), con escala y altura, y con el cartel LED de MAPAFUT.COM en los tramos
-// que se elijan (r.carteles: [{ desde, hasta }], en «Cartel de MapaFut»).
+// Sale sin fondo (transparente o magenta en 4K), con escala y altura, y con el cartel LED de MAPAFUT.COM donde se marque
+// que sale y que se va (r.carteles: [{ desde, hasta }]; `carteles` son sus cuentas, de js/formacion-video.js).
 // «Aparece» (Adivina la formación): cuándo entra la cancha, en r.entra. Se ve y se arrastra con la primera respuesta.
 const primeraDe = (r) => r.aciertos.reduce((u, a, k) => (u < 0 || a.momento < r.aciertos[u].momento ? k : u), -1);
 const APARECE_CANCHA = {
@@ -324,13 +324,13 @@ const formacion = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_FORMACION,
-    carteles: CARTEL,
+    carteles: CARTELES,
     preparar: (r) => prepararFormacion(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarFormacionVideo(c, t, r, marcas, opciones),
     // Hasta 2 s después de que aparece el último que no dijo (o de la última marca, o del último cartel).
     duracion: (r) => {
         const faltan = (r.partido?.titulares ?? []).filter((x) => !x.visto).length - r.aciertos.length;
-        return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + (faltan > 0 && haySuplentes(r) ? Math.max(0, saleBanco(r) + 0.6 - r.fin) : 0) + 2, ...r.aciertos.map((a) => a.momento + 2.5), ...(r.carteles ?? []).map((x) => x.hasta + 0.6)));
+        return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + (faltan > 0 && haySuplentes(r) ? Math.max(0, saleBanco(r) + 0.6 - r.fin) : 0) + 2, ...r.aciertos.map((a) => a.momento + 2.5), CARTELES.fin(r)));
     },
     // Con suplentes, un woosh cuando salen.
     eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento })), ...(Number.isFinite(saleBanco(r)) ? [{ tipo: 'otra', t: saleBanco(r) }] : [])].sort((a, b) => a.t - b.t),
@@ -360,10 +360,10 @@ const arma = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_FORMACION,
-    carteles: CARTEL,
+    carteles: CARTELES,
     preparar: (r) => prepararFormacion(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => ARMA.dibujarArmaVideo(c, t, r, marcas, opciones),
-    duracion: (r) => decima(Math.max(ARMA.finArma(r) + 2.5, ...(r.carteles ?? []).map((x) => x.hasta + 0.6))),
+    duracion: (r) => decima(Math.max(ARMA.finArma(r) + 2.5, CARTELES.fin(r))),
     eventos: (r) => ARMA.eventosArma(r),
     suenan: ['pop', 'no', 'si', 'otra'], // todos los que puede haber: al cambiar una marca aparecen otros
     rotuloMarca: (r, a) => (a.c ? 'Comprueban' : 'Lo pone'),

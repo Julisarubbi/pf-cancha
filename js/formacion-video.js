@@ -2,8 +2,8 @@
 // partido en sus puestos. Arriba, el partido: los dos escudos con el resultado y la tira con el torneo. Cada jugador va
 // con su camiseta y su placa: «?» hasta que el hincha lo dice; ahí la placa gira como una moneda y aparece el nombre con
 // un destello. Al terminar, los que no dijo aparecen de a uno, en gris. Al pie de la cancha, un cartel LED de
-// MAPAFUT.COM, como los de los estadios, que sale de abajo de la cancha y se vuelve a meter en los tramos que se elijan en Rondas (los que se
-// quiera: r.carteles = [{ desde, hasta }]).
+// MAPAFUT.COM, como los de los estadios, que sale de abajo de la cancha y se vuelve a meter donde se marque, en Cargar
+// video o en Rondas, las veces que se quiera (r.carteles: ver «El cartel LED»).
 //
 // El mismo dibujo va en dos lugares:
 // - La cancha (dibujarFormacionCancha): 1920 × 1080, sobre un fondo oscuro, para jugar con el celular acostado y en
@@ -366,6 +366,26 @@ export function pistaBanco(c, pista, max, k) {
     texto(c, t, 0, -46, `700 ${w > max ? Math.max(12, (21 * max) / w) : 21}px "Plus Jakarta Sans", system-ui, sans-serif`, conAlfa(k.marcadorLetra, 0.8));
 }
 
+// La letra de cada placa: la que entra en su lugar y, si dos de al lado se tocan, la más larga se achica hasta que no.
+function letrasDe(c, r) {
+    const ancho = (p) => {
+        c.font = `${p.tam}px Anton, Impact, sans-serif`;
+        return c.measureText(p.nombre).width + p.tam * 1.1;
+    };
+    const P = r.partido.titulares.map((x, i) => {
+        const S = sitioDe(r, i), nombre = String(x.corto || x.nombre || '').toUpperCase(), p = { ...S, nombre, tam: tamQueEntra(c, nombre, S.tam0, S.max) };
+        return { ...p, w: ancho(p) };
+    });
+    P.forEach((a, i) => P.slice(i + 1).forEach((b) => {
+        if (Math.abs(a.y - b.y) > a.tam0) return;
+        const pisan = (a.w + b.w) / 2 - Math.abs(a.x - b.x), larga = a.w >= b.w ? a : b;
+        if (pisan <= 0) return;
+        larga.tam = tamQueEntra(c, larga.nombre, larga.tam, larga.w - 2 * (pisan + 12), 14);
+        larga.w = ancho(larga);
+    }));
+    return P.map((p) => p.tam);
+}
+
 // ---------- La escena entera ----------
 // La placa de cada jugador: su caja (para tocarla en la cancha) se anota en `cajas`.
 function escena(c, t, r, marcas, cajas) {
@@ -379,7 +399,7 @@ function escena(c, t, r, marcas, cajas) {
     marcador(c, t, r, k, e0);
 
     // Los jugadores.
-    const orden = ordenDe(ts);
+    const orden = ordenDe(ts), letras = letrasDe(c, r);
     const dijo = new Map(marcas.filter((a) => t >= a.momento).map((a) => [a.i, a.momento]));
     const terminado = Number.isFinite(r.fin) && t >= r.fin;
     const faltan = orden.filter((i) => !dijo.has(i) && !ts[i].visto);
@@ -388,8 +408,7 @@ function escena(c, t, r, marcas, cajas) {
         const { x: px, y: py, s, max, tam0, minimo, sup } = sitioDe(r, i);
         const aparece = av(t, sup ? banco + 0.3 + (j - orden.findIndex((n) => ts[n].l === 'SUP')) * 0.08 : e0 + 0.45 + j * 0.06, 0.3);
         if (aparece <= 0) return;
-        const nombre = String(x.corto || x.nombre || '').toUpperCase();
-        const tam = tamQueEntra(c, nombre, tam0, max);
+        const nombre = String(x.corto || x.nombre || '').toUpperCase(), tam = letras[i];
         c.save();
         c.translate(px, py);
         const pop = 0.6 + 0.4 * atras(aparece);
@@ -439,9 +458,67 @@ function escena(c, t, r, marcas, cajas) {
 // En cada tramo sale desde abajo de la cancha (como si estuviera guardado detrás del borde) y baja hasta su lugar con
 // un rebotito; al terminar, sube y se vuelve a meter (PF, 20/12/2026). Mientras está, el texto pasa. Con suplentes, sale
 // de abajo de su franja (`pie`: lo que la franja baja desde la cancha).
-export const CARTEL = { prende: 0.5, apaga: 0.4, velocidad: 70 };
+//
+// r.carteles: [{ desde, hasta }], en segundos. Se marca cuándo sale y cuándo se va (PF, 22/12/2026: «tanto marcar cuándo
+// quiero que aparezca como cuándo quiero que desaparezca»): mientras no se marca cuándo se va, `hasta` es null y queda
+// puesto hasta el que sigue o, si no hay otro, hasta el final. CARTELES son las cuentas, para las dos pantallas que lo
+// marcan (js/cargar-video.js y js/rondas-pantalla.js): así ninguna tiene una regla suya.
+const CARTEL = { prende: 0.5, apaga: 0.4, velocidad: 70, minimo: 0.5, alto: 84 };
+const cierra = (x) => Number.isFinite(x.hasta);
+const centesimas = (x) => Math.round(x * 100) / 100, PELO = 0.006; // lo que se puede correr una marca al redondearla
+const AIRE = CARTEL.apaga + 0.05; // lo menos entre que uno se va y sale el otro: lo que tarda en meterse
+const enElTiempo = (lista) => (lista ?? []).filter((x) => Number.isFinite(x?.desde)).map((x) => ({ ...x })).sort((a, b) => a.desde - b.desde);
+export const CARTELES = {
+    color: '#B794F6',
+    // Como se ven: en orden y, los que se tocan, en uno solo (si no, el cartel se metería y saldría de golpe).
+    tramos(lista) {
+        const v = enElTiempo(lista), juntos = [];
+        v.forEach((x, i) => {
+            const hasta = cierra(x) ? x.hasta : v[i + 1]?.desde ?? Infinity, u = juntos.at(-1);
+            if (u && x.desde <= u.hasta + CARTEL.apaga) u.hasta = Math.max(u.hasta, hasta);
+            else juntos.push({ desde: x.desde, hasta });
+        });
+        return juntos;
+    },
+    // El que está puesto en el segundo t, si hay (parado justo donde se lo marcó, ya cuenta).
+    esta: (lista, t) => CARTELES.tramos(lista).find((x) => t >= x.desde - PELO && t < x.hasta - PELO) ?? null,
+    // Como se guardan: en orden, de al menos medio segundo y sin pisarse.
+    limpiar(lista) {
+        return enElTiempo(lista).map((x) => {
+            const desde = centesimas(Math.max(0, cierra(x) ? Math.min(x.desde, x.hasta) : x.desde));
+            return { ...x, desde, hasta: cierra(x) ? Math.max(centesimas(desde + CARTEL.minimo), centesimas(Math.max(x.desde, x.hasta))) : null };
+        }).sort((a, b) => a.desde - b.desde).reduce((v, x) => {
+            const u = v.at(-1);
+            if (!u || x.desde > (cierra(u) ? u.hasta + CARTEL.apaga : u.desde + CARTEL.minimo)) v.push(x);
+            else u.hasta = !cierra(x) ? null : cierra(u) ? Math.max(u.hasta, x.hasta) : x.hasta;
+            return v;
+        }, []);
+    },
+    // El botón, en el segundo t: si no está, sale; si está, se va. Si recién salía, se saca (tocarlo dos veces en el mismo
+    // lugar no deja nada). `n`: el turno del toque, para deshacer lo último.
+    tocar(lista, t, n) {
+        const v = enElTiempo(lista), puesto = CARTELES.esta(v, t);
+        if (!puesto) return CARTELES.limpiar([...v, { desde: t, hasta: null, ...(n ? { n } : {}) }]);
+        // Si otro salía enseguida, sale cuando este se terminó de ir.
+        const primero = v.find((x) => x.desde === puesto.desde), afuera = v.filter((x) => x.desde < puesto.desde || x.desde > t + PELO);
+        for (const x of afuera) if (x.desde > t && x.desde < t + AIRE) Object.assign(x, { desde: t + AIRE, hasta: cierra(x) ? Math.max(x.hasta, t + AIRE + CARTEL.minimo) : null });
+        return CARTELES.limpiar(t - puesto.desde < CARTEL.minimo ? afuera : [...afuera, { ...primero, hasta: t, ...(n ? { m: n } : {}) }]);
+    },
+    // Corre una punta del i (cual: 'desde' o 'hasta') sin pasarse de la otra ni pisar al de al lado.
+    mover(lista, i, cual, t, largo = Infinity) {
+        const v = enElTiempo(lista), x = v[i], antes = v[i - 1], sigue = v[i + 1];
+        if (!x) return v;
+        const [min, max] = cual === 'desde'
+            ? [!antes ? 0 : cierra(antes) ? antes.hasta + AIRE : antes.desde + CARTEL.minimo + 0.05, (cierra(x) ? x.hasta : sigue?.desde ?? largo) - CARTEL.minimo - 0.05]
+            : [x.desde + CARTEL.minimo, sigue ? sigue.desde - AIRE : largo];
+        x[cual] = centesimas(Math.max(min, Math.min(max, t)));
+        return v;
+    },
+    // Hasta cuándo hace falta el video: el último que se va, con lo que tarda en meterse; si queda puesto, 2 s.
+    fin: (r) => Math.max(0, ...enElTiempo(r.carteles).map((x) => (cierra(x) ? x.hasta + 0.6 : x.desde + 2)))
+};
 export function cartel(c, t, r, k, pie = 0) {
-    const tramos = r.verCartel ? [{ desde: -1, hasta: Infinity }] : r.carteles ?? [];
+    const tramos = r.verCartel ? [{ desde: -1, hasta: Infinity }] : CARTELES.tramos(r.carteles);
     const tr = tramos.find((x) => t >= x.desde && t < x.hasta + CARTEL.apaga);
     if (!tr) return;
     const baja = r.verCartel ? 1 : atras(av(t, tr.desde, CARTEL.prende));
@@ -489,11 +566,12 @@ export function cartel(c, t, r, k, pie = 0) {
 }
 
 // ---------- La cancha: 1920 × 1080, sobre un fondo oscuro ----------
-// La escena (de y 690 a 1540, con el cartel) entra a lo alto, centrada; con suplentes, más chica, así entra su franja.
+// La escena (de y 690 a 1540, con el cartel) entra a lo alto, centrada; con suplentes, más chica, así entra su franja (y
+// el cartel, si está puesto o si se lo puede marcar: r.lugarCartel, en Cargar video).
 function canchaDe(r) {
     const alto = altoBanco(suplentesDe(r).length);
     if (!alto) return { s: 1.2, cx: 960, cy: 545, ex: 540, ey: 1118 };
-    const y0 = ESC.marcador - 46, y1 = BANCO.y + alto + (r.verCartel ? 84 : 0);
+    const y0 = ESC.marcador - 46, y1 = BANCO.y + alto + (r.verCartel || r.lugarCartel ? CARTEL.alto : 0);
     return { s: Math.min(1.2, 1016 / (y1 - y0)), cx: 960, cy: 540, ex: 540, ey: (y0 + y1) / 2 };
 }
 export function aEscena(x, y, r) {

@@ -349,12 +349,13 @@ function pintar(app) {
       <div class="ronda-cerca">
         <div class="ronda-cerca-arriba">
           <p class="ronda-ayuda" id="ronda-ayuda"></p>
+          ${juego.carteles ? botonLed : ''}
           <button class="ronda-chico" id="ronda-deshacer" title="Deshacer el último cambio (Cmd + Z)" disabled>${iconoDeshacer}<span>Deshacer</span></button>
           <div class="ronda-lupa"><button class="ronda-chico" data-lupa="0.6" title="Alejar la onda (−)" aria-label="Alejar la onda">−</button><button class="ronda-chico" data-lupa="1.667" title="Acercar la onda (+)" aria-label="Acercar la onda">+</button></div>
         </div>
         <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>
       </div>
-      <details class="ronda-atajos"><summary>Atajos del teclado</summary><p><kbd>Espacio</kbd> reproducir o pausar · <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Shift</kbd>, 10) · <kbd>↑</kbd> <kbd>↓</kbd> otra respuesta · <kbd>Cmd</kbd> <kbd>Z</kbd> deshacer (con <kbd>Shift</kbd>, rehacer) · <kbd>+</kbd> <kbd>−</kbd> acercar o alejar la onda · <kbd>M</kbd> la respuesta en el cursor${extrasDe(juego).some((x) => x.que === 'aparece') ? ' · <kbd>A</kbd> que aparezca en el cursor' : ''}${juego.opciones ? ' · <kbd>1</kbd> <kbd>2</kbd>… cambiar la respuesta' : ''}</p></details>
+      <details class="ronda-atajos"><summary>Atajos del teclado</summary><p><kbd>Espacio</kbd> reproducir o pausar · <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Shift</kbd>, 10) · <kbd>↑</kbd> <kbd>↓</kbd> otra respuesta · <kbd>Cmd</kbd> <kbd>Z</kbd> deshacer (con <kbd>Shift</kbd>, rehacer) · <kbd>+</kbd> <kbd>−</kbd> acercar o alejar la onda · <kbd>M</kbd> la respuesta en el cursor${extrasDe(juego).some((x) => x.que === 'aparece') ? ' · <kbd>A</kbd> que aparezca en el cursor' : ''}${juego.opciones ? ' · <kbd>1</kbd> <kbd>2</kbd>… cambiar la respuesta' : ''}${juego.carteles ? ' · <kbd>L</kbd> sale o se va el cartel LED' : ''}</p></details>
     </div>
     <div class="ronda-der">
       <div class="ronda-tabs" role="tablist" aria-label="Los pasos">${pasos.map(([id, texto], k) => `<button class="ronda-tab" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}"><i>${k + 1}</i><span>${texto}</span><small id="tab-nota-${id}"></small></button>`).join('')}</div>
@@ -767,22 +768,18 @@ function tocar(e) {
         return ponerCampo('posY', 0);
     }
     if (cero === 'tonos') return ponerTono(null);
-    const cartel = e.target.closest('[data-cartel-aca],[data-cartel-sacar],[data-cartel-sumar]');
+    const cartel = e.target.closest('[data-cartel-aca],[data-cartel-sacar],[data-cartel-queda]');
     if (cartel && juegoDe(m.ronda).carteles) {
         const lista = (m.ronda.carteles ?? []).map((x) => ({ ...x }));
         const d = cartel.dataset;
-        if (d.cartelSumar !== undefined) {
-            lista.push({ desde: m.t, hasta: m.t + 4 });
-            return ponerCarteles(lista, m.t);
+        if (d.cartelSacar !== undefined) lista.splice(Number(d.cartelSacar), 1);
+        else {
+            const [i, cual] = (d.cartelAca ?? `${d.cartelQueda}:hasta`).split(':');
+            if (!lista[i]) return;
+            lista[i][cual] = d.cartelQueda === undefined ? m.t : null;
         }
-        if (d.cartelSacar !== undefined) {
-            lista.splice(Number(d.cartelSacar), 1);
-            return ponerCarteles(lista);
-        }
-        const [i, cual] = d.cartelAca.split(':');
-        if (!lista[i]) return;
-        lista[i][cual] = m.t;
-        return ponerCarteles(lista, m.t);
+        parar();
+        return ponerCarteles(lista);
     }
     if (transicion !== undefined) return ponerTransicion(transicion);
     const flechaQue = e.target.closest('[data-flechas-ronda]')?.dataset.flechasRonda;
@@ -866,6 +863,8 @@ function tocar(e) {
         moverCursor(Number(cursor));
     } else if (accion === 'aca') {
         if (sePuedeMover()) marcaAca();
+    } else if (accion === 'cartel') {
+        cartelAca();
     } else if (accion === 'sacar-marca') {
         if (sePuedeMover()) sacarMarca();
     } else if (accion === 'escuchar') {
@@ -1016,7 +1015,7 @@ function apareceAca() {
 const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra', 'banco'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
-const mismo = (k, a, b) => (k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
+const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
 function olvidarPasos() {
     m.pasos = [];
     m.pasosAdelante = [];
@@ -1128,29 +1127,28 @@ function manejarCerca(c) {
         const [a, b] = ventanaCerca();
         return a + ((clientX - caja.left) / caja.width) * (b - a);
     };
-    // Las marcas que se pueden agarrar: la respuesta elegida y, si el juego lo usa, cuándo aparece su escudo.
-    const marcaEn = (clientX) => {
+    // Las marcas que se pueden agarrar: la respuesta elegida, si el juego lo usa, cuándo aparece su escudo, y las puntas
+    // del cartel LED. La más cerca del mouse; si hay dos juntas, la del nombre que se tocó (`fila`: la altura en que va).
+    const marcaEn = ({ clientX, clientY }) => {
         if (!sePuedeMover()) return null;
         const caja = c.getBoundingClientRect();
         const [a, b] = ventanaCerca();
         const enPx = (t) => caja.left + ((t - a) / (b - a)) * caja.width;
         const r = m.ronda;
-        const candidatas = [{ que: 'respuesta', t: r.aciertos[m.sel].momento }];
-        for (const x of extrasQueTiene(r, m.sel)) candidatas.push({ que: x.que, t: x.tiempo(r, m.sel) });
-        let mejor = null, dist = 9;
-        for (const x of candidatas) {
-            const d = Math.abs(enPx(x.t) - clientX);
-            if (d <= dist) {
-                dist = d;
-                mejor = x;
-            }
-        }
-        return mejor;
+        const candidatas = [{ que: 'respuesta', t: r.aciertos[m.sel].momento, fila: 'abajo' }];
+        for (const x of extrasQueTiene(r, m.sel)) candidatas.push({ que: x.que, t: x.tiempo(r, m.sel), fila: 'arriba' });
+        if (juegoDe(r).carteles) (r.carteles ?? []).forEach((x, i) => {
+            for (const cual of ['desde', 'hasta']) if (Number.isFinite(x[cual])) candidatas.push({ que: `cartel:${i}:${cual}`, t: x[cual], fila: 'cartel' });
+        });
+        const y = clientY - caja.top, fila = y < 22 ? 'arriba' : y < 46 ? 'cartel' : y > caja.height - 22 ? 'abajo' : '';
+        const cerca = candidatas.map((x) => ({ ...x, d: Math.abs(enPx(x.t) - clientX) })).filter((x) => x.d <= 9);
+        const suyas = cerca.filter((x) => x.fila === fila);
+        return (suyas.length ? suyas : cerca).reduce((u, x) => (u && u.d < x.d ? u : x), null);
     };
-    let arrastre = null; // { que: 'cursor' | 'respuesta' | 'aparece' | 'vuelve', seguia }
+    let arrastre = null; // { que: 'cursor' | 'respuesta' | 'aparece' | 'vuelve' | 'cartel:0:desde', seguia }
     c.onpointerdown = (e) => {
         if (!m || m.armando || m.modo === 'marcar' || e.button > 0) return;
-        const mk = e.pointerType === 'touch' ? null : marcaEn(e.clientX);
+        const mk = e.pointerType === 'touch' ? null : marcaEn(e);
         const seguia = m.modo === 'escuchar' || m.modo === 'previa' ? m.modo : null;
         parar();
         arrastre = { que: mk?.que ?? 'cursor', seguia };
@@ -1166,10 +1164,11 @@ function manejarCerca(c) {
             const t = tiempo(e.clientX);
             if (arrastre.que === 'cursor') m.t = Math.max(0, t);
             else if (arrastre.que === 'respuesta') correrA(t);
+            else if (arrastre.que.startsWith('cartel:')) correrCartel(arrastre.que, t);
             else correrExtra(arrastre.que, t);
             dibujarTodo();
         } else if (e.pointerType === 'mouse') {
-            c.style.cursor = marcaEn(e.clientX) ? 'ew-resize' : 'pointer';
+            c.style.cursor = marcaEn(e) ? 'ew-resize' : 'pointer';
             m.encima = tiempo(e.clientX);
             dibujarOndas();
         }
@@ -1178,7 +1177,8 @@ function manejarCerca(c) {
         if (!arrastre || !m) return;
         const { que, seguia } = arrastre;
         arrastre = null;
-        if (que !== 'cursor') guardarMarcas();
+        if (que.startsWith('cartel:')) ponerCarteles(m.ronda.carteles);
+        else if (que !== 'cursor') guardarMarcas();
         else if (seguia) escuchar(); // si estaba sonando, sigue desde donde se dejó el cursor
     };
     c.onpointerup = soltar;
@@ -1323,6 +1323,9 @@ function teclas(e) {
     } else if ((e.key === 'a' || e.key === 'A') && extrasDe(juegoDe(m.ronda)).some((x) => x.que === 'aparece')) {
         e.preventDefault();
         apareceAca();
+    } else if ((e.key === 'l' || e.key === 'L') && juegoDe(m.ronda).carteles) {
+        e.preventDefault();
+        cartelAca();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const k = Math.max(0, Math.min(m.ronda.aciertos.length - 1, m.sel + (e.key === 'ArrowUp' ? -1 : 1)));
@@ -1547,6 +1550,21 @@ function barras(x, valores, paso, desdeAudio, a, b, w, h, color) {
     }
 }
 
+// Mientras el cartel LED está puesto: una franja de su color.
+function franjasDelCartel(x, enX, w, h, raya) {
+    const C = juegoDe(m.ronda).carteles;
+    for (const tr of (C && m.ronda.carteles?.length ? C.tramos(m.ronda.carteles) : [])) {
+        const a = Math.max(0, enX(tr.desde)), b = Math.min(w, enX(tr.hasta));
+        if (b <= a) continue;
+        x.save();
+        x.fillStyle = C.color;
+        x.globalAlpha = 0.18;
+        x.fillRect(a, 0, b - a, h);
+        x.globalAlpha = 1;
+        x.fillRect(a, h - raya, b - a, raya);
+        x.restore();
+    }
+}
 // El nombre de una marca, en un cartelito pegado a su raya (a la izquierda, si a la derecha no entra).
 function etiquetaEnOnda(x, texto, px, y, w, fondo, letra) {
     x.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -1569,6 +1587,7 @@ function dibujarOndas() {
     if (!lejos || !cerca) return;
     const dur = duracionDeRonda(r);
 
+    pintarLed();
     const rel = document.getElementById('ronda-reloj');
     const dicho = `${Math.floor(m.t / 60)}:${String(Math.floor(m.t % 60)).padStart(2, '0')},${Math.floor((m.t % 1) * 10)}`;
     if (rel && rel.textContent !== dicho) rel.textContent = dicho;
@@ -1577,6 +1596,7 @@ function dibujarOndas() {
     let { x, w, h } = lienzoNitido(lejos);
     x.clearRect(0, 0, w, h);
     if (m.picos) barras(x, m.picos.lejos.valores, m.picos.lejos.paso, m.audio.desde, 0, dur, w, h, '#3d5a48');
+    franjasDelCartel(x, (t) => (t / dur) * w, w, h, 3);
     r.aciertos.forEach((a, k) => {
         const px = (a.momento / dur) * w;
         const elegido = k === m.sel;
@@ -1606,6 +1626,7 @@ function dibujarOndas() {
     x.fillStyle = 'rgba(255,255,255,0.06)';
     for (let s = Math.ceil(t0); s <= t1; s++) x.fillRect(enX(s), 0, 1, h);
     if (m.picos) barras(x, m.picos.cerca.valores, m.picos.cerca.paso, m.audio.desde, t0, t1, w, h, '#5d8f6e');
+    franjasDelCartel(x, enX, w, h, 4);
     // El toque: punteado (las rondas marcadas desde un video no tienen toque).
     const conToque = r.origen !== 'video';
     x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -1649,6 +1670,16 @@ function dibujarOndas() {
         for (let y = 0; y < h; y += 6) x.fillRect(enX(ap) - 1, y, 2, 3);
         etiquetaEnOnda(x, ex.rotulo, enX(ap), 0, w, '#e8efe9', '#0a0f0c');
     }
+    // Las puntas del cartel LED: cuándo sale y cuándo se va. También se arrastran.
+    const led = juegoDe(r).carteles;
+    if (led) (r.carteles ?? []).forEach((tr) => {
+        for (const [cual, rotulo] of [['desde', 'Sale el cartel'], ['hasta', 'Se va el cartel']]) {
+            if (!Number.isFinite(tr[cual]) || tr[cual] < t0 || tr[cual] > t1) continue;
+            x.fillStyle = led.color;
+            for (let y = 0; y < h; y += 6) x.fillRect(enX(tr[cual]) - 1, y, 2, 3);
+            etiquetaEnOnda(x, rotulo, enX(tr[cual]), 24, w, led.color, '#1a1030');
+        }
+    });
     // El cursor, siempre a la vista.
     if (m.t >= t0 && m.t <= t1) {
         x.fillStyle = '#ffd34d';
@@ -1820,18 +1851,15 @@ ${k !== normal || y !== 0 ? `<button class="ronda-texto" data-campo-cero="encuad
 </details>`;
     }
     if (juego.carteles) {
-        // El cartel LED de MAPAFUT.COM (Adivina la formación, PF, 20/12/2026): los tramos en que aparece, los que se
-        // quiera. Cada uno se prende al principio y se apaga al final.
-        const tramos = r.carteles ?? [];
-        const seg = (x) => (Math.round(x * 10) / 10).toFixed(1);
-        html += `<details class="ronda-caja" data-caja="carteles"${abierta('carteles')}><summary><b>Cartel de MapaFut</b><small>${tramos.length ? `${tramos.length} ${tramos.length === 1 ? 'vez' : 'veces'}` : 'no aparece'}</small></summary>
-<p class="ronda-explica">El cartel LED de MAPAFUT.COM al pie de la cancha. Puede aparecer las veces que quieras: cada vez, desde y hasta qué segundo. Mové el cursor en la onda y tocá «Acá» para poner ahí el principio o el final.</p>
-${tramos.map((x, i) => `<div class="ronda-fila cartel-fila"><span class="ronda-etq">${i + 1}.ª vez</span>
-<input class="ronda-campo" type="number" step="0.1" min="0" value="${seg(x.desde)}" data-campo="cartel:${i}:desde" aria-label="Desde (segundos)"><button class="ronda-texto" data-cartel-aca="${i}:desde">Acá</button>
-<span class="ronda-unidad">a</span>
-<input class="ronda-campo" type="number" step="0.1" min="0" value="${seg(x.hasta)}" data-campo="cartel:${i}:hasta" aria-label="Hasta (segundos)"><button class="ronda-texto" data-cartel-aca="${i}:hasta">Acá</button>
-<button class="ronda-texto rojo" data-cartel-sacar="${i}">Sacar</button></div>`).join('')}
-<button class="ronda-texto" data-cartel-sumar>+ Cartel (desde el cursor)</button>
+        // El cartel LED de MAPAFUT.COM (Adivina la formación, PF, 20/12/2026): cada vez que sale y cuándo se va.
+        const veces = r.carteles ?? [];
+        const seg = (x) => (Number.isFinite(x) ? (Math.round(x * 10) / 10).toFixed(1) : '');
+        const punta = (i, cual, rotulo, valor, mas = '') => `<div class="ronda-momento"><span>${rotulo}</span><b><input class="ronda-campo" type="number" step="0.1" min="0" value="${seg(valor)}" placeholder="${veces[i + 1] ? 'sigue' : 'al final'}" data-campo="cartel:${i}:${cual}" aria-label="${rotulo} (segundos)"> ${Number.isFinite(valor) ? 's' : ''}</b><div>${mas}<button class="ronda-chico" data-cartel-aca="${i}:${cual}">Poner acá</button></div></div>`;
+        html += `<details class="ronda-caja" data-caja="carteles"${abierta('carteles')}><summary><b>Cartel LED de MapaFut</b><small>${veces.length ? `sale ${veces.length} ${veces.length === 1 ? 'vez' : 'veces'}` : 'no sale'}</small></summary>
+<p class="ronda-explica">El de MAPAFUT.COM, al pie de la cancha. Llevá el <em>cursor amarillo</em> adonde querés que salga y tocá el botón; después, adonde querés que se vaya, y lo tocás de nuevo. Puede salir las veces que quieras; si no marcás cuándo se va, queda hasta el final. En la compu, también se corre arrastrando las puntas en la onda.</p>
+${botonLed}
+${veces.map((x, i) => `<div class="cartel-vez"><p><b>${veces.length > 1 ? `${i + 1}.ª vez` : 'Una vez'}</b><button class="ronda-texto rojo" data-cartel-sacar="${i}">Sacar</button></p>
+${punta(i, 'desde', 'Sale', x.desde)}${punta(i, 'hasta', 'Se va', x.hasta, Number.isFinite(x.hasta) && !veces[i + 1] ? `<button class="ronda-texto" data-cartel-queda="${i}">Hasta el final</button>` : '')}</div>`).join('')}
 </details>`;
     }
     if (juego.woosh) {
@@ -2024,11 +2052,13 @@ function tocarPresentacion(que, k, src, hasta) {
 function ponerCampo(campo, texto) {
     if (campo?.startsWith('cartel:')) {
         const [, i, cual] = campo.split(':');
+        const vacio = !String(texto).trim() && cual === 'hasta'; // sin cuándo se va: queda puesto
         const n = Number(String(texto).replace(',', '.'));
         const lista = (m.ronda.carteles ?? []).map((x) => ({ ...x }));
-        if (!Number.isFinite(n) || !lista[i]) return pintarExtra();
-        lista[i][cual] = n;
-        return ponerCarteles(lista, n);
+        if ((!vacio && (!String(texto).trim() || !Number.isFinite(n))) || !lista[i]) return pintarExtra();
+        lista[i][cual] = vacio ? null : n;
+        parar();
+        return ponerCarteles(lista, vacio ? null : n);
     }
     if (campo === 'tonoBarra' || campo === 'tonoCirculo') return ponerTono(campo === 'tonoBarra' ? 'barra' : 'circulo', texto);
     if (campo?.startsWith('tono:')) return ponerTono(campo.slice(5), texto);
@@ -2068,30 +2098,39 @@ function ponerCampo(campo, texto) {
     dibujarTodo();
 }
 
-// Los tramos del cartel: ordenados, dentro del video, de al menos medio segundo, y los que se pisan, juntos (así el
-// cartel no se prende y se apaga de golpe). El cursor va un poco antes de `ver`, para mirarlo con Escuchar.
+// ---------- El cartel LED ----------
+// Cuándo sale y cuándo se va (PF, 22/12/2026: «tanto marcar cuándo quiero que aparezca como cuándo quiero que
+// desaparezca»), las veces que se quiera. Las cuentas son las del motor (`carteles` del juego). Un solo botón, que dice lo
+// que va a pasar en el cursor: está arriba de la onda de cerca y en Ajustes.
+const botonLed = '<button class="ronda-chico ronda-led" data-accion="cartel" title="El cartel de MAPAFUT.COM, en el cursor (L)"><i></i><span>Sale el cartel LED acá</span> <kbd>L</kbd></button>';
+function pintarLed() {
+    const C = juegoDe(m.ronda).carteles;
+    if (!C) return;
+    const puesto = Boolean(C.esta(m.ronda.carteles, m.t)), dice = puesto ? 'Se va el cartel LED acá' : 'Sale el cartel LED acá';
+    for (const b of document.querySelectorAll('.ronda-led')) {
+        const texto = b.querySelector('span');
+        if (texto.textContent === dice) continue; // mientras suena, se mira en cada cuadro
+        texto.textContent = dice;
+        b.classList.toggle('prendido', puesto);
+    }
+}
+// En el cursor. Si estaba sonando, sigue: se puede ir marcando mientras se escucha.
+function cartelAca() {
+    if (sePuedeMover() && juegoDe(m.ronda).carteles) ponerCarteles(juegoDe(m.ronda).carteles.tocar(m.ronda.carteles, m.t));
+}
+// Mientras se arrastra una punta. No pasa del final de la gráfica.
+function correrCartel(que, t) {
+    const [, i, cual] = que.split(':'), r = m.ronda;
+    r.carteles = juegoDe(r).carteles.mover(r.carteles, Number(i), cual, t, duracionDeRonda({ ...r, carteles: [] }));
+}
+// Con `ver`, el cursor va un poco antes de ese segundo, para mirarlo con el botón verde.
 function ponerCarteles(lista, ver = null) {
-    parar();
     const r = m.ronda;
-    const largo = duracionDeRonda(r);
-    const limpios = lista
-        .map((x) => {
-            const desde = Math.max(0, Math.round(Math.min(x.desde, x.hasta) * 100) / 100);
-            return { desde, hasta: Math.max(desde + 0.5, Math.round(Math.max(x.desde, x.hasta) * 100) / 100) };
-        })
-        .sort((a, b) => a.desde - b.desde)
-        .reduce((v, x) => {
-            const u = v.at(-1);
-            if (u && x.desde <= u.hasta + 0.4) u.hasta = Math.max(u.hasta, x.hasta);
-            else v.push(x);
-            return v;
-        }, [])
-        .filter((x) => x.desde < Math.max(largo, x.desde + 1));
-    r.carteles = limpios;
+    r.carteles = juegoDe(r).carteles.limpiar(lista);
     m.video = null;
     m.efectos = null;
     pintarSalida();
-    cambiarRonda(m.id, { carteles: limpios }).catch(() => {});
+    cambiarRonda(m.id, { carteles: r.carteles }).catch(() => {});
     anotar();
     if (ver !== null) m.t = Math.max(0, ver - 0.5);
     pintarExtra();

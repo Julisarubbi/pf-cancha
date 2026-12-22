@@ -11,7 +11,7 @@
 
 import { prepararFormacion } from './formacion-video.js';
 import { dibujarArmaCancha, historia, plantelDe, cortoDe, puestoTexto } from './arma-video.js';
-import { esc, rondaDe, otrosDe, ajustesDe, guardarAjustes, BOTON_SUPLENTES } from './formacion.js';
+import { esc, rondaDe, otrosDe, ajustesDe, guardarAjustes, BOTON_SUPLENTES, BOTON_CARTEL } from './formacion.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
@@ -305,7 +305,7 @@ function pintarCostados() {
     const nombres = enAbc(g.base).filter((x) => !puestosYa.has(x.cat) && !bienYa.has(x.cat));
     const falta = H.quien.some((x, s) => x !== null && !H.fijo[s]);
     der.innerHTML = `<p class="formacion-cuenta arma-puesto"><b>${a.elegido === null ? (falta ? '¿Comprobamos?' : 'Tocá un puesto') : esc(puestoTexto(g.base, a.elegido).toUpperCase())}</b></p>
-<div class="arma-nombres${a.elegido === null ? ' espera' : ''}">${nombres.map((x) => `<button data-nombre="${x.cat}"${g.listo && a.elegido !== null ? '' : ' disabled'}>${esc(x.corto)}</button>`).join('')}<button class="arma-otro" data-accion="otro-nombre"${a.elegido === null ? ' disabled' : ''}>+ OTRO</button></div>
+<div class="arma-nombres${a.elegido === null ? ' espera' : ''}">${nombres.map((x) => `<button data-nombre="${x.cat}"${x.corto.length > 12 ? ' class="largo"' : ''}${g.listo && a.elegido !== null ? '' : ' disabled'}>${esc(x.corto)}</button>`).join('')}<button class="arma-otro" data-accion="otro-nombre"${a.elegido === null ? ' disabled' : ''}>+ OTRO</button></div>
 <div class="arma-acciones">${conSuplentes(g) && !a.banco ? '<button class="formacion-banco pedir" data-accion="suplentes">SUPLENTES</button>' : ''}<button class="arma-comprobar" data-accion="comprobar"${falta ? '' : ' disabled'}>${iconoSi}COMPROBAR</button></div>
 <div class="formacion-botones arma-botones"><button class="grande volver" data-accion="volver"${a.marcas.length ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
 }
@@ -438,6 +438,7 @@ export function cargarVideoArma(app, club, p) {
             }
         },
         momentos: ts.some((x) => x.l === 'SUP') ? [BOTON_SUPLENTES] : [],
+        cartel: BOTON_CARTEL,
         termina: true,
         textos: {
             bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado: cuando preguntás por un puesto lo tocás, y cuando el hincha dice quién, tocás el nombre. Cuando comprueban, COMPROBAR: la app sabe quién está bien. Después lo ajustás en Rondas y armás el video.',
@@ -451,16 +452,16 @@ export function cargarVideoArma(app, club, p) {
             sola: () => 'Con TERMINÓ, los que faltan aparecen en gris'
         },
         tablero: { ancho: 1920, alto: 1080 },
-        ronda: ({ aciertos, final, momentos }) => {
+        ronda: ({ aciertos, final, momentos, carteles }) => {
             const marcas = aciertos.map(({ d: { nombre, ...d }, toque, momento }) => ({ ...d, toque, momento, movido: false }));
             const primera = marcas.length ? marcas[0].pide ?? marcas[0].momento : 4;
-            const r = { ...base, entra: Math.max(0, Math.round((primera - (marcas[0]?.pide ? 1.6 : 4)) * 100) / 100), fin: final < 1e8 ? final : Infinity, aciertos: marcas, ...(Number.isFinite(momentos?.banco) ? { banco: momentos.banco } : {}) };
+            const r = { ...base, entra: Math.max(0, Math.round((primera - (marcas[0]?.pide ? 1.6 : 4)) * 100) / 100), fin: final < 1e8 ? final : Infinity, aciertos: marcas, carteles: carteles ?? [], ...(Number.isFinite(momentos?.banco) ? { banco: momentos.banco } : {}) };
             // Si quedaron todos bien, no hace falta esperar: termina cuando giró la última.
             const H = historia({ ...r, fin: Infinity }), u = H.controles.at(-1);
             if (H.listo && u && r.fin < Infinity) r.fin = Math.max(r.fin, u.fin + 0.1);
             return r;
         },
         preparar: (r) => prepararFormacion(r),
-        dibujar: (c, t, r) => dibujarArmaCancha(c, t, r, r.aciertos)
+        dibujar: (c, t, r) => dibujarArmaCancha(c, t, { ...r, lugarCartel: true }, r.aciertos)
     });
 }

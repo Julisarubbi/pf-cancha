@@ -209,11 +209,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   partido con la vista previa, donde se arrastra a cada jugador, los nombres cortos («R. CARLOS») y la tira (en
   `pfc:formacion:ajustes:<club>:<partido>`). El dibujo, en `js/formacion-video.js`: en la cancha (1920 × 1080) y el
   video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El resultado y la tira van arriba
-  de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). El cartel LED de MAPAFUT.COM al pie
-  de la cancha aparece en los tramos que se elijan en Rondas, en «Cartel de MapaFut» (`r.carteles`: `[{ desde, hasta }]`,
-  los que se quiera); en cada uno sale de abajo de la cancha y se vuelve a meter. La ronda (juego `formacion`)
-  guarda la formación, los colores y los lugares de ese momento; cada marca es `{ i }`, el lugar del jugador.
-  **Los que entraron** (PF, 22/12/2026) vienen también de MapaFut, con su pista (63 de los 71 partidos; 6 como mucho): van
+  de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). Si dos placas de al lado se
+  tocan, la más larga se achica. La ronda (juego `formacion`) guarda la formación, los colores y los lugares de ese
+  momento; cada marca es `{ i }`, el lugar del jugador.
+  **El cartel LED** de MAPAFUT.COM, al pie de la cancha, sale de abajo y se vuelve a meter donde se marque, las veces que
+  se quiera (PF, 22/12/2026: «tanto marcar cuándo quiero que aparezca como cuándo quiero que desaparezca»). Es un solo
+  botón, que dice lo que va a pasar en ese momento: «Sale el cartel LED» o «Se va el cartel LED», con la tecla L, en
+  Cargar video y en Rondas (arriba de la onda de cerca y en Ajustes; sonando, no se corta). En la onda se ve una franja
+  lila con sus dos puntas, que se arrastran. Queda en `r.carteles`: `[{ desde, hasta }]`, con `hasta` en null si no se
+  marcó cuándo se va (queda hasta el que sigue o hasta el final). Las cuentas son del motor, `CARTELES`, en
+  `js/formacion-video.js`: las dos pantallas las usan y no tienen reglas suyas.
+  **Los que entraron** (PF, 22/12/2026) vienen con su pista en 69 de los 71 partidos (6 como mucho). Son los de MapaFut y,
+  en los partidos argentinos, donde MapaFut trae solo a los que fueron clave, se completaron con las síntesis de los
+  diarios (`SUPLENTES_APARTE`, en `scripts/importar-formaciones.mjs`, con la fuente de cada uno). Van
   al final de `partido.titulares`, con la línea `SUP`, en una franja que no está desde el principio: sale de abajo de la
   cancha con el botón SUPLENTES, sola cuando ya dijo a los once, o al terminar, y si el cartel LED está puesto lo empuja
   para abajo. En Rondas se elige cuándo sale (`r.banco`, en la marca del primero que dijo). En cada partido se elige «Con
@@ -225,8 +233,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   con su motor completo: `js/arma-video.js` (qué está bien, los tiempos, el dibujo y los sonidos; usa las piezas de la
   cancha de `js/formacion-video.js`) y `js/arma.js` (el juego acostado, `#/formacion/<club>/<partido>/armar`, y cargar
   video, `…/armar-video`). Un jugador está bien en cualquier puesto de su línea, como en MapaFut; un suplente, en el de
-  su pista. Se elige entre los que jugaron y los que no (`otros`: las trampas de MapaFut, cuatro de otros partidos del
-  club, o los que se escriban), y «+ OTRO» suma en el momento a uno que nombró. El puesto que se pregunta se prende: el
+  su pista. Se elige entre los que jugaron y los que no (`otros`: las trampas de MapaFut en los partidos de 2010 o antes;
+  en los demás, hasta cuatro de esa época que salen de sus carreras, `trampasDeEpoca` en el importador; o los que se
+  escriban), y «+ OTRO» suma en el momento a uno que nombró. En el celular entran todos sin bajar en los 71 partidos. El puesto que se pregunta se prende: el
   borde se dibuja alrededor y la placa respira (pasar de golpe a blanco quedaba feo). Cada marca es `{ s, cat, pide? }`
   (en el puesto `s` puso a `cat`) o `{ c: true, vuelve? }` (comprueban). En Rondas se corre cada una, se cambia a quién
   puso, se saca una de más («Sacar esta marca», `sacaMarca` en el adaptador), y se elige cuándo se prende cada puesto,
