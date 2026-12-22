@@ -223,7 +223,7 @@ async function borrarEdicion(ed) {
 }
 
 // Una gráfica subida (el PNG de Canva o del taller): entera, centrada en un cuadrado de `lado`, transparente afuera.
-function graficaDeArchivo(archivo, lado = 768) {
+export function graficaDeArchivo(archivo, lado = 768) {
     return new Promise((ok, mal) => {
         const url = URL.createObjectURL(archivo);
         const im = new Image();

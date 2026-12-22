@@ -29,7 +29,8 @@ import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
 import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
-import { prepararCenso, dibujarCensoVideo, votosCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
+import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
+import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
 import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, tiemposIdeal, alejaIdeal, ordenIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
@@ -548,6 +549,47 @@ const duelos = {
     }
 };
 
+// Con qué persona quedó definido (si fue antes de la última).
+const yaGano = (r, g) => (g && g.k < r.aciertos.length - 1 ? ` (ganó en la ${g.k + 1})` : '');
+
+// Versus (PF, 22/12/2026): cada marca es una persona (a.k, en orden) y a quién eligió (a.cat: 0, el de la izquierda; 1, el
+// de la derecha). Como el censo, arranca en el segundo 0 del video que se cargó y sale sin fondo. «Números» (r.entra):
+// cuándo se va la pregunta y entran los contadores.
+const LADOS_VERSUS = ['#6CB4EE', '#FFB020'];
+const versus = {
+    titulo: 'Versus',
+    tituloDe: (r) => `Versus${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: VISTA_VERSUS.ancho,
+    alto: VISTA_VERSUS.alto,
+    salida: SALIDA_VERSUS,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_VERSUS,
+    preparar: (r) => prepararVersus(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarVersusVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(finVersus(r)),
+    eventos: (r) => r.eventos ?? [],
+    mini: (r, a) => ({ src: r.jugadores?.[a.cat]?.foto }),
+    etiqueta: (r, a) => ({ corto: String(r.jugadores?.[a.cat]?.nombre || '?').toUpperCase(), detalle: `PERSONA ${r.aciertos.indexOf(a) + 1}`, color: LADOS_VERSUS[a.cat] ?? '#6CB4EE', frase: 'lo elige' }),
+    rotuloOpciones: 'Elige',
+    opciones: (r) => (r.jugadores ?? []).map((j, k) => ({ texto: j.nombre || (k ? 'Derecha' : 'Izquierda'), color: LADOS_VERSUS[k] })),
+    resumen: (r) => {
+        const [a, b] = votosVersus(r), [x, y] = r.jugadores ?? [];
+        return `${x?.nombre ?? '?'} ${a} a ${b} ${y?.nombre ?? '?'}${yaGano(r, ganaVersus(r))}`;
+    },
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a);
+        const antes = r.aciertos[k - 1], sigue = r.aciertos[k + 1];
+        return [antes ? antes.momento + ENTRE_VERSUS : 0, sigue ? sigue.momento - ENTRE_VERSUS : Infinity];
+    },
+    inicio: () => 0,
+    extras: [
+        { que: 'numeros', campo: 'entra', rotulo: 'Números', nota: 'se va la pregunta', tiene: (r, k) => k === 0, tiempo: (r) => entraVersus(r), limites: (r) => [0, hastaEntra(r)], elegido: () => true, aca: 'Que los números entren en el cursor' },
+        { ...TERMINA, tiempo: (r) => finVersus(r), limites: (r) => [ultimoVersus(r) + 0.5, Infinity] }
+    ],
+    fotos: false
+};
+
 // Censo de hinchas (PF, 21/12/2026): cada marca es una persona (a.k, en orden) y el equipo que nombró (a.cat, cuál de
 // r.equipos). Las personas se cuentan solas, por los cortes del video (r.cortes). Arranca en el segundo 0 del video que
 // se cargó, así puesta encima calza sola. Sale sin fondo, con escala y altura. Sin sonidos: el video ya tiene las voces.
@@ -568,7 +610,7 @@ const censo = {
     opciones: (r) => (r.equipos ?? []).map((e) => ({ texto: e.nombre, color: e.cruz ? '#E8112D' : '#6CB4EE' })),
     resumen: (r) => {
         const [primero] = votosCenso(r);
-        return `${r.aciertos.length}${r.meta ? ` de ${r.meta}` : ''} personas${primero ? ` · primero, ${r.equipos[primero[0]]?.nombre ?? '?'} con ${primero[1]}` : ''}`;
+        return `${r.aciertos.length}${r.meta ? ` de ${r.meta}` : ''} personas${primero ? ` · primero, ${r.equipos[primero[0]]?.nombre ?? '?'} con ${primero[1]}` : ''}${yaGano(r, ganaCenso(r))}`;
     },
     limites: (r, a) => {
         const k = r.aciertos.indexOf(a);
@@ -918,7 +960,7 @@ const piramide = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, censo, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

@@ -285,12 +285,24 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   las marcas. Se guardan en `pfc:censo:ediciones` (sin el video: para seguir se vuelve a elegir el mismo) y los ajustes
   de la pantalla en `pfc:censo:marcar`. El dibujo, en `js/censo-video.js` (lo aprobado en la maqueta): los escudos
   ordenados por votos (empatados, primero el que llegó antes); con los lugares llenos, un equipo nuevo reemplaza al
-  último que tenga un solo voto, de derecha a izquierda, y el que vuelve entra con lo que ya sumaba; al final el número
-  del primero queda amarillo. El video sale sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura) y
+  último que tenga un solo voto, de derecha a izquierda, y el que vuelve entra con lo que ya sumaba; el número
+  del que ya ganó queda amarillo desde el voto que lo define: cuando al segundo no le alcanza ni con todos los que faltan
+  para la meta (`js/ganador.js`, PF, 22/12/2026; sin meta, al final; empatados, ninguno). El video sale sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura) y
   arranca en el segundo 0 del video cargado, así calza solo encima. El escudo y su número apoyan en la
   misma línea (el borde negro del número incluido), sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
   `meta`, `porFila`, `max` y `fin`; cada marca es `{ k, cat }`: la persona y su equipo. Los números usan
   `fonts/montserrat-numeros.woff2` (Montserrat 900, solo los números; licencia en `fonts/OFL-Montserrat.txt`).
+- **Versus** (`#/versus`, PF, 22/12/2026), para «¿Messi o Cristiano?» a 100 personas: dos círculos fijos con sus votos
+  arriba, calcado del que PF armaba a mano. Como el censo, es solo para la edición y sobre el video ya cortado. Arranca
+  con la pregunta (`titulo`; sale de los dos nombres si no se cambia, y vacía no va), que se funde con los dos ceros en
+  `entra` («Números» en Rondas; 0,6 s si no se elige, siempre antes del primer voto); cada número cambia en el momento
+  en que la persona elige, sin animación, y el del que ya ganó queda amarillo (`js/ganador.js`: de 100, al llegar a 51).
+  Pantallas en `js/versus.js`: la lista, los datos (los dos, con su gráfica del taller o subida; la pregunta; cuántas
+  personas) y la gráfica de uno. La de marcar es la del censo (`abrirMarcar`, en `js/censo.js`) con el motor del versus:
+  1 el de la izquierda, 2 el de la derecha. El dibujo, en `js/versus-video.js`. Se guarda en `pfc:versus:ediciones` y las
+  gráficas con las claves `versus:<versus>:<a|b>`. La ronda (juego `versus`) lleva `jugadores`, `titulo`, `meta`, `entra`
+  y `fin`; cada marca es `{ k, cat }`: la persona y a quién eligió (0 izquierda, 1 derecha). La pregunta usa
+  `fonts/montserrat-titulos.woff2` (Montserrat 900, mayúsculas, números y signos).
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y

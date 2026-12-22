@@ -17,7 +17,7 @@
 // no se guarda: para seguir otro día se vuelve a elegir. Un escudo subido va adentro (WebP de 300 px). Al terminar
 // queda como ronda (juego 'censo').
 
-import { prepararCenso, dibujarCensoVideo, votosCenso, GANA, QUIETO, MIN_ENTRE } from './censo-video.js';
+import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, GANA, QUIETO, MIN_ENTRE } from './censo-video.js';
 import { buscarCortes } from './cortes.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { picosV, barrasV, claroV, tc } from './cargar-video.js';
@@ -313,6 +313,25 @@ function pantallaDatos(app, ed) {
 }
 
 // ---------- Marcar sobre el video ----------
+// La pantalla es la misma para los formatos que cuentan personas sobre un video ya cortado (este y «Versus»,
+// js/versus.js); lo propio de cada uno lo dice su motor:
+//   { rotulo, prefijo (el id de la ronda), nombre, ninguno (la cruz roja en el 0), busca (sumar otro escribiendo), textos,
+//     guardar(ed), rondaDe(ed), preparar(r), dibujar(c, t, r, marcas, opciones), gana(r), volver(app, ed) }
+// `ed` trae equipos [{ id, nombre, src }] (los que se votan), cortes, votos, meta, archivo y dur.
+const MOTOR_CENSO = {
+    rotulo: ROTULO,
+    prefijo: 'censo',
+    nombre: TITULO,
+    ninguno: true,
+    busca: true,
+    textos: { pregunta: '¿De qué equipo es?', toca: 'Tocá su equipo', cuando: 'Tocá su equipo cuando lo nombre', mal: 'Si quedó mal, tocá el equipo correcto', teclas: '<kbd>1</kbd> a <kbd>9</kbd> los equipos · <kbd>0</kbd> de ninguno · una letra busca otro equipo', marca: 'cuándo nombró a su equipo' },
+    guardar: (ed) => guardarEdicion(ed),
+    rondaDe,
+    preparar: prepararCenso,
+    dibujar: dibujarCensoVideo,
+    gana: ganaCenso,
+    volver: (app, ed) => pantallaDatos(app, edicionDe(ed.id) ?? ed)
+};
 let cs = null;
 const DEDO = 0.18; // lo que tarda el dedo desde que se escucha el equipo (segundos de verdad)
 const ANTES_DEL_CORTE = 0.04;
@@ -336,9 +355,9 @@ const ajustesMarcar = () => {
         return { frena: true, velocidad: 1 };
     }
 };
-function abrirMarcar(app, ed, archivo) {
+export function abrirMarcar(app, ed, archivo, motor = MOTOR_CENSO) {
     salirDeCenso();
-    const yo = (cs = { app, ed, archivo, url: URL.createObjectURL(archivo), video: null, audio: null, picos: null, voz: null, buscando: -1, leyendo: true, error: '', aviso: '', ventana: 8, toma: -1, hechas: new Set(), sumar: false, revisa: false, espera: false, historia: [], paso: 0, q: '', tBusca: null, ...ajustesMarcar() });
+    const yo = (cs = { app, ed, motor, archivo, url: URL.createObjectURL(archivo), video: null, audio: null, picos: null, voz: null, buscando: -1, leyendo: true, error: '', aviso: '', ventana: 8, toma: -1, hechas: new Set(), sumar: false, revisa: false, espera: false, historia: [], paso: 0, q: '', tBusca: null, ...ajustesMarcar() });
     cs.historia = [foto()];
     pintarMarcar();
     addEventListener('keydown', teclas);
@@ -379,7 +398,7 @@ const votosDe = (k) => {
     const a = k < 0 ? 0 : inicioToma(k) - 0.012, b = finToma(k) - (k + 1 < cs.ed.cortes.length ? 0.012 : -1);
     return cs.ed.votos.filter((v) => v.t >= a && v.t < b);
 };
-const equipoDe = (id) => (id === 'ninguno' ? NINGUNO : cs.ed.equipos.find((e) => e.id === id));
+const equipoDe = (id) => (id === 'ninguno' && cs.motor.ninguno ? NINGUNO : cs.ed.equipos.find((e) => e.id === id));
 
 // Dónde arranca la voz de la respuesta en una toma: la última vez que el sonido se levanta con fuerza después de un
 // silencio (si el que pregunta se escucha antes, no cuenta).
@@ -405,21 +424,21 @@ function vozEn(a, b) {
 }
 
 // ---------- Los cambios ----------
-const foto = () => JSON.stringify({ cortes: cs.ed.cortes, votos: cs.ed.votos, equipos: cs.ed.equipos });
+const foto = () => JSON.stringify({ cortes: cs.ed.cortes, votos: cs.ed.votos, ...(cs.motor.busca ? { equipos: cs.ed.equipos } : {}) });
 function cambio() {
     const f = foto();
     if (cs.historia[cs.paso] !== f) {
         cs.historia = [...cs.historia.slice(0, cs.paso + 1), f].slice(-200);
         cs.paso = cs.historia.length - 1;
     }
-    guardarEdicion(cs.ed);
+    cs.motor.guardar(cs.ed);
     pintarPanel();
 }
 function volverA(paso) {
     if (paso < 0 || paso >= cs.historia.length) return;
     cs.paso = paso;
     Object.assign(cs.ed, JSON.parse(cs.historia[paso]));
-    guardarEdicion(cs.ed);
+    cs.motor.guardar(cs.ed);
     pintarPanel();
 }
 function avisar(t) {
@@ -496,7 +515,7 @@ function irASinMarcar() {
         const k = (desde + i) % n;
         if (!votosDe(k).length) return irAToma(k);
     }
-    avisar('Todas las tomas tienen equipo.');
+    avisar('Ya están todas marcadas.');
 }
 function sacarVoto() {
     const ya = votosDe(tomaEn(ahora()));
@@ -529,7 +548,7 @@ function ordenarTeclas() {
 async function buscarPersonas() {
     const yo = cs;
     if (!cs.video || cs.buscando >= 0) return;
-    if (cs.ed.votos.length && !confirm('¿Buscar de nuevo a las personas? Los equipos que marcaste quedan; se rehacen los cortes.')) return;
+    if (cs.ed.votos.length && !confirm('¿Buscar de nuevo a las personas? Lo que marcaste queda; se rehacen los cortes.')) return;
     cs.buscando = 0;
     cs.video.playbackRate = 1;
     pintarPanel();
@@ -563,7 +582,8 @@ async function guardarYAjustar() {
     const { ed, audio, archivo } = cs;
     if (!ed.votos.length || !audio) return;
     cs.video.pause();
-    const r = rondaDe(ed);
+    const { motor } = cs;
+    const r = motor.rondaDe(ed);
     const fin = milesimas(ed.votos.at(-1).t + GANA + QUIETO);
     const { frecuencia, muestras } = audio;
     const sonido = comprimirAudio({ muestras: muestras.subarray(0, Math.min(muestras.length, Math.round((fin + 1) * frecuencia))), frecuencia, desde: 0 });
@@ -572,7 +592,7 @@ async function guardarYAjustar() {
     boton.disabled = true;
     boton.textContent = 'GUARDANDO…';
     try {
-        const ronda = { ...r, id: `censo-${fecha}`, fecha, pista: null, nombre: ed.nombre || 'Censo de hinchas', origen: 'video', archivo: archivo.name, fin, video: false };
+        const ronda = { ...r, id: `${motor.prefijo}-${fecha}`, fecha, pista: null, nombre: ed.nombre || motor.nombre, origen: 'video', archivo: archivo.name, fin, video: false };
         await guardarRonda(ronda, sonido);
         salirDeCenso();
         location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
@@ -610,7 +630,7 @@ function teclas(e) {
     }
     if (e.altKey) return;
     const k = e.key;
-    if (k === '0') votar('ninguno');
+    if (k === '0' && cs.motor.ninguno) votar('ninguno');
     else if (/^[1-9]$/.test(k)) {
         const eq = cs.ed.equipos[Number(k) - 1];
         if (eq) {
@@ -624,7 +644,7 @@ function teclas(e) {
     else if (k === 'ArrowLeft' || k === 'ArrowRight') saltar((e.shiftKey ? 1 : 1 / 60) * (k === 'ArrowLeft' ? -1 : 1));
     else if (k === '+') otroAca();
     else if (k === 'Backspace' || k === 'Delete') sacarVoto();
-    else if (/^\p{L}$/u.test(k)) abrirBuscador(k);
+    else if (cs.motor.busca && /^\p{L}$/u.test(k)) abrirBuscador(k);
     else return;
     e.preventDefault();
 }
@@ -668,7 +688,7 @@ function sumarYVotar(nombre, src) {
         if (cs.ed.equipos.length >= MAX_EQUIPOS) return avisar(`Entran ${MAX_EQUIPOS} equipos como mucho.`);
         eq = { id: nuevoId('e'), nombre, src };
         cs.ed.equipos.push(eq);
-        prepararCenso(rondaDe(cs.ed)).then(() => cs && (cs.dibujado = ''));
+        cs.motor.preparar(cs.motor.rondaDe(cs.ed)).then(() => cs && (cs.dibujado = ''));
     }
     const cuando = cs.tBusca;
     cerrarBuscador();
@@ -694,7 +714,7 @@ function pintarMarcar() {
     app.onclick = app.onchange = app.oninput = app.onkeydown = null;
     app.innerHTML = `
 <section class="pagina cat-marcar fv-marcar censo-marcar">
-  <div class="arriba"><button class="volver" data-volver>${flecha} ${esc(ed.nombre)}</button><p class="paso cat-paso">${ROTULO} · <span>${esc(cs.archivo.name)}</span></p><p class="marca">PF CANCHA</p></div>
+  <div class="arriba"><button class="volver" data-volver>${flecha} ${esc(ed.nombre)}</button><p class="paso cat-paso">${cs.motor.rotulo} · <span>${esc(cs.archivo.name)}</span></p><p class="marca">PF CANCHA</p></div>
   <div class="cat-cuerpo">
     <div class="cat-izq"><div class="cat-pantalla"><video id="censo-video" playsinline preload="auto"></video><canvas id="censo-tabla" width="540" height="960" aria-label="Cómo va quedando la gráfica"></canvas></div></div>
     <div class="cat-linea">
@@ -709,7 +729,7 @@ function pintarMarcar() {
       </div>
       <canvas class="cat-lejos" id="censo-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="censo-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Las rayas finas son los cortes (cada persona) y las de color, cuándo nombró a su equipo: se arrastran. Teclado: <kbd>1</kbd> a <kbd>9</kbd> los equipos · <kbd>0</kbd> de ninguno · una letra busca otro equipo · <kbd>↑</kbd> <kbd>↓</kbd> la persona anterior o la siguiente · <kbd>Enter</kbd> repite · <kbd>+</kbd> otro en la misma toma · <kbd>←</kbd> <kbd>→</kbd> un cuadro · <kbd>Espacio</kbd> · <kbd>⌫</kbd> saca el equipo · <kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></p>
+      <p class="ronda-teclas">Las rayas finas son los cortes (cada persona) y las de color, ${cs.motor.textos.marca}: se arrastran. Teclado: ${cs.motor.textos.teclas} · <kbd>↑</kbd> <kbd>↓</kbd> la persona anterior o la siguiente · <kbd>Enter</kbd> repite · <kbd>+</kbd> otro en la misma toma · <kbd>←</kbd> <kbd>→</kbd> un cuadro · <kbd>Espacio</kbd> · <kbd>⌫</kbd> saca lo marcado · <kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="censo-estado" hidden></p>
@@ -717,8 +737,8 @@ function pintarMarcar() {
       <div class="cat-seccion" id="censo-votar">
         <div class="cat-ahora" id="censo-ahora"></div>
         <div class="censo-botones" id="censo-botones"></div>
-        <input type="search" class="pyq-buscar" id="censo-otro" placeholder="Otro equipo: escribí su nombre" autocomplete="off">
-        <div class="censo-resultados" id="censo-otros"></div>
+        ${cs.motor.busca ? `<input type="search" class="pyq-buscar" id="censo-otro" placeholder="Otro equipo: escribí su nombre" autocomplete="off">
+        <div class="censo-resultados" id="censo-otros"></div>` : ''}
         <div class="censo-acciones" id="censo-acciones"></div>
       </div>
       <div class="cat-seccion" id="censo-lista-caja"></div>
@@ -769,7 +789,7 @@ function pintarMarcar() {
     };
     manejarLejos(document.getElementById('censo-lejos'));
     manejarCerca(document.getElementById('censo-cerca'));
-    prepararCenso(rondaDe(ed)).then(() => cs && (cs.dibujado = ''));
+    cs.motor.preparar(cs.motor.rondaDe(ed)).then(() => cs && (cs.dibujado = ''));
     pintarPanel();
     pintarPlay();
     pintarEstado();
@@ -786,10 +806,10 @@ function alTocar(e) {
     b.blur(); // que Espacio no vuelva a tocar el último botón
     const d = b.dataset;
     if (d.volver !== undefined) {
-        const { app, ed } = cs;
+        const { app, ed, motor } = cs;
         salirDeCenso();
         app.onclick = app.oninput = app.onchange = null;
-        return pantallaDatos(app, edicionDe(ed.id) ?? ed);
+        return motor.volver(app, ed);
     }
     if (cs.buscando >= 0) return;
     if (d.voto) {
@@ -861,6 +881,16 @@ function pintarOtros() {
     if (o) o.innerHTML = htmlResultados(cs.q);
     document.getElementById('censo-votar')?.classList.toggle('buscando', !!cs.q.trim());
 }
+// Si ya está definido, quién ganó y cuánto le sacó al segundo: desde ahí su número va amarillo.
+function htmlGano() {
+    const r = { ...cs.motor.rondaDe(cs.ed), enCurso: true };
+    const g = cs.motor.gana(r);
+    if (!g) return '';
+    const n = new Map();
+    for (const a of r.aciertos.slice(0, g.k + 1)) n.set(a.cat, (n.get(a.cat) ?? 0) + 1);
+    const segundo = Math.max(0, ...[...n].filter(([q]) => q !== g.q).map(([, v]) => v));
+    return `<p class="censo-gano"><b>Ya ganó ${esc((r.equipos ?? r.jugadores)[g.q]?.nombre ?? '')}</b> en la persona ${g.k + 1}: ${n.get(g.q)} a ${segundo}, y faltaban ${Math.max(0, cs.ed.meta - g.k - 1)}.</p>`;
+}
 function pintarPanel() {
     if (!cs) return;
     const { ed } = cs;
@@ -876,10 +906,10 @@ function pintarPanel() {
     const vacias = tomas.filter((v, k) => !v.length && k > primera && k < ultima).length;
     caja.innerHTML = buscando
         ? `<h2>Buscando a las personas…</h2><div class="censo-barra"><i id="censo-avance" style="width:${cs.buscando}%"></i></div><p class="ronda-nota">Miro el video al doble de velocidad para encontrar los cortes. Dejá esta pantalla abierta.</p>`
-        : `<h2>${n} ${n === 1 ? 'respuesta' : 'respuestas'}${ed.meta ? ` de ${ed.meta}` : ''}</h2><p class="ronda-nota">${ed.cortes.length ? `Encontré ${ed.cortes.length} ${ed.cortes.length === 1 ? 'toma' : 'tomas'}. Las que queden sin equipo no suman personas.` : 'Todavía no busqué a las personas.'}${vacias ? ` <b>Te ${vacias === 1 ? 'quedó 1 sin equipo' : `quedaron ${vacias} sin equipo`}.</b>` : ''}</p>
+        : `<h2>${n} ${n === 1 ? 'respuesta' : 'respuestas'}${ed.meta ? ` de ${ed.meta}` : ''}</h2><p class="ronda-nota">${ed.cortes.length ? `Encontré ${ed.cortes.length} ${ed.cortes.length === 1 ? 'toma' : 'tomas'}. Las que queden sin marcar no suman.` : 'Todavía no busqué a las personas.'}${vacias ? ` <b>Te ${vacias === 1 ? 'quedó 1 sin marcar' : `quedaron ${vacias} sin marcar`}.</b>` : ''}</p>${htmlGano()}
 <div class="cat-dos"><button class="ronda-chico" data-accion="sin"${ed.cortes.length ? '' : ' disabled'}>Ir a la que falta</button><button class="ronda-chico" data-accion="buscar">Buscar de nuevo</button></div>`;
     document.getElementById('censo-votar').classList.toggle('apagado', buscando);
-    document.getElementById('censo-botones').innerHTML = [...ed.equipos.map((e, i) => [e, i < 9 ? String(i + 1) : '']), [NINGUNO, '0']]
+    document.getElementById('censo-botones').innerHTML = [...ed.equipos.map((e, i) => [e, i < 9 ? String(i + 1) : '']), ...(cs.motor.ninguno ? [[NINGUNO, '0']] : [])]
         .map(([e, tecla]) => `<button class="censo-boton" data-voto="${esc(e.id)}" title="${esc(e.nombre)}">${tecla ? `<kbd>${tecla}</kbd>` : ''}${htmlEscudo(e)}<span>${esc(e.nombre)}</span><b>${votos.get(e.id) ?? 0}</b></button>`).join('');
     document.getElementById('censo-acciones').innerHTML = `
 <button class="ronda-chico" data-accion="repetir">Repetir <kbd>Enter</kbd></button>
@@ -888,13 +918,13 @@ function pintarPanel() {
 <button class="ronda-chico" data-accion="deshacer"${cs.paso ? '' : ' disabled'}>Deshacer</button>
 <button class="ronda-chico" data-accion="corte" title="Acá aparece otra persona">+ Corte acá</button>
 <button class="ronda-chico" data-accion="sacar-corte" title="Esta toma y la anterior son la misma persona">Sacar el corte</button>
-<button class="ronda-chico ancho" data-accion="teclas"${n ? '' : ' disabled'}>Los más votados, a las teclas 1 a 9</button>`;
+${cs.motor.busca ? `<button class="ronda-chico ancho" data-accion="teclas"${n ? '' : ' disabled'}>Los más votados, a las teclas 1 a 9</button>` : ''}`;
     const lista = [];
     tomas.forEach((v, k) => {
         if (v.length) for (const x of v) lista.push([k, equipoDe(x.e), x.t]);
         else lista.push([k, null, inicioToma(k)]);
     });
-    document.getElementById('censo-lista-caja').innerHTML = `<h2>Persona por persona</h2><div class="censo-lista">${lista.map(([k, e, t]) => `<button class="censo-persona${e ? '' : ' vacia'}" data-toma="${k}" title="${e ? esc(e.nombre) : 'Sin equipo'} · ${tc(t).slice(3)}">${e ? htmlEscudo(e) : '?'}</button>`).join('') || '<p class="ronda-nota">Aparecen acá a medida que marcás.</p>'}</div>`;
+    document.getElementById('censo-lista-caja').innerHTML = `<h2>Persona por persona</h2><div class="censo-lista">${lista.map(([k, e, t]) => `<button class="censo-persona${e ? '' : ' vacia'}" data-toma="${k}" title="${e ? esc(e.nombre) : 'Sin marcar'} · ${tc(t).slice(3)}">${e ? htmlEscudo(e) : '?'}</button>`).join('') || '<p class="ronda-nota">Aparecen acá a medida que marcás.</p>'}</div>`;
     const g = document.getElementById('censo-guardar');
     g.disabled = !n || !cs.audio || buscando;
     g.textContent = 'GUARDAR Y ARMAR EL VIDEO';
@@ -908,7 +938,7 @@ function pintarAhora() {
     const v = votosDe(k);
     const n = cs.ed.cortes.length;
     caja.classList.toggle('espera', cs.espera);
-    caja.innerHTML = `${v.length ? htmlEscudo(equipoDe(v.at(-1).e)) : '<i class="censo-hueco">?</i>'}<span><small>${k < 0 ? 'ANTES DE LA PRIMERA' : `TOMA ${k + 1} DE ${n}`}</small><b>${cs.sumar ? '¿Y el otro?' : v.length ? esc(v.map((x) => equipoDe(x.e).nombre).join(' + ')) : k < 0 ? 'Reproducí' : '¿De qué equipo es?'}</b><small class="cat-cuando">${cs.espera ? 'Tocá su equipo. Si no contesta, seguí con ↓' : v.length ? 'Si quedó mal, tocá el equipo correcto' : 'Tocá su equipo cuando lo nombre'}</small></span>`;
+    caja.innerHTML = `${v.length ? htmlEscudo(equipoDe(v.at(-1).e)) : '<i class="censo-hueco">?</i>'}<span><small>${k < 0 ? 'ANTES DE LA PRIMERA' : `TOMA ${k + 1} DE ${n}`}</small><b>${cs.sumar ? '¿Y el otro?' : v.length ? esc(v.map((x) => equipoDe(x.e).nombre).join(' + ')) : k < 0 ? 'Reproducí' : cs.motor.textos.pregunta}</b><small class="cat-cuando">${cs.espera ? `${cs.motor.textos.toca}. Si no contesta, seguí con ↓` : v.length ? cs.motor.textos.mal : cs.motor.textos.cuando}</small></span>`;
     for (const b of document.querySelectorAll('.censo-persona')) b.classList.toggle('actual', Number(b.dataset.toma) === k);
 }
 // En cada cuadro: el freno, la gráfica encima del video y la línea de tiempo.
@@ -968,9 +998,9 @@ function dibujarTodo(t) {
     if (reloj) reloj.textContent = `${tc(t)} / ${tc(duracion())}`;
     const tabla = document.getElementById('censo-tabla');
     if (tabla) {
-        const r = { ...rondaDe(cs.ed), enCurso: true };
+        const r = { ...cs.motor.rondaDe(cs.ed), enCurso: true };
         if (cs.buscando >= 0) tabla.getContext('2d').clearRect(0, 0, tabla.width, tabla.height);
-        else dibujarCensoVideo(tabla.getContext('2d'), t, r, r.aciertos, { fondo: false });
+        else cs.motor.dibujar(tabla.getContext('2d'), t, r, r.aciertos, { fondo: false });
     }
     const D = duracion();
     const color = new Map(cs.ed.equipos.map((e, i) => [e.id, colorDe(i)]));

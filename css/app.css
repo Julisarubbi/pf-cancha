@@ -23,6 +23,14 @@
     font-display: swap;
     src: url('../fonts/montserrat-numeros.woff2') format('woff2');
 }
+/* La pregunta del versus (js/versus-video.js): Montserrat 900, las mayúsculas, los números y los signos. */
+@font-face {
+    font-family: 'Montserrat Titulos';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url('../fonts/montserrat-titulos.woff2') format('woff2');
+}
 
 :root {
     --fondo: #0a0f0c;
@@ -2152,3 +2160,26 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 #censo-votar.buscando .censo-botones { display: none; }
 .censo-datos label.boton { flex: none; width: 100%; box-sizing: border-box; }
 @media (max-width: 959px) { .censo-marcar .ronda-teclas { display: none; } }
+.censo-gano { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 210, 63, 0.12); color: var(--texto); font-size: 13px; line-height: 1.4; }
+.censo-gano b { color: #ffd23f; }
+
+/* Versus (js/versus.js); la pantalla de marcar es la del censo. */
+.versus-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.versus-uno { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.versus-uno > small { font-size: 12px; font-weight: 800; }
+.versus-uno .duelos-foto { display: flex; align-items: center; justify-content: center; color: var(--suave); font-weight: 700; text-decoration: none; }
+.versus-uno .cat-campo { width: 100%; margin: 0; }
+.versus-uno input { width: 100%; box-sizing: border-box; text-align: center; text-transform: uppercase !important; }
+.versus-uno-pie { display: flex; gap: 14px; min-height: 24px; }
+.versus-uno-pie .ronda-texto { padding: 0; font-size: 13px; }
+.versus-vistas { margin-bottom: 10px; }
+.versus-meta { grid-template-columns: minmax(0, 160px); }
+.versus-caras > img { border-radius: 50%; }
+#versus-titulo { text-transform: uppercase; }
+.censo-botones:has([data-voto="a"]) { grid-template-columns: 1fr 1fr; gap: 10px; }
+.censo-boton[data-voto="a"], .censo-boton[data-voto="b"] { min-height: 132px; }
+.censo-boton[data-voto="a"] img, .censo-boton[data-voto="b"] img { width: 76px; height: 76px; }
+.censo-boton[data-voto="a"] span, .censo-boton[data-voto="b"] span { font-size: 14px; }
+.censo-boton[data-voto="a"] b, .censo-boton[data-voto="b"] b { font-size: 24px; }
+.versus-vistas { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1023px) { .versus-vistas { margin-top: 18px; } }

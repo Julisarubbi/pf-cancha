@@ -209,6 +209,16 @@ const listas = await pagina.evaluate(async () => {
         return { r: ronda('censo', { equipos, meta: 100, porFila: 4, max: 12, cortes: votos.map((_, k) => k * 0.5), fin: 60, aciertos }), t: 18.9 };
     };
 
+    // Versus: 44 a 56, con el de la derecha ya ganador.
+    portadas.versus = async () => {
+        const jugadores = [
+            { id: 'a', nombre: 'DI LOLLO', foto: await grafica('azul-y-oro', 'DI LOLLO', '#6CB4EE') },
+            { id: 'b', nombre: 'OTAMENDI', foto: await grafica('banda-roja', 'OTAMENDI', '#E1001A') }
+        ];
+        const aciertos = Array.from({ length: 100 }, (_, k) => ({ k, cat: k % 25 < 11 ? 0 : 1, momento: 1 + k * 0.1 }));
+        return { r: ronda('versus', { jugadores, titulo: '', meta: 100, fin: 60, aciertos }), t: 30 };
+    };
+
     // Las de cada club (la página del club): cada juego con los datos de ese club, como los arma el juego.
     const { CLUBES } = await import('/js/inicio.js');
     const { CARRERAS } = await import('/js/carreras.js');

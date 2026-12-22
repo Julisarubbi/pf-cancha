@@ -11,7 +11,8 @@
 //     nombran de nuevo, vuelve con «x2».
 //   - Sin saltitos (la tercera maqueta, la aprobada: «quedó más estilo Punto Fútbol»): cambia el número y, si el equipo
 //     pasa a otro, se desliza derecho por encima en 0,15 s, siempre del mismo tamaño.
-//   - Al final, el número del primero queda amarillo.
+//   - El número del que ya ganó queda amarillo: cuando al segundo no le alcanza ni con todos los que faltan para la meta
+//     (js/ganador.js; PF, 22/12/2026). Si se define con el último voto, un momento después. Empatados al final, ninguno.
 //
 // La ronda trae: equipos [{ id, nombre, src, cruz? }] (cruz: «de ninguno», la cruz roja), aciertos [{ k, cat, momento }]
 // en orden (cat: cuál de equipos), cortes [segundos], meta (100), porFila, max y fin (hasta cuándo dura).
@@ -19,6 +20,7 @@
 // CapCut, calza solo.
 
 import { MAGENTA } from './motor-magenta.js';
+import { ganadorDe } from './ganador.js';
 
 export const ANCHO = 1080, ALTO = 1920;
 const LETRA = '"Montserrat Numeros", Montserrat, "Plus Jakarta Sans", sans-serif';
@@ -143,10 +145,12 @@ export const porFilaDe = (r) => Math.max(2, Math.min(6, Math.round(Number(r.porF
 let guardado = { clave: '', dato: null };
 function cuentas(r, marcas) {
     const v = enOrden(marcas);
-    const clave = `${maxDe(r)}|${v.map((a) => `${a.cat}:${a.momento}`).join()}|${(r.cortes ?? []).join()}`;
-    if (guardado.clave !== clave) guardado = { clave, dato: { tablas: tablasCenso(v, maxDe(r)), personas: personasCenso(r.cortes, v.map((a) => a.momento)) } };
+    const clave = `${r.meta}|${!!r.enCurso}|${maxDe(r)}|${v.map((a) => `${a.cat}:${a.momento}`).join()}|${(r.cortes ?? []).join()}`;
+    if (guardado.clave !== clave) guardado = { clave, dato: { tablas: tablasCenso(v, maxDe(r)), personas: personasCenso(r.cortes, v.map((a) => a.momento)), gano: ganadorDe(v, r.meta, { enCurso: !!r.enCurso, espera: GANA }) } };
     return guardado.dato;
 }
+// Quién ya ganó, con cuál voto y desde cuándo se pinta: { q, k, t }, o null.
+export const ganaCenso = (r) => cuentas(r, r.aciertos).gano;
 export const ultimoVoto = (r) => (r.aciertos ?? []).reduce((x, a) => (a.momento < 1e8 ? Math.max(x, a.momento) : x), 0);
 export const finCenso = (r) => Math.max(ultimoVoto(r) + 0.5, Number.isFinite(r.fin) ? r.fin : 0);
 // Los votos de cada equipo, de más a menos: [[equipo, votos]…].
@@ -235,7 +239,7 @@ function escudo(c, e, x, y, T, alfa, votos, color) {
 }
 // La escena entera, en el cuadro de 1080 × 1920.
 function escena(c, t, r, marcas) {
-    const { tablas, personas } = cuentas(r, marcas);
+    const { tablas, personas, gano } = cuentas(r, marcas);
     const cols = porFilaDe(r);
     const celda = (ANCHO - 2 * BORDE) / cols;
     const T = Math.min(178, celda * 0.78);
@@ -248,7 +252,6 @@ function escena(c, t, r, marcas) {
     if (!v) return;
     const antes = tablas[v - 1], ahora = tablas[v];
     const m = suave(tramo(t, ahora.t, MUEVE));
-    const gano = !r.enCurso && v === tablas.length - 1 && t >= ahora.t + GANA;
     const E = r.equipos ?? [];
     if (ahora.sale !== null) {
         const p = lugar(antes.lista.indexOf(ahora.sale));
@@ -258,7 +261,7 @@ function escena(c, t, r, marcas) {
     const orden = ahora.lista.map((q, i) => [q, i]).sort((a, b) => (a[0] === ahora.q) - (b[0] === ahora.q));
     for (const [q, i] of orden) {
         const p = lugar(i), j = antes.lista.indexOf(q);
-        const color = gano && i === 0 ? '#FFD23F' : '#FFFFFF';
+        const color = gano && q === gano.q && t >= gano.t ? '#FFD23F' : '#FFFFFF';
         if (j < 0) escudo(c, E[q], p.x, p.y, T, tramo(t, ahora.t, ENTRA), ahora.n[q], color);
         else {
             const o = lugar(j);

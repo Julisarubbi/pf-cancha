@@ -22,6 +22,7 @@ import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaPanYQueso, salirDePanYQueso } from './panyqueso.js';
 import { pantallaDuelos, salirDeDuelos } from './duelos.js';
 import { pantallaCenso, salirDeCenso } from './censo.js';
+import { pantallaVersus } from './versus.js';
 import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
@@ -598,6 +599,11 @@ function ir() {
     if (partes[0] === 'censo') {
         salirDelJuego();
         return pantallaCenso(app, partes);
+    }
+    // Versus (js/versus.js): la lista, los datos de cada uno, sus dos gráficas y, con el video, la pantalla de marcar.
+    if (partes[0] === 'versus') {
+        salirDelJuego();
+        return pantallaVersus(app, partes);
     }
     // Mano a mano (js/duelos.js): las ediciones, cada edición, las gráficas y el juego.
     if (partes[0] === 'duelos') {
