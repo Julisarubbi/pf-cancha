@@ -10,14 +10,14 @@
 // o LO DIJO en cada puesto).
 //
 // Se guarda en este celular: las ediciones en localStorage (pfc:panyqueso:ediciones: [{ id, nombre, formacion, pares,
-// equipos: [{ nombre, anio, bandera | escudo, color }], duelos: [{ a: { nombre }, b: { nombre } }], fecha }]; los
+// equipos: [{ nombre, anio, bandera | escudo, color, letra? }], duelos: [{ a: { nombre }, b: { nombre } }], fecha }]; los
 // duelos son 11 siempre, uno por puesto en el orden de la formación, y con fútbol 7 se usan los 7 primeros) y la foto
 // de cada jugador, ya recortada en su círculo, en el almacén de fotos (panyqueso:<edición>:<puesto>:<a|b>). Con DT:
 // conDT y dt: { a, b }, y su foto con el puesto «dt». El 11 ideal, igual en pfc:ideal:ediciones (con titulo, lo que
 // dice el cartel, y solo el lado a) y fotos ideal:<edición>:<puesto>:a. Cada hincha queda como ronda (juego 'panyqueso'
 // o 'ideal'), con los equipos, los duelos y las fotos de ese momento.
 
-import { FORMACIONES_PYQ, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
+import { FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import { dibujarIdealCancha, ordenIdeal, tiemposIdeal, alejaIdeal, MIN as MIN_IDEAL, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
@@ -80,7 +80,9 @@ const equipoLimpio = (e, color) => ({
     anio: texto(e?.anio, 12),
     ...(BANDERAS.includes(e?.bandera) ? { bandera: e.bandera } : {}),
     ...(typeof e?.escudo === 'string' && escudoExiste(e.escudo) ? { escudo: e.escudo } : {}),
-    color: HEX.test(e?.color ?? '') ? e.color.toUpperCase() : color
+    color: HEX.test(e?.color ?? '') ? e.color.toUpperCase() : color,
+    // La letra de la placa, si PF la eligió (si no, negra o blanca, sola).
+    ...(HEX.test(e?.letra ?? '') ? { letra: e.letra.toUpperCase() } : {})
 });
 function escudoExiste(clave) {
     const [carpeta, ...resto] = clave.split('/');
@@ -98,7 +100,7 @@ function edicionLimpia(ed, m = M) {
         dt: dueloLimpio(ed.dt),
         // Lo que dice el cartel del 11 ideal.
         titulo: texto(ed.titulo, 30),
-        formacion: FORMACIONES_PYQ[ed.formacion] ? ed.formacion : '4-3-3',
+        formacion: formacionPorClave(ed.formacion) ? ed.formacion : '4-3-3',
         pares: Math.max(PARES.min, Math.min(PARES.max, Math.round(Number(ed.pares)) || PARES.normal)),
         equipos: [equipoLimpio(ed.equipos?.[0], '#6CB4EE'), equipoLimpio(ed.equipos?.[1], '#E63946')],
         duelos,
@@ -138,7 +140,10 @@ async function fotosDe(id) {
 
 // La insignia de un equipo (la bandera o el escudo) y su ronda.
 const imgDe = (e) => (e.escudo ? encodeURI(`escudos-pf/${e.escudo}.webp`) : e.bandera ? encodeURI(`banderas/${e.bandera}.webp`) : '');
-const lugaresDe = (ed) => FORMACIONES_PYQ[ed.formacion].lugares;
+const lugaresDe = (ed) => formacionPorClave(ed.formacion).lugares;
+// Las formaciones que escribió PF (PF, 22/12/2026): las de sus ediciones, más las que probó desde que abrió la página.
+const probadas = new Set();
+const propiasDe = () => [...new Set([...[MOTOR_PYQ, MOTOR_IDEAL].flatMap((m) => ediciones(m).map((e) => e.formacion)), ...probadas])].filter((k) => !Object.hasOwn(FORMACIONES_PYQ, k)).sort();
 // Los puestos de una edición, en el orden en que se juegan: [{ k, l }] (k: el lugar en la formación, o 'dt'). El pan y
 // queso, en el orden de la formación (el arquero primero); el 11 ideal, en el de la cámara (js/ideal-video.js).
 function puestosDe(ed) {
@@ -162,6 +167,7 @@ function cuenta(ed) {
 }
 const listo = (ed) => cuenta(ed).listo;
 const nombreEquipo = (e, k) => e.nombre.trim().toUpperCase() || (k ? 'EQUIPO 2' : 'EQUIPO 1');
+const equipoDeRonda = (e, k) => ({ nombre: nombreEquipo(e, k), anio: e.anio.trim(), tipo: e.escudo ? 'escudo' : 'bandera', img: imgDe(e), color: e.color, ...(e.letra ? { letra: e.letra } : {}) });
 function rondaDe(ed, fotos) {
     const n = lugaresDe(ed).length;
     const lados = M.dos ? ['a', 'b'] : ['a'];
@@ -173,12 +179,34 @@ function rondaDe(ed, fotos) {
         formacion: ed.formacion,
         conDT: conDTDe(ed),
         ...(M.dos ? { presenta: ed.pares - 1 } : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
-        equipos: ed.equipos.slice(0, lados.length).map((e, k) => ({ nombre: nombreEquipo(e, k), anio: e.anio.trim(), tipo: e.escudo ? 'escudo' : 'bandera', img: imgDe(e), color: e.color })),
+        equipos: ed.equipos.slice(0, lados.length).map(equipoDeRonda),
         // Uno por lugar, en el orden de la formación, y el DT al final.
         duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(conDTDe(ed) ? [duelo(ed.dt, 'dt')] : [])],
         aciertos: [],
         entra: 0,
         fin: Infinity
+    };
+}
+// Lo que se cambió en la edición después de grabar, para una ronda ya guardada («Traer lo que cambié en la edición», en
+// Rondas): los equipos con sus colores y la letra, lo que dice el cartel y, si la formación es la misma, los nombres y
+// las fotos de cada lugar. Las marcas y la formación no se tocan. null si la edición ya no está.
+export async function aspectoDeOnce(r) {
+    const m = r.juego === MOTOR_IDEAL.id ? MOTOR_IDEAL : MOTOR_PYQ;
+    const ed = edicionDe(r.edicion, m);
+    if (!ed) return null;
+    const fotos = new Map((await fotosQueEmpiezan(prefijoFotos(ed.id, m))).map((f) => [f.clave, f.foto]));
+    const n = lugaresDe(ed).length;
+    const lados = m.dos ? ['a', 'b'] : ['a'];
+    return {
+        equipos: r.equipos.map((_, k) => equipoDeRonda(ed.equipos[k], k)),
+        ...(m.dos ? {} : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
+        ...(ed.formacion === r.formacion ? {
+            duelos: r.duelos.map((d, i) => {
+                const k = i < n ? i : 'dt';
+                const ya = jugadoresDe(ed, k);
+                return { ...d, ...Object.fromEntries(lados.map((l) => [l, { nombre: ya[l].nombre.trim().toUpperCase() || d[l]?.nombre, foto: fotos.get(claveFoto(ed.id, k, l, m)) ?? d[l]?.foto ?? null }])) };
+            })
+        } : {})
     };
 }
 // Las marcas con sus momentos de verdad: cada una, al menos ELIGE_MIN después de que arrancó su duelo (que arranca
@@ -257,7 +285,7 @@ function pantallaEdiciones(app) {
         const cuales = M.dos ? 'duelos' : 'puestos';
         return `<a class="formacion-club pyq-tarjeta" href="#/${M.id}/${ed.id}">
   <span class="pyq-insignias">${ed.equipos.slice(0, M.dos ? 2 : 1).map((e) => (imgDe(e) ? `<img src="${imgDe(e)}" alt="" class="${e.escudo ? 'escudo' : ''}">` : `<i style="background:${e.color}"></i>`)).join('')}</span>
-  <span><b>${esc(ed.nombre)}</b><small>${esc(FORMACIONES_PYQ[ed.formacion].texto)}${conDTDe(ed) ? ' con DT' : ''} · ${hechos === total ? `${total} ${cuales}` : `${hechos} de ${total} ${cuales} listos`}</small></span>${seguir}
+  <span><b>${esc(ed.nombre)}</b><small>${esc(formacionPorClave(ed.formacion).texto)}${conDTDe(ed) ? ' con DT' : ''} · ${hechos === total ? `${total} ${cuales}` : `${hechos} de ${total} ${cuales} listos`}</small></span>${seguir}
 </a>`;
     }).join('');
     app.innerHTML = `
@@ -279,7 +307,9 @@ function pantallaEdiciones(app) {
 // ---------- Una edición ----------
 let vistaEstado = 'duelo'; // la vista previa: 'presentacion', 'duelo' o 'final'
 const opcionesEscudos = (ya) => Object.entries(ESCUDOS_PF).map(([carpeta, nombres]) => `<optgroup label="${esc(carpeta)}">${nombres.map((n) => `<option value="${esc(`${carpeta}/${n}`)}"${ya === `${carpeta}/${n}` ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+const NOTA_OTRA = 'Los números de atrás para adelante, sin el arquero: tienen que sumar 10 (o 6, para fútbol 7).';
 function pantallaEdicion(app, ed0) {
+    let escribiendo = false; // «+ Otra» abierto
     let fotos = new Map();
     let turno = 0;
     const pintar = () => {
@@ -298,6 +328,7 @@ function pantallaEdicion(app, ed0) {
         : `<select data-bandera="${k}" aria-label="Bandera"><option value="">Elegí la bandera</option>${BANDERAS.map((b) => `<option${e.bandera === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`}
   </div>
   <label class="pyq-color"><input type="color" data-color="${k}" value="${e.color.toLowerCase()}"> Su color <small>(el aro y la placa)</small></label>
+  <div class="pyq-letra"><label class="pyq-color"><input type="color" data-letra="${k}" value="${letraDe(e).toLowerCase()}"> La letra <small>(el nombre, en la placa)</small></label>${e.letra ? `<button type="button" class="chip" data-letra-sola="${k}">Que se elija sola</button>` : ''}</div>
 </div>`;
         const celda = (k, lado) => {
             const j = jugadoresDe(ed, k)[lado];
@@ -331,8 +362,9 @@ function pantallaEdicion(app, ed0) {
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>La formación</h2></div>
-      <div class="filtros">${Object.entries(FORMACIONES_PYQ).map(([k, f]) => `<button class="chip${ed.formacion === k ? ' activo' : ''}" data-formacion="${k}">${esc(f.texto)}</button>`).join('')}<button class="chip${ed.conDT ? ' activo' : ''}" data-dt aria-pressed="${ed.conDT}">${ed.conDT ? '✓ Con DT' : 'Con DT'}</button></div>
-      <p class="cat-bloque-nota">Con DT, el entrenador va abajo a la derecha de la cancha, ${M.dos ? 'con su duelo al final' : 'y se nombra al final'}. Si esta vez no hay DT, dejá su lugar vacío (o sacá «Con DT») y se juega sin él.</p>
+      <div class="filtros">${[...Object.keys(FORMACIONES_PYQ), ...propiasDe()].map((k) => `<button class="chip${ed.formacion === k ? ' activo' : ''}" data-formacion="${k}">${esc(formacionPorClave(k).texto)}</button>`).join('')}<button class="chip" data-otra aria-expanded="${escribiendo}">+ Otra</button><button class="chip${ed.conDT ? ' activo' : ''}" data-dt aria-pressed="${ed.conDT}">${ed.conDT ? '✓ Con DT' : 'Con DT'}</button></div>
+      ${escribiendo ? `<form class="pyq-otra" id="pyq-otra"><label class="cat-campo"><span>Tu formación</span><input type="text" id="pyq-otra-texto" inputmode="numeric" placeholder="4-1-3-2" maxlength="12" autocomplete="off" enterkeyhint="done"></label><button class="boton apagado" id="pyq-otra-usar">Usarla</button><p class="cat-bloque-nota" id="pyq-otra-nota">${NOTA_OTRA}</p></form>` : ''}
+      <p class="cat-bloque-nota">${M.dos ? 'Con DT, el entrenador va abajo a la derecha de la cancha, con su duelo al final' : 'Con DT, el entrenador aparece al final, cuando ya están todos, abajo a la derecha de la cancha'}. Si esta vez no hay DT, dejá su lugar vacío (o sacá «Con DT») y se juega sin él.</p>
       ${M.dos ? `<div class="pyq-pares"><span>Pares en la presentación</span><button class="chip" data-pares="-1" aria-label="Uno menos"${ed.pares <= PARES.min ? ' disabled' : ''}>−</button><b>${ed.pares}</b><button class="chip" data-pares="1" aria-label="Uno más"${ed.pares >= Math.min(PARES.max, L.length) ? ' disabled' : ''}>+</button></div>
       <p class="cat-bloque-nota">Al empezar pasan de a dos, sin nombres, de los delanteros para atrás; el último par es el de los arqueros, que se queda: es el primer duelo.</p>` : ''}
     </section>
@@ -358,6 +390,20 @@ function pantallaEdicion(app, ed0) {
         pintarVista();
     };
     const tipoEnEdicion = {};
+    // «+ Otra»: escribir la formación. Los guiones se ponen solos y «Usarla» se prende cuando los números cierran.
+    const usarFormacion = (clave) => {
+        cambiarEdicion(ed0.id, (ed) => (ed.formacion = clave));
+        cambiarEdicion(ed0.id, (ed) => (ed.pares = Math.min(ed.pares, lugaresDe(ed).length)));
+        if (!Object.hasOwn(FORMACIONES_PYQ, clave)) probadas.add(clave);
+        escribiendo = false;
+        pintar();
+    };
+    app.onsubmit = (e) => {
+        if (e.target.id !== 'pyq-otra') return;
+        e.preventDefault();
+        const { clave } = leerFormacion(document.getElementById('pyq-otra-texto').value);
+        if (clave) usarFormacion(clave);
+    };
     const rondaVista = () => {
         const ed = edicionDe(ed0.id);
         const r = rondaDe(ed, fotos);
@@ -436,9 +482,14 @@ function pantallaEdicion(app, ed0) {
             });
             return pintar();
         }
-        if (b.dataset.formacion) {
-            cambiarEdicion(ed0.id, (ed) => (ed.formacion = b.dataset.formacion));
-            cambiarEdicion(ed0.id, (ed) => (ed.pares = Math.min(ed.pares, lugaresDe(ed).length)));
+        if (b.dataset.formacion) return usarFormacion(b.dataset.formacion);
+        if (b.dataset.otra !== undefined) {
+            escribiendo = !escribiendo;
+            pintar();
+            return document.getElementById('pyq-otra-texto')?.focus();
+        }
+        if (b.dataset.letraSola !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => delete ed.equipos[b.dataset.letraSola].letra);
             return pintar();
         }
         if (b.dataset.dt !== undefined) {
@@ -463,6 +514,15 @@ function pantallaEdicion(app, ed0) {
     };
     app.oninput = (e) => {
         const t = e.target;
+        if (t.id === 'pyq-otra-texto') {
+            const limpio = (t.value.match(/\d/g) ?? []).join('-');
+            // Al borrar, se va el guion con su número; si no, queda siempre prolija.
+            if (t.value !== limpio) t.value = limpio;
+            const { clave, error } = leerFormacion(t.value);
+            document.getElementById('pyq-otra-usar').classList.toggle('apagado', !clave);
+            document.getElementById('pyq-otra-nota').textContent = clave ? `${formacionPorClave(clave).texto}: ${lugaresDe({ formacion: clave }).length} jugadores, con el arquero.` : error || NOTA_OTRA;
+            return;
+        }
         if (t.id === 'pyq-nombre') cambiarEdicion(ed0.id, (ed) => (ed.nombre = t.value));
         else if (t.id === 'pyq-titulo') cambiarEdicion(ed0.id, (ed) => (ed.titulo = t.value));
         else if (t.dataset.nombre) {
@@ -477,7 +537,10 @@ function pantallaEdicion(app, ed0) {
         else if (t.dataset.color !== undefined) {
             cambiarEdicion(ed0.id, (ed) => (ed.equipos[t.dataset.color].color = t.value));
             t.closest('.pyq-equipo')?.style.setProperty('--club', t.value);
-        } else return;
+            const letra = t.closest('.pyq-equipo')?.querySelector('[data-letra]');
+            if (letra) letra.value = letraDe(edicionDe(ed0.id).equipos[t.dataset.color]).toLowerCase();
+        } else if (t.dataset.letra !== undefined) cambiarEdicion(ed0.id, (ed) => (ed.equipos[t.dataset.letra].letra = t.value));
+        else return;
         vistaLuego();
     };
     app.onchange = (e) => {
@@ -500,7 +563,7 @@ function pantallaEdicion(app, ed0) {
             });
             return t.value ? colorDeImagen(k, encodeURI(`escudos-pf/${t.value}.webp`)) : pintar();
         }
-        if (t.dataset.color !== undefined) pintar();
+        if (t.dataset.color !== undefined || t.dataset.letra !== undefined) pintar();
     };
 }
 
@@ -756,6 +819,7 @@ const claro = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55;
 };
+const letraDeBoton = (e) => e.letra ?? (claro(e.color) ? '#0B0B0B' : '#FFFFFF');
 function pintarCostados() {
     const g = juego;
     if (!g) return;
@@ -768,8 +832,9 @@ function pintarCostados() {
     const cuenta = [0, 1].map((cat) => g.anota.elegidos.filter((x) => x.cat === cat).length);
     const tanteo = M.dos ? `<p class="tanteo pyq-tanteo" style="--club:${ea.color}">${cuenta[0]}</p><p class="tanteo pyq-tanteo" style="--club:${eb.color}">${cuenta[1]}</p>` : `<p class="tanteo bien">✓ ${k}</p>`;
     // El lugar del duelo (o del puesto) que va: el de la formación, o el del DT.
-    const nF = FORMACIONES_PYQ[g.base.formacion].lugares.length;
-    const lugarDe = (i) => (i >= nF ? LUGAR_DT : FORMACIONES_PYQ[g.base.formacion].lugares[i]);
+    const lugares = formacionPorClave(g.base.formacion).lugares;
+    const nF = lugares.length;
+    const lugarDe = (i) => (i >= nF ? LUGAR_DT : lugares[i]);
     const marcar = ronda?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(ronda.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
         : ronda?.estado === 'guardando' ? `<button class="grande marcar" disabled>${iconoOnda}<small>GUARDANDO</small></button>` : '';
     const izq = fin
@@ -788,13 +853,13 @@ ${tanteo}${conMicrofono() ? htmlIndicador() : ''}${izq}`;
         const orden = ordenIdeal(g.base);
         const i = orden[k];
         const j = g.base.duelos[i]?.a;
-        der = `<p class="formacion-cuenta"><b>PUESTO ${k + 1}/${orden.length}</b> <span>${esc(puestoCorto(lugarDe(i)).toUpperCase())}</span></p><button class="pyq-elegir pyq-dijo" data-accion="dijo" style="--club:${ea.color};--letra:${claro(ea.color) ? '#0B0B0B' : '#FFFFFF'}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button><div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
+        der = `<p class="formacion-cuenta"><b>PUESTO ${k + 1}/${orden.length}</b> <span>${esc(puestoCorto(lugarDe(i)).toUpperCase())}</span></p><button class="pyq-elegir pyq-dijo" data-accion="dijo" style="--club:${ea.color};--letra:${letraDeBoton(ea)}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button><div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
     } else {
         const lugar = lugarDe(k);
         const boton = (cat) => {
             const e = g.base.equipos[cat];
             const j = g.base.duelos[k][cat ? 'b' : 'a'];
-            return `<button class="pyq-elegir" data-accion="elegir" data-cat="${cat}" style="--club:${e.color};--letra:${claro(e.color) ? '#0B0B0B' : '#FFFFFF'}"${g.listo ? '' : ' disabled'}>${insignia(e)}<span><b>${esc(j.nombre)}</b><small>${esc(e.nombre)}${e.anio ? ` ${esc(e.anio)}` : ''}</small></span></button>`;
+            return `<button class="pyq-elegir" data-accion="elegir" data-cat="${cat}" style="--club:${e.color};--letra:${letraDeBoton(e)}"${g.listo ? '' : ' disabled'}>${insignia(e)}<span><b>${esc(j.nombre)}</b><small>${esc(e.nombre)}${e.anio ? ` ${esc(e.anio)}` : ''}</small></span></button>`;
         };
         der = `<p class="formacion-cuenta"><b>DUELO ${k + 1}/${n}</b> <span>${esc(puestoCorto(lugar).toUpperCase())}</span></p>${boton(0)}${boton(1)}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
     }

@@ -251,7 +251,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   puesto por puesto, el hincha elige con cuál de los dos se queda; el elegido vuela a su lugar en la cancha en
   perspectiva y al final queda el once que armó. Pantallas en `js/panyqueso.js`: las ediciones, cada edición (los dos
   equipos con su nombre, año, bandera de `banderas/` o escudo de `escudos-pf/` y color; la formación: 4-3-3, 4-4-2,
-  3-5-2, 3-4-3, 4-2-3-1 con los volantes adelantados o fútbol 7 2-3-1; cuántos pares pasan en la presentación, y un duelo
+  3-5-2, 3-4-3, 4-2-3-1 con los volantes adelantados, fútbol 7 2-3-1 o la que PF escriba con «+ Otra»; cuántos pares pasan en la presentación, y un duelo
   por puesto, el arquero primero, con la vista previa), la foto de cada jugador (de la biblioteca del taller de gráficas,
   con su encuadre, o subida, con la automática: `circuloDelTaller` y `circuloDeArchivo`, en `js/taller.js`), el juego
   acostado (a la derecha, un botón grande por equipo con el jugador, VOLVER y TERMINAR) y cargar video. Se guardan en
@@ -266,12 +266,19 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   edición, `conDT` y `dt: { a, b }`, foto con el puesto `dt`): un duelo más al final, y su ficha con «DT» abajo a la
   derecha de la cancha, un poco más chica, con el nombre adentro de la línea (`LUGAR_DT`). Siempre va último. Las
   ediciones nuevas arrancan con DT; si su lugar queda vacío, se juega sin él (`conDTDe`).
+  Las formaciones propias (PF, 22/12/2026: 4-1-3-2, por ejemplo): los números de atrás para adelante, sin el arquero, que
+  suman 10 (o 6, para fútbol 7), hasta cinco líneas de hasta cinco (`leerFormacion`). `acomodar` busca dónde va cada
+  línea y con qué tamaño, para que las fichas sean lo más grandes que se pueda sin que una placa pise a otra ni al DT; la
+  clave (`4-1-3-2`) es lo que se guarda en la edición y en la ronda (`formacionPorClave`). Quedan como un botón más
+  mientras alguna edición las use. La letra de la placa: negra o blanca, sola, según el color del equipo, o la que se
+  elija en «La letra» (`letra` en el equipo, en la edición y en la ronda; `letraDe`).
 - **11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
   `js/panyqueso.js`): un solo equipo, la formación, lo que dice el cartel (`titulo`, «MI 11 IDEAL» si queda vacío), un
   jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha entra entera, la cámara hace
   zoom al arquero y, cada vez que lo dice (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha y la
   cámara pasa al siguiente: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
-  primero) y el DT al final (`ordenIdeal`). Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
+  primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
+  (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
   `pfc:ideal:ediciones` y las fotos en `ideal:<edición>:<puesto>:a`. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.

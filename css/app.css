@@ -1680,6 +1680,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-color { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
 .pyq-color small { color: var(--suave); font-weight: 600; }
 .pyq-color input { width: 44px; height: 34px; padding: 0; border: 0; background: none; }
+.pyq-letra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pyq-otra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 10px; max-width: 420px; margin: 4px 0 12px; }
+.pyq-otra .cat-bloque-nota { grid-column: 1 / -1; margin: 0; }
+.pyq-otra .boton { width: auto; min-height: 46px; margin: 0; padding: 0 22px; font-size: 16px; }
 .pyq-pares { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
 .pyq-pares b { min-width: 22px; text-align: center; font-size: 20px; }
 .pyq-pares .chip { width: 40px; height: 36px; padding: 0; font-size: 20px; }

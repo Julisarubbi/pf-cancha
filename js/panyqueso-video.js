@@ -15,8 +15,8 @@
 // - El video (dibujarPanYQuesoVideo): sin fondo (transparente o con fondo magenta, en 4K), en 1080 × 1920, para ponerlo
 //   encima de la grabación, con su escala y su altura como Grande, Mediano, Chico.
 //
-// La ronda trae: formacion (una de FORMACIONES_PYQ), presenta (cuántos pares pasan antes de los arqueros), equipos
-// [{ nombre, anio, tipo ('bandera' o 'escudo'), img, color }] (el de la izquierda y el de la derecha), duelos
+// La ronda trae: formacion (una de FORMACIONES_PYQ, o una propia: «4-1-3-2»), presenta (cuántos pares pasan antes de los arqueros), equipos
+// [{ nombre, anio, tipo ('bandera' o 'escudo'), img, color, letra? }] (el de la izquierda y el de la derecha), duelos
 // [{ a: { nombre, foto }, b: { nombre, foto } }] (uno por puesto, en el orden de los lugares: el arquero primero; la
 // foto, el círculo ya recortado), aciertos [{ k, cat, momento }] (k: el duelo; cat: 0, el de la izquierda, o 1, el
 // de la derecha), entra (cuándo aparece todo; si no está, en el 0) y fin (cuándo terminó: si quedaron duelos sin
@@ -95,7 +95,89 @@ export const FORMACIONES_PYQ = {
     '4-2-3-1': { texto: '4-2-3-1', escala: 0.77, lugares: porLineas([1, 4, 2, 3, 1], ['ARQ', 'DEF', 'VOL', 'ENG', 'DEL'], [0, 0.3, 0.6, 0.7, 1], [null, [-0.76, -0.25, 0.25, 0.76], [-0.36, 0.36], [-0.74, 0, 0.74], null]) },
     '2-3-1': { texto: 'Fútbol 7 · 2-3-1', escala: 0.74, lugares: porLineas([1, 2, 3, 1], ['ARQ', 'DEF', 'MED', 'DEL']) }
 };
-export const formacionDe = (r) => FORMACIONES_PYQ[r?.formacion] ?? FORMACIONES_PYQ['4-3-3'];
+// Las formaciones propias (PF, 22/12/2026: «si quiero hacer 4-1-3-2, la ponga»): los números de cada línea, de atrás para
+// adelante y sin el arquero. Suman 10 (once jugadores) o 6 (fútbol 7), con hasta cinco líneas y hasta cinco por línea.
+// Vale escribirla como salga: «4-1-3-2», «4132», «4 1 3 2». Devuelve { clave, error }: la clave, si es buena.
+export const LINEAS_MAX = 5, POR_LINEA_MAX = 5;
+export function leerFormacion(t) {
+    const L = (String(t ?? '').match(/\d/g) ?? []).map(Number);
+    const suma = L.reduce((a, b) => a + b, 0);
+    if (!L.length) return { clave: null, suma: 0, error: '' };
+    if (L.some((n) => n < 1 || n > POR_LINEA_MAX)) return { clave: null, suma, error: `De 1 a ${POR_LINEA_MAX} jugadores por línea.` };
+    if (L.length > LINEAS_MAX) return { clave: null, suma, error: `Hasta ${LINEAS_MAX} líneas.` };
+    if (suma > 10) return { clave: null, suma, error: `Suman ${suma}: tienen que sumar 10, sin contar al arquero.` };
+    if (L.length < 2 || (suma !== 10 && suma !== 6)) return { clave: null, suma, error: suma < 10 ? `Suman ${suma}: ${suma === 9 ? 'falta 1' : `faltan ${10 - suma}`} para llegar a 10, sin contar al arquero${suma < 6 ? ' (o a 6, para fútbol 7)' : ''}.` : 'Poné al menos dos líneas.' };
+    return { clave: L.join('-'), suma, error: '' };
+}
+// El puesto de cada línea: la primera, defensores; la última, delanteros; y las del medio, según cuántas son.
+function puestosPropios(L) {
+    const medio = L.slice(1, -1);
+    const m = medio.length === 2 ? (medio[0] > 2 ? ['MED', 'ENG'] : ['VOL', medio[0] === 2 ? 'ENG' : 'MED']) : medio.length === 3 ? ['VOL', 'MED', 'ENG'] : medio.map(() => 'MED');
+    return ['ARQ', 'DEF', ...m, 'DEL'];
+}
+// Dónde va cada uno en una formación propia. Con hasta tres líneas, a la misma distancia, como las de arriba. Con más, se
+// busca el lugar de cada línea (cuánto se adelanta y cuánto se abre) con que las fichas quedan más grandes sin que
+// ninguna placa pise a otra, ni al DT; entre dos parecidos, el más parejo. Son cuentas: da lo mismo en todos lados.
+const MEDIA_PLACA = 1.21, SEPARA = 0.15;
+function acomodar(L) {
+    const n = L.length;
+    const base = L.reduce((a, b) => a + b, 0) > 7 ? 86 : 100;
+    const tope = base === 86 ? 0.86 : 0.74; // las fichas, como mucho, del tamaño de las formaciones de arriba
+    const radio = (v) => base * (0.84 + 0.16 * sv(v));
+    // Con qué escala se empiezan a tocar dos fichas (con su placa): de costado o una arriba de la otra.
+    const toca = (a, b) => {
+        const [abajo, arriba] = a.y >= b.y ? [a, b] : [b, a];
+        return Math.max((Math.abs(a.x - b.x) - 6) / (MEDIA_PLACA * (a.r + b.r)), (abajo.y - arriba.y - 6) / (1.45 * abajo.r + 0.775 * arriba.r));
+    };
+    const dt = { x: X(LUGAR_DT.u, LUGAR_DT.v), y: Y(LUGAR_DT.v), r: radio(LUGAR_DT.v) * LUGAR_DT.escala };
+    const parejo = (k) => k / (n - 1);
+    // Dos entre uno y uno (el rombo del 4-1-2-1-2) van más abiertos, así se lee el rombo.
+    const abre = L.map((m, k) => (m === 2 && L[k - 1] === 1 && L[k + 1] === 1 ? 0.52 : ABRE[m]));
+    const anchos = L.map((m, k) => (m === 1 ? [0] : [...new Set((n > 4 ? [1, 0.9, 1.1, 1.2] : [1]).map((z) => Math.min(abre[k] * z, m >= 4 ? ABRE[5] : 0.8)))]));
+    let y0 = Y(V0), y1 = Y(V1), mejor = null;
+    // Con las fichas más chicas queda lugar arriba y abajo: las puntas se corren y se vuelve a buscar.
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+        mejor = { puntos: -1 };
+        const poner = (k, hAntes, ya, escala, raro) => {
+            if (escala - raro <= mejor.puntos) return;
+            if (k === n) return void (mejor = { puntos: escala - raro, escala, lugares: ya.slice(1) });
+            let hs = [parejo(k)];
+            if (n > 4 && k > 0 && k < n - 1) {
+                for (let i = 1; i < 40; i++) if (i / 40 >= hAntes + SEPARA - 1e-9 && i / 40 <= 1 - SEPARA * (n - 1 - k) + 1e-9) hs.push(i / 40);
+                hs = hs.sort((a, b) => Math.abs(a - parejo(k)) - Math.abs(b - parejo(k)));
+            }
+            for (const h of hs) for (const ancho of anchos[k]) {
+                const v = vDeY(y0 + (y1 - y0) * h);
+                const linea = Array.from({ length: L[k] }, (_, i) => {
+                    const u = L[k] === 1 ? 0 : -ancho + (2 * ancho * i) / (L[k] - 1);
+                    return { u, v, x: X(u, v), y: Y(v), r: radio(v), k, i };
+                });
+                let e = escala;
+                linea.forEach((p, i) => [...ya, ...linea.slice(0, i)].forEach((q) => (e = Math.min(e, toca(p, q)))));
+                poner(k + 1, h, [...ya, ...linea], e, raro + 0.03 * (Math.abs(h - parejo(k)) + Math.abs(ancho - abre[k])));
+            }
+        };
+        poner(0, 0, [dt], tope + 0.005, 0);
+        const menos = tope - Math.min(tope, mejor.escala);
+        y0 = Y(V0) + menos * radio(V0) * 0.775;
+        y1 = Y(V1) - menos * radio(V1) * 1.45;
+    }
+    return mejor;
+}
+const propias = new Map();
+// Una formación por su clave: una de las de arriba, una propia (se arma la primera vez) o null si no es ninguna.
+export function formacionPorClave(clave) {
+    if (Object.hasOwn(FORMACIONES_PYQ, clave ?? '')) return FORMACIONES_PYQ[clave];
+    if (typeof clave !== 'string' || leerFormacion(clave).clave !== clave) return null;
+    if (!propias.has(clave)) {
+        const L = [1, ...clave.split('-').map(Number)];
+        const puestos = puestosPropios(L.slice(1));
+        const m = acomodar(L);
+        propias.set(clave, { texto: L.reduce((a, b) => a + b, 0) > 7 ? clave : `Fútbol 7 · ${clave}`, escala: Math.floor(m.escala * 100) / 100, lugares: m.lugares.map(({ u, v, k, i }) => ({ u, v, puesto: puestos[k], lado: LADOS[L[k]][i] })), propia: true });
+    }
+    return propias.get(clave);
+}
+export const formacionDe = (r) => formacionPorClave(r?.formacion) ?? FORMACIONES_PYQ['4-3-3'];
 // El DT (PF, 21/12/2026: «habría que agregarle la ubicación al entrenador»; «yo lo pondría a la derecha» y que el
 // nombre quede arriba de la línea blanca): abajo a la derecha, donde ninguna formación tiene a nadie, un poco más chico
 // que los jugadores (escala), así su ficha y su nombre entran enteros adentro de la cancha (medido con nombres de hasta
@@ -195,6 +277,10 @@ const luz = (h) => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const colorDe = (eq) => (HEX.test(eq?.color ?? '') ? eq.color : '#FFFFFF');
+// La letra de la placa: la que eligió PF para el equipo (`letra`) o, si no eligió, negra o blanca, la que se lee mejor
+// sobre su color.
+export const letraSola = (color) => (luz(color) > 0.5 ? '#0B0B0B' : '#FFFFFF');
+export const letraDe = (eq) => (HEX.test(eq?.letra ?? '') ? eq.letra : letraSola(colorDe(eq)));
 function quad(c, u0, v0, u1, v1) {
     c.beginPath();
     c.moveTo(X(u0, v0), Y(v0));
@@ -310,7 +396,7 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
         const w = c.measureText(nombre).width + tam, h = tam * 1.38;
         inclinado(c, x + tam * 0.1, y0 + tam * 0.12, w, h, 'rgba(0,0,0,.5)');
         inclinado(c, x, y0, w, h, aro);
-        texto(c, nombre, x, y0 - 1, `${t2}px Anton`, luz(aro) > 0.5 ? '#0B0B0B' : '#FFFFFF');
+        texto(c, nombre, x, y0 - 1, `${t2}px Anton`, letraDe(eq));
         c.restore();
     }
     c.restore();

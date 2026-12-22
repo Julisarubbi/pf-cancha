@@ -2,7 +2,8 @@
 // arquero y va pasando de puesto en puesto (el arquero, el lateral derecho, los centrales, el lateral izquierdo, los
 // volantes y los delanteros, cada línea de derecha a izquierda, y el DT al final, si va): en cada uno, el lugar
 // vacío y, cuando lo dice, aparece el jugador con un salto, su foto y su nombre. Al final la cámara se aleja y queda el
-// once entero. Sin el cartel del puesto (PF, 21/12/2026: «queda mal»). El zoom va adentro de la forma de la cancha, así
+// once entero. El lugar del DT no está desde el comienzo (PF, 22/12/2026: «tiene que ser algo que aparezca después»): sale
+// cuando ya están los once y la cámara va para ahí. Sin el cartel del puesto (PF, 21/12/2026: «queda mal»). El zoom va adentro de la forma de la cancha, así
 // no tapa al hincha, y el cartel de arriba queda quieto. La cancha, las fichas y el cartel son los del pan y queso
 // (js/panyqueso-video.js); lo que cambia la forma de jugar es de acá.
 //
@@ -201,6 +202,8 @@ function escena(c, t, r, marcas) {
     // salir un poco por abajo y por los costados, así no se cortan los nombres de los de atrás ni el DT.
     const cerca = Math.max(0, Math.min(1, (cam.z - 1) / (Z - 1)));
     const suelto = 1 - cerca;
+    // El lugar del DT, todavía vacío: aparece cuando la cámara sale para ahí y, si terminó sin nombrarlo, se va.
+    const saleDT = (k) => (T.find((x) => x.k === k)?.llega ?? Infinity) - PASA;
     c.save();
     quad(c, -1 - 0.12 * suelto, -0.2 * suelto, 1 + 0.12 * suelto, 1);
     c.clip();
@@ -209,7 +212,7 @@ function escena(c, t, r, marcas) {
         const p = K[k];
         const m = dicho.get(k);
         if (m === undefined || t < m) {
-            ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k) });
+            ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k), alfa: esDT(k) ? av(t, saleDT(k), 0.3) * (1 - av(t, aleja, 0.3)) : 1 });
             continue;
         }
         // Lo dijo: aparece con un salto, brilla y sale su nombre.

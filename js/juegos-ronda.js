@@ -25,6 +25,7 @@
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso as limitesCarrera, TIPOS_TRANSICION as TRANSICIONES_CARRERA, transicionDe as transicionCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
+import { aspectoDeOnce } from './panyqueso.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto, aspectoDeFalta } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
@@ -480,6 +481,7 @@ const panyqueso = {
     // El video arranca con todo ya puesto.
     inicio: (r) => r.entra ?? 0,
     extras: [APARECE_PYQ, TERMINA],
+    aspecto: { de: (r) => aspectoDeOnce(r), trae: 'Trae los equipos con sus colores, la letra y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };
 
@@ -531,6 +533,7 @@ const ideal = {
     },
     inicio: (r) => r.entra ?? 0,
     extras: [APARECE_IDEAL, TERMINA],
+    aspecto: { de: (r) => aspectoDeOnce(r), trae: 'Trae el equipo con su color, la letra, lo que dice el cartel y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };
 
