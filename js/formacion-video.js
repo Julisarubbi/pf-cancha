@@ -13,7 +13,8 @@
 //
 // La ronda trae: club (clave), partido { titulo, tira, rival, local, gl, gr, titulares: [{ nombre, corto, l, u, v }] }
 // (u y v: el lugar de cada uno en la cancha, de −1 a 1 a lo ancho y de 0 (el arco propio) a 1 a lo largo; visto: se
-// ve con su nombre desde el principio y no hay que adivinarlo), colores
+// ve con su nombre desde el principio y no hay que adivinarlo; los suplentes, al final, con l 'SUP' y su pista), banco
+// (cuándo salen los suplentes, si se eligió), colores
 // (los de COLORES_FORMACION), escudos { club, rival }, aciertos [{ i, momento }], fin (cuándo terminó), entra (cuándo
 // aparece la cancha; si no está, en el 0) y carteles.
 
@@ -84,7 +85,7 @@ export function coloresDeClub(club) {
     };
 }
 // Los colores de la ronda, completos (los que falten, los de arranque).
-const coloresDe = (r) => ({ ...coloresDeClub(null), ...(r.coloresBase ?? {}), ...Object.fromEntries(Object.entries(r.colores ?? {}).filter(([, v]) => HEX.test(v))) });
+export const coloresDe = (r) => ({ ...coloresDeClub(null), ...(r.coloresBase ?? {}), ...Object.fromEntries(Object.entries(r.colores ?? {}).filter(([, v]) => HEX.test(v))) });
 
 // ---------- Dónde va cada uno (lo arma solo; después se puede mover a mano) ----------
 const ALTURA = { ARQ: 0.1, DEF: 0.325, MED: 0.575, DEL: 0.81 }; // los delanteros, con su camiseta adentro de la cancha
@@ -118,15 +119,50 @@ export function lugarDe(x, y) {
     return { u: Math.max(-0.95, Math.min(0.95, u)), v: Math.max(0.04, Math.min(0.96, v)) };
 }
 
+// ---------- Los suplentes ----------
+// Los que entraron (PF, 22/12/2026) van al final de la formación, con la línea 'SUP' y su pista (x.pista: «Volante
+// ofensivo», «Gol a los 81'»), en una franja que sale de abajo de la cancha: hasta cuatro, en una fila; más, en dos.
+export const suplentesDe = (r) => (r.partido?.titulares ?? []).filter((x) => x.l === 'SUP');
+const BANCO = { y: ESC.yb + 4, fila: 112, aire: 26, ancho: 1000 };
+const columnasBanco = (n) => (n <= 4 ? Math.max(1, n) : Math.ceil(n / 2));
+export const altoBanco = (n) => (n ? BANCO.aire + Math.ceil(n / columnasBanco(n)) * BANCO.fila : 0);
+function lugarBanco(n, j) {
+    const cols = columnasBanco(n), fila = Math.floor(j / cols), enFila = Math.min(cols, n - fila * cols), paso = BANCO.ancho / cols;
+    return { x: ESC.cx + ((j % cols) - (enFila - 1) / 2) * paso, y: BANCO.y + 88 + fila * BANCO.fila, max: paso - 26 };
+}
+// Cuándo salen en «Adivina la formación» (PF, 22/12/2026: «que no estén constantemente, sino que aparecen después»):
+// cuando se eligió (r.banco) o, solos, un poco antes del primero que dijo; si no dijo a ninguno, al terminar.
+export function saleBanco(r, marcas = r.aciertos) {
+    if (!suplentesDe(r).length) return Infinity;
+    const min = (r.entra ?? 0) + 0.6, ts = r.partido.titulares;
+    const primero = Math.min(Infinity, ...(marcas ?? []).filter((a) => ts[a.i]?.l === 'SUP').map((a) => a.momento));
+    if (Number.isFinite(r.banco)) return Math.max(min, Math.min(r.banco, primero - 0.3));
+    const t = Math.min(primero, Number.isFinite(r.fin) ? r.fin : Infinity);
+    return Number.isFinite(t) ? Math.max(min, t - 0.7) : Infinity;
+}
+// Dónde y de qué tamaño va la placa del jugador i.
+export function sitioDe(r, i) {
+    const ts = r.partido.titulares, x = ts[i];
+    const s = x.l === 'SUP' ? 0.92 : sv(x.v);
+    const tam0 = Math.round(34 * (0.78 + 0.22 * s)), minimo = 120 * (0.8 + 0.2 * s);
+    if (x.l === 'SUP') {
+        const sup = suplentesDe(r);
+        return { ...lugarBanco(sup.length, sup.indexOf(x)), s, tam0, minimo, sup: true };
+    }
+    // Cuántos hay en cada línea, para el ancho que tiene cada placa.
+    const enLinea = ts.filter((y) => y.l === x.l).length;
+    return { x: X(x.u, x.v), y: Y(x.v), max: Math.min(300, (ESC.Wb * s) / enLinea - 12), s, tam0, minimo, sup: false };
+}
+
 // ---------- Ayudas ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
-const av = (t, a, d) => cl((t - a) / d);
+export const cl = (x) => Math.max(0, Math.min(1, x));
+export const av = (t, a, d) => cl((t - a) / d);
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
-const atras = (p) => {
+export const atras = (p) => {
     const s = 1.70158;
     return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2);
 };
-function texto(c, t, x, y, fuente, color) {
+export function texto(c, t, x, y, fuente, color) {
     c.font = fuente;
     c.fillStyle = color;
     c.textAlign = 'center';
@@ -144,14 +180,14 @@ function inclinado(c, cx, cy, w, h, color) {
     c.closePath();
     c.fill();
 }
-// La letra que entra en `max` de ancho (de `tam` para abajo, hasta 18).
-function tamQueEntra(c, t, tam, max) {
+// La letra que entra en `max` de ancho (de `tam` para abajo, hasta `min`).
+export function tamQueEntra(c, t, tam, max, min = 18) {
     c.font = `${tam}px Anton, Impact, sans-serif`;
     const w = c.measureText(t).width;
-    return w + tam * 1.1 > max ? Math.max(18, Math.floor((tam * (max - tam * 0.2)) / (w + tam * 0.9))) : tam;
+    return w + tam * 1.1 > max ? Math.max(min, Math.floor((tam * (max - tam * 0.2)) / (w + tam * 0.9))) : tam;
 }
 // Una placa inclinada centrada en (0, 0), con su sombra (si hay) y un ancho mínimo.
-function placa(c, t, tam, fondo, letra, sombra, minW = 0) {
+export function placa(c, t, tam, fondo, letra, sombra, minW = 0) {
     c.font = `${tam}px Anton, Impact, sans-serif`;
     const w = Math.max(minW, c.measureText(t).width + tam * 1.1), h = tam * 1.45;
     if (sombra) inclinado(c, tam * 0.16, tam * 0.16, w, h, sombra);
@@ -159,7 +195,23 @@ function placa(c, t, tam, fondo, letra, sombra, minW = 0) {
     texto(c, t, 0, 0, `${tam}px Anton, Impact, sans-serif`, letra);
     return w;
 }
-function camiseta(c, x, y, cs, color) {
+// El borde de una placa de ancho w, centrada en (0, 0).
+export function marco(c, w, tam, color, grueso) {
+    const h = tam * 1.45, d = Math.tan((10 * Math.PI) / 180) * (h / 2);
+    c.save();
+    c.shadowColor = 'transparent';
+    c.strokeStyle = color;
+    c.lineWidth = grueso;
+    c.beginPath();
+    c.moveTo(-w / 2 + d, -h / 2);
+    c.lineTo(w / 2 + d, -h / 2);
+    c.lineTo(w / 2 - d, h / 2);
+    c.lineTo(-w / 2 - d, h / 2);
+    c.closePath();
+    c.stroke();
+    c.restore();
+}
+export function camiseta(c, x, y, cs, color) {
     c.fillStyle = color;
     c.beginPath();
     c.moveTo(x - cs * 0.5, y - cs * 0.6);
@@ -199,18 +251,12 @@ const quad = (c, u0, v0, u1, v1) => {
 const conAlfa = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 
 // En qué orden entran y se destapan al final: del arquero a los delanteros, y en cada línea de derecha a izquierda.
-const ordenDe = (ts) => ts.map((t, i) => i).sort((a, b) => ts[a].v - ts[b].v || ts[b].u - ts[a].u);
+export const ordenDe = (ts) => ts.map((t, i) => i).sort((a, b) => ts[a].v - ts[b].v || ts[b].u - ts[a].u);
 
-// ---------- La escena entera (en medidas de la escena) ----------
-// La placa de cada jugador: su caja (para tocarla en la cancha) se anota en `cajas`.
-function escena(c, t, r, marcas, cajas) {
-    const k = coloresDe(r);
-    const p = r.partido;
-    const ts = p.titulares;
-    // La cancha entra inclinándose, desde el pie, en r.entra (en los videos cargados, unos segundos antes de la primera
-    // respuesta; en vivo, al arrancar).
-    const e0 = Number.isFinite(r.entra) ? r.entra : 0;
-    if (t < e0) return;
+// ---------- La escena, por partes (en medidas de la escena) ----------
+// La cancha entra inclinándose, desde el pie, en e0 (r.entra: en los videos cargados, unos segundos antes de la primera
+// respuesta; en vivo, al arrancar). La usa también «Arma y comprueba» (js/arma-video.js).
+export function cancha(c, t, k, e0) {
     const ent = atras(av(t, e0, 0.6));
     c.save();
     c.globalAlpha *= cl(av(t, e0, 0.25));
@@ -249,9 +295,12 @@ function escena(c, t, r, marcas, cajas) {
     quad(c, -1, 0, 1, 1);
     c.stroke();
     c.restore();
+}
 
-    // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira. Va antes que los jugadores: si a
-    // uno se lo sube hasta el borde, su camiseta queda por delante (PF, 22/12/2026: la tira tapaba las de los delanteros).
+// Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira. Va antes que los jugadores: si a
+// uno se lo sube hasta el borde, su camiseta queda por delante (PF, 22/12/2026: la tira tapaba las de los delanteros).
+export function marcador(c, t, r, k, e0) {
+    const p = r.partido;
     const pm = easeOut(av(t, e0 + 0.15, 0.45));
     if (pm > 0) {
         const y = ESC.marcador - 30 * (1 - pm);
@@ -276,31 +325,78 @@ function escena(c, t, r, marcas, cajas) {
         }
         c.restore();
     }
+}
+
+// La franja de los suplentes: sale de abajo de la cancha en `desde`. Devuelve cuánto baja desde el pie de la cancha: el
+// cartel LED va pegado a la cancha mientras no salió y, si está puesto cuando sale, la franja lo empuja para abajo (PF,
+// 22/12/2026: «poder ponerlo antes de que aparezcan los 3 suplentes»).
+export function franjaBanco(c, t, r, k, desde) {
+    const n = suplentesDe(r).length;
+    const q = n ? av(t, desde, 0.5) : 0;
+    if (q <= 0) return 0;
+    const alto = altoBanco(n), y1 = BANCO.y + alto, metida = (alto + 12) * (1 - atras(q));
+    c.save();
+    c.beginPath();
+    c.rect(-100, BANCO.y, 1280, alto + 140);
+    c.clip();
+    c.translate(0, -metida);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)';
+    c.shadowBlur = 20;
+    c.shadowOffsetY = 8;
+    c.beginPath();
+    c.moveTo(12, BANCO.y - 60);
+    c.lineTo(1068, BANCO.y - 60);
+    c.lineTo(1040, y1);
+    c.lineTo(40, y1);
+    c.closePath();
+    c.fillStyle = k.marcador;
+    c.fill();
+    c.restore();
+    c.fillStyle = k.borde;
+    c.fillRect(40, y1 - 4, 1000, 5);
+    c.restore();
+    return Math.max(0, alto - metida);
+}
+// La pista de un suplente, arriba de su placa (en (0, 0)).
+export function pistaBanco(c, pista, max, k) {
+    const t = String(pista || 'Suplente').toUpperCase();
+    c.font = '700 21px "Plus Jakarta Sans", system-ui, sans-serif';
+    const w = c.measureText(t).width;
+    texto(c, t, 0, -46, `700 ${w > max ? Math.max(12, (21 * max) / w) : 21}px "Plus Jakarta Sans", system-ui, sans-serif`, conAlfa(k.marcadorLetra, 0.8));
+}
+
+// ---------- La escena entera ----------
+// La placa de cada jugador: su caja (para tocarla en la cancha) se anota en `cajas`.
+function escena(c, t, r, marcas, cajas) {
+    const k = coloresDe(r);
+    const ts = r.partido.titulares;
+    const e0 = Number.isFinite(r.entra) ? r.entra : 0;
+    if (t < e0) return;
+    const banco = saleBanco(r, marcas);
+    const baja = franjaBanco(c, t, r, k, banco);
+    cancha(c, t, k, e0);
+    marcador(c, t, r, k, e0);
 
     // Los jugadores.
     const orden = ordenDe(ts);
     const dijo = new Map(marcas.filter((a) => t >= a.momento).map((a) => [a.i, a.momento]));
     const terminado = Number.isFinite(r.fin) && t >= r.fin;
     const faltan = orden.filter((i) => !dijo.has(i) && !ts[i].visto);
-    // Cuántos hay en cada línea, para el ancho que tiene cada placa.
-    const porLinea = {};
-    for (const x of ts) porLinea[x.l] = (porLinea[x.l] ?? 0) + 1;
     orden.forEach((i, j) => {
         const x = ts[i];
-        const aparece = av(t, e0 + 0.45 + j * 0.06, 0.3);
+        const { x: px, y: py, s, max, tam0, minimo, sup } = sitioDe(r, i);
+        const aparece = av(t, sup ? banco + 0.3 + (j - orden.findIndex((n) => ts[n].l === 'SUP')) * 0.08 : e0 + 0.45 + j * 0.06, 0.3);
         if (aparece <= 0) return;
-        const s = sv(x.v);
-        const px = X(x.u, x.v), py = Y(x.v);
         const nombre = String(x.corto || x.nombre || '').toUpperCase();
-        const max = Math.min(300, (ESC.Wb * s) / (porLinea[x.l] ?? 4) - 12);
-        const tam0 = Math.round(34 * (0.78 + 0.22 * s));
         const tam = tamQueEntra(c, nombre, tam0, max);
         c.save();
         c.translate(px, py);
         const pop = 0.6 + 0.4 * atras(aparece);
         c.scale(pop, pop);
         c.globalAlpha *= cl(aparece * 1.6);
-        camiseta(c, 0, -tam0 * 1.55, 30 * (0.8 + 0.2 * s), x.l === 'ARQ' ? k.arquero : k.camiseta);
+        if (sup) pistaBanco(c, x.pista, max, k);
+        else camiseta(c, 0, -tam0 * 1.55, 30 * (0.8 + 0.2 * s), x.l === 'ARQ' ? k.arquero : k.camiseta);
         // ¿Cómo va su placa? Dicho: gira y aparece el nombre. Al terminar, los que no dijo, de a uno, en gris.
         let gira = 0, cara = 'incognita', brillo = 0;
         if (x.visto) cara = 'si'; // se ve desde el principio: no hay que adivinarlo
@@ -310,13 +406,15 @@ function escena(c, t, r, marcas, cajas) {
             if (q >= 0.5) cara = 'si';
             brillo = Math.max(0, 1 - (t - dijo.get(i)) / 0.9);
         } else if (terminado) {
-            const q = av(t, r.fin + 0.25 + faltan.indexOf(i) * 0.12, 0.42);
+            const q = av(t, Math.max(r.fin, sup ? banco + 0.6 : 0) + 0.25 + faltan.indexOf(i) * 0.12, 0.42);
             gira = q;
             if (q >= 0.5) cara = 'no';
         }
         c.scale(Math.max(0.03, Math.abs(Math.cos(Math.PI * gira))), 1);
-        const minimo = 120 * (0.8 + 0.2 * s);
-        if (cara === 'incognita') placa(c, '?', tam0, k.incognita, k.incognitaLetra, null, minimo);
+        if (cara === 'incognita') {
+            const w = placa(c, '?', tam0, k.incognita, k.incognitaLetra, null, minimo);
+            if (sup) marco(c, w, tam0, conAlfa(k.marcadorLetra, 0.35), 2); // sobre la franja oscura, la placa oscura se perdía
+        }
         else if (cara === 'no') placa(c, nombre, tam, k.noDijo, '#FFFFFF', 'rgba(0,0,0,.45)');
         else {
             if (brillo > 0) {
@@ -333,27 +431,28 @@ function escena(c, t, r, marcas, cajas) {
         }
     });
 
-    // El cartel LED al pie de la cancha, en sus tramos.
-    cartel(c, t, r, k);
+    // El cartel LED al pie de la cancha (o de los suplentes), en sus tramos.
+    cartel(c, t, r, k, baja);
 }
 
 // ---------- El cartel LED ----------
 // En cada tramo sale desde abajo de la cancha (como si estuviera guardado detrás del borde) y baja hasta su lugar con
-// un rebotito; al terminar, sube y se vuelve a meter (PF, 20/12/2026). Mientras está, el texto pasa.
+// un rebotito; al terminar, sube y se vuelve a meter (PF, 20/12/2026). Mientras está, el texto pasa. Con suplentes, sale
+// de abajo de su franja (`pie`: lo que la franja baja desde la cancha).
 export const CARTEL = { prende: 0.5, apaga: 0.4, velocidad: 70 };
-function cartel(c, t, r, k) {
+export function cartel(c, t, r, k, pie = 0) {
     const tramos = r.verCartel ? [{ desde: -1, hasta: Infinity }] : r.carteles ?? [];
     const tr = tramos.find((x) => t >= x.desde && t < x.hasta + CARTEL.apaga);
     if (!tr) return;
     const baja = r.verCartel ? 1 : atras(av(t, tr.desde, CARTEL.prende));
     const sube = r.verCartel ? 0 : Math.pow(av(t, tr.hasta, CARTEL.apaga), 2);
-    const x0 = ESC.cx - ESC.Wb / 2, w = ESC.Wb, h = 54, y0 = ESC.yb + 30;
+    const x0 = ESC.cx - ESC.Wb / 2, w = ESC.Wb, h = 54, y0 = ESC.yb + 30 + pie;
     const corrido = (1 - baja + sube) * (h + 30); // cuánto está metido debajo de la cancha
     if (corrido >= h + 30) return;
     c.save();
     // Lo que queda arriba del pie de la cancha no se ve: el cartel sale de atrás del borde.
     c.beginPath();
-    c.rect(x0 - 40, ESC.yb + 5, w + 80, h + 90);
+    c.rect(x0 - 40, ESC.yb + 5 + pie, w + 80, h + 90);
     c.clip();
     c.translate(0, -corrido);
     c.save();
@@ -390,12 +489,21 @@ function cartel(c, t, r, k) {
 }
 
 // ---------- La cancha: 1920 × 1080, sobre un fondo oscuro ----------
-// La escena (de y 690 a 1540, con el cartel) entra a lo alto, centrada.
-const CANCHA = { s: 1.2, cx: 960, cy: 545, ex: 540, ey: 1118 };
-export function aEscena(x, y) {
-    return { x: (x - CANCHA.cx) / CANCHA.s + CANCHA.ex, y: (y - CANCHA.cy) / CANCHA.s + CANCHA.ey };
+// La escena (de y 690 a 1540, con el cartel) entra a lo alto, centrada; con suplentes, más chica, así entra su franja.
+function canchaDe(r) {
+    const alto = altoBanco(suplentesDe(r).length);
+    if (!alto) return { s: 1.2, cx: 960, cy: 545, ex: 540, ey: 1118 };
+    const y0 = ESC.marcador - 46, y1 = BANCO.y + alto + (r.verCartel ? 84 : 0);
+    return { s: Math.min(1.2, 1016 / (y1 - y0)), cx: 960, cy: 540, ex: 540, ey: (y0 + y1) / 2 };
 }
-export function dibujarFormacionCancha(c, t, r, marcas = r.aciertos, cajas = null) {
+export function aEscena(x, y, r) {
+    const Q = canchaDe(r);
+    return { x: (x - Q.cx) / Q.s + Q.ex, y: (y - Q.cy) / Q.s + Q.ey };
+}
+export const dibujarFormacionCancha = (c, t, r, marcas = r.aciertos, cajas = null) => enCancha(c, r, cajas, (cj) => escena(c, t, r, marcas, cj));
+// Pone una escena (la de «Adivina la formación» o la de «Arma y comprueba») en la cancha del juego.
+export function enCancha(c, r, cajas, dibujo) {
+    const CANCHA = canchaDe(r);
     const S = c.canvas.width / 1920;
     c.save();
     c.setTransform(S, 0, 0, S, 0, 0);
@@ -408,7 +516,7 @@ export function dibujarFormacionCancha(c, t, r, marcas = r.aciertos, cajas = nul
     c.scale(CANCHA.s, CANCHA.s);
     c.translate(-CANCHA.ex, -CANCHA.ey);
     const enEscena = cajas ? [] : null;
-    escena(c, t, r, marcas, enEscena);
+    dibujo(enEscena);
     c.restore();
     // Las cajas, en medidas del lienzo de 1920 × 1080.
     if (cajas) for (const [i, b] of Object.entries(enEscena)) cajas[i] = { x: (b.x - CANCHA.ex) * CANCHA.s + CANCHA.cx, y: (b.y - CANCHA.ey) * CANCHA.s + CANCHA.cy, w: b.w * CANCHA.s, h: b.h * CANCHA.s };
@@ -420,13 +528,20 @@ export const VISTA_FORMACION = { ancho: ANCHO, alto: 1100 };
 export const SALIDA_FORMACION = { ancho: ANCHO * 2, alto: ALTO * 2 };
 export const ENCUADRE_FORMACION = { escala: { min: 0.6, max: 1.2 }, posY: { min: -1600, max: 1600 } };
 // La escena va un poco más chica (86 %) y más abajo: el pie de la cancha a 1660 de 1920.
-const VIDEO = { s: 0.86, pie: 1660 };
+// Con suplentes, el pie sube lo que ocupa su franja, así el conjunto termina a la misma altura.
+const VIDEO = { s: 0.86, pie: 1660, conBanco: 1700 };
+const pieDe = (r) => {
+    const alto = altoBanco(suplentesDe(r).length);
+    return alto ? Math.round((VIDEO.conBanco - alto * VIDEO.s) / 2) * 2 : VIDEO.pie;
+};
 function encuadreDe(r) {
     const k = Math.max(ENCUADRE_FORMACION.escala.min, Math.min(ENCUADRE_FORMACION.escala.max, Number(r.escala) || 1));
     const dy = -Math.max(ENCUADRE_FORMACION.posY.min, Math.min(ENCUADRE_FORMACION.posY.max, Number(r.posY) || 0)) / 2;
     return { k, ox: (ANCHO / 2) * (1 - k), oy: (ALTO / 2) * (1 - k) + dy };
 }
-export function dibujarFormacionVideo(c, t, r, marcas = r.aciertos, { fondo = true, recorte = false } = {}) {
+export const dibujarFormacionVideo = (c, t, r, marcas = r.aciertos, opciones = {}) => enVideo(c, r, opciones, () => escena(c, t, r, marcas, null));
+export function enVideo(c, r, { fondo = true, recorte = false }, dibujo) {
+    const pie = pieDe(r);
     const S0 = c.canvas.width / ANCHO;
     const vista = c.canvas.height < ALTO * S0 - 1; // la vista previa de Rondas: la parte de la cancha
     c.save();
@@ -436,12 +551,12 @@ export function dibujarFormacionVideo(c, t, r, marcas = r.aciertos, { fondo = tr
         c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     } else c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     const E = encuadreDe(r);
-    if (vista) c.translate(0, -Math.round((((VIDEO.pie - 840) * E.k + E.oy) * S0) / 2) * 2);
+    if (vista) c.translate(0, -Math.round((((pie - (pie === VIDEO.pie ? 840 : 740)) * E.k + E.oy) * S0) / 2) * 2);
     c.translate(E.ox * S0, E.oy * S0);
     c.scale(S0 * E.k, S0 * E.k);
-    c.translate(ANCHO / 2, VIDEO.pie);
+    c.translate(ANCHO / 2, pie);
     c.scale(VIDEO.s, VIDEO.s);
     c.translate(-ESC.cx, -ESC.yb);
-    escena(c, t, r, marcas, null);
+    dibujo();
     c.restore();
 }

@@ -315,7 +315,8 @@ for (const nombre of listas) {
     if (out.portada) guardar(path.join(salida, `${nombre}.webp`), out.portada);
     console.log(`${nombre.padEnd(24)} ${out.tam.join(' × ')}${out.portada ? ' · portada lista' : ' · sin recorte'}`);
 }
-// Adivina la formación: la vista previa de un partido de MapaFut (el 8-0 a Wilstermann).
+// Adivina la formación: la vista previa de un partido de MapaFut (el 8-0 a Wilstermann), con los once solos.
+await pagina.evaluate(() => localStorage.setItem('pfc:formacion:ajustes:river:ocho-a-cero-2017', JSON.stringify({ suplentes: false })));
 await pagina.goto(`${base}#/formacion/river/ocho-a-cero-2017`);
 await pagina.waitForTimeout(1500);
 const caja = CAJAS.formacion;

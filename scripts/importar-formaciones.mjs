@@ -1,7 +1,8 @@
 // Trae a PF Cancha las formaciones de «Partidos míticos» y «Formaciones históricas» de MapaFut (PF, 20/12/2026), para
 // «Adivina la formación» (js/formacion.js). Arma js/formaciones.js con los once titulares de cada partido (nombre,
-// apellido, línea y orden) y los escudos de los clubes y sus rivales, achicados a 300 × 300 en WebP en
-// img/formaciones/. Los suplentes, las trampas y el técnico no se traen: en el video va solo la cancha con los 11.
+// apellido, línea y orden), los suplentes que entraron (con su pista) y los que no jugaron ese partido («trampas»: los
+// ofrece «Arma y comprueba»), y los escudos de los clubes y sus rivales, achicados a 300 × 300 en WebP en
+// img/formaciones/. El técnico no se trae.
 //
 // Uso (en la Mac, con MapaFut al lado de pf-cancha; desde la nube, con una copia de esos archivos):
 //   node scripts/importar-formaciones.mjs ../MapaFut
@@ -105,13 +106,16 @@ for (const k of Object.keys(clubes)) {
         gl: p.gl,
         gr: p.gr,
         ...(p.nota ? { nota: p.nota } : {}),
-        titulares: p.titulares.map((t) => [t.nombre, t.ap, t.l, t.o])
+        titulares: p.titulares.map((t) => [t.nombre, t.ap, t.l, t.o]),
+        ...(p.banco?.length ? { banco: p.banco.map((t) => [t.nombre, t.ap, t.clave ?? '']) } : {}),
+        ...(p.trampas?.length ? { trampas: p.trampas.map((t) => [t.nombre, t.ap]) } : {})
     }));
 }
 
 const texto = `// Las formaciones de «Adivina la formación» (js/formacion.js), traídas de MapaFut con
 // scripts/importar-formaciones.mjs (no se edita a mano: se vuelve a correr el script). Cada partido trae sus once
-// titulares como [nombre, apellido, línea (ARQ, DEF, MED o DEL), orden en la línea, de derecha a izquierda].
+// titulares como [nombre, apellido, línea (ARQ, DEF, MED o DEL), orden en la línea, de derecha a izquierda]; si hay,
+// banco: los que entraron, como [nombre, apellido, pista], y trampas: del plantel, que no jugaron, como [nombre, apellido].
 // El club es el de los titulares; gl son sus goles y gr los del rival; local dice de qué lado va cada escudo.
 // Los ids son los de MapaFut y no se renombran: los ajustes de cada partido se guardan con ellos.
 

@@ -211,8 +211,26 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El resultado y la tira van arriba
   de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). El cartel LED de MAPAFUT.COM al pie
   de la cancha aparece en los tramos que se elijan en Rondas, en «Cartel de MapaFut» (`r.carteles`: `[{ desde, hasta }]`,
-  los que se quiera); en cada uno se prende de izquierda a derecha y se apaga al revés. La ronda (juego `formacion`)
+  los que se quiera); en cada uno sale de abajo de la cancha y se vuelve a meter. La ronda (juego `formacion`)
   guarda la formación, los colores y los lugares de ese momento; cada marca es `{ i }`, el lugar del jugador.
+  **Los que entraron** (PF, 22/12/2026) vienen también de MapaFut, con su pista (63 de los 71 partidos; 6 como mucho): van
+  al final de `partido.titulares`, con la línea `SUP`, en una franja que no está desde el principio: sale de abajo de la
+  cancha con el botón SUPLENTES, sola cuando ya dijo a los once, o al terminar, y si el cartel LED está puesto lo empuja
+  para abajo. En Rondas se elige cuándo sale (`r.banco`, en la marca del primero que dijo). En cada partido se elige «Con
+  suplentes» o «Sin suplentes», y se cambian, se suman o se sacan (`suplentes` y `banco` en sus ajustes).
+- **Arma y comprueba** (PF, 22/12/2026, por la final de la Champions 2002 con un hincha del Real Madrid): el otro modo de
+  esos mismos partidos (se elige en la pantalla de cada uno; `modo` en sus ajustes). El hincha pone a cada jugador en su
+  puesto, también a los que entraron, y al final se comprueba: los que están bien quedan con los colores del club y un
+  tilde; los que no, en rojo, vuelven a «?» y pone a otros, las veces que haga falta. Es un formato aparte (juego `arma`),
+  con su motor completo: `js/arma-video.js` (qué está bien, los tiempos, el dibujo y los sonidos; usa las piezas de la
+  cancha de `js/formacion-video.js`) y `js/arma.js` (el juego acostado, `#/formacion/<club>/<partido>/armar`, y cargar
+  video, `…/armar-video`). Un jugador está bien en cualquier puesto de su línea, como en MapaFut; un suplente, en el de
+  su pista. Se elige entre los que jugaron y los que no (`otros`: las trampas de MapaFut, cuatro de otros partidos del
+  club, o los que se escriban), y «+ OTRO» suma en el momento a uno que nombró. El puesto que se pregunta se prende: el
+  borde se dibuja alrededor y la placa respira (pasar de golpe a blanco quedaba feo). Cada marca es `{ s, cat, pide? }`
+  (en el puesto `s` puso a `cat`) o `{ c: true, vuelve? }` (comprueban). En Rondas se corre cada una, se cambia a quién
+  puso, se saca una de más («Sacar esta marca», `sacaMarca` en el adaptador), y se elige cuándo se prende cada puesto,
+  cuándo salen los suplentes y cuándo vuelven a «?» los que estaban mal.
 - **Pan y queso** (`#/panyqueso`, PF, 21/12/2026): dos equipos (Argentina 2022 contra Francia 2022, por ejemplo) y,
   puesto por puesto, el hincha elige con cuál de los dos se queda; el elegido vuela a su lugar en la cancha en
   perspectiva y al final queda el once que armó. Pantallas en `js/panyqueso.js`: las ediciones, cada edición (los dos
@@ -771,6 +789,11 @@ dibuja el tablero. Hay dos formas de marcar:
   último que se tocó). TERMINÓ (tecla T) marca cuándo termina: ahí se ven los que no dijo; si no se marca, 3 s después
   del último nombrado. En Rondas, la raya punteada «termina» (con la última respuesta) se arrastra o se pone en el
   cursor con «Que termine en el cursor»; va en `r.fin`, también en las rondas grabadas en la cancha.
+- **Con su propio panel** (`libre` en el motor). Arma y comprueba: se toca el puesto (desde ahí se prende) y el nombre que
+  dice, y COMPROBAR (C); si se vuelve atrás en el video, el panel muestra cómo estaba todo en ese momento.
+
+Además, un motor puede traer `momentos`, botones de un solo momento cada uno (SALEN LOS SUPLENTES, S, en los dos modos de
+la formación), y `ancha`, para que en la compu el panel de marcar sea más ancho que el tablero.
 
 El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir» y «Corregir») y los cinco
 juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la
@@ -943,7 +966,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.
   `dinero` queda para otros juegos.
-  Tiempo y tic se hacen con el sintetizador del navegador.
+  Tiempo y tic se hacen con el sintetizador del navegador. Un efecto puede ir más bajo que los demás (`vol`, en el evento).
+- `js/formacion.js`, `js/formacion-video.js` y `js/formaciones.js`: Adivina la formación (las pantallas, el dibujo y los
+  partidos). `js/arma.js` y `js/arma-video.js`: Arma y comprueba, el otro modo de esos partidos.
 - `js/efectos.js`: la pantalla «Pistas de efectos».
 - `js/compartir.js`: lo común de compartir y recibir archivos. `js/fotos-archivo.js`: el archivo de las fotos del paso 1.
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.

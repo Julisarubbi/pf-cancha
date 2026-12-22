@@ -294,7 +294,7 @@ export async function pantallaRonda(app, id) {
     await juegoDe(ronda).preparar(ronda);
     dibujarTodo();
     // Los sonidos de la pista, listos para la vista previa.
-    for (const tipo of new Set(eventosDelVideo(ronda).map((e) => e.tipo))) {
+    for (const tipo of new Set([...eventosDelVideo(ronda).map((e) => e.tipo), ...(juegoDe(ronda).suenan ?? [])])) {
         muestrasDeSonido(tipo).then((s) => m && (m.sonidos[tipo] = s)).catch(() => {});
     }
 }
@@ -472,8 +472,8 @@ function achicarMini(src, escudo) {
     };
     img.src = src;
 }
-function htmlMini(src, nombre, { escudo = false, clase = '' } = {}) {
-    if (!src) return `<span class="ronda-mini-cara letra ${clase}">${esc(String(nombre ?? '?').trim().slice(0, 1).toUpperCase())}</span>`;
+function htmlMini(src, nombre, { escudo = false, clase = '', letra = '' } = {}) {
+    if (!src) return `<span class="ronda-mini-cara letra ${clase}">${esc(letra || String(nombre ?? '?').trim().slice(0, 1).toUpperCase())}</span>`;
     if (!minis.has(src)) achicarMini(src, escudo);
     m.misMinis ??= [];
     let n = m.misMinis.indexOf(src);
@@ -866,6 +866,8 @@ function tocar(e) {
         moverCursor(Number(cursor));
     } else if (accion === 'aca') {
         if (sePuedeMover()) marcaAca();
+    } else if (accion === 'sacar-marca') {
+        if (sePuedeMover()) sacarMarca();
     } else if (accion === 'escuchar') {
         if (m.modo === 'escuchar' || m.modo === 'previa') return parar();
         escuchar();
@@ -1011,7 +1013,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra'];
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra', 'banco'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1378,7 +1380,15 @@ function reproducir(desde, hasta, { modo, efectos }) {
     }
     if (efectos) {
         for (const e of eventosDelVideo(m.ronda)) {
-            if (e.t >= desde - 0.01 && e.t < hasta && m.sonidos[e.tipo]) sonar(m.sonidos[e.tipo], t0 + Math.max(0, e.t - desde), 0, undefined, volEfectos);
+            if (e.t < desde - 0.01 || e.t >= hasta || !m.sonidos[e.tipo]) continue;
+            let salida = volEfectos;
+            if (e.vol !== undefined) {
+                // Un sonido más bajo que los demás (como en el video: js/sonidos.js).
+                salida = ac.createGain();
+                salida.gain.value = e.vol;
+                salida.connect(volEfectos);
+            }
+            sonar(m.sonidos[e.tipo], t0 + Math.max(0, e.t - desde), 0, undefined, salida);
         }
     }
     m.modo = modo;
@@ -1730,11 +1740,12 @@ function pintarDetalle() {
     const r = m.ronda, juego = juegoDe(r), a = r.aciertos[m.sel];
     if (!a) return;
     let html = '';
-    if (juego.opciones) {
-        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}">${juego.opciones(r, a).map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}</div></div>`;
+    const opciones = juego.opciones?.(r, a) ?? [];
+    if (opciones.length) {
+        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}</div></div>`;
     }
     const fila = (rotulo, valor, botones, clase = '') => `<div class="ronda-momento ${clase}"><span>${esc(rotulo)}</span><b>${valor}</b><div>${botones}</div></div>`;
-    const filas = [{ t: a.momento, html: fila('Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
+    const filas = [{ t: a.momento, html: fila(juego.rotuloMarca?.(r, a) ?? 'Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
     for (const ex of extrasDe(juego)) {
         if (ex.tiene(r, m.sel)) {
             const elegido = ex.elegido(r, m.sel), t = ex.tiempo(r, m.sel), sin = !elegido && ex.nada;
@@ -1749,6 +1760,7 @@ function pintarDetalle() {
     }
     html += filas.sort((x, y) => x.t - y.t).map((x) => x.html).join('');
     html += '<p class="ronda-explica">Llevá el <em>cursor amarillo</em> al lugar y tocá «Poner acá», o arrastrá la raya en la onda.</p>';
+    if (juego.sacaMarca && r.aciertos.length > 1) html += `<button class="ronda-texto rojo ronda-sacar-marca" data-accion="sacar-marca">${esc(juego.sacaMarca(r, a))}</button>`;
     caja.innerHTML = html;
 }
 
@@ -2197,7 +2209,7 @@ function guardarEncuadreUsado() {
 
 function elegirOpcion(k) {
     const a = m.ronda.aciertos[m.sel];
-    const opciones = juegoDe(m.ronda).opciones?.(m.ronda);
+    const opciones = juegoDe(m.ronda).opciones?.(m.ronda, a);
     if (!a || !opciones || k < 0 || k >= opciones.length || a.cat === k) return;
     parar();
     a.cat = k;
@@ -2205,6 +2217,20 @@ function elegirOpcion(k) {
     guardarMarcas();
     pintarAciertos();
     pintarFotos(); // en la grilla, la del SÍ se ofrece o no según la respuesta
+    dibujarTodo();
+}
+
+// Sacar una marca de más (los juegos con `sacaMarca`: «Arma y comprueba»). Vuelve con Deshacer.
+function sacarMarca() {
+    const r = m.ronda;
+    if (!juegoDe(r).sacaMarca || r.aciertos.length < 2 || !r.aciertos[m.sel]) return;
+    parar();
+    r.aciertos.splice(m.sel, 1);
+    m.sel = Math.max(0, Math.min(m.sel, r.aciertos.length - 1));
+    m.ventana = null;
+    m.t = antesDe(m.sel);
+    guardarMarcas();
+    pintarAciertos();
     dibujarTodo();
 }
 

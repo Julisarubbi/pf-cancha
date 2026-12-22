@@ -6,6 +6,7 @@
 
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
+import { juegoDe, conoceJuego } from './juegos-ronda.js';
 import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, borrarPistas, devolverPista } from './sonidos.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 
@@ -17,9 +18,11 @@ const dos = (x) => String(x).padStart(2, '0');
 
 const archivos = new Map(); // id → File, o 'armando' / 'no'
 
-// Central no está en «¿Se va o se queda?»: sus colores salen de estilos.js igual.
+// Central no está en «¿Se va o se queda?»: sus colores salen de estilos.js igual. Las de los formatos llevan el nombre del
+// juego.
 function clubDe(slug) {
-    return estiloDe(slug, PLANTELES[slug] ?? { nombre: slug.toUpperCase(), colores: { principal: '#444', secundario: '#fff', letra: '#ffffff' } });
+    const juego = { juego: slug };
+    return estiloDe(slug, PLANTELES[slug] ?? { nombre: conoceJuego(juego) ? juegoDe(juego).titulo : slug.toUpperCase(), colores: { principal: '#444', secundario: '#fff', letra: '#ffffff' } });
 }
 
 function dia(fecha) {

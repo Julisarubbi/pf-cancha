@@ -289,8 +289,8 @@ export function mezclarWav(eventos, sonidos, duracion = null) {
     const mezcla = new Float32Array(n);
     for (const e of eventos) {
         const s = sonidos[e.tipo];
-        const desde = Math.round(e.t * MUESTRAS);
-        for (let i = 0; i < s.length && desde + i < n; i++) mezcla[desde + i] += s[i];
+        const desde = Math.round(e.t * MUESTRAS), vol = e.vol ?? 1; // vol: más bajo, si el juego lo pide
+        for (let i = 0; i < s.length && desde + i < n; i++) mezcla[desde + i] += s[i] * vol;
     }
     const wav = new DataView(new ArrayBuffer(44 + n * 2));
     const texto = (pos, t) => [...t].forEach((ch, i) => wav.setUint8(pos + i, ch.charCodeAt(0)));
@@ -333,7 +333,8 @@ export async function muestrasDePista(eventos, duracion) {
     for (const e of eventos) {
         const so = sonidos[e.tipo];
         const desde = Math.round(e.t * MUESTRAS);
-        for (let i = 0; i < so.length && desde + i < n; i++) mezcla[desde + i] += so[i];
+        const vol = e.vol ?? 1;
+        for (let i = 0; i < so.length && desde + i < n; i++) mezcla[desde + i] += so[i] * vol;
     }
     return { muestras: mezcla, frecuencia: MUESTRAS };
 }

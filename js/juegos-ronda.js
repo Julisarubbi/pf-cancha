@@ -27,9 +27,10 @@ import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFo
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
-import { prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
+import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTEL } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import * as CAL from './calificar-video.js';
+import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
@@ -297,6 +298,23 @@ const APARECE_CANCHA = {
     elegido: () => true,
     aca: 'Que arranque en el cursor'
 };
+// «Suplentes» (r.banco): cuándo sale su franja de abajo de la cancha. Se corre desde la marca del primero que dijo (o la
+// última, si no dijo a ninguno). `primero(r)`: el lugar de esa marca; `cuando(r)`: cuándo salen.
+const haySuplentes = (r) => (r.partido?.titulares ?? []).some((x) => x.l === 'SUP');
+const extraSuplentes = (primero, cuando) => ({
+    que: 'banco',
+    campo: 'banco',
+    rotulo: 'Suplentes',
+    nota: 'cuándo salen',
+    tiene: (r, k) => haySuplentes(r) && k === (primero(r) >= 0 ? primero(r) : ultimaDe(r)),
+    tiempo: (r) => cuando(r),
+    limites: (r) => [(r.entra ?? 0) + 0.6, Math.max((r.entra ?? 0) + 0.6, primero(r) >= 0 ? r.aciertos[primero(r)].momento - 0.7 : r.fin)],
+    elegido: (r) => Number.isFinite(r.banco),
+    solo: (r) => (primero(r) >= 0 ? 'solos, antes del primero' : 'solos, al terminar'),
+    aca: 'Que salgan en el cursor',
+    volver: 'Que salgan solos'
+});
+const primeroDelBanco = (r, puesto) => r.aciertos.reduce((u, a, k) => (r.partido?.titulares?.[puesto(a)]?.l === 'SUP' && (u < 0 || a.momento < r.aciertos[u].momento) ? k : u), -1);
 const formacion = {
     titulo: 'Adivina la formación',
     tituloDe: (r) => `Adivina la formación · ${r.nombreClub ?? ''} · ${r.partido?.titulo ?? ''}`,
@@ -312,19 +330,97 @@ const formacion = {
     // Hasta 2 s después de que aparece el último que no dijo (o de la última marca, o del último cartel).
     duracion: (r) => {
         const faltan = (r.partido?.titulares ?? []).filter((x) => !x.visto).length - r.aciertos.length;
-        return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + 2, ...r.aciertos.map((a) => a.momento + 2.5), ...(r.carteles ?? []).map((x) => x.hasta + 0.6)));
+        return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + (faltan > 0 && haySuplentes(r) ? Math.max(0, saleBanco(r) + 0.6 - r.fin) : 0) + 2, ...r.aciertos.map((a) => a.momento + 2.5), ...(r.carteles ?? []).map((x) => x.hasta + 0.6)));
     },
-    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    // Con suplentes, un woosh cuando salen.
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento })), ...(Number.isFinite(saleBanco(r)) ? [{ tipo: 'otra', t: saleBanco(r) }] : [])].sort((a, b) => a.t - b.t),
     etiqueta: (r, a) => {
         const t = r.partido?.titulares?.[a.i];
-        return { corto: String(t?.corto ?? t?.nombre ?? '?').toUpperCase(), detalle: 'LO DIJO', color: '#19e065', frase: 'aparece su nombre' };
+        return { corto: String(t?.corto ?? t?.nombre ?? '?').toUpperCase(), detalle: t?.l === 'SUP' ? 'LO DIJO · ENTRÓ' : 'LO DIJO', color: '#19e065', frase: 'aparece su nombre' };
     },
     resumen: (r) => `${r.aciertos.length} de ${(r.partido?.titulares ?? []).filter((x) => !x.visto).length}`,
     // Cada uno, después de que entró la cancha y antes de que termine.
     limites: (r) => [(r.entra ?? 0) + 0.8, Math.max((r.entra ?? 0) + 0.8, r.fin - 0.05)],
     // El video arranca justo antes de que aparezca la cancha.
     inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
-    extras: [APARECE_CANCHA, TERMINA]
+    extras: [APARECE_CANCHA, extraSuplentes((r) => primeroDelBanco(r, (a) => a.i), (r) => saleBanco(r)), TERMINA]
+};
+
+// Arma y comprueba (PF, 22/12/2026): el otro modo de la formación, con su motor (js/arma-video.js). Cada marca es un
+// jugador puesto en un puesto ({ s, cat }) o una comprobación ({ c: true }): quién está bien lo sabe la app. Se puede
+// correr cada una, sacarla, cambiar a quién puso, desde cuándo se prende el puesto y cuándo vuelven a «?» los que estaban mal.
+const controlDe = (r, a) => ARMA.historia(r).controles.find((x) => x.m === a);
+const focoDe = (r, a) => ARMA.historia(r).foco.find((f) => f.s === a.s && f.a === a.momento);
+const arma = {
+    titulo: 'Arma y comprueba',
+    tituloDe: (r) => `Arma y comprueba · ${r.nombreClub ?? ''} · ${r.partido?.titulo ?? ''}`,
+    ancho: VISTA_FORMACION.ancho,
+    alto: VISTA_FORMACION.alto,
+    salida: SALIDA_FORMACION,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: ENCUADRE_FORMACION,
+    carteles: CARTEL,
+    preparar: (r) => prepararFormacion(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => ARMA.dibujarArmaVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(Math.max(ARMA.finArma(r) + 2.5, ...(r.carteles ?? []).map((x) => x.hasta + 0.6))),
+    eventos: (r) => ARMA.eventosArma(r),
+    suenan: ['pop', 'no', 'si', 'otra'], // todos los que puede haber: al cambiar una marca aparecen otros
+    rotuloMarca: (r, a) => (a.c ? 'Comprueban' : 'Lo pone'),
+    etiqueta: (r, a) => {
+        if (a.c) {
+            const x = controlDe(r, a);
+            return { corto: 'COMPRUEBAN', detalle: x ? `${x.bien} bien${x.mal ? ` · ${x.mal} mal` : ''}` : '', color: '#FFD23F', frase: 'giran las placas' };
+        }
+        return { corto: ARMA.cortoDe(r, a.cat), detalle: `${ARMA.puestoTexto(r, a.s)}${focoDe(r, a) ? '' : ' · ya estaba bien'}`, color: ARMA.estaBien(r, a.s, a.cat) ? '#19e065' : '#ff4757', frase: 'aparece en su puesto' };
+    },
+    mini: (r, a) => (a.c ? { letra: '✓' } : {}),
+    rotuloOpciones: 'Quién',
+    opcionesMuchas: true, // son como veinte: de a tres, con la letra más chica
+    sacaMarca: (r, a) => (a.c ? 'Sacar esta comprobación' : 'Sacar esta marca'), // una de más: el hincha se arrepintió o se tocó mal
+    opciones: (r, a) => (a?.c ? [] : ARMA.plantelDe(r).map((x) => ({ texto: String(x.corto).toUpperCase(), color: '#6CB4EE' }))),
+    resumen: (r) => {
+        const H = ARMA.historia(r), uno = H.controles[0];
+        return `${H.bien} de ${H.n}${uno?.mal ? ` · ${uno.bien} a la primera` : ''}`;
+    },
+    // Cada una, entre la anterior y la siguiente, después de que entró la cancha y antes de que termine.
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a), min = Math.max((r.entra ?? 0) + 1, (r.aciertos[k - 1]?.momento ?? -1) + 0.15);
+        return [min, Math.max(min, Math.min(r.aciertos[k + 1]?.momento - 0.15 || Infinity, (Number.isFinite(r.fin) ? r.fin : Infinity) - 0.05))];
+    },
+    inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
+    extras: [
+        APARECE_CANCHA,
+        extraSuplentes((r) => primeroDelBanco(r, (a) => a.s), (r) => ARMA.historia(r).banco),
+        {
+            que: 'pide',
+            rotulo: 'Se prende',
+            nota: 'su puesto',
+            tiene: (r, k) => !r.aciertos[k]?.c && Boolean(focoDe(r, r.aciertos[k])),
+            tiempo: (r, k) => focoDe(r, r.aciertos[k])?.de,
+            limites: (r, k) => {
+                const min = Math.max((r.entra ?? 0) + 0.9, (r.aciertos[k - 1]?.momento ?? -1) + 0.05);
+                return [min, Math.max(min, r.aciertos[k].momento - 0.1)];
+            },
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.pide),
+            solo: () => 'solo, después del anterior',
+            aca: 'Que se prenda en el cursor',
+            volver: 'Que se prenda solo'
+        },
+        {
+            que: 'vuelve',
+            rotulo: 'Vuelven',
+            nota: 'a «?» los que están mal',
+            tiene: (r, k) => Boolean(r.aciertos[k]?.c && controlDe(r, r.aciertos[k])?.mal),
+            tiempo: (r, k) => controlDe(r, r.aciertos[k])?.vuelve,
+            limites: (r, k) => [(controlDe(r, r.aciertos[k])?.fin ?? 0) + 0.2, Infinity],
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.vuelve),
+            solo: () => 'solos, 1,6 s después',
+            aca: 'Que vuelvan en el cursor',
+            volver: 'Que vuelvan solos'
+        },
+        { ...TERMINA, nota: 'los que faltan, en gris' }
+    ]
 };
 
 // Pan y queso (PF, 21/12/2026): cada marca es un duelo (a.k, en orden: el arquero primero) y el equipo del que eligió
@@ -1058,7 +1154,7 @@ const calificar = {
     }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, panyqueso, ideal, duelos, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
