@@ -96,8 +96,10 @@ function limpiarEdicion(x) {
             esc: (Array.isArray(j.esc) ? j.esc : []).slice(0, 12).map((s) => ({ club: texto(s?.club, 80), anios: texto(s?.anios, 40), src: srcLimpio(s?.src, e.id) }))
         };
         if (Number.isInteger(j.falta) && j.falta >= 0 && j.falta < jug.esc.length) jug.falta = j.falta;
-        const est = j.estilo && typeof j.estilo === 'object' ? limpiarEdicion({ edicion: { id: 'x', nombre: 'x', tonos: j.estilo.tonos, marco: j.estilo.marco } }) : null;
-        if (est && (est.tonos || est.marco)) jug.estilo = { tonos: est.tonos, marco: est.marco ?? null, desde: texto(j.estilo.desde, 40), nombre: texto(j.estilo.nombre, 40) }; // su marco y colores
+        const est = j.estilo && typeof j.estilo === 'object' ? limpiarEdicion({ edicion: { id: 'x', nombre: 'x', tonos: j.estilo.tonos, marco: j.estilo.marco } })?.ed : null;
+        // Su marco y sus colores: copiados de otra edición o elegidos a mano (`mano`: los grupos que son suyos).
+        const mano = Array.isArray(j.estilo?.mano) ? ['marco', 'placa', 'flecha'].filter((g) => j.estilo.mano.includes(g)) : null;
+        if (est && (est.tonos || est.marco) && (!mano || mano.length)) jug.estilo = { tonos: est.tonos, marco: est.marco ?? null, ...(mano ? { mano } : { desde: texto(j.estilo.desde, 40), nombre: texto(j.estilo.nombre, 40) }) };
         if (texto(j.monto, 24).trim()) jug.monto = texto(j.monto, 24).trim(); // el pase: lo que se pagó y el año
         if (texto(j.anio, 9).trim()) jug.anio = texto(j.anio, 9).trim();
         // ¿Dónde jugaron juntos? (PF, 20/12/2026): el segundo nombre, el encuadre de cada foto y el color del club.

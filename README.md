@@ -83,11 +83,8 @@ Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal 
 círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
 escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
 van siempre en una línea.
-En la misma fila que los colores (pirámide y barra) está la pipeta de la bandera: una bandera chica de `banderas/` y su
-desplegable. Tocándola, el color de ese punto va al color marcado (el del anillo verde; tocar un cuadradito lo marca), y
-la marca pasa al siguiente. En
-Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). La
-bandera va a la derecha de los colores, así el selector de color no la tapa. Las gráficas se guardan hasta 1400 de lado
+Arriba de los colores (pirámide y barra) está «Tomar los colores de», «Una bandera» o «Un club» (ver más abajo). En
+Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). Las gráficas se guardan hasta 1400 de lado
 (PF las exporta en 3375 × 3375): lo más grande que se dibuja una es la de la grilla agrandada, 700 de 1080, que en el
 video en 4K son 1400 px. En el celular, las pantallas que se usan paradas no giran: el iPhone no deja que una página trabe la
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
@@ -115,8 +112,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   en 1920 × 1080, para todos sus jugadores; cada jugador puede tener además su fondo propio, que va en lugar del base;
   los dos van aclarados, como en las gráficas de Canva de PF: un blanco atrás, solo adentro del marco, y la foto encima
   al porcentaje que se elige en cada fondo, de 10 a 100, de entrada 20; en 100, tal cual),
-  los colores del marco, de la placa y de su sombra (con la pipeta de
-  la bandera) y sus jugadores en orden: el nombre, la foto (PNG sin fondo) y hasta 5 equipos con sus años, de las
+  los colores del marco, de la placa, de su sombra y de su letra (que si no se elige se pone oscura o blanca sola) y sus
+  jugadores en orden: el nombre, la foto (PNG sin fondo) y hasta 5 equipos con sus años, de las
   carpetas de escudos (o un PNG subido), con cuál se tapa. Mientras se arma un jugador, arriba (en la compu, fija a la
   derecha) está la vista previa del tablero como va a salir en el video, «Antes» y «Con ACERTÓ». En el juego, la foto y el nombre se ven desde el principio y
   el equipo tapado es un «?» negro con borde blanco, en la letra de los años; con ACERTÓ aparece el escudo con un
@@ -185,9 +182,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   la placa dice el nombre; si no sabe, queda la silueta y «DEJALO EN LOS COMENTARIOS». En «¿Quién es?», abajo va la
   carrera entera con sus años (hasta 5 escudos, también pegada de Wikipedia). En la transferencia, el escudo de donde
   salió, un cartel con forma de flecha con el monto adentro (`j.monto`, «€45.000.000» o «LIBRE») y el escudo adonde
-  fue; debajo del cartel, el año en su etiqueta, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ. Lo que
-  más se ve es el pase: escudos grandes, y la foto y la placa más chicas y arriba. Los colores del cartel (fondo,
-  sombra y letra) se eligen en la edición: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
+  fue. El cartel va siempre a la altura del medio de los escudos, tenga año o no, y abajo, más chico, el año en su
+  etiqueta, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ (PF, 22/12/2026). La foto va casi del tamaño de
+  los otros juegos (184 de alto contra 190) y se corta en el borde de abajo de la placa: agrandándola se acerca la cara,
+  sin que asome detrás del cartel. Los colores del cartel (fondo, sombra y letra) se eligen en la edición o en cada
+  jugador: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
   **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
   MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
@@ -367,9 +366,24 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
 - **En los tres juegos de ediciones** (PF, 19/12/2026): un **fondo del ACERTÓ**, que entra fundiéndose cuando acierta, en
   la edición (clave `falta:<edición>:fondo-acerto`) o propio de un jugador (`…:fondo-acerto-jugador:<jugador>`), al
   mismo porcentaje que el fondo de antes (en la ronda, `r.fondoAcerto` y `cc.fondoAcerto`). Y el **marco y los colores
-  propios de un jugador**, copiados de otra edición (`j.estilo`: `{ tonos, marco, desde, nombre }`; si esa edición tenía
-  una bandera subida, se copia a `…:bandera-jugador:<jugador>`); en la ronda, `cc.estilo` con su bandera, y lo dibuja
-  `deCarrera` (`js/falta-video.js`). En la cancha de falta, el marco es el color liso, como siempre.
+  propios de un jugador** (`j.estilo`): copiados enteros de otra edición (`{ tonos, marco, desde, nombre }`; si esa edición
+  tenía una bandera subida, se copia a `…:bandera-jugador:<jugador>`) o elegidos uno por uno en «Su marco y colores» (PF,
+  22/12/2026: «hacer cada color personalizado, para cada una de las gráficas»), con los mismos controles que en la edición
+  (`htmlMarcoColores`). Lo que se toca es solo de él, por grupo (el marco, la placa del nombre, el cartel del monto): al
+  tocar un color, los otros de ese grupo quedan como se ven, y los grupos que no se tocaron siguen a la edición aunque
+  después cambie. En `j.estilo` va `mano`, los grupos que son suyos, y `tonos` y `marco` completos. «Como la edición» suelta
+  un grupo y «Volver a los de la edición», todo, con «Deshacer». En la ronda, `cc.estilo` ya resuelto con su bandera, y lo
+  dibuja `deCarrera` (`js/falta-video.js`). En la cancha de falta, el marco es el color liso, como siempre.
+  En una ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae el marco, los colores, los fondos, las fotos y
+  los nombres como están ahora en la edición (`aspectoDeFalta`, en `js/falta.js`; `aspecto`, en `js/juegos-ronda.js`): las
+  marcas y el equipo que se tapó no se tocan, y se puede deshacer.
+- **Tomar los colores de una bandera o de un club** (`js/colores-de.js`; PF, 22/12/2026: «la opción de elegir o bandera o
+  club, porque capaz que yo me quiero inspirar en los colores de un club»): se elige en una hoja con «Todo», «Banderas» y
+  «Clubes» (las de `banderas/` y los de `escudos-pf/`, por carpeta) y buscador, y sus colores principales, leídos de la
+  imagen, quedan al lado de cada color para tocar. Tocando un punto de la imagen, ese tono va al color marcado (el del anillo
+  verde) y la marca pasa al siguiente. En un jugador, sus clubes están a mano. Si la letra iba a quedar del mismo color que
+  su fondo, se cambian entre ellos. Está en las ediciones y en cada jugador (`js/falta.js`), en Más grande o más chico, Mejor
+  o peor y la pirámide (`js/categorias.js`), en Mano a mano, en Calificá y, para la flecha, en Rondas.
 - **El top.** Elegís el club, la lista (los goleadores de Central desde 2020, hecha a mano, y las de MapaFut: goleadores,
   más partidos y DT de los 9 clubes, por época; ver «Actualizar los tops»), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es

@@ -20,7 +20,8 @@
 
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { leerCarrera, buscarEscudo, cinco, clave as claveClub } from './carrera-pegada.js';
-import { BANDERAS, BANDERAS_H } from './banderas.js';
+import { BANDERAS_H } from './banderas.js';
+import { elegirColoresDe, coloresDeImagen, paletaDe, htmlTomarColores, prepararTomarColores } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
@@ -115,7 +116,7 @@ const MOTOR_FALTA = {
     titulo: '¿Qué equipo falta?',
     pregunta: '¿QUÉ EQUIPO FALTA?',
     bajada: 'La carrera de un jugador con un escudo tapado: el hincha dice cuál falta. Cada edición (por ejemplo, «Colombianos») tiene su fondo, sus colores y sus jugadores.',
-    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto, sus equipos o cuál se tapa.',
+    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto, sus equipos, cuál se tapa o sus colores.',
     maxEquipos: 5,
     tapar: true,
     anios: true,
@@ -137,7 +138,7 @@ const MOTOR_QUIEN = {
     titulo: '¿Quién es? Por su carrera',
     pregunta: '¿QUIÉN ES?',
     bajada: 'La carrera de un jugador, escudo por escudo, con su silueta: el hincha dice quién es. Con ACERTÓ aparece la foto y el nombre. Cada edición tiene su fondo, sus colores y sus jugadores.',
-    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto o sus equipos.',
+    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto, sus equipos o sus colores.',
     maxEquipos: 5,
     tapar: false,
     anios: true,
@@ -159,7 +160,7 @@ const MOTOR_PASE = {
     titulo: 'Adivinar la transferencia',
     pregunta: 'ADIVINAR LA TRANSFERENCIA',
     bajada: 'Un pase: de qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador. El hincha dice quién es; con ACERTÓ aparece la foto y el nombre.',
-    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto, su pase o el monto.',
+    notaJugadores: 'Salen en este orden. Tocá uno para cambiar su foto, su pase, el monto o sus colores.',
     maxEquipos: 2,
     tapar: false,
     anios: false,
@@ -170,7 +171,7 @@ const MOTOR_PASE = {
     datos: (j) => ({ falta: null, monto: String(j.monto ?? '').trim(), anio: String(j.anio ?? '').trim() }),
     preparar: (r) => prepararPase(r),
     dibujar: (c, t, r, m) => dibujarPase(c, t, r, m),
-    caja: (cc) => cajaDeFotoPase(cc), // la foto va más chica que en los otros (para que la placa suba)
+    caja: (cc) => cajaDeFotoPase(cc), // la foto va apenas más chica que en los otros y se corta en la placa
     marcar: (c, cc) => marcarFotoPase(c, cc),
     enLienzo: true,
     fraseAcierto: 'aparecen la foto y el nombre',
@@ -238,15 +239,27 @@ const claveFoto2 = (ed, j) => `falta:${ed}:foto2:${j}`; // la del segundo jugado
 const claveFondoAcerto = (ed) => `falta:${ed}:fondo-acerto`;
 const claveFondoAcertoJugador = (ed, j) => `falta:${ed}:fondo-acerto-jugador:${j}`;
 const claveBanderaJugador = (ed, j) => `falta:${ed}:bandera-jugador:${j}`;
-// El marco y los colores propios de un jugador, como van a la ronda (ver deCarrera en js/falta-video.js): copiados de
-// otra edición (j.estilo: { tonos, marco, pais?, desde }); la bandera, la del país o la que se copió.
+// El marco y los colores propios de un jugador, como van a la ronda (ver deCarrera en js/falta-video.js): copiados
+// enteros de otra edición (j.estilo: { tonos, marco, desde, nombre }) o elegidos a mano (j.estilo: { tonos, marco, mano },
+// ver suyosDe).
 function estiloDeJugador(ed, j, imgs) {
     const e = j?.estilo;
     if (!e) return null;
-    const pais = e.marco?.pais;
-    const bandera = pais && BANDERAS_H.includes(pais) ? encodeURI(`banderas-h/${pais}.webp`) : imgs.get(claveBanderaJugador(ed.id, j.id)) ?? null;
-    return { tonos: e.tonos ?? null, marco: e.marco ?? null, bandera };
+    const bandera = banderaDeJugador(ed, j, imgs);
+    if (!Array.isArray(e.mano)) return { tonos: e.tonos ?? null, marco: e.marco ?? null, bandera };
+    const v = edicionDeJugador(ed, j);
+    return { tonos: v.tonos, marco: v.marco ?? null, bandera };
 }
+// La bandera del marco de un jugador: si el marco es suyo, la del país que eligió, la que subió o la que se copió; si no,
+// la de la edición.
+function banderaDeJugador(ed, j, imgs) {
+    if (!suyosDe(j).includes('marco')) return banderaDe(ed, imgs);
+    const pais = j.estilo.marco?.pais;
+    if (pais && BANDERAS_H.includes(pais)) return encodeURI(`banderas-h/${pais}.webp`);
+    return imgs.get(claveBanderaJugador(ed.id, j.id)) ?? (Array.isArray(j.estilo.mano) ? imgs.get(claveBandera(ed.id)) : null) ?? null;
+}
+// Si hay una bandera subida para su marco: la suya o, si no se copió de otra edición, la de la edición.
+const conBanderaSubida = (ed, j, imgs) => imgs.has(claveBanderaJugador(ed.id, j.id)) || ((!j.estilo || Array.isArray(j.estilo.mano)) && imgs.has(claveBandera(ed.id)));
 // Lo de cada jugador que va a la ronda además de lo de siempre: su estilo y su fondo del ACERTÓ, si tiene.
 const extrasDe = (ed, j, imgs) => {
     const x = {};
@@ -286,6 +299,33 @@ export async function guardarFotoDeJugador(edId, jid, foto) {
     await guardarFoto(claveFoto(edId, jid), foto, { fecha: Date.now() });
     guardarMoverDeJugador(edId, jid, null); // una foto nueva arranca en el medio
     return true;
+}
+
+// En Rondas, «Traer lo que cambié en la edición» (como en «Mano a mano»): el marco, los colores (los de la edición y los
+// de cada jugador), los fondos, las fotos, los nombres y los escudos como están ahora. Las marcas y el equipo que se tapa
+// quedan como se grabó. Los jugadores van por su id: el que ya no está en la edición queda como estaba. Devuelve solo lo
+// que cambia; null si esa edición ya no está.
+export async function aspectoDeFalta(r) {
+    const ed = edicionDe(r.edicion);
+    if (!ed) return null;
+    M = motorDe(ed);
+    const imgs = await imagenesDe(ed.id);
+    const ahora = new Map(listaDeJuego(ed, imgs).map((j) => [j.id, j]));
+    return {
+        fondo: imgs.get(claveFondo(ed.id)) ?? null,
+        fondoAcerto: imgs.get(claveFondoAcerto(ed.id)) ?? null,
+        opacidad: opacidadDe(ed),
+        encuadre: ed.encuadre ?? null,
+        tonos: tonosCompletos(ed),
+        marco: ed.marco ?? null,
+        bandera: banderaDe(ed, imgs),
+        carreras: (r.carreras ?? []).map((cc) => {
+            const j = ahora.get(cc.id);
+            if (!j) return cc;
+            const { estilo, fondoAcerto, ...lo } = cc; // lo que pudo tener propio y ahora no
+            return { ...lo, ...j, foto: j.foto ?? cc.foto ?? null, falta: cc.falta, esc: j.esc.length === cc.esc?.length ? j.esc : cc.esc };
+        })
+    };
 }
 
 function achicar(archivo, { lado, recortar = false, jpeg = false }) {
@@ -552,8 +592,11 @@ function enSuJuego(ed) {
 }
 
 // ---------- Una edición: el fondo, los colores y los jugadores ----------
-let pipeta = { pais: '', a: 'marco' };
-const LUGARES = [['marco', 'Marco'], ['placa', 'Placa'], ['sombra', 'Sombra']];
+// De dónde se toman los colores en la pantalla que está abierta: `ref`, la bandera o el escudo elegido (js/colores-de.js),
+// y `a`, el color marcado. Cada edición y cada jugador recuerda el suyo mientras la app está abierta (por su dirección).
+let pipeta = { ref: null, a: 'marco' };
+const referencias = new Map();
+const abrirPipeta = (hash, ed) => (pipeta = { ref: referencias.get(hash) ?? null, a: marcoDe(ed).forma === 'bandera' ? 'placa' : 'marco' });
 // Los colores de la edición con los del marco (marco2 y marco3), si los tiene: así viajan a la ronda y al video.
 const HEX = /^#[0-9A-F]{6}$/i;
 function tonosCompletos(ed) {
@@ -565,22 +608,64 @@ function tonosCompletos(ed) {
 // Los colores que se eligen en «El marco y los colores», según la forma: los del marco que usa, la placa y la sombra.
 function lugaresDe(ed) {
     const m = marcoDe(ed);
-    const marco = m.colores.length === 1 ? [['marco', 'Marco']] : m.colores.map((_, i) => [i ? `marco${i + 1}` : 'marco', `Marco ${i + 1}`]);
+    // Con una bandera, el color solo se ve en la franja del barrido (y en el juego acostado de «¿Qué equipo falta?»).
+    const marco = m.colores.length === 1 ? [['marco', m.forma === 'bandera' ? 'Color del barrido' : 'Color']] : m.colores.map((_, i) => [i ? `marco${i + 1}` : 'marco', `Color ${i + 1}`]);
     // En la transferencia, también los colores del cartel con forma de flecha (PF, 19/12/2026).
     const flecha = motorDe(ed).id === 'pase' ? [['flecha', 'Flecha'], ['flechaSombra', 'Su sombra'], ['flechaLetra', 'Su letra']] : [];
     // En ¿Dónde jugaron juntos?, los de las figuritas, el escudo del «?» y la placa del ACERTÓ (PF, 20/12/2026).
     // (Sin marco: en la cancha va uno genérico, del color del borde, y en el video no sale: PF, 20/12/2026.)
     if (motorDe(ed).id === 'juntos') return [['placa', 'Placa'], ['sombra', 'Sombra'], ['placaLetra', 'Letra'], ...LUGARES_JUNTOS.filter(([k]) => ed?.alAcertar !== 'club' || !['bordeSi', 'acerto', 'acertoLetra'].includes(k))];
-    return [...marco, ['placa', 'Placa'], ['sombra', 'Sombra'], ...flecha];
+    return [...marco, ['placa', 'Placa'], ['sombra', 'Sombra'], ['placaLetra', 'Letra'], ...flecha];
+}
+
+// ---------- El marco y los colores de un jugador (PF, 22/12/2026) ----------
+// «Si yo quiero hacer cada color personalizado, para cada una de las gráficas, tendría que poder cambiarlo acá»: en el
+// jugador están los mismos controles que en la edición (htmlMarcoColores) y lo que se toca queda solo en él. Va por
+// grupo (el marco, la placa del nombre y el cartel del monto): al tocar un color, los otros de su grupo quedan como se
+// ven; los grupos que no se tocaron siguen a la edición, aunque después cambie. En j.estilo: `mano`, los grupos que son
+// suyos, y `tonos` y `marco` completos (así una versión anterior de la app también lo dibuja). Lo copiado entero de otra
+// edición (sin `mano`) son los tres.
+const GRUPOS_SUYOS = ['marco', 'placa', 'flecha'];
+const grupoDe = (k) => (k.startsWith('marco') ? 'marco' : k.startsWith('flecha') ? 'flecha' : 'placa');
+const suyosDe = (j) => (!j?.estilo ? [] : Array.isArray(j.estilo.mano) ? GRUPOS_SUYOS.filter((g) => j.estilo.mano.includes(g)) : GRUPOS_SUYOS);
+// La edición como se ve en ese jugador. Los colores van todos sueltos, también los que en la edición salen de otro (el
+// segundo y el tercero del marco, los de la flecha): así, al cambiar uno, los demás no se mueven.
+function edicionDeJugador(ed, j) {
+    if (!j?.estilo) return ed;
+    const suyos = suyosDe(j);
+    const sueltos = (x) => {
+        const t = tonosCompletos(x);
+        return { ...t, marco2: t.marco2 ?? t.placa, marco3: t.marco3 ?? t.sombra, ...(motorDe(ed).id === 'pase' ? coloresFlecha({ tonos: t }) : {}) };
+    };
+    const de = sueltos(ed), su = sueltos({ ...ed, tonos: j.estilo.tonos });
+    const tonos = {};
+    for (const k of new Set([...Object.keys(de), ...Object.keys(su)])) {
+        const v = (suyos.includes(grupoDe(k)) ? su : de)[k];
+        if (v !== undefined) tonos[k] = v;
+    }
+    return { ...ed, tonos, marco: (suyos.includes('marco') ? j.estilo.marco : ed.marco) ?? null };
+}
+// Cambia colores (`tonos`) o la forma del marco (`marco`) solo en ese jugador.
+function ponerSuyo(ed, j, { tonos = {}, marco = null }) {
+    const v = edicionDeJugador(ed, { ...j, estilo: j.estilo ?? { mano: [] } });
+    const suyos = new Set([...suyosDe(j), ...Object.keys(tonos).map(grupoDe), ...(marco ? ['marco'] : [])]);
+    j.estilo = { tonos: { ...v.tonos, ...tonos }, marco: marco ? { ...v.marco, ...marco } : v.marco, mano: GRUPOS_SUYOS.filter((g) => suyos.has(g)) };
+}
+// Ese grupo vuelve a ser el de la edición.
+function soltarSuyo(j, grupo) {
+    const quedan = suyosDe(j).filter((g) => g !== grupo);
+    if (quedan.length) j.estilo = { tonos: j.estilo.tonos ?? null, marco: j.estilo.marco ?? null, mano: quedan };
+    else delete j.estilo;
 }
 
 // Los colores en grupos (PF, 20/12/2026: «que te aparezcan bien diferenciados y que te muestre cómo quedaría»): el
 // marco, la placa del nombre y, en la transferencia, el cartel del monto; la placa y el cartel con su muestra, que se
-// redibuja mientras se mueve el color (pintarMuestras). Los inputs son los de siempre (data-lugar).
+// redibuja mientras se mueve el color (pintarMuestras). Los inputs son los de siempre (data-lugar). El último dato, el
+// grupo de cada jugador (ver GRUPOS_SUYOS).
 const GRUPOS_COLORES = [
-    ['Marco', (k) => k.startsWith('marco'), null],
-    ['Placa del nombre', (k) => k === 'placa' || k === 'sombra', 'placa'],
-    ['Cartel del monto', (k) => k.startsWith('flecha'), 'flecha']
+    ['Marco', (k) => k.startsWith('marco'), null, 'marco'],
+    ['Placa del nombre', (k) => k === 'placa' || k === 'sombra' || k === 'placaLetra', 'placa', 'placa'],
+    ['Cartel del monto', (k) => k.startsWith('flecha'), 'flecha', 'flecha']
 ];
 // En ¿Dónde jugaron juntos? (sin marco): las figuritas, la placa, el escudo del «?» y el ¡ACERTÓ!, cada uno con su muestra.
 // «Al acertar» (PF, 20/12/2026): de entrada, los colores del club de cada pareja (se eligen en cada pareja: salen del
@@ -593,24 +678,41 @@ const GRUPOS_JUNTOS = [
 ];
 const ALTO_MUESTRA = { placa: 110, flecha: 170, figurita: 200, escudo: 150, alAcertar: 180 };
 const ROTULO_EN_GRUPO = { placa: 'Placa', sombra: 'Sombra', placaLetra: 'Letra', flecha: 'Cartel', flechaSombra: 'Sombra', flechaLetra: 'Letra', borde: 'Borde', bordeSi: 'Borde', incognita: 'Fondo', incognitaBorde: 'Borde y «?»', acerto: '¡ACERTÓ!', acertoLetra: 'Letra' };
-function gruposDeColores(ed, t, m) {
+// El nombre del color marcado, con su grupo: «Cartel del monto» o «Cartel del monto, letra».
+function nombreLugar(ed, a) {
+    const grupo = (motorDe(ed).id === 'juntos' ? GRUPOS_JUNTOS : GRUPOS_COLORES).find(([, es]) => es(a))?.[0] ?? '';
+    const suyo = grupo === 'Marco' ? lugaresDe(ed).find(([k]) => k === a)?.[1] : ROTULO_EN_GRUPO[a];
+    return !suyo || suyo === 'Color' || a === 'placa' || a === 'flecha' ? grupo : `${grupo}, ${suyo.toLowerCase()}`;
+}
+// `suyos`, en un jugador: los grupos que son suyos, con «Como la edición» para que dejen de serlo. `forma`: los controles
+// de la forma del marco, que van en su grupo.
+function gruposDeColores(ed, t, m, { suyos = null, forma = '' } = {}) {
     const juntos = motorDe(ed).id === 'juntos';
     const valor = (k) => (t[k] ?? (k === 'placaLetra' ? letraSobre(t.placa) : undefined) ?? (juntos ? coloresJuntos({ tonos: t, marco: ed.marco }, {})[k] : undefined) ?? coloresFlecha({ tonos: t })[k] ?? (k === 'marco2' ? m.colores[1] : m.colores[2])).toLowerCase();
     const lugares = lugaresDe(ed);
-    return `<span class="falta-grupos">${(juntos ? GRUPOS_JUNTOS : GRUPOS_COLORES).map(([titulo, es, muestra]) => {
-        const suyos = lugares.filter(([k]) => es(k));
+    // Cada color, con los de la bandera o el escudo elegido al lado, para tocar.
+    const campo = (k, rotulo) => {
+        const v = valor(k);
+        const paleta = pipeta.ref ? `<span class="colores-paleta">${paletaDe(pipeta.ref.colores).map((h) => `<button type="button" class="${h === v.toUpperCase() ? 'activo' : ''}" style="background:${h}" data-tomar-color="${k}" data-color="${h}" aria-label="${esc(rotulo)}: ${h}"></button>`).join('')}</span>` : '';
+        return `<span class="falta-campo"><label data-label-lugar="${k}"${pipeta.ref && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${v}"${k === 'placaLetra' && !t.placaLetra ? ' data-sola' : ''}> ${esc(rotulo)}</label>${paleta}</span>`;
+    };
+    return `<div class="falta-grupos${pipeta.ref ? ' con-ref' : ''}">${(juntos ? GRUPOS_JUNTOS : GRUPOS_COLORES).map(([titulo, es, muestra, grupo]) => {
+        const susLugares = lugares.filter(([k]) => es(k));
         if (muestra === 'alAcertar') {
             const club = t.alAcertar === 'club';
             const modo = `<span class="falta-formas" role="radiogroup" aria-label="Al acertar">${[['club', 'Del club de cada pareja'], ['todas', 'Los mismos para todas']].map(([k, r]) => `<button class="chip${(club ? 'club' : 'todas') === k ? ' activo' : ''}" role="radio" aria-checked="${(club ? 'club' : 'todas') === k}" data-al-acertar="${k}">${r}</button>`).join('')}</span>`;
             const parejas = (ed.jugadores ?? []).filter((j) => j.esc?.length);
             const muestras = club ? (parejas.length ? `<span class="juntos-acertos">${parejas.map((j) => `<span class="juntos-acerto" data-pareja="${esc(j.id)}" style="background:${HEX.test(j.color ?? '') ? j.color : '#2b2b2b'};color:${HEX.test(j.color2 ?? '') ? j.color2 : '#ffffff'}">¡ACERTÓ! <small>${esc(j.esc[0].club)}</small></span>`).join('')}</span>` : '<small class="falta-grupo-nota">Cuando sumes parejas, acá vas a ver el ¡ACERTÓ! de cada una.</small>') : '';
-            const etiquetas = club ? '' : suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(k === 'bordeSi' && !t.bordeSi ? 'Borde (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
+            const etiquetas = club ? '' : susLugares.map(([k, rotulo]) => campo(k, k === 'bordeSi' && !t.bordeSi ? 'Borde (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)).join('');
             return `<span class="falta-grupo"><b class="falta-grupo-titulo">Al acertar</b>${modo}${club ? `<small class="falta-grupo-nota">Cada pareja usa los colores de su club: el primero en el borde y en el ¡ACERTÓ!, el segundo en la letra. Salen del escudo y se cambian en cada pareja.</small>${muestras}` : `<canvas class="falta-muestra" data-muestra="alAcertar" width="560" height="${ALTO_MUESTRA.alAcertar}" aria-label="Cómo queda al acertar"></canvas><span class="falta-grupo-colores">${etiquetas}</span>`}</span>`;
         }
-        if (!suyos.length) return '';
-        const etiquetas = suyos.map(([k, rotulo]) => `<label data-label-lugar="${k}"${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" data-lugar="${k}" value="${valor(k)}"> ${esc(k === 'bordeSi' && !t.bordeSi ? 'Al acertar (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)}</label>`).join('');
-        return `<span class="falta-grupo"><b class="falta-grupo-titulo">${titulo}</b>${muestra ? `<canvas class="falta-muestra" data-muestra="${muestra}" width="560" height="${ALTO_MUESTRA[muestra]}" aria-label="Cómo queda: ${titulo.toLowerCase()}"></canvas>` : ''}<span class="falta-grupo-colores">${etiquetas}</span></span>`;
-    }).join('')}</span>`;
+        if (!susLugares.length) return '';
+        const etiquetas = susLugares.map(([k, rotulo]) => campo(k, k === 'bordeSi' && !t.bordeSi ? 'Al acertar (del club)' : ROTULO_EN_GRUPO[k] ?? rotulo)).join('');
+        const volver = suyos?.includes(grupo) ? `<button type="button" class="ronda-texto" data-como-edicion="${grupo}">Como la edición</button>` : '';
+        const cabeza = `<span class="falta-grupo-cabeza"><b class="falta-grupo-titulo">${titulo}</b>${volver}</span>`;
+        if (grupo === 'marco') return `<div class="falta-grupo falta-grupo-marco${volver ? ' suyo' : ''}">${cabeza}<div class="falta-marco-fila"><canvas id="falta-marco-vista" width="384" height="216" aria-label="Cómo queda el marco"></canvas><div class="falta-marco-datos">${forma}<span class="falta-grupo-colores">${etiquetas}</span></div></div></div>`;
+        return `<span class="falta-grupo${volver ? ' suyo' : ''}">${cabeza}${muestra ? `<canvas class="falta-muestra" data-muestra="${muestra}" width="560" height="${ALTO_MUESTRA[muestra]}" aria-label="Cómo queda: ${titulo.toLowerCase()}"></canvas>` : ''}<span class="falta-grupo-colores">${etiquetas}</span></span>`;
+    }).join('')}</div>`;
 }
 // Las muestras de la placa y del cartel, con los colores que están puestos en los inputs (así cambian mientras se
 // elige), sobre un gris claro como el del tablero sin fondo.
@@ -624,6 +726,9 @@ async function pintarMuestras() {
         /* sin la letra, con la de reemplazo */
     }
     const color = (k) => document.querySelector(`input[data-lugar="${k}"]`)?.value?.toUpperCase();
+    // La letra de la placa que no se eligió es la que se lee sola: cambia con la placa mientras se elige.
+    const sola = document.querySelector('input[data-lugar="placaLetra"][data-sola]');
+    if (sola) sola.value = letraSobre(color('placa') ?? '#75AADB').toLowerCase();
     for (const lienzo of lienzos) {
         const c = lienzo.getContext('2d');
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -643,12 +748,138 @@ async function pintarMuestras() {
             c.setTransform(1.35, 0, 0, 1.35, lienzo.width / 2, lienzo.height / 2);
             PZ.inclinado(c, 5, 5, 340, 44, sombra);
             PZ.inclinado(c, 0, 0, 340, 44, bg);
-            PZ.textoCentrado(c, 'NOMBRE Y APELLIDO', 0, 0, '28px Anton, Impact, sans-serif', letraSobre(bg), 1);
+            PZ.textoCentrado(c, 'NOMBRE Y APELLIDO', 0, 0, '28px Anton, Impact, sans-serif', color('placaLetra') ?? letraSobre(bg), 1);
         } else {
             c.setTransform(1.3, 0, 0, 1.3, 0, lienzo.height / 2);
             muestraCartel(c, lienzo.width / 2 / 1.3, 0, { flecha: color('flecha') ?? '#0B0B0B', flechaSombra: color('flechaSombra') ?? '#FFFFFF', flechaLetra: color('flechaLetra') ?? '#FFFFFF' });
         }
     }
+}
+
+// ---------- El bloque del marco y los colores, para la edición y para cada jugador ----------
+// De dónde tomar los colores (una bandera o un club) y los colores en grupos: el marco, con su forma y su vista chica, la
+// placa del nombre y el cartel del monto. `v`: la edición (en un jugador, edicionDeJugador). `suyos`: en un jugador, los
+// grupos que son suyos. `subida`: si hay una bandera subida. `rapidos`: los clubes del jugador, [{ nombre, src }].
+function htmlMarcoColores(v, { suyos = null, subida = false, rapidos = [] } = {}) {
+    const t = tonosCompletos(v), m = marcoDe(v);
+    const forma = M.pareja ? '' : `<div class="falta-formas" role="radiogroup" aria-label="Forma del marco">${[...FORMAS_VIEJAS.filter(([k]) => k === m.forma), ...FORMAS_MARCO].map(([k, rotulo]) => `<button class="chip${m.forma === k ? ' activo' : ''}" role="radio" aria-checked="${m.forma === k}" data-forma="${k}">${rotulo}</button>`).join('')}</div>
+      ${m.forma === 'bandera' ? `<div class="falta-marco-opciones"><select id="falta-bandera-pais" class="falta-bandera-pais" aria-label="La bandera del marco"><option value="">${subida ? 'La que subiste' : 'Elegí el país…'}</option>${BANDERAS_H.map((n) => `<option${n === v.marco?.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="boton gris falta-subir">${subida ? 'Subir otra' : '+ Subir una'}<input id="falta-bandera-archivo" type="file" accept="image/*" hidden></label></div>` : ''}
+      ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" data-cuantos="cantidad" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="1" value="${m.cantidad}"></label>` : ''}${m.forma === 'franjas' ? `<label class="falta-opacidad"><span>Franjas: <b>${m.franjas}</b></span><input id="falta-franjas" data-cuantos="franjas" type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${m.franjas}"></label>` : ''}</div>` : ''}`;
+    const lugares = lugaresDe(v).map(([k]) => k);
+    if (!lugares.includes(pipeta.a)) pipeta.a = lugares[0];
+    return `${htmlTomarColores(pipeta.ref, { a: nombreLugar(v, pipeta.a), rapidos })}
+      <div class="cat-tonos-fila falta-tonos">${gruposDeColores(v, t, m, { suyos, forma })}${M.pareja && t.bordeSi ? '<button class="ronda-texto" data-borde-club>Borde al acertar: el del club</button>' : ''}</div>`;
+}
+// Lo que se toca en ese bloque. `de` dice de quién son los colores: ver() da la edición (en un jugador, con lo suyo
+// encima), poner({ tonos, marco }) guarda lo que cambió, vivo({ tonos, marco }) lo muestra sin guardarlo (mientras se
+// mueve un color o una barra), `clave` es la de la bandera que se sube, `rapidos` sus clubes y pintar() redibuja la
+// pantalla (`hash`, para no tocar otra si se fue).
+function prepararColores(de) {
+    pintarMuestras();
+    prepararTomarColores(pipeta.ref, (hex) => {
+        const lugares = lugaresDe(de.ver()).map(([k]) => k), a = pipeta.a;
+        pipeta.a = lugares[(lugares.indexOf(a) + 1) % lugares.length]; // la marca pasa al siguiente
+        de.poner({ tonos: tonosAlTomar(de.ver(), a, hex) });
+        de.pintar();
+    });
+}
+// Lo que cambia al tomar un color de la imagen: el campo y, si la placa, el cartel (o, en ¿Dónde jugaron juntos?, el
+// ¡ACERTÓ! o el escudo con «?») iban a quedar con la letra de su mismo color, también el otro: se cambian entre ellos,
+// como en «Mano a mano».
+const PARES = { flecha: 'flechaLetra', flechaLetra: 'flecha', placa: 'placaLetra', placaLetra: 'placa', acerto: 'acertoLetra', acertoLetra: 'acerto', incognita: 'incognitaBorde', incognitaBorde: 'incognita' };
+function tonosAlTomar(v, k, hex) {
+    const elegidos = tonosCompletos(v), otro = PARES[k];
+    // Con los que no se eligieron, como se ven.
+    const t = { ...(motorDe(v).id === 'juntos' ? Object.fromEntries(['acerto', 'acertoLetra', 'incognita', 'incognitaBorde'].map((q) => [q, coloresJuntos({ tonos: elegidos, marco: v.marco }, {})[q]])) : {}), ...elegidos, ...(motorDe(v).id === 'pase' ? coloresFlecha({ tonos: elegidos }) : {}) };
+    const sola = letraSobre(t.placa); // la letra de la placa, si no se eligió
+    if (!otro || (t[otro] ?? hex) !== hex || (k === 'placa' && !t.placaLetra)) return { [k]: hex };
+    const antes = t[k] ?? (k === 'placaLetra' ? sola : null);
+    return antes && antes !== hex ? { [k]: hex, [otro]: antes } : { [k]: hex };
+}
+// Al pasar a franjas, bastones o banda, si el segundo color es el mismo que el primero (de entrada, la placa y el marco son
+// del mismo celeste) no se vería ninguna diferencia: arranca con el de la sombra o, si también es igual, blanco o negro.
+function segundoColor(v, forma) {
+    const [uno, dos] = marcoDe({ ...v, marco: { ...v.marco, forma } }).colores;
+    if (!dos || dos !== uno) return {};
+    const { sombra } = tonosDe(v);
+    return { tonos: { marco2: sombra !== uno ? sombra : letraSobre(uno) === '#FFFFFF' ? '#FFFFFF' : '#0B0B0B' } };
+}
+function tomarDe(ref, de) {
+    if (location.hash !== de.hash || !ref.colores.length) return;
+    pipeta.ref = ref;
+    referencias.set(de.hash, ref);
+    de.pintar();
+}
+function tocarColores(app, e, de) {
+    const b = e.target.closest('[data-forma], [data-marco-tres], [data-tomar-de], [data-tomar-rapido], [data-tomar-color], [data-sin-tomar]');
+    if (!b) return false;
+    const d = b.dataset;
+    if (d.tomarDe) {
+        elegirColoresDe(app, { titulo: 'Tomar los colores', que: d.tomarDe, elegir: (ref) => tomarDe(ref, de) });
+        return true;
+    }
+    if (d.tomarRapido !== undefined) {
+        const x = de.rapidos?.()[Number(d.tomarRapido)];
+        if (x) coloresDeImagen(x.src).then((colores) => tomarDe({ ...x, colores }, de));
+        return true;
+    }
+    if (d.sinTomar !== undefined) {
+        pipeta.ref = null;
+        referencias.delete(de.hash);
+    } else if (d.forma) de.poner({ marco: { forma: d.forma }, ...segundoColor(de.ver(), d.forma) });
+    else if (d.marcoTres !== undefined) de.poner({ marco: { tres: !marcoDe(de.ver()).tres } });
+    else {
+        pipeta.a = d.tomarColor;
+        de.poner({ tonos: tonosAlTomar(de.ver(), d.tomarColor, d.color) });
+    }
+    de.pintar();
+    return true;
+}
+// Los cambios de los campos: devuelve una promesa si era de este bloque; si no, null.
+function cambiarColores(e, de) {
+    const t = e.target, lugar = t.dataset?.lugar, cuantos = t.dataset?.cuantos; // cuantos: «cantidad» (bastones) o «franjas»
+    if (t.id === 'falta-bandera-archivo') return (async () => {
+        const archivo = t.files?.[0];
+        t.value = '';
+        if (!archivo) return;
+        try {
+            const foto = await achicar(archivo, { lado: 1920, jpeg: true });
+            await guardarFoto(de.clave, foto, { fecha: Date.now() });
+            de.imgs.set(de.clave, foto);
+            de.poner({ marco: { pais: '' } }); // la subida le gana al país
+        } catch (err) {
+            alert(err.message || 'No se pudo subir esa imagen.');
+        }
+        de.pintar();
+    })();
+    if (t.id === 'falta-bandera-pais') de.poner({ marco: { pais: t.value } });
+    else if (lugar && t.type === 'color') de.poner({ tonos: { [lugar]: t.value.toUpperCase() } });
+    else if (cuantos) de.poner({ marco: { [cuantos]: Number(t.value) } });
+    else return null;
+    de.pintar();
+    return Promise.resolve();
+}
+// Mientras se elige un color o se mueve la barra de las franjas, las muestras cambian en vivo (se guarda al soltar).
+function moverColores(e, de) {
+    const t = e.target, lugar = t.dataset?.lugar, cuantos = t.dataset?.cuantos;
+    if (lugar && t.type === 'color') {
+        delete t.dataset.sola; // la letra que se está eligiendo ya no es la que se lee sola
+        pintarMuestras();
+        de.vivo({ tonos: { [lugar]: t.value.toUpperCase() } });
+    } else if (cuantos) {
+        t.previousElementSibling.querySelector('b').textContent = Number(t.value);
+        de.vivo({ marco: { [cuantos]: Number(t.value) } });
+    } else return false;
+    return true;
+}
+// Con una bandera o un escudo a la vista, el color que se toca queda marcado: ahí va el que se toma de la imagen.
+function marcarLugar(e, de) {
+    const lugar = e.target.dataset?.lugar ?? e.target.closest?.('label[data-label-lugar]')?.dataset.labelLugar;
+    if (!lugar || !pipeta.ref) return;
+    pipeta.a = lugar;
+    for (const l of document.querySelectorAll('.falta-tonos label')) l.classList.toggle('apuntado', l.dataset.labelLugar === lugar);
+    const cual = document.getElementById('colores-marcado');
+    if (cual) cual.textContent = nombreLugar(de.ver(), lugar);
 }
 
 export async function faltaEdicion(app, id) {
@@ -678,10 +909,27 @@ export async function faltaEdicion(app, id) {
         ed = edicionDe(id);
         if (!ed) return;
         const y = window.scrollY;
-        pintarEdicion(app, ed, imgs);
+        pintarEdicion(app, ed, imgs, de);
         window.scrollTo(0, y);
     };
-    pintarEdicion(app, ed, imgs);
+    abrirPipeta(hash, ed);
+    const con = (x, { tonos, marco }) => ({ ...x, ...(tonos ? { tonos: { ...tonosCompletos(x), ...tonos } } : {}), ...(marco ? { marco: { ...x.marco, ...marco } } : {}) });
+    const de = {
+        hash,
+        imgs,
+        clave: claveBandera(id),
+        ver: () => edicionDe(id),
+        poner: (cambio) => {
+            const x = edicionDe(id);
+            if (x) guardarEdicion(con(x, cambio));
+        },
+        vivo: (cambio) => {
+            const x = edicionDe(id);
+            if (x) dibujarMarcoChico(con(x, cambio), imgs.get(claveFondo(id)), banderaDe(x, imgs));
+        },
+        pintar
+    };
+    pintarEdicion(app, ed, imgs, de);
     escuchar(app);
 
     app.onclick = async (e) => {
@@ -758,17 +1006,7 @@ export async function faltaEdicion(app, id) {
             guardarEdicion(ed);
             return pintar();
         }
-        const forma = e.target.closest('[data-forma]')?.dataset.forma;
-        if (forma) {
-            ed.marco = { ...ed.marco, forma };
-            guardarEdicion(ed);
-            return pintar();
-        }
-        if (e.target.closest('[data-marco-tres]')) {
-            ed.marco = { ...ed.marco, tres: !marcoDe(ed).tres };
-            guardarEdicion(ed);
-            return pintar();
-        }
+        if (tocarColores(app, e, de)) return;
         if (e.target.closest('[data-borde-club]')) {
             const t = tonosCompletos(ed);
             delete t.bordeSi;
@@ -830,79 +1068,23 @@ export async function faltaEdicion(app, id) {
             }
             return pintar();
         }
-        if (e.target.id === 'falta-bandera-archivo') {
-            const archivo = e.target.files?.[0];
-            e.target.value = '';
-            if (!archivo) return;
-            try {
-                const foto = await achicar(archivo, { lado: 1920, jpeg: true });
-                await guardarFoto(claveBandera(ed.id), foto, { fecha: Date.now() });
-                imgs.set(claveBandera(ed.id), foto);
-                ed.marco = { ...ed.marco, pais: '' }; // la subida le gana al país
-                guardarEdicion(ed);
-            } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
-            }
-            return pintar();
-        }
-        if (e.target.id === 'falta-bandera-pais') {
-            ed.marco = { ...ed.marco, pais: e.target.value };
-            guardarEdicion(ed);
-            return pintar();
-        }
         if (e.target.dataset?.opacidad === 'edicion') {
             ed.opacidad = Number(e.target.value);
             delete ed.aclarar;
             guardarEdicion(ed);
             return pintar();
         }
-        const lugar = e.target.dataset?.lugar;
-        if (lugar && e.target.type === 'color') {
-            ed.tonos = { ...tonosCompletos(ed), [lugar]: e.target.value.toUpperCase() };
-            guardarEdicion(ed);
-            return pintar();
-        }
-        if (e.target.id === 'falta-pipeta-pais') {
-            pipeta.pais = e.target.value;
-            return pintar();
-        }
-        const cuantos = e.target.dataset?.cuantos; // «cantidad» (bastones) o «franjas»
-        if (cuantos) {
-            ed.marco = { ...ed.marco, [cuantos]: Number(e.target.value) };
-            guardarEdicion(ed);
-            return pintar();
-        }
+        return cambiarColores(e, de) ?? undefined;
     };
     // Mientras se mueve la opacidad, la miniatura del fondo cambia en vivo (se guarda al soltar).
     app.oninput = (e) => {
         if (e.target.dataset?.opacidad) moverOpacidad(e.target, imgs.get(claveFondo(id)));
-        if (e.target.dataset?.lugar && e.target.type === 'color') pintarMuestras(); // la muestra cambia mientras se elige
-        const cuantos = e.target.dataset?.cuantos;
-        if (cuantos) {
-            const actual = edicionDe(id);
-            const n = Number(e.target.value);
-            e.target.previousElementSibling.querySelector('b').textContent = n;
-            dibujarMarcoChico({ ...actual, marco: { ...actual.marco, [cuantos]: n } }, imgs.get(claveFondo(id)), banderaDe(actual, imgs));
-        }
+        else moverColores(e, de);
     };
-    app.onfocusin = (e) => {
-        const lugar = e.target.dataset?.lugar;
-        if (!lugar || !pipeta.pais) return;
-        pipeta.a = lugar;
-        for (const l of document.querySelectorAll('.falta-tonos label')) l.classList.toggle('apuntado', l.contains(e.target));
-    };
-    app.onpointerdown = (e) => {
-        const lugar = e.target.closest('label[data-label-lugar]')?.dataset.labelLugar;
-        if (lugar && pipeta.pais) {
-            pipeta.a = lugar;
-            for (const l of document.querySelectorAll('.falta-tonos label')) l.classList.toggle('apuntado', l.dataset.labelLugar === lugar);
-        }
-    };
+    app.onfocusin = app.onpointerdown = (e) => marcarLugar(e, de);
 }
 
-function pintarEdicion(app, ed, imgs) {
-    const t = tonosCompletos(ed);
-    const m = marcoDe(ed);
+function pintarEdicion(app, ed, imgs, de) {
     const fondo = imgs.get(claveFondo(ed.id));
     const js = ed.jugadores ?? [];
     const listos = js.filter(listo).length;
@@ -914,7 +1096,7 @@ function pintarEdicion(app, ed, imgs) {
         return `<div class="falta-jugador${aviso ? ' incompleto' : ''}">
   <span class="turno">${k + 1}</span>
   <span class="falta-cara">${foto ? `<img src="${foto}" alt="">` : ''}</span>
-  <a class="datos" href="${M.ruta}/${encodeURIComponent(ed.id)}/jugador/${encodeURIComponent(j.id)}"><b>${esc(nombreDe(j) || 'Sin nombre')}</b><small>${aviso ? `<em>${esc(aviso)}</em>` : `${imgs.has(claveFondoJugador(ed.id, j.id)) ? 'Fondo propio · ' : ''}${esc(M.resumen(j))}${M.tapar ? ` · falta ${esc(falta)}` : ''}${sinFoto}`}</small></a>
+  <a class="datos" href="${M.ruta}/${encodeURIComponent(ed.id)}/jugador/${encodeURIComponent(j.id)}"><b>${esc(nombreDe(j) || 'Sin nombre')}</b><small>${aviso ? `<em>${esc(aviso)}</em>` : `${imgs.has(claveFondoJugador(ed.id, j.id)) ? 'Fondo propio · ' : ''}${j.estilo ? 'Colores propios · ' : ''}${esc(M.resumen(j))}${M.tapar ? ` · falta ${esc(falta)}` : ''}${sinFoto}`}</small></a>
   <span class="falta-botones">
     <button data-mover="${k}:-1" aria-label="Más arriba"${k === 0 ? ' disabled' : ''}>↑</button>
     <button data-mover="${k}:1" aria-label="Más abajo"${k === js.length - 1 ? ' disabled' : ''}>↓</button>
@@ -922,7 +1104,6 @@ function pintarEdicion(app, ed, imgs) {
   </span>
 </div>`;
     }).join('');
-    const quien = lugaresDe(ed).find(([k]) => k === pipeta.a)?.[1] ?? '';
     const fichas = htmlFichas([fichaReloj(leer(CLAVE_RELOJ, 0)), fichaSonidos(), fichaMicrofono()]);
     app.innerHTML = `
 <section class="pagina falta-pagina">
@@ -942,14 +1123,8 @@ function pintarEdicion(app, ed, imgs) {
     </section>`}
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>${M.pareja ? 1 : 2}</span>${M.pareja ? 'Los colores' : 'El marco y los colores'}</h2>${ed.tonos || ed.marco ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
-      ${M.pareja ? '' : `<div class="falta-marco-fila">
-        <canvas id="falta-marco-vista" width="384" height="216" aria-label="Cómo queda el marco"></canvas>
-        <div class="falta-formas" role="radiogroup" aria-label="Forma del marco">${[...FORMAS_VIEJAS.filter(([k]) => k === m.forma), ...FORMAS_MARCO].map(([k, rotulo]) => `<button class="chip${m.forma === k ? ' activo' : ''}" role="radio" aria-checked="${m.forma === k}" data-forma="${k}">${rotulo}</button>`).join('')}</div>
-      </div>
-      ${m.forma === 'bandera' ? `<div class="falta-marco-opciones"><select id="falta-bandera-pais" class="falta-bandera-pais" aria-label="La bandera del marco"><option value="">${imgs.has(claveBandera(ed.id)) ? 'La que subiste' : 'Elegí el país…'}</option>${BANDERAS_H.map((n) => `<option${n === ed.marco?.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="boton gris falta-subir">${imgs.has(claveBandera(ed.id)) ? 'Subir otra' : '+ Subir una'}<input id="falta-bandera-archivo" type="file" accept="image/*" hidden></label></div>` : ''}
-      ${['franjas', 'bastones', 'banda'].includes(m.forma) ? `<div class="falta-marco-opciones"><button class="chip${m.tres ? ' activo' : ''}" data-marco-tres aria-pressed="${m.tres}">${m.tres ? '✓ ' : ''}Con un tercer color</button>${m.forma === 'bastones' ? `<label class="falta-opacidad"><span>Bastones: <b>${m.cantidad}</b></span><input id="falta-bastones" data-cuantos="cantidad" type="range" min="${BASTONES_MIN}" max="${BASTONES_MAX}" step="1" value="${m.cantidad}"></label>` : ''}${m.forma === 'franjas' ? `<label class="falta-opacidad"><span>Franjas: <b>${m.franjas}</b></span><input id="falta-franjas" data-cuantos="franjas" type="range" min="2" max="${FRANJAS_MAX}" step="1" value="${m.franjas}"></label>` : ''}</div>` : ''}`}
-      <span class="cat-tonos-fila falta-tonos">${gruposDeColores(ed, t, m)}${M.pareja && t.bordeSi ? '<button class="ronda-texto" data-borde-club>Borde al acertar: el del club</button>' : ''}<span class="cat-pipeta">${pipeta.pais ? `<canvas id="falta-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="falta-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span></span>
-      <p class="cat-bloque-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}${M.pareja ? 'Cada muestra cambia mientras elegís el color. Figuritas: el borde cuando entran y cuando acierta (si no elegís uno, el del club de cada pareja). En el video van solo las figuritas, el escudo y las placas, sin fondo.' : `La forma y los colores del marco, la placa del nombre y su sombra.${M.id === 'pase' ? ' Flecha: el cartel del monto (con forma de flecha) y la etiqueta del año, con su sombra y su letra.' : ''}${M.pareja ? ' Borde: el de las figuritas cuando entran. Borde al acertar: si no elegís uno, el del club de cada pareja. Escudo «?»: su fondo y su borde (con el «?»). ¡ACERTÓ!: la placa y su letra. La placa del nombre es la de la edición.' : ''} Franjas: horizontales. Bastones: verticales. Banda: en diagonal, en dos esquinas. Bandera: elegís el país y su bandera llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola.`}</p>
+      ${htmlMarcoColores(ed, { subida: imgs.has(claveBandera(ed.id)) })}
+      <p class="cat-bloque-nota">${M.pareja ? 'Cada muestra cambia mientras elegís el color. Figuritas: el borde cuando entran y cuando acierta (si no elegís uno, el del club de cada pareja). En el video van solo las figuritas, el escudo y las placas, sin fondo.' : 'Son para todos los jugadores; si uno va con otros, se cambian en él. Bandera: la del país llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola, salvo que la elijas.'}</p>
     </section>
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>${M.pareja ? 2 : 3}</span>${M.pareja ? 'Las parejas' : 'Los jugadores'}</h2></div>
@@ -973,13 +1148,8 @@ function pintarEdicion(app, ed, imgs) {
     <a class="boton${listos ? '' : ' apagado'}" href="${M.ruta}/${encodeURIComponent(ed.id)}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
-    dibujarPipeta(ed, () => {
-        const y = window.scrollY;
-        pintarEdicion(app, edicionDe(ed.id), imgs);
-        window.scrollTo(0, y);
-    });
     dibujarMarcoChico(ed, fondo, banderaDe(ed, imgs));
-    pintarMuestras();
+    prepararColores(de);
     for (const chip of document.querySelectorAll('.juntos-acerto[data-pareja]')) {
         const j = (ed.jugadores ?? []).find((x) => x.id === chip.dataset.pareja);
         const e0 = j?.esc?.[0];
@@ -1022,45 +1192,19 @@ function dibujarMarcoChico(ed, fondo, bandera) {
         pintarMarco(c, marcoDe(ed), 694, 390, imBandera);
         pintarFondo(c, im, opacidadDe(ed), ed.encuadre);
     };
-    const cargar = (src) => new Promise((ok) => {
-        if (!src) return ok(null);
-        const im = new Image();
-        im.onload = () => ok(im);
-        im.onerror = () => ok(null);
-        im.src = src;
-    });
+    const cargar = (src) => (src ? imagenChica(src) : null);
     Promise.all([cargar(fondo), cargar(marcoDe(ed).forma === 'bandera' ? bandera : null)]).then(([im, b]) => {
         imBandera = b;
         pintar(im);
     });
 }
-
-// La pipeta de la bandera (como en la pirámide): tocando la bandera, el color de ese punto va al color marcado y la
-// marca pasa al siguiente.
-function dibujarPipeta(ed, repintar) {
-    const lienzo = document.getElementById('falta-pipeta-lienzo');
-    if (!lienzo || !pipeta.pais) return;
-    const im = new Image();
-    im.onload = () => {
-        const c = lienzo.getContext('2d', { willReadFrequently: true });
-        c.clearRect(0, 0, lienzo.width, lienzo.height);
-        c.drawImage(im, 0, 0, lienzo.width, lienzo.height);
-    };
-    im.src = encodeURI(`banderas/${pipeta.pais}.webp`);
-    lienzo.onclick = (e) => {
-        const r = lienzo.getBoundingClientRect();
-        const x = Math.floor(((e.clientX - r.left) / r.width) * lienzo.width), y = Math.floor(((e.clientY - r.top) / r.height) * lienzo.height);
-        const [R, G, B, A] = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
-        if (A < 200) return; // afuera del círculo de la bandera
-        const hex = `#${[R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
-        const actual = edicionDe(ed.id);
-        actual.tonos = { ...tonosCompletos(actual), [pipeta.a]: hex };
-        guardarEdicion(actual);
-        const lugares = lugaresDe(actual).map(([k]) => k);
-        pipeta.a = lugares[(lugares.indexOf(pipeta.a) + 1) % lugares.length];
-        repintar();
-    };
+// La de un jugador: con su marco y su fondo, si los tiene.
+function dibujarMarcoDeJugador(ed, j, imgs) {
+    const v = edicionDeJugador(ed, j), propio = imgs.get(claveFondoJugador(ed.id, j.id));
+    dibujarMarcoChico(propio ? { ...v, opacidad: opacidadDe(j), encuadre: j.encuadre } : v, propio ?? imgs.get(claveFondo(ed.id)), banderaDeJugador(ed, j, imgs));
 }
+// Los clubes de un jugador, para tomarles los colores de una.
+const clubesDe = (j, imgs) => [...new Map((j?.esc ?? []).map((e) => [e.src, { nombre: e.club, src: srcDe(e.src, imgs) }])).values()].filter((x) => x.src);
 
 // ---------- La vista previa (PF, 16/12/2026): el tablero como va a salir en el video, mientras se arma ----------
 // «Antes»: con el «?»; «Con ACERTÓ»: con el escudo ya aparecido. Se dibuja con el mismo motor del video
@@ -1169,10 +1313,52 @@ export async function faltaJugador(app, id, jid) {
         const e2 = edicionDe(id);
         const j = e2?.jugadores?.find((x) => x.id === jid);
         if (!j) return;
-        f(j);
+        f(j, e2);
         guardarEdicion(e2);
     };
     const vista = () => pintarVista(edicionDe(id), jugador(), imgs);
+    // El marco y los colores, solo de él (ver htmlMarcoColores y prepararColores).
+    abrirPipeta(hash, edicionDeJugador(ed, jugador()));
+    const de = {
+        hash,
+        imgs,
+        clave: claveBanderaJugador(id, jid),
+        rapidos: () => clubesDe(jugador(), imgs),
+        ver: () => edicionDeJugador(edicionDe(id), jugador()),
+        poner: (cambio) => cambiar((j, e2) => ponerSuyo(e2, j, cambio)),
+        vivo: (cambio) => {
+            const e2 = edicionDe(id), j = e2?.jugadores?.find((x) => x.id === jid);
+            if (!j) return;
+            ponerSuyo(e2, j, cambio); // en esta copia, sin guardarla
+            dibujarMarcoDeJugador(e2, j, imgs);
+            pintarVista(e2, j, imgs);
+        },
+        pintar: () => pintar()
+    };
+    // Vuelve a los de la edición, entero o un grupo, con «Deshacer» unos segundos.
+    const volverAEdicion = (grupo = null, nuevo = null, texto = 'Volvieron los de la edición') => {
+        const antes = jugador()?.estilo, foto = imgs.get(de.clave);
+        cambiar((j) => {
+            if (nuevo) j.estilo = nuevo;
+            else if (grupo) soltarSuyo(j, grupo);
+            else delete j.estilo;
+        });
+        const sinBandera = foto && !suyosDe(jugador()).includes('marco');
+        if (sinBandera) {
+            borrarFoto(de.clave).catch(() => {});
+            imgs.delete(de.clave);
+        }
+        pintar();
+        if (!antes) return;
+        avisarBorrado(texto, async () => {
+            if (imgs.get(de.clave) !== foto) {
+                await (foto ? guardarFoto(de.clave, foto, { fecha: Date.now() }) : borrarFoto(de.clave)).catch(() => {});
+                foto ? imgs.set(de.clave, foto) : imgs.delete(de.clave);
+            }
+            cambiar((j) => (j.estilo = antes));
+            if (location.hash === hash) pintar();
+        });
+    };
     fotoMarcada = false;
     moverActual = (dx, dy, dz = 0) => {
         if (location.hash !== hash) return (moverActual = null);
@@ -1188,7 +1374,7 @@ export async function faltaJugador(app, id, jid) {
     };
     const pintar = (foco) => {
         const y = window.scrollY;
-        pintarJugador(app, edicionDe(id), jugador(), imgs);
+        pintarJugador(app, edicionDe(id), jugador(), imgs, de);
         window.scrollTo(0, y);
         if (foco) document.getElementById(foco)?.focus();
         vista();
@@ -1209,6 +1395,7 @@ export async function faltaJugador(app, id, jid) {
             fotoMarcada = false;
             vista();
         }
+        if (tocarColores(app, e, de)) return;
         // El campo al que va el color que se toma del escudo: el que se tocó último.
         const destino = e.target.closest('label[data-destino]')?.dataset.destino;
         if (destino) {
@@ -1224,6 +1411,8 @@ export async function faltaJugador(app, id, jid) {
             else if (d.zoom === 'derecho') l?.cuadro?.mover({ r: 0 });
             return;
         }
+        if (d.comoEdicion) return volverAEdicion(d.comoEdicion, null, { marco: 'El marco volvió al de la edición', placa: 'La placa volvió a la de la edición', flecha: 'El cartel volvió al de la edición' }[d.comoEdicion]);
+        if (d.estiloCero !== undefined) return volverAEdicion();
         if (d.sacarFoto2 !== undefined) {
             borrarFoto(claveFoto2(id, jid)).catch(() => {});
             imgs.delete(claveFoto2(id, jid));
@@ -1412,6 +1601,7 @@ export async function faltaJugador(app, id, jid) {
     };
     app.oninput = (e) => {
         if (/^falta-j-(color2?|placa|placa-sombra|placa-letra)$/.test(e.target.id)) return pintarMuestraPareja(edicionDe(id)); // en vivo; se guarda al soltar
+        if (moverColores(e, de)) return;
         // El tamaño y el giro de la foto en su figurita, con las barras (de a poco).
         const tamCarta = e.target.dataset?.tamCarta, giroCarta = e.target.dataset?.giroCarta;
         if (tamCarta) return document.getElementById(`juntos-carta-${tamCarta}`)?.cuadro?.mover({ z: Number(e.target.value) });
@@ -1440,8 +1630,11 @@ export async function faltaJugador(app, id, jid) {
             if (caja) caja.innerHTML = htmlResultados();
         }
     };
+    app.onfocusin = app.onpointerdown = (e) => marcarLugar(e, de);
     app.onchange = async (e) => {
         const t = e.target;
+        const deColores = cambiarColores(e, de);
+        if (deColores) return deColores;
         if (t.id === 'falta-j-nombre' || t.id === 'falta-j-nombre2') {
             cambiar((j) => (j[t.id === 'falta-j-nombre' ? 'nombre' : 'nombre2'] = t.value.trim()));
             const h1 = document.querySelector('.falta-jugador-pagina .titulo');
@@ -1553,24 +1746,21 @@ export async function faltaJugador(app, id, jid) {
         }
         if (t.id === 'falta-j-estilo') {
             // Se copian el marco y los colores de otra edición (y su bandera subida, si la tiene) solo para él.
-            const otra = t.value ? edicionDe(t.value) : null;
-            await borrarFoto(claveBanderaJugador(id, jid)).catch(() => {});
-            imgs.delete(claveBanderaJugador(id, jid));
-            if (otra) {
-                const pais = otra.marco?.pais;
-                if (marcoDe(otra).forma === 'bandera' && !(pais && BANDERAS_H.includes(pais))) {
-                    const subida = (await fotosQueEmpiezan(claveBandera(otra.id))).find((f) => f.clave === claveBandera(otra.id));
-                    if (subida) {
-                        await guardarFoto(claveBanderaJugador(id, jid), subida.foto, { fecha: Date.now() }).catch(() => {});
-                        imgs.set(claveBanderaJugador(id, jid), subida.foto);
-                    }
-                }
+            if (!t.value) return volverAEdicion();
+            const otra = edicionDe(t.value);
+            if (!otra) return pintar();
+            const antes = imgs.get(de.clave), pais = otra.marco?.pais;
+            let subida = null;
+            if (marcoDe(otra).forma === 'bandera' && !(pais && BANDERAS_H.includes(pais))) subida = (await fotosQueEmpiezan(claveBandera(otra.id))).find((f) => f.clave === claveBandera(otra.id))?.foto ?? null;
+            volverAEdicion(null, { tonos: tonosCompletos(otra), marco: otra.marco ?? null, desde: otra.id, nombre: otra.nombre }, `Se copiaron los de «${otra.nombre}»`);
+            if (subida) {
+                await guardarFoto(de.clave, subida, { fecha: Date.now() }).catch(() => {});
+                imgs.set(de.clave, subida);
+            } else if (antes) {
+                await borrarFoto(de.clave).catch(() => {});
+                imgs.delete(de.clave);
             }
-            cambiar((j) => {
-                if (otra) j.estilo = { tonos: tonosCompletos(otra), marco: otra.marco ?? null, desde: otra.id, nombre: otra.nombre };
-                else if (!t.value) delete j.estilo;
-            });
-            return pintar();
+            return location.hash === hash ? pintar() : undefined;
         }
         if (t.id === 'falta-j-fondo') {
             const archivo = t.files?.[0];
@@ -1896,8 +2086,9 @@ function prepararPareja(ed, j, imgs) {
     }
 }
 
-function pintarJugador(app, ed, j, imgs) {
+function pintarJugador(app, ed, j, imgs, de) {
     if (!ed || !j) return (location.hash = M.ruta);
+    const suyos = suyosDe(j), aMano = Array.isArray(j.estilo?.mano);
     const foto = imgs.get(claveFoto(ed.id, j.id));
     const fondoPropio = imgs.get(claveFondoJugador(ed.id, j.id));
     const fondoEdicion = imgs.get(claveFondo(ed.id));
@@ -1980,13 +2171,15 @@ function pintarJugador(app, ed, j, imgs) {
       <p class="cat-bloque-nota">${fondoPropio ? 'Tiene su fondo propio: va en lugar del de la edición, aclarado al porcentaje que elijas (100 %, tal cual). Con «Sacar» vuelve al de la edición.' : 'Si no subís uno, va el de la edición. Si subís uno (una foto de él, por ejemplo), va solo en este jugador.'} En 1920 × 1080, como el de la edición.</p>
     </section>
     <section class="cat-bloque">
-      <div class="cat-bloque-cabeza"><h2><span>4</span>Su marco y colores</h2></div>
-      <label class="cat-campo falta-estilo-campo"><span>El marco y los colores</span><select id="falta-j-estilo">
+      <div class="cat-bloque-cabeza"><h2><span>4</span>Su marco y colores</h2>${j.estilo ? '<button class="ronda-texto" data-estilo-cero>Volver a los de la edición</button>' : ''}</div>
+      <p class="cat-bloque-nota">${!j.estilo ? `Van los de la edición. Tocá cualquiera y cambia solo en ${esc(j.nombre?.trim() || 'este jugador')}: la edición y los demás quedan como están.` : aMano ? `Lo que está con borde verde es solo de ${esc(j.nombre?.trim() || 'este jugador')}. Lo demás sigue a la edición, aunque después la cambies.` : `Son los de «${esc(j.estilo.nombre || 'otra edición')}», copiados solo para ${esc(j.nombre?.trim() || 'este jugador')}. Podés cambiar cualquiera.`}</p>
+      ${otras.length || (j.estilo && !aMano) ? `<label class="cat-campo falta-estilo-campo"><span>El marco y los colores</span><select id="falta-j-estilo">
         <option value="">Los de la edición («${esc(ed.nombre)}»)</option>
-        ${otras.map((o) => `<option value="${esc(o.id)}"${j.estilo?.desde === o.id ? ' selected' : ''}>Como «${esc(o.nombre)}»</option>`).join('')}
-        ${j.estilo && !otras.some((o) => o.id === j.estilo.desde) ? `<option value="${esc(j.estilo.desde ?? 'propio')}" selected>Como «${esc(j.estilo.nombre ?? 'otra edición')}»</option>` : ''}
-      </select></label>
-      <p class="cat-bloque-nota">Si este jugador va con otro marco y otros colores (por ejemplo, un boliviano en una edición de colombianos), elegí otra edición tuya que los tenga: se copian solo para él.${otras.length ? '' : ' Todavía no tenés otra edición.'}</p>
+        ${aMano ? '<option value="mano" selected>Los suyos, elegidos acá</option>' : ''}
+        ${otras.map((o) => `<option value="${esc(o.id)}"${!aMano && j.estilo?.desde === o.id ? ' selected' : ''}>Como «${esc(o.nombre)}»</option>`).join('')}
+        ${j.estilo && !aMano && !otras.some((o) => o.id === j.estilo.desde) ? `<option value="${esc(j.estilo.desde || 'propio')}" selected>Como «${esc(j.estilo.nombre || 'otra edición')}»</option>` : ''}
+      </select></label>` : ''}
+      ${htmlMarcoColores(edicionDeJugador(ed, j), { suyos, subida: conBanderaSubida(ed, j, imgs), rapidos: clubesDe(j, imgs) })}
     </section>`}
   </div>
   </div>
@@ -1996,6 +2189,10 @@ function pintarJugador(app, ed, j, imgs) {
   </div>
 </section>`;
     if (M.pareja) prepararPareja(ed, j, imgs);
+    else {
+        dibujarMarcoDeJugador(ed, j, imgs);
+        prepararColores(de);
+    }
     if (fondoPropio) prepararEncuadre({
         cual: 'jugador',
         src: fondoPropio,
@@ -2010,8 +2207,10 @@ function pintarJugador(app, ed, j, imgs) {
             guardarEdicion(e2);
         },
         alCambiar: () => {
-            const e2 = edicionDe(ed.id);
-            pintarVista(e2, e2?.jugadores?.find((x) => x.id === j.id), imgs);
+            const e2 = edicionDe(ed.id), j2 = e2?.jugadores?.find((x) => x.id === j.id);
+            if (!j2) return;
+            pintarVista(e2, j2, imgs);
+            dibujarMarcoDeJugador(e2, j2, imgs);
         }
     });
     else if (fondoEdicion) dibujarFondoChico(document.getElementById('falta-fondo-vista-jugador-edicion'), fondoEdicion, opacidadDe(ed), ed.encuadre);
@@ -2483,7 +2682,13 @@ function pintarRespuesta() {
 
     const figura = document.getElementById('figura');
     figura.innerHTML = cur.foto ? `<img src="${cur.foto}" alt="">` : '';
-    figura.style.transform = cur.mover ? `translate(${Number(cur.mover.x) || 0}px, ${Number(cur.mover.y) || 0}px)` : ''; // como en el video
+    // Corrida y agrandada como en el video: la misma cuenta (cajaFoto), adentro de su caja.
+    const im = figura.querySelector('img');
+    const encajar = () => {
+        const k = PZ.cajaFoto(im.naturalWidth, im.naturalHeight, cur.mover);
+        Object.assign(im.style, { inset: 'auto', left: `${k.x - PZ.TX - figura.offsetLeft}px`, top: `${k.y - PZ.TY}px`, width: `${k.w}px`, height: `${k.h}px` });
+    };
+    if (im && cur.mover) im.complete && im.naturalWidth ? encajar() : im.addEventListener('load', encajar);
     document.getElementById('falta-hueco')?.classList.toggle('revelado', acerto);
     // El fondo del ACERTÓ (el suyo o el de la edición), si hay; con VOLVER, el de antes.
     const fondoAcerto = cur.fondoAcerto || g.fondoAcerto;

@@ -52,7 +52,8 @@ const rebote = (x) => {
 
 // ---------- Los colores de la edición ----------
 // El marco, la placa del nombre y su sombra (que también es el acento: el reloj y la placa de «DEJALO EN LOS
-// COMENTARIOS»). La letra de la placa, oscura o blanca según el color.
+// COMENTARIOS»). La letra de la placa, la elegida (tonos.placaLetra: PF, 22/12/2026) o, si no, oscura o blanca según el
+// color de la placa.
 export const TONOS = { marco: '#75AADB', placa: '#75AADB', sombra: '#FFFFFF' };
 const HEX = /^#[0-9a-f]{6}$/i;
 export const tonosDe = (r) => Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, HEX.test(r?.tonos?.[k] ?? '') ? r.tonos[k].toUpperCase() : v]));
@@ -142,7 +143,8 @@ export function pintarMarco(c, m, w = W, h = H, bandera = null) {
 // sombra, para que se lea (con Colombia, el amarillo y no el azul).
 export function estiloDe(r) {
     const t = tonosDe(r);
-    return { acento: luz(t.sombra) >= luz(t.placa) ? t.sombra : t.placa, placa: t.placa, placaTxt: letraSobre(t.placa), placaSombra: t.sombra, marco: t.marco };
+    const letra = HEX.test(r?.tonos?.placaLetra ?? '') ? r.tonos.placaLetra.toUpperCase() : letraSobre(t.placa);
+    return { acento: luz(t.sombra) >= luz(t.placa) ? t.sombra : t.placa, placa: t.placa, placaTxt: letra, placaSombra: t.sombra, marco: t.marco };
 }
 const avance = (t, desde, dura) => easeOut((t - desde) / dura);
 
@@ -206,8 +208,9 @@ const fondoFinal = (r) => (r.fondo ? fondoDe(r, null) : fondoDe(r, r.carreras.at
 // El fondo del ACERTÓ (PF, 19/12/2026: «el estadio antes y, al acertar, otra imagen»): el propio del jugador
 // (cc.fondoAcerto) o el de la edición (r.fondoAcerto), al mismo porcentaje que el fondo de antes. Sin ninguno, null.
 const fondoAcertoDe = (r, cc) => (cc?.fondoAcerto ? `${opacidadDe(cc.fondo ? cc : r)}||${cc.fondoAcerto}` : r.fondoAcerto ? `${opacidadDe(r)}||${r.fondoAcerto}` : null);
-// El marco y los colores propios de un jugador (cc.estilo: { tonos, marco, bandera }, copiados de otra edición: PF,
-// 19/12/2026, «5 colombianos con el marco de Colombia y un boliviano con el de Bolivia»). Sin estilo, los de la edición.
+// El marco y los colores propios de un jugador (cc.estilo: { tonos, marco, bandera }, copiados de otra edición, PF,
+// 19/12/2026: «5 colombianos con el marco de Colombia y un boliviano con el de Bolivia», o elegidos a mano, PF,
+// 22/12/2026). Sin estilo, los de la edición.
 export const deCarrera = (r, cc) => (cc?.estilo ? { ...r, tonos: cc.estilo.tonos ?? null, marco: cc.estilo.marco ?? null, bandera: cc.estilo.bandera ?? null } : r);
 
 async function imagen(src) {

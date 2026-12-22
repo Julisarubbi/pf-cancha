@@ -1,7 +1,8 @@
 // Sacar los colores de una bandera o de un escudo (PF, 21/12/2026: «me debería dejar elegir una bandera o un equipo y
 // poder inspirarme en esos colores»). Se elige la imagen en una hoja con buscador (las banderas de banderas/ y los
-// escudos de escudos-pf/) y se leen sus colores de la imagen: los que ocupan lugar, sin los bordes suavizados. Lo usa
-// «Mano a mano» (js/duelos.js) para la flecha y para las placas de los nombres.
+// escudos de escudos-pf/) y se leen sus colores de la imagen: los que ocupan lugar, sin los bordes suavizados. Lo usan
+// «Mano a mano» (js/duelos.js) para la flecha y para las placas de los nombres, «Calificá», la pantalla de Rondas y los
+// juegos de ediciones (js/falta.js), en la edición y en cada jugador.
 
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
@@ -81,18 +82,49 @@ const TODOS = [
     ...BANDERAS.map((n) => ({ nombre: n, donde: 'Bandera', src: encodeURI(`banderas/${n}.webp`), clave: sinTildes(n) })),
     ...Object.entries(ESCUDOS_PF).flatMap(([carpeta, nombres]) => nombres.map((n) => ({ nombre: n, donde: carpeta, src: encodeURI(`escudos-pf/${carpeta}/${n}.webp`), clave: sinTildes(n) })))
 ];
-const boton = (x) => `<button type="button" class="colores-uno" data-ref="${esc(x.src)}" title="${esc(x.nombre)} · ${esc(x.donde)}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>${esc(x.nombre)}</span></button>`;
-function resultados(q) {
+// Los nombres con palabras largas van con la letra más chica; las de 14 letras o más («MÖNCHENGLADBACH»), con un guion si
+// no entran, así ninguna queda partida en cualquier lado.
+const palabra = (w) => (w.length < 14 ? esc(w) : `${esc(w.slice(0, w.length >> 1))}&shy;${esc(w.slice(w.length >> 1))}`);
+const boton = (x) => {
+    const palabras = x.nombre.split(/\s+/);
+    return `<button type="button" class="colores-uno${palabras.some((w) => w.length > 10) ? ' largo' : ''}" data-ref="${esc(x.src)}" title="${esc(x.nombre)} · ${esc(x.donde)}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>${palabras.map(palabra).join(' ')}</span></button>`;
+};
+// Qué se muestra (PF, 22/12/2026: «que me dé la opción de elegir o bandera o club»): todo, las banderas o los clubes de
+// todas las carpetas (los argentinos primero; las selecciones y el resto del mundo, al final). Al buscar se busca en
+// todo, con lo elegido primero: así ninguna búsqueda queda en la nada.
+const QUE = [['todo', 'Todo'], ['bandera', 'Banderas'], ['club', 'Clubes']];
+const BUSCAR = { todo: 'Buscar un país o un equipo', bandera: 'Buscar un país', club: 'Buscar un equipo' };
+const orden = (carpeta) => (carpeta === 'Argentina' ? 0 : carpeta === 'Resto del mundo' ? 2 : carpeta === 'Selecciones' ? 3 : 1);
+const CARPETAS = Object.keys(ESCUDOS_PF).sort((a, b) => orden(a) - orden(b) || a.localeCompare(b, 'es'));
+const grilla = (lista) => `<div class="colores-grilla">${lista.map(boton).join('')}</div>`;
+const de = (donde) => TODOS.filter((x) => x.donde === donde);
+function resultados(q, que = 'todo') {
     const k = sinTildes(q);
-    if (!k) return `<h3>Banderas</h3><div class="colores-grilla">${TODOS.filter((x) => x.donde === 'Bandera').map(boton).join('')}</div><h3>Equipos argentinos</h3><div class="colores-grilla">${TODOS.filter((x) => x.donde === 'Argentina').map(boton).join('')}</div>`;
-    const van = TODOS.filter((x) => x.clave.includes(k)).sort((a, b) => b.clave.startsWith(k) - a.clave.startsWith(k)).slice(0, 48);
-    return van.length ? `<div class="colores-grilla">${van.map(boton).join('')}</div>` : '<p class="hoja-nota">No hay ninguno con ese nombre.</p>';
+    if (!k && que === 'bandera') return grilla(de('Bandera'));
+    if (!k && que === 'club') return CARPETAS.map((c) => `<h3>${esc(c)}</h3>${grilla(de(c))}`).join('');
+    if (!k) return `<h3>Banderas</h3>${grilla(de('Bandera'))}<h3>Equipos argentinos</h3>${grilla(de('Argentina'))}`;
+    const esDeLoElegido = (x) => que === 'todo' || (que === 'bandera') === (x.donde === 'Bandera');
+    const van = TODOS.filter((x) => x.clave.includes(k)).sort((a, b) => esDeLoElegido(b) - esDeLoElegido(a) || b.clave.startsWith(k) - a.clave.startsWith(k)).slice(0, 48);
+    return van.length ? grilla(van) : '<p class="hoja-nota">No hay ninguno con ese nombre.</p>';
 }
-// elegir({ nombre, src, colores }) con lo que se tocó.
-export function elegirColoresDe(app, { titulo, elegir }) {
+// elegir({ nombre, src, colores }) con lo que se tocó. `que`: con qué abre («todo», «bandera» o «club»).
+export function elegirColoresDe(app, { titulo, elegir, que = 'todo' }) {
     abrirHoja(app, {
-        armar: () => ({ titulo, cuerpo: `<input type="search" class="pyq-buscar" id="colores-buscar" placeholder="Buscar un país o un equipo" autocomplete="off"><div class="colores-lista" id="colores-lista">${resultados('')}</div>` }),
+        armar: () => ({ titulo, cuerpo: `<div class="filtros colores-que" role="group" aria-label="Qué mostrar">${QUE.map(([k, t]) => `<button type="button" class="chip${que === k ? ' activo' : ''}" data-que="${k}" aria-pressed="${que === k}">${t}</button>`).join('')}</div><input type="search" class="pyq-buscar" id="colores-buscar" placeholder="${BUSCAR[que]}" autocomplete="off"><div class="colores-lista" id="colores-lista">${resultados('', que)}</div>` }),
         tocar: async (e) => {
+            const cual = e.target.closest('[data-que]')?.dataset.que;
+            if (cual) {
+                que = cual;
+                for (const b of document.querySelectorAll('.colores-que [data-que]')) {
+                    b.classList.toggle('activo', b.dataset.que === que);
+                    b.setAttribute('aria-pressed', b.dataset.que === que);
+                }
+                const buscar = document.getElementById('colores-buscar'), lista = document.getElementById('colores-lista');
+                buscar.placeholder = BUSCAR[que];
+                lista.innerHTML = resultados(buscar.value, que);
+                lista.scrollTop = 0;
+                return;
+            }
             const src = e.target.closest('[data-ref]')?.dataset.ref;
             const x = src && TODOS.find((y) => y.src === src);
             if (!x) return;
@@ -102,13 +134,50 @@ export function elegirColoresDe(app, { titulo, elegir }) {
         }
     });
     const campo = document.getElementById('colores-buscar');
-    campo.closest('.hoja').classList.add('hoja-colores');
+    campo.closest('.hoja').classList.add('hoja-colores', 'hoja-de-colores');
     campo.addEventListener('input', (e) => {
         e.stopPropagation();
-        document.getElementById('colores-lista').innerHTML = resultados(campo.value);
+        document.getElementById('colores-lista').innerHTML = resultados(campo.value, que);
     });
     campo.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && campo.value.trim()) document.querySelector('#colores-lista [data-ref]')?.click();
     });
     if (matchMedia('(pointer: fine)').matches) campo.focus();
+}
+
+// ---------- «Tomar los colores de…» ----------
+// El bloque para los colores que se eligen en grupos (js/falta.js): los botones «Una bandera» y «Un club» (y, si hay,
+// `rapidos`: los escudos que ya están a mano, [{ nombre, src }]) y, ya elegida, la imagen para tocar: el color del punto
+// va al campo marcado (`a`, su nombre). Los colores de la imagen van al lado de cada campo (paletaDe).
+export function htmlTomarColores(ref, { a = '', rapidos = [] } = {}) {
+    const botones = `<button type="button" class="chip" data-tomar-de="bandera">Una bandera</button><button type="button" class="chip" data-tomar-de="club">Un club</button>${rapidos.map((x, i) => `<button type="button" class="chip colores-rapido${ref?.src === x.src ? ' activo' : ''}" data-tomar-rapido="${i}"><img src="${esc(x.src)}" alt="">${esc(x.nombre)}</button>`).join('')}`;
+    if (!ref) return `<div class="colores-tomar"><span class="colores-tomar-rotulo">Tomar los colores de</span>${botones}</div>`;
+    return `<div class="colores-tomar con-ref">
+  <canvas id="colores-lienzo" width="240" height="240" aria-label="${esc(ref.nombre)}: tocá un punto para tomar su color"></canvas>
+  <div class="colores-tomar-datos">
+    <span class="colores-tomar-cabeza"><span class="colores-tomar-rotulo">Colores de <b>${esc(ref.nombre)}</b></span><button type="button" class="ronda-texto" data-sin-tomar>Sacar</button></span>
+    <small>Elegí uno al lado de cada color. ¿Otro tono? Tocá ${ref.src.startsWith('banderas/') ? 'la bandera' : 'el escudo'}: va a <b id="colores-marcado">${esc(a)}</b>.</small>
+    <span class="colores-tomar-botones">${botones}</span>
+  </div>
+</div>`;
+}
+// Dibuja la bandera o el escudo en su lienzo; al tocar un punto, alTocar(hex). Afuera de la imagen, nada.
+export function prepararTomarColores(ref, alTocar) {
+    const lienzo = document.getElementById('colores-lienzo');
+    if (!lienzo || !ref) return;
+    const c = lienzo.getContext('2d', { willReadFrequently: true });
+    const im = new Image();
+    im.onload = () => {
+        const N = lienzo.width, k = Math.min(N / im.naturalWidth, N / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+        c.clearRect(0, 0, N, N);
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
+    };
+    im.src = ref.src;
+    lienzo.onclick = (e) => {
+        const r = lienzo.getBoundingClientRect();
+        const x = Math.floor(((e.clientX - r.left) / r.width) * lienzo.width), y = Math.floor(((e.clientY - r.top) / r.height) * lienzo.height);
+        const [R, G, B, A] = c.getImageData(x, y, 1, 1).data;
+        if (A >= 200) alTocar(aHex([R, G, B]));
+    };
 }

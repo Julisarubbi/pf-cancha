@@ -16,16 +16,20 @@ export const prepararPase = (r) => prepararFalta(r);
 
 // ---------- Medidas (en el tablero de 694 × 390) ----------
 // Lo que importa es el pase (PF, 19/12/2026: «la gente se va a basar en los escudos, el monto, el año y la flecha para
-// adivinar»): escudos grandes y la foto más chica, arriba.
-const ESCUDO = 136; // el lado de cada escudo
+// adivinar»): escudos grandes. La foto, casi del tamaño de los otros juegos (PF, 22/12/2026: «nos queda poco espacio
+// para la foto del jugador»): era de 144 de alto y pasó a 184; los escudos, de 136 a 130.
+const ESCUDO = 130; // el lado de cada escudo
 const SEPARA = 205; // del centro del tablero al centro de cada escudo
 // La fila del pase, con el mismo aire arriba (hasta la placa del nombre, con su sombra) que abajo (hasta el borde de la
 // gráfica): PF, 19/12/2026. La placa (alto 44, sombra 5) termina en TY + 190 − SUBE_PLACA + 22 + 5.
-const SUBE_PLACA = 46; // cuánto más arriba va la placa del nombre
+const SUBE_PLACA = 6; // cuánto más arriba va la placa del nombre
 const ACHICA = (190 - SUBE_PLACA) / 190; // la foto, para que siga apoyada en la placa
 const FIN_PLACA = 190 - SUBE_PLACA + 22 + 5;
-const FILA = P.TY + FIN_PLACA + (P.TH - FIN_PLACA - ESCUDO) / 2; // arriba de los escudos (y del monto)
-const MEDIO = FILA + ESCUDO / 2; // la altura de la flecha
+const FILA = P.TY + FIN_PLACA + (P.TH - FIN_PLACA - ESCUDO) / 2; // arriba de los escudos
+const MEDIO = FILA + ESCUDO / 2; // la altura del medio de los escudos, que es la de la flecha
+// Agrandada, la foto crece para abajo (ver cajaFoto en js/falta-video.js): acá se corta en el borde de abajo de la
+// placa, así nunca asoma detrás de la flecha y se puede acercar la cara (PF, 22/12/2026).
+const PIE_FOTO = P.TY + 190 - SUBE_PLACA + 22;
 const CX = P.TX + P.TW / 2;
 
 // El monto como va escrito: «LIBRE», o el número con sus puntos y el signo que haya puesto PF («€45.000.000»).
@@ -69,7 +73,8 @@ export function coloresFlecha(r) {
         flechaLetra: HEX.test(t.flechaLetra ?? '') ? t.flechaLetra.toUpperCase() : '#FFFFFF'
     };
 }
-const ALTO_CARTEL = 50, PUNTA_CARTEL = 26, ALTO_ANIO = 34, ENTRE = 10;
+const ALTO_CARTEL = 50, PUNTA_CARTEL = 26, ENTRE = 10;
+const ALTO_ANIO = 29, LETRA_ANIO = 22, AIRE_ANIO = 28; // la etiqueta del año: chica, siempre abajo de la flecha
 const ANCHO_MAX = 2 * (SEPARA - ESCUDO / 2) - 24; // entre los dos escudos, con aire
 const inclina = (h) => Math.tan((10 * Math.PI) / 180) * (h / 2);
 // El monto en partes: el signo de la moneda (€, US$, $…) más chico y el número. «LIBRE», entero.
@@ -153,26 +158,25 @@ export function muestraCartel(c, cx, cy, col, monto = '€45.000.000', anio = '2
     formaCartel(c, x0, y0, w, h, col.flecha);
     const anchoTexto = medirPartes(c, partes, 36).reduce((a, b) => a + b, 0);
     escribirPartes(c, partes, 36, x0 + (w - PUNTA_CARTEL - anchoTexto) / 2, y0 + h / 2, col.flechaLetra);
-    c.font = '26px Anton, Impact, sans-serif';
-    const wa = Math.max(c.measureText('0000').width, c.measureText(anio).width) + 32;
+    c.font = `${LETRA_ANIO}px Anton, Impact, sans-serif`;
+    const wa = Math.max(c.measureText('0000').width, c.measureText(anio).width) + AIRE_ANIO;
     const ya = arriba + ALTO_CARTEL + ENTRE + ALTO_ANIO / 2;
     P.inclinado(c, cx + 4, ya + 4, wa, ALTO_ANIO, col.flechaSombra);
     P.inclinado(c, cx, ya, wa, ALTO_ANIO, col.flecha);
-    P.textoCentrado(c, anio, cx, ya, '26px Anton, Impact, sans-serif', col.flechaLetra, 0.5);
+    P.textoCentrado(c, anio, cx, ya, `${LETRA_ANIO}px Anton, Impact, sans-serif`, col.flechaLetra, 0.5);
 }
 // El año en su etiqueta (inclinada, con la sombra), centrada en cy.
 function etiquetaAnio(c, t, anio, cy, col, desde) {
     const p = P.avance(t, desde, 0.35);
     if (p <= 0 || !anio) return;
-    const tam = 26;
-    c.font = `${tam}px Anton, Impact, sans-serif`;
-    const w = Math.max(c.measureText('0000').width, c.measureText(anio).width) + 32; // siempre del ancho de un año
+    c.font = `${LETRA_ANIO}px Anton, Impact, sans-serif`;
+    const w = Math.max(c.measureText('0000').width, c.measureText(anio).width) + AIRE_ANIO; // siempre del ancho de un año
     c.save();
     c.globalAlpha *= p;
     c.translate(CX, cy + 8 * (1 - p));
     P.inclinado(c, 4, 4, w, ALTO_ANIO, col.flechaSombra);
     P.inclinado(c, 0, 0, w, ALTO_ANIO, col.flecha);
-    P.textoCentrado(c, anio, 0, 0, `${tam}px Anton, Impact, sans-serif`, col.flechaLetra, 0.5);
+    P.textoCentrado(c, anio, 0, 0, `${LETRA_ANIO}px Anton, Impact, sans-serif`, col.flechaLetra, 0.5);
     c.restore();
 }
 // El pase: los dos escudos, la flecha, el monto y el año. `comienzos`: cuándo entra cada pieza (en el barrido, cuando
@@ -182,12 +186,10 @@ function fila(c, t, cc, desde, comienzos, col) {
     const cuando = comienzos ?? [desde + 0.1, desde + 0.25, desde + 0.4, desde + 0.55];
     if (de) escudo(c, t, de.src, CX - SEPARA, cuando[0]);
     if (a) escudo(c, t, a.src, CX + SEPARA, cuando[2]);
-    // El cartel y el año, juntos y centrados a la altura del medio de los escudos (sin año, el cartel solo, al medio).
-    const anio = String(cc.anio ?? '').trim();
-    const alto = anio ? ALTO_CARTEL + ENTRE + ALTO_ANIO : ALTO_CARTEL;
-    const arriba = MEDIO - alto / 2;
-    cartel(c, t, textoMonto(cc.monto), arriba + ALTO_CARTEL / 2, col, cuando[1], cuando[3]);
-    etiquetaAnio(c, t, anio, arriba + ALTO_CARTEL + ENTRE + ALTO_ANIO / 2, col, cuando[1] + 0.3);
+    // La flecha, siempre a la altura del medio de los escudos, tenga año o no; el año, abajo (PF, 22/12/2026: «la
+    // flecha siempre debe ir centrada con los escudos… el año que vaya abajo»).
+    cartel(c, t, textoMonto(cc.monto), MEDIO, col, cuando[1], cuando[3]);
+    etiquetaAnio(c, t, String(cc.anio ?? '').trim(), MEDIO + ALTO_CARTEL / 2 + ENTRE + ALTO_ANIO / 2, col, cuando[1] + 0.3);
 }
 function comienzos(r, i) {
     const p = pasosDe(r)[i];
@@ -197,9 +199,12 @@ function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
     const desde = P.entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
-    // La placa del nombre, más arriba que en las otras gráficas (PF, 19/12/2026: que abajo no quede todo apretado), y
-    // la foto apenas más chica para seguir apoyada en ella.
+    // La placa del nombre, apenas más arriba que en las otras gráficas, y la foto apenas más chica para seguir apoyada
+    // en ella.
     c.save();
+    c.beginPath();
+    c.rect(P.TX, P.TY, P.TW, PIE_FOTO - P.TY);
+    c.clip();
     c.translate(CX, P.TY);
     c.scale(ACHICA, ACHICA);
     c.translate(-CX, -P.TY);
@@ -242,10 +247,13 @@ const PASE = {
     tarjeta,
     final: (c, t, r, k, marcas) => P.finalCon(c, t, r, k, marcas, { minis, texto: (cc, si) => (si ? P.corto(cc.placa) : '?') })
 };
-// La caja de la foto en este tablero (más chica, ver ACHICA), para marcarla y tocarla en las vistas previas.
+// La caja de la foto en este tablero (ver ACHICA), solo lo que se ve (hasta la placa), para marcarla y tocarla en las
+// vistas previas.
 export function cajaDeFotoPase(cc) {
     const k = cajaDeFoto(cc);
-    return k ? { ...k, x: CX + (k.x - CX) * ACHICA, y: P.TY + (k.y - P.TY) * ACHICA, w: k.w * ACHICA, h: k.h * ACHICA } : null;
+    if (!k) return null;
+    const y = P.TY + (k.y - P.TY) * ACHICA;
+    return { ...k, x: CX + (k.x - CX) * ACHICA, y, w: k.w * ACHICA, h: Math.min(k.h * ACHICA, PIE_FOTO - y) };
 }
 export function marcarFotoPase(c, cc) {
     const k = cajaDeFotoPase(cc);

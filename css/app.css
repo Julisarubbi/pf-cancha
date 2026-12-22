@@ -1266,9 +1266,6 @@ button.pres-escudo { cursor: pointer; }
 .cat-propio-otra { grid-column: 1 / -1; }
 .cat-propio-otra select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-propio-caja .cat-opciones { grid-column: 1 / -1; }
-.cat-pipeta { display: inline-flex; align-items: center; gap: 10px; margin-left: 8px; }
-.cat-pipeta canvas { flex: none; width: 64px; height: 64px; border-radius: 50%; cursor: crosshair; touch-action: manipulation; }
-.cat-pipeta select { height: 38px; max-width: 200px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-tonos-fila label.apuntado input[type='color'] { outline: 2px solid var(--queda); outline-offset: 2px; }
 .cat-tonos .cat-botones-nota .ronda-texto { padding: 0; margin-left: 6px; font-size: 13px; }
 @media (min-width: 700px) {
@@ -1291,6 +1288,9 @@ button.pres-escudo { cursor: pointer; }
 .cat-nada { margin: 6px 2px; font-size: 14px; color: var(--apagado); }
 .cat-botones-nota { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--suave); max-width: 560px; }
 .cat-tonos { margin: 4px 0 16px; }
+.cat-tonos .colores-tomar { margin: 2px 0 6px; max-width: 640px; text-transform: none; letter-spacing: 0; font-size: 14px; }
+.cat-tonos.con-ref .cat-tonos-fila { flex-direction: column; align-items: flex-start; }
+.cat-tonos.con-ref .falta-campo label { min-width: 150px; }
 .cat-tonos-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; text-transform: none; letter-spacing: 0; font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--texto); }
 .cat-tonos-fila label { display: flex; align-items: center; gap: 8px; }
 .cat-titulo .cat-tonos-fila input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
@@ -1516,13 +1516,30 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* Compartir y recibir ediciones: los dos botones de la lista en una fila; «Compartir edición», abajo de la edición. */
 .falta-archivos { flex: none; display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
 .falta-archivos .boton { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 0 12px; margin-top: 0; height: 48px; white-space: nowrap; cursor: pointer; }
-.falta-marco-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+.falta-marco-fila { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.falta-marco-datos { flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.falta-marco-datos .falta-marco-opciones { margin-bottom: 0; }
 /* Los colores en grupos, con la muestra de la placa y del cartel (js/falta.js, gruposDeColores). */
-.falta-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; }
+/* De a dos por fila como mucho; el marco, a todo el ancho. */
+.falta-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, 50% - 12px), 1fr)); gap: 12px; width: 100%; }
+.falta-grupo-marco { grid-column: 1 / -1; }
 .falta-grupo { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; }
 .falta-grupo-titulo { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--apagado); }
 .falta-muestra { width: 100%; max-width: 280px; height: auto; border-radius: 8px; }
 .falta-grupo-colores { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+/* En un jugador, el grupo que es suyo: con el borde claro y «Como la edición», para que deje de serlo. */
+.falta-grupo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 20px; }
+.falta-grupo-cabeza .ronda-texto { flex: none; padding: 0; font-size: 13px; }
+.falta-grupo.suyo { border-color: var(--queda); }
+.falta-grupo.suyo .falta-grupo-titulo { color: var(--texto); }
+/* Con una bandera o un escudo elegido, cada color en su renglón, con los de la imagen al lado. */
+.con-ref .falta-grupo-colores { flex-direction: column; flex-wrap: nowrap; }
+.con-ref .falta-campo { display: flex; align-items: center; gap: 8px; }
+.con-ref .falta-campo label { flex: none; gap: 6px; min-width: 98px; }
+.con-ref .falta-campo input[type='color'] { width: 38px; }
+.con-ref .falta-campo .colores-paleta { flex: 1; min-width: 0; gap: 5px; }
+.con-ref .falta-campo .colores-paleta button { width: 24px; height: 24px; }
+@media (pointer: coarse) { .con-ref .falta-campo .colores-paleta { gap: 6px; } .con-ref .falta-campo .colores-paleta button { width: 30px; height: 30px; } }
 .falta-grupo-nota { font-size: 13px; line-height: 1.35; color: var(--apagado); }
 /* ¿Dónde jugaron juntos?, «Al acertar» del club: el ¡ACERTÓ! de cada pareja con sus colores. */
 .juntos-acertos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1895,6 +1912,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .pagina.formacion-pagina + .barra-abajo .barra-tanda { flex-direction: row; align-items: center !important; justify-content: space-between; }
     .pagina.formacion-pagina + .barra-abajo .barra-fila .boton { flex: none; min-width: 200px; }
     .pagina.falta-jugador-pagina { max-width: 1280px; }
+    .falta-jugador-pagina > .titulo { margin-bottom: 16px; }
     .falta-jugador-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); grid-template-areas: 'bloques vista'; gap: 32px; align-items: start; }
     .falta-jugador-cuerpo > .cat-bloques { grid-area: bloques; margin-top: 0; }
     .falta-vista-caja { grid-area: vista; position: sticky; top: 20px; margin: 0; }
@@ -2128,6 +2146,21 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 
 /* Los colores de una bandera o de un equipo (js/colores-de.js). */
 .colores-elegir { align-self: flex-start; }
+.hoja-colores .colores-que { flex: none; }
+/* «Tomar los colores de» una bandera o un club: los botones y, ya elegida, la imagen para tocar. */
+.colores-tomar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.colores-tomar-rotulo { margin-right: 4px; font-size: 14px; font-weight: 700; color: var(--suave); }
+.colores-tomar-rotulo b { color: var(--texto); }
+.colores-tomar.con-ref { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; }
+.colores-tomar canvas { flex: none; width: 104px; height: 104px; cursor: crosshair; touch-action: manipulation; }
+.colores-tomar-datos { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.colores-tomar-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.colores-tomar-cabeza .ronda-texto { flex: none; padding: 0; font-size: 13px; }
+.colores-tomar-datos small { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--suave); }
+.colores-tomar-datos small b { color: var(--queda); }
+.colores-tomar-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.colores-rapido { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; }
+.colores-rapido img { flex: none; width: 20px; height: 20px; object-fit: contain; }
 .colores-ref { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; color: var(--suave); }
 .colores-ref img { flex: none; width: 40px; height: 40px; object-fit: contain; }
 .colores-ref span { flex: 1; min-width: 0; }
@@ -2151,6 +2184,17 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .colores-uno:hover, .colores-uno:focus-visible { border-color: var(--queda); background: rgba(255, 255, 255, 0.05); }
 .colores-uno img { width: 46px; height: 46px; object-fit: contain; }
 .colores-uno span { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+/* Los nombres de los clubes (`data-ref`), sin partir palabras largas («INDEPENDIENTE»); en la compu, la hoja más ancha. */
+.colores-uno[data-ref] { padding: 8px 2px; font-size: 10px; line-height: 1.25; letter-spacing: -0.015em; }
+.colores-uno[data-ref].largo { font-size: 9px; }
+.colores-uno[data-ref] span { overflow-wrap: break-word; text-wrap: balance; }
+@media (min-width: 1024px) {
+    .hoja.hoja-de-colores { max-width: 760px; }
+    .hoja-de-colores .pyq-buscar { max-width: 440px; }
+    .hoja-de-colores .colores-grilla { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); }
+    .hoja-de-colores .colores-uno[data-ref] { font-size: 11px; }
+    .hoja-de-colores .colores-uno[data-ref].largo { font-size: 10px; }
+}
 
 /* En la compu (PF, 21/12/2026: «mejoremos y adaptemos para la computadora»): la vista previa queda fija mientras se
    edita. En una ventana grande, tres columnas: los jugadores, la vista previa y los ajustes. */

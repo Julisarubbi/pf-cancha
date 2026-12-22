@@ -317,7 +317,7 @@ function picos(audio, paso) {
 function pintar(app) {
     const r = m.ronda;
     const juego = juegoDe(r);
-    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.final || conFotos(r));
+    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.final || juego.aspecto || conFotos(r));
     // Los pasos, en pestañas (PF, 22/12/2026): una cosa a la vez, en vez de una columna larga.
     const pasos = [juego.presentacion && ['presentacion', 'Presentación'], ['respuestas', 'Respuestas'], conAjustes && ['ajustes', 'Ajustes'], ['video', 'Video']].filter(Boolean);
     const mm = juego.ancho / juego.alto;
@@ -786,6 +786,7 @@ function tocar(e) {
     if (flechaQue && juegoDe(m.ronda).flechas) return tocarFlechas(flechaQue, e.target.closest('[data-flecha-de]')?.dataset.flechaDe);
     const final = e.target.closest('[data-final]')?.dataset.final;
     if (final && juegoDe(m.ronda).final) return tocarFinal(final);
+    if (e.target.closest('[data-traer-aspecto]') && juegoDe(m.ronda).aspecto) return traerAspecto();
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
@@ -1012,7 +1013,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra', 'banco'];
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra', 'banco', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1813,6 +1814,14 @@ function pintarExtra() {
 <div class="ronda-opciones">${T.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-transicion="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
 </details>`;
     }
+    if (juego.aspecto) {
+        // Los juegos de ediciones: lo que se cambió en la edición después de grabar (PF, 22/12/2026: los colores de cada
+        // jugador), para esta ronda.
+        html += `<details class="ronda-caja" data-caja="aspecto"${abierta('aspecto')}><summary><b>Cambios de la edición</b><small>los colores, las fotos y los nombres</small></summary>
+<p class="ronda-explica">${esc(juego.aspecto.trae)}</p>
+<div class="ronda-botones"><button class="ronda-chico" data-traer-aspecto>Traer lo que cambié en la edición</button></div>
+</details>`;
+    }
     if (juego.flechas) {
         // La flecha de «Mano a mano»: la misma siempre o la del que gana, y lo que se cambió en la edición.
         const segun = r.flechas === 'propias';
@@ -2154,6 +2163,19 @@ async function vestirRonda(cambios, verA = null) {
     if (Number.isFinite(t) && t < 1e8) m.t = t + 0.25;
     pintarExtra();
     dibujarTodo();
+}
+// Lo que se cambió en la edición después de grabar (el marco, los colores, las fotos), en los juegos de ediciones.
+async function traerAspecto() {
+    const r = m.ronda, yo = m;
+    const cambios = await juegoDe(r).aspecto.de(r).catch(() => null);
+    if (m !== yo) return;
+    if (!cambios) return alert('La edición de esta ronda ya no está.');
+    await vestirRonda(cambios);
+    if (m !== yo) return;
+    pintarAciertos();
+    pintarFotos();
+    const boton = document.querySelector('[data-traer-aspecto]');
+    if (boton) boton.textContent = 'Listo: quedó como en la edición';
 }
 // «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo; o trae lo que se cambió en la edición.
 async function tocarFinal(que) {

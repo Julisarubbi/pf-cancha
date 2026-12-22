@@ -18,12 +18,14 @@
 //   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
-//   r.transicion; cambios: los segundos en que pasa) }
+//   r.transicion; cambios: los segundos en que pasa),
+//   aspecto?: { de(r) → lo que cambia (o null si la edición no está), trae } («Traer lo que cambié en la edición», para
+//   una ronda ya grabada) }
 
 import { prepararTablero, dibujarTablero } from './campeones-video.js';
 import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso as limitesCarrera, TIPOS_TRANSICION as TRANSICIONES_CARRERA, transicionDe as transicionCarrera } from './carrera-video.js';
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
-import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto } from './falta.js';
+import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto, aspectoDeFalta } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
@@ -206,6 +208,7 @@ const falta = {
     ],
     // Cómo se pasa de un jugador al otro (en r.transicion; ver falta-video.js).
     transiciones: { lista: TIPOS_TRANSICION, de: (r) => transicionDe(r), cambios: (r) => [...pasosDe(r).slice(1), r.final] },
+    aspecto: { de: (r) => aspectoDeFalta(r), trae: 'Trae el marco, los colores (también los de cada jugador), los fondos, las fotos y los nombres como están ahora en la edición. Las marcas no se tocan.' },
     fotos: true,
     achicarFoto: fotoDeJugador,
     guardarFoto: (r, cc, foto) => guardarFotoDeJugador(r.edicion, cc.id, foto),
@@ -248,7 +251,7 @@ const pase = {
     tituloDe: (r) => `Adivinar la transferencia${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
     preparar: (r) => prepararPase(r),
     dibujar: (c, t, r, marcas = r.aciertos) => dibujarPase(c, t, r, marcas),
-    moverFoto: { ...quien.moverFoto, marcar: (c, r, k) => marcarFotoPase(c, r.carreras[k]) } // su foto va más chica
+    moverFoto: { ...quien.moverFoto, marcar: (c, r, k) => marcarFotoPase(c, r.carreras[k]) } // su foto se corta en la placa
 };
 
 // ¿Dónde jugaron juntos? (PF, 20/12/2026): se marca como falta (cada respuesta entre que aparece su pareja y la
@@ -277,6 +280,7 @@ const juntos = {
         return { corto: `${apellido(cc.placa)} y ${apellido(cc.placa2)}`, detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo del club' : 'sale «dejalo en los comentarios»' };
     },
     transiciones: null,
+    aspecto: { ...falta.aspecto, trae: 'Trae los colores, las fotos con su encuadre y los nombres como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false,
     moverFoto: null
 };

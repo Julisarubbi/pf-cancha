@@ -12,6 +12,7 @@
 
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { BANDERAS } from './banderas.js';
+import { elegirColoresDe, paletaDe, htmlTomarColores, prepararTomarColores } from './colores-de.js';
 import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
@@ -761,39 +762,50 @@ async function entrarDelTaller() {
 // barra y en la pirámide: 1, la gráfica principal (la del círculo, el jugador o el equipo del hincha), con su propio
 // botón para subirla; 2, los colores; 3, los rivales o los escalones. En los demás: 1, lo de los escudos o el video; 2,
 // los que le preguntaste.
-// La pipeta de la bandera (PF, 16/12/2026): al lado de los colores, una bandera de banderas/; tocándola, el color de
-// ese punto va al color marcado (en la pirámide, SÍ, NO o sin contestar; en la barra, barra o círculo) y la marca pasa
-// al siguiente. Anda igual en el celular (no usa la pipeta del navegador, que el iPhone no tiene).
-let pipeta = { pais: '', a: '' };
+// Tomar los colores de una bandera (PF, 16/12/2026) o de un club (22/12/2026: «la opción de elegir o bandera o club»):
+// arriba de los colores, la imagen elegida, y al lado de cada color, los de esa imagen; tocando un punto de la imagen, ese
+// tono va al color marcado (en la pirámide, SÍ, NO o sin contestar; en la barra, barra o círculo) y la marca pasa al
+// siguiente. Es el bloque de js/colores-de.js, el mismo de las ediciones.
+let pipeta = { ref: null, a: '' };
 const lugaresPipeta = () => (esPiramide() ? [['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']] : [['barra', 'Barra'], ['circulo', 'Círculo']]);
 const tonosPipeta = () => (esPiramide() ? PI.tonosDe({ tonos: s.tonos }) : ES.tonosDe({ pais: s.pais, tonos: tonosAhora() }));
-function pipetaHtml() {
-    const lugares = lugaresPipeta();
+// El bloque y los campos de color. Los ids: cat-pira-si, cat-tono-barra…
+function htmlColores(titulo, prefijo, nota) {
+    const lugares = lugaresPipeta(), t = tonosPipeta();
     if (!lugares.some(([k]) => k === pipeta.a)) pipeta.a = lugares[0][0];
-    const quien = lugares.find(([k]) => k === pipeta.a)?.[1] ?? '';
-    return `<span class="cat-pipeta">${pipeta.pais ? `<canvas id="cat-pipeta-lienzo" width="200" height="200" title="Tocá la bandera: el color va a ${esc(quien)}" aria-label="Bandera: tocala para tomar un color"></canvas>` : ''}<select id="cat-pipeta-pais" aria-label="Colores de una bandera"><option value="">Colores de una bandera…</option>${BANDERAS.map((n) => `<option${n === pipeta.pais ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></span>`;
+    const campo = ([k, rotulo]) => `<span class="falta-campo"><label${pipeta.ref && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" id="${prefijo}${k}" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>${pipeta.ref ? `<span class="colores-paleta">${paletaDe(pipeta.ref.colores).map((h) => `<button type="button" class="${h === t[k].toUpperCase() ? 'activo' : ''}" style="background:${h}" data-tomar-color="${k}" data-color="${h}" aria-label="${rotulo}: ${h}"></button>`).join('')}</span>` : ''}</span>`;
+    return `<div class="cat-campo cat-titulo cat-tonos${pipeta.ref ? ' con-ref' : ''}"><span>${titulo}</span>${htmlTomarColores(pipeta.ref, { a: lugares.find(([k]) => k === pipeta.a)[1] })}<span class="cat-tonos-fila">${lugares.map(campo).join('')}</span><small class="cat-botones-nota">${nota}</small></div>`;
 }
-function dibujarPipeta() {
-    const lienzo = document.getElementById('cat-pipeta-lienzo');
-    if (!lienzo || !pipeta.pais) return;
-    const im = new Image();
-    im.onload = () => {
-        const c = lienzo.getContext('2d', { willReadFrequently: true });
-        c.clearRect(0, 0, lienzo.width, lienzo.height);
-        c.drawImage(im, 0, 0, lienzo.width, lienzo.height);
-    };
-    im.src = encodeURI(`banderas/${pipeta.pais}.webp`);
-    lienzo.onclick = (e) => {
-        const r = lienzo.getBoundingClientRect();
-        const x = Math.floor(((e.clientX - r.left) / r.width) * lienzo.width), y = Math.floor(((e.clientY - r.top) / r.height) * lienzo.height);
-        const [R, G, B, A] = lienzo.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
-        if (A < 200) return; // afuera del círculo de la bandera
-        const hex = `#${[R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
-        s.tonos = { ...tonosPipeta(), [pipeta.a]: hex };
-        const lugares = lugaresPipeta().map(([k]) => k);
-        pipeta.a = lugares[(lugares.indexOf(pipeta.a) + 1) % lugares.length];
+const ponerTonoDe = (k, hex) => {
+    s.tonos = { ...tonosPipeta(), [k]: hex };
+    repintar();
+};
+function prepararPipeta() {
+    prepararTomarColores(pipeta.ref, (hex) => {
+        const lugares = lugaresPipeta().map(([k]) => k), a = pipeta.a;
+        pipeta.a = lugares[(lugares.indexOf(a) + 1) % lugares.length];
+        ponerTonoDe(a, hex);
+    });
+}
+// Lo que se toca en el bloque; devuelve si era de acá.
+function tocarPipeta(e) {
+    const d = e.target.closest('[data-tomar-de], [data-tomar-color], [data-sin-tomar]')?.dataset;
+    if (!d) return false;
+    if (d.tomarDe) {
+        const hash = location.hash;
+        elegirColoresDe(document.getElementById('app'), { titulo: 'Tomar los colores', que: d.tomarDe, elegir: (ref) => {
+            if (location.hash !== hash) return;
+            pipeta.ref = ref;
+            repintar();
+        } });
+    } else if (d.tomarColor) {
+        pipeta.a = d.tomarColor;
+        ponerTonoDe(d.tomarColor, d.color);
+    } else {
+        pipeta.ref = null;
         repintar();
-    };
+    }
+    return true;
 }
 
 function bloquesPaso1({ P, placa, tipos, listo, fino }) {
@@ -829,13 +841,10 @@ function bloquesPaso1({ P, placa, tipos, listo, fino }) {
     if (!esGrilla() && !conGraficas()) ajustes.push(placaCampo);
     let colores = '';
     if (esPiramide()) {
-        const t = PI.tonosDe({ tonos: s.tonos });
-        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la pirámide</span><span class="cat-tonos-fila">${[['si', 'SÍ'], ['no', 'NO'], ['base', 'Sin contestar']].map(([k, rotulo]) => `<label${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" id="cat-pira-${k}" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${pipetaHtml()}</span><small class="cat-botones-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}Los números se ponen oscuros o blancos solos.${s.tonos ? ' <button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</small></div>`;
+        colores = htmlColores('Colores de la pirámide', 'cat-pira-', `Los números se ponen oscuros o blancos solos.${s.tonos ? ' <button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}`);
     } else if (esEscala()) {
-        const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
-        colores = `<div class="cat-campo cat-titulo cat-tonos"><span>Colores de la barra</span><span class="cat-tonos-fila">${[['barra', 'Barra'], ['circulo', 'Círculo']].map(([k, rotulo]) => `<label${pipeta.pais && pipeta.a === k ? ' class="apuntado"' : ''}><input type="color" id="cat-tono-${k}" data-lugar="${k}" value="${t[k].toLowerCase()}"> ${rotulo}</label>`).join('')}${pipetaHtml()}</span><small class="cat-botones-nota">${pipeta.pais ? 'Tocá la bandera y el color va al marcado. ' : ''}Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}.${s.tonos ? ` <button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}</small></div>`;
+        colores = htmlColores('Colores de la barra', 'cat-tono-', `Salen de la ${esMejor() ? 'gráfica del círculo' : 'placa'}.${s.tonos ? ` <button class="ronda-texto" data-tonos-cero>Volver a los de la ${esMejor() ? 'gráfica' : 'placa'}</button>` : ''}`);
     }
-    // La bandera va en la misma fila que los colores, a la derecha: el selector de color se abre abajo y no la tapa.
     if (ajustes.length || colores) {
         bloques.push({
             titulo: esEscala() ? 'Los colores' : esGrilla() ? 'El video' : esJugadores() ? 'La placa' : 'Los escudos y la placa',
@@ -981,14 +990,11 @@ function pintarElegir() {
     };
     for (const campo of document.querySelectorAll('.cat-tonos input[data-lugar]')) campo.addEventListener('click', () => {
         pipeta.a = campo.dataset.lugar;
-        for (const l of document.querySelectorAll('.cat-tonos-fila label')) l.classList.toggle('apuntado', !!pipeta.pais && l.contains(campo));
+        for (const l of document.querySelectorAll('.cat-tonos-fila label')) l.classList.toggle('apuntado', !!pipeta.ref && l.contains(campo));
+        const cual = document.getElementById('colores-marcado');
+        if (cual) cual.textContent = lugaresPipeta().find(([k]) => k === pipeta.a)[1];
     });
-    const pipetaPais = document.getElementById('cat-pipeta-pais');
-    if (pipetaPais) pipetaPais.onchange = (e) => {
-        pipeta.pais = e.target.value;
-        repintar();
-    };
-    dibujarPipeta();
+    prepararPipeta();
     for (const cual of ['si', 'no', 'base']) {
         const campo = document.getElementById(`cat-pira-${cual}`);
         if (campo) campo.onchange = (e) => {
@@ -1118,6 +1124,7 @@ function repintar(arriba = false) {
 }
 
 function tocarElegir(e) {
+    if (tocarPipeta(e)) return;
     const borrar = e.target.closest('[data-borrar-foto]')?.dataset.borrarFoto;
     if (borrar) {
         const nombre = nombreDe(borrar);
