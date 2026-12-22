@@ -698,8 +698,8 @@ function finalCon(c, t, r, k, marcas, { minis, texto: textoDe }) {
 // entra: cuándo arrancan los escudos de la nueva (y el final), contando desde el cambio. La primera carrera no tiene
 // nada antes: queda como estaba. En «sale», llega: cuánto tarda la nueva hasta el centro, y aclara: en cuánto se ve
 // entera (si no está, lo mismo que `llega`).
-// Cada motor puede traer sus propios tiempos (piezas.ritmo, por tipo: ver js/pase-video.js), que valen de una gráfica a
-// la otra; al resultado se pasa siempre con estos.
+// Cada motor puede traer sus propios tiempos (piezas.ritmo(r, i, tipo), para la carrera i: ver js/pase-video.js), que
+// valen de una gráfica a la otra; al resultado se pasa siempre con estos.
 const TRANSICIONES = {
     sale: { dura: 0.3, entra: 0.08, llega: 0.4 },
     corte: { dura: 0, entra: 0 },
@@ -848,7 +848,7 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
     let i = 0;
     while (i + 1 < P.length && t >= P[i + 1]) i++;
     const fin = t >= r.final;
-    const tipo = transicionDe(r), T = { ...TRANSICIONES[tipo], ...(fin ? null : piezas.ritmo?.[tipo]) };
+    const tipo = transicionDe(r), T = { ...TRANSICIONES[tipo], ...(fin ? null : piezas.ritmo?.(r, i, tipo)) };
     // Cuánto va del cambio: desde que aparece esta carrera (si no es la primera) o desde el final.
     const cambio = fin ? t - r.final : i > 0 ? t - P[i] : Infinity;
     const enCambio = cambio < T.dura;

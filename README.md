@@ -188,10 +188,13 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   etiqueta, si se escribió (`j.anio`), que sigue en la gráfica del ACERTÓ (PF, 22/12/2026). La foto va casi del tamaño de
   los otros juegos (184 de alto contra 190) y se corta en el borde de abajo de la placa: agrandándola se acerca la cara,
   sin que asome detrás del cartel. Los colores del cartel (fondo, sombra y letra) se eligen en la edición o en cada
-  jugador: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. El pase entra entero y rápido
-  (PF, 22/12/2026: «cuando aparecen las gráficas tienen que aparecer más rápido en lo posible»): con «sale y entra» se ve
-  completo a los 0,15 s (antes, de a una pieza, tardaba casi 1 s), con sus propios tiempos (`RITMO`, en
-  `js/pase-video.js`; los demás juegos siguen con los de siempre). En la cancha se ve el mismo
+  jugador: `tonos.flecha`, `tonos.flechaSombra` y `tonos.flechaLetra`. El pase entra en cascada: el escudo de
+  donde sale, la flecha que sale disparada con el monto adentro, el escudo adonde llega (cuando la punta lo alcanza) y el
+  año. La velocidad se acomoda sola al tiempo que haya entre que aparece y la respuesta (PF, 22/12/2026: «va a depender
+  mucho de cuánto tiempo tengamos»): se ve completo cuando pasó el 40 % de ese tiempo, o sea a los 0,8 s si hay 2 segundos
+  o más, a los 0,4 si hay 1 y a los 0,2 si hay medio; sin respuesta todavía (en la cancha), a los 0,4. Se maneja con la
+  raya «aparece»: más atrás, más tranquila. Son sus propios tiempos (`CASCADA` y `ritmoDe`, en `js/pase-video.js`); los
+  demás juegos siguen con los de siempre. En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
   **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
   MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
