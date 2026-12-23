@@ -12,7 +12,7 @@
 // otra, con el nombre en su placa; arriba de las dos, un escudo negro con «?». Entran desde los costados con un rebote y
 // un brillo que las cruza; el escudo baja apareciendo y flota. Con ACERTÓ las figuritas se acercan, el escudo gira como una
 // moneda y del otro lado está el del club (con un destello), los bordes se pintan del color del club y abajo salta
-// «¡ACERTÓ!». Si no sabe, queda el «?» y sale «DEJALO EN LOS COMENTARIOS». Entre una pareja y la otra, el escudo se va
+// «¡ACERTÓ!». Si no sabe, queda el «?» y sale «DEJALO EN LOS COMENTARIOS»; si se la dicen, el escudo aparece con «NO ACERTÓ». Entre una pareja y la otra, el escudo se va
 // para arriba y las figuritas se dan vuelta (se ve el dorso) y del otro lado ya están los nuevos (PF, 20/12/2026).
 //
 // La ronda es la de falta con juego: 'juntos'; cada carrera trae nombre y placa (el primero), nombre2 y placa2 (el
@@ -21,6 +21,7 @@
 
 import { prepararFalta, dibujarTablero, pasosDe, estiloDe, deCarrera, tonosDe, letraSobre, piezas as P } from './falta-video.js';
 import { MAGENTA } from './motor-magenta.js';
+import { seMuestra, SELLOS } from './respuestas.js';
 
 // ---------- Las fotos (en su propia memoria: son fotos comunes, sin recortar) ----------
 const fotos = new Map();
@@ -402,6 +403,7 @@ function conPlaca(col, k) {
     return { ...col, placa: mezcla(col.placa, col.placaSi, k), placaTxt: k < 0.5 ? col.placaTxt : col.placaSiTxt, placaSombra: mezcla(col.placaSombra, col.placaSombraSi, k) };
 }
 // El resultado de la pareja k en el segundo t: la respuesta (si ya está), si acertó y desde cuándo.
+const NO_ACERTO = [SELLOS.dicha[0], 56, SELLOS.dicha[1], '#FFFFFF', '#0B0B0B'];
 const respuestaDe = (marcas, k, t) => marcas.find((a) => a.k === k && t >= a.momento) ?? null;
 
 // ---------- Una pareja ----------
@@ -424,14 +426,15 @@ function pareja(c, t, r, marcas, i, L) {
     const cc = r.carreras[i];
     const col = coloresJuntos(r, cc);
     const resp = respuestaDe(marcas, i, t);
-    const si = resp?.tipo === 'si';
+    const si = resp?.tipo === 'si', ve = seMuestra(resp); // `ve`: el escudo del club aparece (lo sacó, o se lo dijeron)
     const R = resp?.momento ?? Infinity;
-    const junta = si ? easeOut(av(t, R, 0.25)) : 0;
+    const junta = ve ? easeOut(av(t, R, 0.25)) : 0;
     const tono = si ? av(t, R + 0.05, 0.3) : 0;
     const vuelta = i > 0; // las que siguen a otra, se dan vuelta
     const ant = vuelta ? r.carreras[i - 1] : null;
     const colAnt = ant ? coloresJuntos(r, ant) : null;
     const siAnt = ant ? respuestaDe(marcas, i - 1, t)?.tipo === 'si' : false;
+    const veAnt = ant ? seMuestra(respuestaDe(marcas, i - 1, t)) : false;
     const quieto = t - desde - 0.6; // desde cuándo flotan: apenas llegan (o terminan de darse vuelta)
 
     for (const lado of [-1, 1]) {
@@ -456,7 +459,7 @@ function pareja(c, t, r, marcas, i, L) {
                 // Una vuelta entera: la de antes, el dorso y la nueva; se levanta un poco en el medio.
                 ancho = Math.abs(Math.cos(2 * Math.PI * pf));
                 escala = 1 + 0.07 * Math.sin(Math.PI * pf);
-                const juntaAnt = siAnt ? 1 - easeOut(pf * 2) : 0;
+                const juntaAnt = veAnt ? 1 - easeOut(pf * 2) : 0;
                 x -= lado * juntaAnt * 26;
                 rot *= 1 - juntaAnt * 0.5;
                 if (pf < 0.25) {
@@ -491,11 +494,12 @@ function pareja(c, t, r, marcas, i, L) {
             c.translate(L.cx, L.cy + ESCUDO.dy - 90 * easeOut(e));
             const s = 1 - 0.5 * easeOut(e);
             c.scale(s, s);
-            if (siAnt) escudoClub(c, ant, 0);
+            if (veAnt) escudoClub(c, ant, 0);
             else escudoIncognita(c, t, colAnt, 1);
             if (resAnt) {
                 c.translate(0, RESULTADO_DY);
                 if (siAnt) placa(c, '¡ACERTÓ!', 64, colAnt.acerto, colAnt.acertoLetra, '#0B0B0B');
+                else if (veAnt) placa(c, ...NO_ACERTO);
                 else placa(c, 'DEJALO EN LOS COMENTARIOS', 40, '#0B0B0B', '#FFFFFF', colAnt.acento);
             }
             c.restore();
@@ -513,7 +517,7 @@ function pareja(c, t, r, marcas, i, L) {
     // Con ACERTÓ, el escudo del club aparece enseguida (PF, 21/12/2026: «cuando él dice United y yo aprieto, ya debería
     // aparecer»): el giro arranca en el toque y dura 0,3 s (antes 0,45 s, desde 0,05 s después), así el escudo está a
     // los 0,15 s, y el brillo se va en 0,6 s.
-    const giro = si ? av(t, R, 0.3) : 0;
+    const giro = ve ? av(t, R, 0.3) : 0;
     const delOtroLado = giro > 0.5;
     c.save();
     c.translate(sx, sy);
@@ -527,14 +531,15 @@ function pareja(c, t, r, marcas, i, L) {
         escudoIncognita(c, t, col, late);
     }
     c.restore();
-    // Debajo del escudo, la placa del resultado: ¡ACERTÓ! o «DEJALO EN LOS COMENTARIOS».
-    const pr = resp ? av(t, R + (si ? 0.2 : 0.1), 0.3) : 0;
+    // Debajo del escudo, la placa del resultado: ¡ACERTÓ!, NO ACERTÓ (se lo dijeron) o «DEJALO EN LOS COMENTARIOS».
+    const pr = resp ? av(t, R + (ve ? 0.2 : 0.1), 0.3) : 0;
     if (pr > 0) {
         c.translate(0, RESULTADO_DY);
         const s = 0.6 + 0.4 * atras(pr);
         c.scale(s, s);
         c.globalAlpha *= cl(pr * 1.5);
         if (si) placa(c, '¡ACERTÓ!', 64, col.acerto, col.acertoLetra, '#0B0B0B');
+        else if (ve) placa(c, ...NO_ACERTO);
         else placa(c, 'DEJALO EN LOS COMENTARIOS', 40, '#0B0B0B', '#FFFFFF', col.acento);
     }
     c.restore();
@@ -558,7 +563,7 @@ function tarjeta(c, t, r, k, i, marcas) {
     const desde = pasosDe(r)[i] ?? 0;
     if (r.seg && !resp && t >= desde) P.reloj(c, Math.max(0, r.seg - Math.floor(t - desde)), r.seg, k.acento);
 }
-// En el resultado, cada pareja: el escudo del club si lo sacó (si no, «?») y los apellidos.
+// En el resultado, cada pareja: el escudo del club si lo sacó o se lo dijeron (si no, «?») y los apellidos.
 function minis(c, cc, si, cx, y, mini) {
     const im = P.imagenDe(cc.esc?.[0]?.src);
     if (si && im) {

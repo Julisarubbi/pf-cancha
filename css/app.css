@@ -407,6 +407,7 @@ a { color: inherit; }
 .costado .grande.si { background: var(--queda); }
 .costado .grande.no { background: var(--va); }
 .costado .grande.sigue { background: #fff; }
+.costado .grande.dicha { background: #6CB4EE; letter-spacing: 0; font-size: 10.5px; }
 .costado .grande.volver { background: var(--panel); border: 1px solid var(--borde); color: var(--suave); }
 .costado .relleno { flex: 1; }
 .costado .grande.efectos { background: #fff; }
@@ -1077,6 +1078,7 @@ a { color: inherit; }
 .cat-categoria { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; border: 0; border-radius: 14px; background: var(--club); color: #fff; font-family: Anton, Impact, sans-serif; font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); cursor: pointer; touch-action: manipulation; }
 .cat-categoria kbd { font: 800 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 6px; border-radius: 5px; background: rgba(0,0,0,0.3); text-shadow: none; }
 .cat-categoria:disabled { opacity: 0.35; cursor: default; }
+.cat-categoria > small { font: 700 11px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; opacity: 0.9; text-shadow: none; }
 .cat-categoria.toco { animation: cat-toco 0.35s ease-out; }
 @keyframes cat-toco { from { transform: scale(0.94); filter: brightness(1.4); } to { transform: none; filter: none; } }
 .cat-tres { grid-template-columns: 1fr 1.2fr 1fr; }
@@ -2437,6 +2439,9 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .calificar-notas button { transition: opacity 0.15s; }
 .calificar-notas.espera button { opacity: 0.35; cursor: default; }
 .cat-botones.cat-botones-dos.fv-notas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* ACERTÓ, NO SABE y NO ACERTÓ, en una fila (también en el celular). */
+.cat-botones.cat-botones-dos.fv-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fv-tres .cat-categoria { min-height: 76px; gap: 3px; font-size: 19px; line-height: 1.15; letter-spacing: 0.5px; }
 .fv-notas .cat-categoria { min-height: 54px; gap: 2px; font-size: 22px; line-height: 1.1; }
 .fv-notas .cat-categoria kbd { background: rgba(0,0,0,0.16); }
 .fv-notas .cat-categoria:last-child { font-size: 15px; }

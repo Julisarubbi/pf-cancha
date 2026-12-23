@@ -5,11 +5,12 @@
 //
 // La ronda trae: slug, seg, estadio, carreras: [{ id, nombre, placa, esc: [{ club, anios, src }], foto }],
 // pasos: [segundo en que aparece cada carrera], final (segundo del resultado) y las marcas:
-// aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
+// aciertos: [{ k, tipo: 'si' | 'no' | 'dicha' | 'tiempo', momento }] (ver js/respuestas.js).
 
 import { estiloDe, marcoDe } from './estilos.js';
 import { cargarImagen } from './limpio.js';
 import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
+import { seMuestra, SELLOS } from './respuestas.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
@@ -339,7 +340,7 @@ function figura(c, t, cc, revelada) {
     const r = Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
     const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
     const dx = bx + (bw - dw) / 2, dy = by + bh - dh;
-    if (revelada?.tipo === 'si' && t >= revelada.momento) {
+    if (seMuestra(revelada) && t >= revelada.momento) {
         // Crece desde arriba, así no se corta la cabeza: lo que baja queda atrás de la placa.
         const s = 1.05 - 0.05 * easeOut((t - revelada.momento) / DURA_GOLPE), cx = bx + bw / 2;
         c.save();
@@ -457,7 +458,7 @@ function final(c, t, r, k, marcas) {
         const y = arriba + altoPlaca + 26 + fila * (altoTarjeta + 16);
         const q = avance(t, r.final + 0.25 + i * 0.08, 0.35);
         if (q <= 0) return;
-        const si = marcas.some((a) => a.k === i && a.tipo === 'si');
+        const si = marcas.some((a) => a.k === i && a.tipo === 'si'), ve = marcas.some((a) => a.k === i && seMuestra(a)); // `ve`: se muestra, aunque no la haya sacado
         c.save();
         c.globalAlpha = q;
         const cx = x + ancho / 2, cy = y + altoTarjeta / 2;
@@ -484,7 +485,7 @@ function final(c, t, r, k, marcas) {
             }
             ex += mini + 2;
         }
-        const texto = si ? corto(cc.placa) : '¿ ? ?';
+        const texto = ve ? corto(cc.placa) : '¿ ? ?';
         const f = '15px Anton, Impact, sans-serif';
         c.font = f;
         let tw = anchoTexto(c, texto, 0.5);
@@ -591,15 +592,14 @@ function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
     figura(c, t, cc, resp);
-    const z = resp?.tipo === 'si'
+    const z = seMuestra(resp)
         ? { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: true, desde: resp.momento }
         : resp
             ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
             : { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: '¿QUIÉN ES?', tam: 30, icono: false, anim: false };
     placa(c, t, z);
     escudos(c, t, cc, entradaDeFila(r, i, cc.esc.length));
-    if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
-    else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
+    if (SELLOS[resp?.tipo]) sello(c, t, ...SELLOS[resp.tipo], resp.momento);
     if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - pasosDe(r)[i])), r.seg, k.acento);
 }
 

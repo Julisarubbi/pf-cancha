@@ -3,11 +3,12 @@
 // y reloj: ver dibujarTablero en js/falta-video.js), con su motor propio: acá la pregunta es el jugador. Su foto va como
 // silueta negra y la placa sin el nombre («———»); los escudos de la carrera, con sus años, se ven desde el principio.
 // Con ACERTÓ, la silueta se vuelve la foto y la placa dice el nombre; si no sabe (o se acaba el tiempo), queda la
-// silueta y «DEJALO EN LOS COMENTARIOS».
+// silueta y «DEJALO EN LOS COMENTARIOS». Si no la sacó pero se la dijeron, se muestra igual, con el sello «NO ACERTÓ».
 //
 // La ronda es la de falta (js/falta-video.js) con juego: 'quien' y las carreras sin `falta`.
 
 import { prepararFalta, dibujarTablero, pasosDe, piezas as P } from './falta-video.js';
+import { seMuestra, SELLOS } from './respuestas.js';
 
 export const prepararQuien = (r) => prepararFalta(r);
 
@@ -35,7 +36,7 @@ export function figuraOculta(c, cc, t, resp) {
     const im = P.imagenDe(cc.foto);
     if (!im) return;
     const k = P.cajaFoto(im.naturalWidth, im.naturalHeight, cc.mover);
-    if (resp?.tipo !== 'si') return c.drawImage(silueta(im), k.x, k.y, k.w, k.h);
+    if (!seMuestra(resp)) return c.drawImage(silueta(im), k.x, k.y, k.w, k.h);
     const brillo = Math.max(0, 1 - (t - resp.momento) / 0.9);
     c.save();
     if (brillo > 0) {
@@ -45,17 +46,16 @@ export function figuraOculta(c, cc, t, resp) {
     c.drawImage(im, k.x, k.y, k.w, k.h);
     c.restore();
 }
-// La placa: «———» hasta que acierta (ahí entra el nombre); si no sabe, «DEJALO EN LOS COMENTARIOS».
+// La placa: «———» hasta que acierta o se la dicen (ahí entra el nombre); si no sabe, «DEJALO EN LOS COMENTARIOS».
 export const SIN_NOMBRE = '———';
 export function placaOculta(c, t, cc, k, resp) {
     const tam = (texto) => (texto.length > 16 ? 28 : texto.length > 12 ? 31 : 34);
-    if (resp && resp.tipo !== 'si') return P.placa(c, t, { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento });
-    if (resp?.tipo === 'si') return P.placa(c, t, { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: tam(cc.placa), icono: false, anim: true, desde: resp.momento });
+    if (resp && !seMuestra(resp)) return P.placa(c, t, { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento });
+    if (resp) return P.placa(c, t, { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: tam(cc.placa), icono: false, anim: true, desde: resp.momento });
     P.placa(c, t, { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: SIN_NOMBRE, tam: 34, icono: false, anim: false });
 }
 export function selloYReloj(c, t, r, k, i, resp, desde, pasos) {
-    if (resp?.tipo === 'si') P.sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento, true);
-    else if (resp?.tipo === 'tiempo') P.sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento, true);
+    if (SELLOS[resp?.tipo]) P.sello(c, t, ...SELLOS[resp.tipo], resp.momento, true);
     if (r.seg && !resp && t >= desde) P.reloj(c, Math.max(0, r.seg - Math.floor(t - pasos[i])), r.seg, k.acento);
 }
 
@@ -70,7 +70,7 @@ function tarjeta(c, t, r, k, i, marcas, pasos) {
     P.escudos(c, t, { ...cc, falta: null }, desde, resp, P.entradaDeFila(r, i, cc.esc.length));
     selloYReloj(c, t, r, k, i, resp, desde, pasos);
 }
-// En el resultado, cada tarjeta: los escudos y el nombre si lo sacó; si no, «?» (que lo dejen en los comentarios).
+// En el resultado, cada tarjeta: los escudos y el nombre si lo sacó o se lo dijeron; si no, «?» (que lo dejen en los comentarios).
 function minis(c, cc, si, cx, y, mini) {
     const n = cc.esc.length;
     let ex = cx - (n * mini + (n - 1) * 2) / 2;

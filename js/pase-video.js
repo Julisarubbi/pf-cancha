@@ -5,7 +5,7 @@
 // se ve: el escudo del club de donde salió, un cartel con forma de flecha con lo que se pagó («€45.000.000») o «LIBRE»
 // adentro, y el escudo del club al que fue; debajo del cartel, el año (si se escribió) en su etiqueta, que sigue en la
 // gráfica del ACERTÓ. Con ACERTÓ, la silueta se vuelve la foto y la placa dice el nombre; si no sabe, «DEJALO EN LOS
-// COMENTARIOS».
+// COMENTARIOS»; y si no la sacó pero se la dijeron, la foto y el nombre con el sello «NO ACERTÓ» (ver js/respuestas.js).
 //
 // La ronda es la de falta con juego: 'pase'; cada carrera trae esc: [de dónde salió, adónde fue], monto y anio.
 
@@ -240,7 +240,7 @@ function tarjeta(c, t, r, k, i, marcas) {
     fila(c, t, cc, comienzos(r, i), coloresFlecha(deCarrera(r, cc)));
     selloYReloj(c, t, r, k, i, resp, desde, pasosDe(r));
 }
-// En el resultado, cada tarjeta: los dos escudos con una flechita, y el nombre si lo sacó (si no, «?»).
+// En el resultado, cada tarjeta: los dos escudos con una flechita, y el nombre si lo sacó o se lo dijeron (si no, «?»).
 function minis(c, cc, si, cx, y, mini) {
     const ancho = mini * 2 + 22;
     const x0 = cx - ancho / 2;

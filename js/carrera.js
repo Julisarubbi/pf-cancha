@@ -15,6 +15,7 @@ import { guardarRonda, comprimirAudio, nombreNuevo, fotosDe } from './rondas.js'
 import { htmlFichas, fichaSonidos, fichaMicrofono, ICONOS, opcion, abrirHoja, abrirAjusteComun } from './ajustes.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { encajarRotulos } from './pantalla.js';
+import { seMuestra, SELLOS, botonesRespuesta } from './respuestas.js';
 import { prepararCarrera, dibujarCarrera } from './carrera-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -42,6 +43,7 @@ const OTRO_MIN = 15, OTRO_MAX = 300, OTRO_PASO = 15;
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const iconoNo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const iconoOjo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
 const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
@@ -170,7 +172,7 @@ export function carreraTanda(app, slug) {
 
 // ---------- Cargar un video ya grabado (PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video») ----------
 // La pantalla es la de js/cargar-video.js, la misma que ¿Qué equipo falta?; acá va el motor de la carrera: la tanda, en
-// su orden, y por cada una cuándo aparece (APARECE, opcional) y qué contestó el hincha (ACERTÓ o NO SUPO). Sin reloj:
+// su orden, y por cada una cuándo aparece (APARECE, opcional) y qué contestó el hincha (ACERTÓ, NO SUPO o NO ACERTÓ, si le dicen la respuesta). Sin reloj:
 // los tiempos son los del video. Al guardar queda como una ronda de carrera, igual que las que se graban en la cancha.
 export async function carreraVideo(app, slug) {
     salirDeCargarVideo();
@@ -191,11 +193,12 @@ export async function carreraVideo(app, slug) {
         lista: carreras,
         cara: (j) => j.foto || '',
         queAparece: 'la carrera',
-        botones: [{ cat: 'si', texto: 'ACERTÓ', color: '#16a34a', tecla: '1' }, { cat: 'no', texto: 'NO SUPO', color: '#d63447', tecla: '2' }],
+        botones: botonesRespuesta('NO SUPO'),
+        clase: 'fv-tres',
         textos: {
-            bajada: 'Para un video que ya grabaste. Lo mirás con el tablero al lado y marcás, carrera por carrera, cuándo aparece y si el hincha acertó o no supo. Después lo ajustás en Rondas y armás el video.',
+            bajada: 'Para un video que ya grabaste. Lo mirás con el tablero al lado y marcás, carrera por carrera, cuándo aparece y si el hincha acertó, no supo o le dicen la respuesta. Después lo ajustás en Rondas y armás el video.',
             nota: 'Van en el orden de la tanda.',
-            paso1: 'Cuando aparece la carrera, tocá APARECE (si querés); cuando el hincha contesta, ACERTÓ o NO SUPO',
+            paso1: 'Cuando aparece la carrera, tocá APARECE (si querés); cuando el hincha contesta, el botón que va',
             sola: (k) => (k === 0 ? 'La carrera aparece sola, 4 s antes de la respuesta (con APARECE la corrés)' : 'La carrera aparece sola, 1,5 s después de la respuesta anterior (con APARECE la corrés)'),
             marcada: (t) => `La carrera aparece en ${t}`
         },
@@ -429,6 +432,12 @@ function tocar(e) {
         g.anota.resp.push({ k: g.i, tipo: accion, hora: performance.now() });
         sonar(accion);
         pintarRespuesta();
+    } else if (accion === 'dicha' && cur && g.rev && ['no', 'tiempo'].includes(g.res[cur.id])) {
+        // No la sacó y se la dijeron: se muestra desde ahora, en lugar de «dejalo en los comentarios».
+        g.res[cur.id] = 'dicha';
+        const ultima = g.anota.resp.at(-1);
+        if (ultima?.k === g.i) Object.assign(ultima, { tipo: 'dicha', hora: performance.now() });
+        pintarRespuesta();
     } else if (accion === 'sigue' && g.rev) {
         if (g.i + 1 < g.lista.length) sonar('otra'); // al resultado se pasa sin woosh
         if (g.i + 1 < g.lista.length) g.anota.aparecen.push(performance.now());
@@ -489,7 +498,7 @@ function pintarRespuesta() {
     const k = g.estilo;
     const cur = g.lista[g.i];
     const r = g.res[cur.id];
-    const acerto = g.rev && r === 'si';
+    const acerto = g.rev && seMuestra({ tipo: r }); // lo sacó, o se lo dijeron: se muestra igual
 
     const figura = document.getElementById('figura');
     const foto = cur.foto ?? cur.fotoLocal;
@@ -508,7 +517,7 @@ function pintarRespuesta() {
             : { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: '¿QUIÉN ES?', tam: 30, icono: false, anim: false };
     document.getElementById('zocalo').innerHTML = `<p class="${z.anim ? 'entra' : ''}" style="background:${z.bg};color:${z.txt};box-shadow:5px 5px 0 ${z.sombra}"><span style="font-size:${z.tam}px">${z.icono ? iconoComentario : ''}${esc(z.texto)}</span></p>`;
 
-    const sello = acerto ? ['¡ACERTÓ!', '#19e065'] : g.rev && r === 'tiempo' ? ['¡TIEMPO!', '#ffb020'] : null;
+    const sello = g.rev ? SELLOS[r] : null;
     document.getElementById('sello').innerHTML = sello ? `<p class="sello" style="background:${sello[1]}">${sello[0]}</p>` : '';
     pintarReloj();
     pintarCostados();
@@ -528,13 +537,14 @@ function pintarReloj() {
 }
 
 // ACERTÓ y NO SUPO van los dos a la derecha, uno arriba del otro, donde cae el pulgar. Al tocar uno, en su lugar
-// aparece OTRA (arriba) y VOLVER (abajo). A la izquierda quedan volver a la tanda, el tanteo y, al final, la pista.
+// aparece OTRA (arriba) y VOLVER (abajo); con NO SUPO, en el medio, MOSTRAR, por si le dicen la respuesta (PF, 23/12/2026). A la izquierda quedan volver a la tanda, el tanteo y, al final, la pista.
 function pintarCostados() {
     const g = juego;
     const valores = Object.values(g.res);
     const bien = valores.filter((v) => v === 'si').length;
     const mal = valores.length - bien;
     const fin = g.i >= g.lista.length;
+    const sinSaber = !fin && ['no', 'tiempo'].includes(g.res[g.lista[g.i].id]); // todavía se le puede decir
     const ef = g.efectos;
     const r = fin ? g.anota.ronda : null;
     const marcar = r?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(r.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
@@ -549,7 +559,7 @@ function pintarCostados() {
     const der = fin
         ? `<button class="grande si" data-accion="otro">${iconoOtro}OTRO<br>HINCHA</button>`
         : g.rev
-            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button><button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
+            ? `<button class="grande sigue" data-accion="sigue">${iconoSigue}${g.i === g.lista.length - 1 ? 'FINAL' : 'OTRA'}</button>${sinSaber ? `<button class="grande dicha" data-accion="dicha">${iconoOjo}MOSTRAR</button>` : ''}<button class="grande volver" data-accion="volver">${iconoVolver}VOLVER</button>`
             : `<button class="grande si" data-accion="si">${iconoSi}ACERTÓ</button><button class="grande no" data-accion="no">${iconoNo}NO SUPO</button>`;
     document.getElementById('izq').innerHTML = `
 <a class="cuadrado" href="#/carrera/${g.slug}" aria-label="Volver a la tanda">${flecha}</a>
@@ -561,7 +571,7 @@ function pintarCostados() {
 }
 
 // El resultado: «ACERTÓ 2 DE 3» en la placa negra y una tarjeta por carrera, con sus escudos y el nombre
-// (en la placa del club si lo adivinó; si no, «¿ ? ?», para no arruinar la pregunta de los comentarios).
+// (en la placa del club si lo adivinó; en la negra, si se lo dijeron; si no, «¿ ? ?», para no arruinar la pregunta de los comentarios).
 const corto = (placa) => {
     if (placa.length <= 14) return placa;
     const partes = placa.split(' ');
@@ -576,11 +586,11 @@ function pintarFinal() {
     const ancho = Math.floor((640 - (cols - 1) * 12) / cols);
     const mini = ancho >= 140 ? 26 : 22;
     const tarjetas = g.lista.map((j, i) => {
-        const si = g.res[j.id] === 'si';
+        const si = g.res[j.id] === 'si', ve = seMuestra({ tipo: g.res[j.id] });
         const escudos = j.esc.map((e) => `<img src="${e.src}" alt="">`).join('');
         const placa = si
             ? `<p class="mini-placa" style="background:${k.placa};color:${k.placaTxt};box-shadow:3px 3px 0 ${k.placaSombra}"><span>${esc(corto(j.placa))}</span></p>`
-            : '<p class="mini-placa" style="background:#0b0b0b;color:#fff;box-shadow:3px 3px 0 #0b0b0b55"><span>¿ ? ?</span></p>';
+            : `<p class="mini-placa" style="background:#0b0b0b;color:#fff;box-shadow:3px 3px 0 #0b0b0b55"><span>${ve ? esc(corto(j.placa)) : '¿ ? ?'}</span></p>`;
         return `<div class="tarjeta-final" style="width:${ancho}px;animation-delay:${(0.25 + i * 0.08).toFixed(2)}s">
   <span class="tilde-final" style="background:${si ? '#19e065' : '#ff4757'}">${si ? '✓' : '✗'}</span>
   <div class="mini-escudos" style="--mini:${mini}px">${escudos}</div>

@@ -20,7 +20,8 @@
 //   caraLista(j),                        otra para la lista de arranque (opcional)
 //   queAparece: 'la carrera',            lo que aparece de cada uno (null: sin APARECE; el que sigue sale con la
 //                                        respuesta anterior, como en ¿Se va o se queda?)
-//   botones: [{ cat, texto, color, tecla, letra }],   letra: el color del texto (opcional; de entrada, blanco)
+//   botones: [{ cat, texto, color, tecla, letra, detalle }],   letra: el color del texto (opcional; de entrada, blanco);
+//                                        detalle: un renglón chico abajo (opcional)
 //   medio: { texto, tecla, de(cat), boton(cat) }  un botón que le cambia algo a la última marca (el medio punto de
 //                                        «Calificá»): de(cat) da su nueva cat (null: a esa no se puede) y boton(cat), cómo
 //                                        se ve (opcional).
@@ -1187,7 +1188,7 @@ function pintarPantallaVideo() {
         ${M.queAparece ? '<button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">APARECE <kbd>A</kbd></button>' : ''}
         ${M.libre ? '<div id="fv-libre"></div>' : M.elegir
             ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
-            : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
+            : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}${b.detalle ? `<small>${esc(b.detalle)}</small>` : ''}</button>`).join('')}</div>`}
         ${M.momentos?.length || M.cartel || M.termina || M.medio ? `<div class="fv-momentos">
           ${M.medio ? `<button class="ronda-chico cat-aparece" data-accion="medio" id="fv-medio"><span>${esc(M.medio.texto)}</span> <kbd>${M.medio.tecla}</kbd></button>` : ''}
           ${(M.momentos ?? []).filter((x) => !x.oculto).map((x) => `<button class="ronda-chico cat-aparece" data-momento="${x.id}" title="${esc(x.que ?? '')}">${esc(x.texto)} <kbd>${x.tecla}</kbd></button>`).join('')}

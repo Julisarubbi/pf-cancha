@@ -192,7 +192,13 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   negra (su PNG sin fondo pintado de negro) con la placa sin el nombre («———»); con ACERTÓ, la silueta se vuelve la foto y
   la placa dice el nombre, todo en el mismo cuadro de la respuesta: parado sobre la marca ya se ve (PF, 22/12/2026; la
   placa y el cartel del ACERTÓ se acomodan con un golpecito de 0,25 s); si no sabe, queda la silueta y «DEJALO EN LOS
-  COMENTARIOS». En «¿Quién es?», abajo va la
+  COMENTARIOS». La tercera (PF, 23/12/2026: «el notero, en vez de decir que lo deje en los comentarios, le dice la
+  respuesta correcta»): no la sacó, pero se la dicen. Se muestra igual, con la foto y el nombre, con el sello rojo «NO
+  ACERTÓ» donde va el de ¡ACERTÓ!, y no suma. Es el botón NO ACERTÓ (3) al cargar un video y, en la cancha, MOSTRAR,
+  que aparece después de NO SUPO. En Rondas, cada respuesta se cambia entre las tres («Cómo le fue», 1, 2 y 3), también
+  en las rondas de antes. Vale para los cinco juegos que mandan a los comentarios: estos dos, «¿Qué equipo falta?», «¿Dónde
+  jugaron juntos?» y «¿De quién es esta carrera?» (el `tipo` de cada respuesta, en `js/respuestas.js`). En «¿Quién es?»,
+  abajo va la
   carrera entera con sus años (hasta 5 escudos, también pegada de Wikipedia). En la transferencia, el escudo de donde
   salió, un cartel con forma de flecha con el monto adentro (`j.monto`, «€45.000.000» o «LIBRE») y el escudo adonde
   fue. El cartel va siempre a la altura del medio de los escudos, tenga año o no, y abajo, más chico, el año en su

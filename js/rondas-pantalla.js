@@ -1802,7 +1802,7 @@ function pintarDetalle() {
     let html = '';
     const opciones = juego.opciones?.(r, a) ?? [];
     if (opciones.length) {
-        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${a.cat === k || (juego.medio?.tiene(a.cat) && Math.floor(a.cat) === k) ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}${juego.medio?.de(a.cat) !== null && juego.medio ? `<button class="ronda-opcion ronda-medio${juego.medio.tiene(a.cat) ? ' activo' : ''}" data-medio style="--club:${opciones[Math.floor(a.cat)].color}"><kbd>,</kbd>${esc(juego.medio.texto(a.cat))}</button>` : ''}</div></div>`;
+        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${elegidaDe(juego, r, a) === k || (juego.medio?.tiene(a.cat) && Math.floor(a.cat) === k) ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}${juego.medio?.de(a.cat) !== null && juego.medio ? `<button class="ronda-opcion ronda-medio${juego.medio.tiene(a.cat) ? ' activo' : ''}" data-medio style="--club:${opciones[Math.floor(a.cat)].color}"><kbd>,</kbd>${esc(juego.medio.texto(a.cat))}</button>` : ''}</div></div>`;
     }
     const fila = (rotulo, valor, botones, clase = '') => `<div class="ronda-momento ${clase}"><span>${esc(rotulo)}</span><b>${valor}</b><div>${botones}</div></div>`;
     const filas = [{ t: a.momento, html: fila(juego.rotuloMarca?.(r, a) ?? 'Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
@@ -2300,10 +2300,12 @@ export function recordarEncuadre(r) {
     }
 }
 
+// La opción que tiene puesta una respuesta: su `cat`, o lo que diga el juego (los que cambian otra cosa).
+const elegidaDe = (juego, r, a) => (juego.opcionDe ? juego.opcionDe(r, a) : a.cat);
 function elegirOpcion(k) {
     const a = m.ronda.aciertos[m.sel];
     const opciones = juegoDe(m.ronda).opciones?.(m.ronda, a);
-    if (!a || !opciones || k < 0 || k >= opciones.length || a.cat === k) return;
+    if (!a || !opciones || k < 0 || k >= opciones.length || elegidaDe(juegoDe(m.ronda), m.ronda, a) === k) return;
     ponerCat(a, k);
 }
 // El medio punto (los juegos con `medio`: «Calificá del 1 al 10»): se lo pone a la nota elegida, o se lo saca.
@@ -2313,7 +2315,9 @@ function ponerMedio() {
 }
 function ponerCat(a, cat) {
     parar();
-    a.cat = cat;
+    const juego = juegoDe(m.ronda);
+    if (juego.ponerOpcion) juego.ponerOpcion(m.ronda, a, cat);
+    else a.cat = cat;
     a.movido = true;
     guardarMarcas();
     pintarAciertos();

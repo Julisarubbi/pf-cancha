@@ -9,7 +9,8 @@
 //   salida? ({ ancho, alto } del video con fondo magenta), magenta?, transparente? ({ ancho, alto }: también sale sin
 //   fondo, con cada cuadro en PNG; dibujar recibe { fondo: false }),
 //   mini?(r, a) → { src, escudo?, contra?, a? } (la carita de la respuesta en Rondas; contra y a: a quién le ganó),
-//   opciones?(r, a) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…),
+//   opciones?(r, a) → [{ texto, color }] (lo que se puede cambiar de cada respuesta, en a.cat, con 1, 2, 3…; con
+//   opcionDe(r, a) → k y ponerOpcion(r, a, k), en otro lado: ver js/respuestas.js),
 //   presentacion?: { desde(r), limites(r) → [min, max], pasan(r) → [cuántos, de cuántos] } (dónde arranca la
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
@@ -31,6 +32,7 @@ import { prepararCarrera, dibujarCarrera, pasosDe as pasosCarrera, limitesPaso a
 import { prepararFalta, dibujarFalta, moverDentro, marcarFoto, pasosDe, limitesPaso, TIPOS_TRANSICION, transicionDe } from './falta-video.js';
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
+import { cambiaRespuesta, seMuestra, suenaComo } from './respuestas.js';
 import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFoto, aspectoDeFalta } from './falta.js';
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
@@ -92,7 +94,7 @@ const campeones = {
     aspecto: { de: traeDe(() => import('./campeones.js'), 'aspectoDeCampeones'), datos: true, trae: 'Trae el club, el escudo y el color de cada título como están ahora en la app. Las marcas no se tocan.' }
 };
 
-const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'] };
+const TIPOS = { si: ['ACERTÓ', '#19e065'], no: ['NO SUPO', '#ff4757'], tiempo: ['TIEMPO', '#ffb020'], dicha: ['NO ACERTÓ', '#6CB4EE'] };
 const miniDeCarrera = (r, a) => ({ src: r.carreras[a.k]?.foto });
 const cortoCarrera = (placa) => {
     if (placa.length <= 12) return placa;
@@ -101,6 +103,7 @@ const cortoCarrera = (placa) => {
 };
 
 const carrera = {
+    ...cambiaRespuesta,
     titulo: '¿De quién es esta carrera?',
     ancho: 1920,
     alto: 1080,
@@ -126,13 +129,13 @@ const carrera = {
             }
             return true;
         });
-        return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
+        return [...quedan, ...r.aciertos.map((a) => ({ tipo: suenaComo(a.tipo), t: a.momento }))].sort((a, b) => a.t - b.t);
     },
     mini: miniDeCarrera,
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
-        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'la foto y el nombre salen' : 'la respuesta sale' };
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: seMuestra(a) ? 'la foto y el nombre salen' : 'la respuesta sale' };
     },
     resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
     // Una respuesta va entre que aparece su carrera y que aparece la siguiente (o el resultado).
@@ -166,6 +169,7 @@ const carrera = {
 // propio dibujo (js/falta-video.js). Las fotos se ponen en la edición; si se grabó sin alguna, se pone después en la
 // ronda (y queda también en ese jugador de la edición). Sacarla de la ronda no la saca de la edición.
 const falta = {
+    ...cambiaRespuesta,
     titulo: '¿Qué equipo falta?',
     tituloDe: (r) => `¿Qué equipo falta?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
     ancho: 1920,
@@ -190,13 +194,13 @@ const falta = {
             }
             return true;
         });
-        return [...quedan, ...r.aciertos.map((a) => ({ tipo: a.tipo, t: a.momento }))].sort((a, b) => a.t - b.t);
+        return [...quedan, ...r.aciertos.map((a) => ({ tipo: suenaComo(a.tipo), t: a.momento }))].sort((a, b) => a.t - b.t);
     },
     mini: miniDeCarrera,
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
-        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo que falta' : 'sale «dejalo en los comentarios»' };
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: seMuestra(a) ? 'aparece el escudo que falta' : 'sale «dejalo en los comentarios»' };
     },
     resumen: (r) => `${r.aciertos.filter((a) => a.tipo === 'si').length} de ${r.carreras.length}`,
     limites: (r, a) => {
@@ -254,7 +258,7 @@ const quien = {
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
-        return { corto: cortoCarrera(cc.placa), detalle, color, frase: a.tipo === 'si' ? 'aparecen la foto y el nombre' : 'sale «dejalo en los comentarios»' };
+        return { corto: cortoCarrera(cc.placa), detalle, color, frase: seMuestra(a) ? 'aparecen la foto y el nombre' : 'sale «dejalo en los comentarios»' };
     },
     notaFotos: 'Un PNG sin fondo, como en la edición: va arriba, como silueta hasta que acierta. Va en esta ronda y queda también en el jugador de la edición.'
 };
@@ -290,7 +294,7 @@ const juntos = {
     etiqueta: (r, a) => {
         const cc = r.carreras[a.k];
         const [detalle, color] = TIPOS[a.tipo] ?? ['', '#888'];
-        return { corto: `${apellido(cc.placa)} y ${apellido(cc.placa2)}`, detalle, color, frase: a.tipo === 'si' ? 'aparece el escudo del club' : 'sale «dejalo en los comentarios»' };
+        return { corto: `${apellido(cc.placa)} y ${apellido(cc.placa2)}`, detalle, color, frase: seMuestra(a) ? 'aparece el escudo del club' : 'sale «dejalo en los comentarios»' };
     },
     transiciones: null,
     aspecto: { ...falta.aspecto, trae: 'Trae los colores, las fotos con su encuadre y los nombres como están ahora en la edición. Las marcas no se tocan.' },
