@@ -47,7 +47,7 @@ const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const entero = (v, min, max, si) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.max(min, Math.min(max, Math.round(Number(v)))) : si);
 const srcValido = (s) => typeof s === 'string' && ((s.startsWith('escudos-pf/') && !s.includes('..') && s.length < 300) || /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s));
 const milesimas = (t) => Math.round(t * 1000) / 1000;
-function edicionLimpia(ed) {
+export function edicionLimpia(ed) {
     if (!ed || typeof ed.id !== 'string') return null;
     const vistos = new Set(['ninguno']);
     const equipos = (Array.isArray(ed.equipos) ? ed.equipos : [])

@@ -64,7 +64,7 @@ function flechaLimpia(f) {
     return { colores: a.colores, dibujo: a.dibujo, ...(a.franjas ? { franjas: a.franjas } : {}), cantidad: a.cantidad, sentido: a.sentido, borde: HEX.test(f?.borde ?? '') ? f.borde.toUpperCase() : FLECHA_NORMAL.borde };
 }
 const placaLimpia = (p) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, HEX.test(p?.[k] ?? '') ? p[k].toUpperCase() : v]));
-function edicionLimpia(ed) {
+export function edicionLimpia(ed) {
     if (!ed || typeof ed.id !== 'string') return null;
     const vistos = new Set();
     const jugadores = (Array.isArray(ed.jugadores) ? ed.jugadores : []).map(jugadorLimpio).filter((j) => j && !vistos.has(j.id) && vistos.add(j.id)).slice(0, MAX_JUGADORES);

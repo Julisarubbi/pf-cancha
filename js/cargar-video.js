@@ -86,7 +86,8 @@ export const claroV = (hex) => {
 // orden, vuelva y ya esté el mismo video con las anotaciones que tenía puestas»). Quedan en pfc:cargar-video:borradores,
 // por la dirección de la pantalla, con el nombre y el peso del archivo. El video no se guarda (pesa cientos de megas):
 // mientras no se recarga la página vuelve solo; si se recargó, se elige de nuevo el mismo y siguen las marcas.
-const CLAVE_BORRADORES = 'pfc:cargar-video:borradores', MAX_BORRADORES = 12;
+const CLAVE_BORRADORES = 'pfc:cargar-video:borradores';
+export const MAX_BORRADORES = 12;
 let enMano = null; // el último video abierto: { clave, archivo, audio, picos }
 function leerBorradores() {
     try {

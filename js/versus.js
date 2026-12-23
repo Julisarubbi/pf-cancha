@@ -35,7 +35,7 @@ const claveFoto = (ed, j) => `versus:${ed}:${j}`;
 const prefijoFotos = (ed) => `versus:${ed}:`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const nuevoId = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-function edicionLimpia(ed) {
+export function edicionLimpia(ed) {
     if (!ed || typeof ed.id !== 'string') return null;
     const segundos = (v) => (Array.isArray(v) ? v : []).filter((t) => Number.isFinite(t) && t >= 0).sort((a, b) => a - b);
     const meta = Number(ed.meta);

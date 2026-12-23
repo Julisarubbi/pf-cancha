@@ -931,9 +931,25 @@ Guardar en Archivos; en la compu, a Descargas). Lo común, en `js/compartir.js`.
 
 `#/respaldo` (`js/respaldo.js`, PF 17/12/2026): «Guardar todo» arma un archivo .json con todo lo de `localStorage` que
 empieza con `pfc:` y los tres almacenes (rondas, audios con sus muestras en base64 y fotos como data URL); en el
-celular se guarda con el menú de compartir (iCloud Drive), en la compu va a Descargas. «Recuperar un respaldo»
-reemplaza todo lo de ese equipo por lo del archivo (la base, todo junto: si falla, no se toca nada). El inicio
+celular se guarda con el menú de compartir (iCloud Drive), en la compu va a Descargas. «Reemplazar todo», abajo y aparte,
+borra lo de ese equipo y deja lo del archivo (la base, todo junto: si falla, no se toca nada). El inicio
 recuerda guardar uno si hay algo guardado y pasaron 30 días (`pfc:respaldo:ultimo`, `pfc:respaldo:desde`).
+
+**«Sumar un respaldo»** (`js/sumar-respaldo.js`, PF 22/12/2026: «siempre prioricemos el sumar, más que reemplazar»): agrega
+lo del archivo a lo que ya hay, para pasar lo de la compu al celular y, a la vuelta, lo del celular a la compu. Antes de
+sumar muestra qué entra y qué está en los dos lados.
+
+- Una edición (con sus fotos), una ronda (con su audio), un jugador del taller o una gráfica: si no está, entra; si está
+  igual, nada; si cambió, **quedan las dos** y la que llega dice «(del respaldo)». Ahí mismo se puede elegir «La de acá» o
+  «La del respaldo» (entonces la de acá va a la papelera). «Igual» es por el contenido (`huella`), no por el id.
+- Lo que es uno solo (los colores de un club, los números corregidos de un Top, una formación, la foto de un jugador de
+  MapaFut): si es distinto queda lo de acá, salvo que se elija lo del respaldo.
+- Las preferencias (formato del video, relojes, micrófono…) y la papelera no se suman. Una clave de `localStorage` nueva
+  se suma sola si acá no hay nada; si es una preferencia o una lista de ediciones, va en `PREFERENCIAS` o `EDICIONES`.
+- La copia lleva el id de la otra más `zz` y diez letras de su huella, así sumar dos veces lo mismo no duplica.
+  `pfc:respaldo:sumado` guarda con qué huella entró cada cosa: con eso dice cuál es la más nueva.
+- El archivo se lee de a pedazos (uno de 458 MB, con 116 MB de memoria). Si se corta por falta de lugar, lo de acá queda
+  como estaba, y sumar de nuevo el mismo archivo sigue con lo que falta.
 
 ## Actualizar los planteles
 

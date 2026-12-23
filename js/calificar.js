@@ -61,7 +61,7 @@ const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().to
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const jugadorLimpio = (j) => (j && typeof j.id === 'string' ? { id: j.id.slice(0, 40), nombre: texto(j.nombre, 30), ...(typeof j.taller === 'string' ? { taller: j.taller.slice(0, 40) } : {}) } : null);
 const placaLimpia = (p) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, HEX.test(p?.[k] ?? '') ? p[k].toUpperCase() : v]));
-function edicionLimpia(ed) {
+export function edicionLimpia(ed) {
     if (!ed || typeof ed.id !== 'string') return null;
     const vistos = new Set();
     const jugadores = (Array.isArray(ed.jugadores) ? ed.jugadores : []).map(jugadorLimpio).filter((j) => j && !vistos.has(j.id) && vistos.add(j.id)).slice(0, MAX_JUGADORES);

@@ -15,7 +15,7 @@ import { modoParaSonar } from './limpio.js';
 
 const CLAVE = 'pfc:sonidos';
 const CLAVE_PISTAS = 'pfc:efectos:pistas';
-const MAX_PISTAS = 60; // las últimas, una por hincha
+export const MAX_PISTAS = 60; // las últimas, una por hincha
 const MUESTRAS = 44100; // por segundo: lo que usa CapCut y cualquier editor
 const COLA = 1.5; // segundos de silencio después del último sonido
 const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav', pop: 'sonidos/cheek-pop.wav' };

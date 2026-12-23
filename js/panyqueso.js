@@ -129,6 +129,8 @@ function guardarEdiciones(lista, m = M) {
         return false;
     }
 }
+// La limpieza de una edición de cada juego, para compararla con la de un respaldo (js/sumar-respaldo.js).
+export const limpiarDeMotor = (id) => (ed) => edicionLimpia(ed, id === MOTOR_IDEAL.id ? MOTOR_IDEAL : MOTOR_PYQ);
 const edicionDe = (id, m = M) => ediciones(m).find((e) => e.id === id) ?? null;
 function cambiarEdicion(id, cambio) {
     const lista = ediciones();

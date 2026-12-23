@@ -335,6 +335,31 @@ export async function reemplazarTodo({ rondas, audios, fotos }) {
     });
 }
 export { textoDe as fotoComoTexto };
+// Para sumar un respaldo (js/sumar-respaldo.js): qué hay en cada almacén (solo las claves), una foto como está guardada, y
+// poner cosas sin vaciar nada (todo lo de un pedido, junto).
+export async function clavesDeTodo() {
+    const db = await base();
+    return new Promise((ok, mal) => {
+        const tx = db.transaction([RONDAS, AUDIOS, FOTOS], 'readonly');
+        const sale = {};
+        for (const [nombre, almacen] of [['rondas', RONDAS], ['audios', AUDIOS], ['fotos', FOTOS]]) {
+            const pedido = tx.objectStore(almacen).getAllKeys();
+            pedido.onsuccess = () => (sale[nombre] = pedido.result ?? []);
+        }
+        tx.oncomplete = () => ok(sale);
+        tx.onerror = tx.onabort = () => mal(tx.error);
+    });
+}
+export const leerFotoCruda = (clave) => hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).get(clave));
+export function ponerEnLaBase({ rondas = [], audios = [], fotos = [], sacarFotos = [] }) {
+    pedirQueDuren();
+    return hacer([RONDAS, AUDIOS, FOTOS], 'readwrite', (tx) => {
+        for (const x of rondas) tx.objectStore(RONDAS).put(x);
+        for (const x of audios) tx.objectStore(AUDIOS).put(x);
+        for (const x of fotos) tx.objectStore(FOTOS).put({ ...x, foto: imagenDe(x.foto) });
+        for (const clave of sacarFotos) tx.objectStore(FOTOS).delete(clave);
+    });
+}
 
 // ---------- Guardar en Archivos y volver a abrirla ----------
 // Un solo archivo .json con todo, el audio incluido, por si se cambia de celular o el navegador vacía lo guardado.

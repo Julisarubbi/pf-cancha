@@ -1,5 +1,6 @@
 // El respaldo (PF, 17/12/2026): todo lo de PF Cancha en un solo archivo .json, para guardarlo en iCloud Drive y
 // recuperarlo si se cambia de celular, se borra la app o el navegador vacía lo guardado. Pantalla: #/respaldo.
+// «Sumar un respaldo» (PF, 22/12/2026) agrega lo del archivo sin borrar nada: js/sumar-respaldo.js.
 //
 // Adentro va todo lo guardado en localStorage con «pfc:» (ediciones, listas, ajustes, papelera, pistas de efectos) y
 // los tres almacenes de la base pf-cancha: rondas, audios (las muestras, en base64) y fotos (como data URL). Recuperar
@@ -12,6 +13,7 @@ import { puedeCompartir, bajarArchivo } from './sonidos.js';
 
 export const FORMATO_RESPALDO = 'pf-cancha-respaldo';
 const VERSION = 1;
+export { VERSION as VERSION_RESPALDO };
 const ULTIMO = 'pfc:respaldo:ultimo'; // cuándo se guardó el último
 const DESDE = 'pfc:respaldo:desde'; // desde cuándo se usa la app en este equipo (para el primer recordatorio)
 const DIAS_RECORDAR = 30;
@@ -20,6 +22,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
 const enCompu = () => matchMedia('(pointer: fine)').matches;
+const ACA = () => (enCompu() ? 'esta compu' : 'este celular');
 const leerNumero = (clave) => {
     try {
         return Number(localStorage.getItem(clave)) || 0;
@@ -49,7 +52,7 @@ function audioATexto(a) {
     }
     return sale;
 }
-function audioDeTexto(a) {
+export function audioDeTexto(a) {
     const sale = {};
     for (const [k, v] of Object.entries(a)) {
         if (v && typeof v === 'object' && typeof v.bytes === 'string' && VISTAS[v.tipo]) {
@@ -156,19 +159,27 @@ export async function pantallaRespaldo(app) {
 <section class="pagina respaldo">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">Respaldo</h1>
-  <p class="bajada">Todo lo de PF Cancha en un solo archivo: rondas con su audio, ediciones, fotos, listas y ajustes. Guardalo en iCloud Drive: si se borra la app o cambiás de ${enCompu() ? 'equipo' : 'celular'}, lo recuperás con «Recuperar un respaldo».</p>
+  <p class="bajada">Todo lo de PF Cancha en un solo archivo: rondas con su audio, ediciones, fotos, listas y ajustes. Guardalo en iCloud Drive: si se borra la app o cambiás de ${enCompu() ? 'equipo' : 'celular'}, lo recuperás. Y sirve para pasar lo de la compu al celular, o al revés.</p>
   <p class="nota respaldo-ultimo">${ultimo ? `Último respaldo: ${esc(new Date(ultimo).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }))}.` : 'Todavía no guardaste ningún respaldo.'}</p>
   <div class="respaldo-botones">
     <button class="boton" type="button" id="respaldo-guardar">Guardar todo</button>
-    <label class="boton gris">Recuperar un respaldo<input id="respaldo-archivo" type="file" accept=".json,application/json" hidden></label>
+    <label class="boton gris">Sumar un respaldo<input id="respaldo-sumar" type="file" accept=".json,application/json" hidden></label>
   </div>
   <p class="ronda-nota respaldo-nota" id="respaldo-nota" role="status" hidden></p>
+  <div id="respaldo-plan" class="respaldo-plan" hidden></div>
+  <div class="respaldo-aparte" id="respaldo-aparte"><p><b>Reemplazar todo</b>Borra lo que hay en ${ACA()} y deja solo lo del respaldo. Es para un equipo nuevo o vacío.</p>
+    <label class="boton gris">Reemplazar<input id="respaldo-archivo" type="file" accept=".json,application/json" hidden></label></div>
 </section>`;
     const nota = document.getElementById('respaldo-nota');
     const decir = (texto, mal) => {
         nota.hidden = false;
         nota.classList.toggle('rojo', !!mal);
         nota.textContent = texto;
+    };
+    document.getElementById('respaldo-sumar').onchange = (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) sumar(archivo, decir);
     };
     const boton = document.getElementById('respaldo-guardar');
     const listo = () => {
@@ -210,7 +221,7 @@ export async function pantallaRespaldo(app) {
         }
         const cuando = datos.fecha ? new Date(datos.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'sin fecha';
         const rondas = datos.rondas.filter((r) => !r.borrada).length;
-        if (!confirm(`¿Recuperar el respaldo del ${cuando} (${rondas} ${rondas === 1 ? 'ronda' : 'rondas'}, ${datos.fotos.length} ${datos.fotos.length === 1 ? 'foto' : 'fotos'})? Reemplaza TODO lo que hay ahora en este ${enCompu() ? 'equipo' : 'celular'}. Si querés conservar algo de lo de ahora, primero tocá «Guardar todo».`)) return;
+        if (!confirm(`¿Recuperar el respaldo del ${cuando} (${rondas} ${rondas === 1 ? 'ronda' : 'rondas'}, ${datos.fotos.length} ${datos.fotos.length === 1 ? 'foto' : 'fotos'})? Reemplaza TODO lo que hay ahora en este ${enCompu() ? 'equipo' : 'celular'}. Si querés conservar lo de ahora, cancelá y usá «Sumar un respaldo».`)) return;
         try {
             await recuperarRespaldo(datos);
         } catch (err) {
@@ -218,6 +229,105 @@ export async function pantallaRespaldo(app) {
         }
         decir('Listo: se recuperó el respaldo. Recargando…');
         setTimeout(() => location.reload(), 900);
+    };
+}
+
+// ---------- Sumar un respaldo ----------
+// Lee el archivo, muestra qué entra y qué está en los dos lados, y con «Sumar» lo agrega.
+const varios = (n, uno, muchos) => `${n} ${n === 1 ? uno : muchos}`;
+const lugarLleno = (e) => (e?.name === 'QuotaExceededError' ? 'no hay lugar. Liberá espacio y volvé a sumar el mismo archivo: sigue con lo que falta' : e?.message || e);
+let sumando = 0; // el pedido de ahora: si se cambia de pantalla o se elige otro archivo, el de antes no pinta más
+async function sumar(archivo, decir) {
+    const este = ++sumando;
+    const caja = document.getElementById('respaldo-plan');
+    const sigue = () => este === sumando && caja.isConnected;
+    const avance = (que) => (x) => sigue() && decir(`${que} ${Math.round(x * 100)} %`);
+    const ocupar = (si) => document.querySelectorAll('.respaldo-botones .boton, .respaldo-aparte .boton').forEach((b) => {
+        b.classList.toggle('apagado', si);
+        const adentro = b.matches('button') ? b : b.querySelector('input');
+        adentro.disabled = si;
+    });
+    caja.hidden = true;
+    ocupar(true);
+    decir('Abriendo el respaldo…');
+    let S, plan;
+    try {
+        S = await import('./sumar-respaldo.js');
+        const respaldo = await S.abrirRespaldo(archivo, avance('Abriendo el respaldo…'));
+        plan = await S.planDeSuma(respaldo, avance('Comparando con lo que tenés…'));
+    } catch (e) {
+        if (sigue()) {
+            ocupar(false);
+            decir(e?.message || String(e), true);
+        }
+        return;
+    }
+    if (!sigue()) return;
+    ocupar(false);
+    pintarPlan(caja, plan, decir, async () => {
+        ocupar(true);
+        caja.hidden = true;
+        const cuidado = (e) => e.preventDefault();
+        addEventListener('beforeunload', cuidado);
+        try {
+            await S.sumarPlan(plan, avance('Sumando… No cierres PF Cancha.'));
+        } catch (e) {
+            if (sigue()) {
+                ocupar(false);
+                decir(`No se pudo sumar todo: ${lugarLleno(e)}. Lo que ya tenías sigue estando.`, true);
+            }
+            return;
+        } finally {
+            removeEventListener('beforeunload', cuidado);
+        }
+        if (!sigue()) return location.reload(); // las pantallas abiertas todavía tienen lo de antes
+        decir('Listo: se sumó el respaldo. Lo que ya tenías sigue estando.');
+        caja.innerHTML = '<button class="boton" type="button" id="respaldo-listo">Ir a los juegos</button>';
+        caja.hidden = false;
+        document.getElementById('respaldo-listo').onclick = () => {
+            location.hash = '#/';
+            location.reload();
+        };
+    });
+}
+const MAX_NOMBRES = 8;
+function pintarPlan(caja, plan, decir, alSumar) {
+    const nuevas = plan.cosas.filter((c) => c.que === 'nueva'), distintas = plan.cosas.filter((c) => c.que === 'distinta');
+    const { sueltas } = plan;
+    const cuando = plan.fecha ? new Date(plan.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) : 'sin fecha';
+    const enPapelera = plan.enPapelera ? ` ${varios(plan.enPapelera, 'cosa está', 'cosas están')} en la papelera de ${ACA()}: si ${plan.enPapelera === 1 ? 'la' : 'las'} querés, recuperá${plan.enPapelera === 1 ? 'la' : 'las'} de ahí.` : '';
+    if (!nuevas.length && !distintas.length && !sueltas.nuevas.length && !sueltas.distintas.length) {
+        caja.hidden = true;
+        return decir(`No hay nada para sumar: ${ACA()} ya tiene todo lo de este respaldo (${cuando}).${enPapelera}`);
+    }
+    decir(`Respaldo del ${cuando}. Todavía no se sumó nada.${plan.iguales ? ` ${varios(plan.iguales, 'cosa ya la tenés igual', 'cosas ya las tenés iguales')}.` : ''}${enPapelera}`);
+    const grupos = new Map();
+    for (const c of nuevas) grupos.set(c.grupo, [...(grupos.get(c.grupo) ?? []), c]);
+    const nombres = (cs) => `${cs.slice(0, MAX_NOMBRES).map((c) => esc(c.nombre)).join(', ')}${cs.length > MAX_NOMBRES ? ` y ${cs.length - MAX_NOMBRES} más` : ''}`;
+    const filasNuevas = [...grupos].map(([g, cs]) => `<li><b>${esc(g)}</b><span>${cs.length}</span><small>${nombres(cs)}</small></li>`);
+    if (sueltas.nuevas.length) filasNuevas.push(`<li><b>Ajustes y fotos sueltas</b><span>${sueltas.nuevas.length}</span><small>Lo que elegiste o corregiste en cada juego y acá no estaba.</small></li>`);
+    const opciones = (nombre, i, cuales, elegida) => `<div class="respaldo-opciones" role="radiogroup" aria-label="${esc(nombre)}">${cuales.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === elegida}" data-elegir="${i}" data-valor="${v}">${t}</button>`).join('')}</div>`;
+    const dia = (f) => (f ? new Date(f).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+    const MAS = { respaldo: 'La del respaldo es la más nueva.', aca: 'La de acá es la más nueva.' };
+    const filasDistintas = distintas.map((c, i) => `<li><b>${esc(c.nombre)}</b><small>${esc(c.grupo)}${c.fecha ? ` · ${dia(c.fecha)}` : ''}${c.mas ? ` · ${MAS[c.mas]}` : ''}</small>${opciones(c.nombre, i, [['dos', 'Las dos'], ['aca', 'La de acá'], ['respaldo', 'La del respaldo']], c.opcion)}</li>`);
+    if (sueltas.distintas.length) filasDistintas.push(`<li><b>Ajustes y fotos sueltas</b><small>${varios(sueltas.distintas.length, 'cosa', 'cosas')}: colores de clubes, números del Top, formaciones o fotos de jugadores. Puede quedar una sola versión: la otra no se guarda.</small>${opciones('Ajustes y fotos sueltas', 'sueltas', [['aca', 'Los de acá'], ['respaldo', 'Los del respaldo']], sueltas.opcion)}</li>`);
+    caja.innerHTML = `
+${filasNuevas.length ? `<h2 class="rotulo">Entra</h2><ul class="respaldo-lista">${filasNuevas.join('')}</ul>` : ''}
+${filasDistintas.length ? `<h2 class="rotulo">Está en los dos lados, con cambios</h2>${distintas.length ? '<p class="respaldo-explica">Si quedan las dos, la que llega dice «(del respaldo)». Si te quedás con la del respaldo, la de acá va a la papelera.</p>' : ''}<ul class="respaldo-lista">${filasDistintas.join('')}</ul>` : ''}
+<div class="respaldo-botones"><button class="boton" type="button" data-sumar>Sumar</button><button class="boton gris" type="button" data-cancelar>Cancelar</button></div>`;
+    caja.hidden = false;
+    caja.onclick = (e) => {
+        const b = e.target.closest('[data-elegir]');
+        if (b) {
+            const de = b.dataset.elegir === 'sueltas' ? sueltas : distintas[Number(b.dataset.elegir)];
+            de.opcion = b.dataset.valor;
+            for (const x of b.parentElement.children) x.setAttribute('aria-checked', String(x === b));
+        }
+        if (e.target.closest('[data-cancelar]')) {
+            caja.hidden = true;
+            decir('No se sumó nada.');
+        }
+        if (e.target.closest('[data-sumar]')) alSumar();
     };
 }
 

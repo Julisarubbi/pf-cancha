@@ -1430,6 +1430,25 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .respaldo-botones .boton { flex: 1 1 220px; width: auto; margin: 0; height: 50px; cursor: pointer; }
 .respaldo-ultimo { text-align: left; }
 .respaldo-nota { margin-top: 12px; max-width: 560px; }
+.respaldo .boton.apagado { opacity: 0.45; pointer-events: none; }
+/* Sumar un respaldo: qué entra, y lo que está en los dos lados con sus opciones. */
+.respaldo-plan { max-width: 560px; }
+.respaldo-plan[hidden] { display: none; }
+.respaldo-plan .rotulo { margin: 22px 0 8px; }
+.respaldo-explica { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--suave); }
+.respaldo-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.respaldo-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 12px 14px; }
+.respaldo-lista li + li { border-top: 1px solid var(--borde); }
+.respaldo-lista b { font-size: 15px; overflow-wrap: anywhere; }
+.respaldo-lista span { font-size: 15px; font-weight: 700; color: var(--queda); }
+.respaldo-lista small { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; color: var(--suave); overflow-wrap: anywhere; }
+.respaldo-opciones { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 12px; background: var(--fondo); }
+.respaldo-opciones button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 9px; background: none; color: var(--suave); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.15; cursor: pointer; }
+.respaldo-opciones button[aria-checked="true"] { background: var(--queda); color: var(--fondo); }
+.respaldo-aparte { display: flex; align-items: center; gap: 14px; max-width: 560px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--borde); }
+.respaldo-aparte p { flex: 1; margin: 0; font-size: 13px; line-height: 1.4; color: var(--suave); }
+.respaldo-aparte b { display: block; font-size: 14px; }
+.respaldo-aparte .boton { flex: none; width: auto; height: 42px; margin: 0; padding: 0 16px; font-size: 14px; cursor: pointer; }
 .recordar-respaldo { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid #ffb02066; background: #1f1a0e; }
 .recordar-respaldo[hidden] { display: none; }
 .recordar-respaldo span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
