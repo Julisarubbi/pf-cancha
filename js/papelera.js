@@ -155,7 +155,7 @@ export async function pantallaPapelera(app) {
 <section class="pagina papelera">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo">Papelera</h1>
-  <p class="bajada">Lo que borrás (rondas, pistas de efectos, fotos de jugadores, ediciones y jugadores de «¿Qué equipo falta?») queda acá ${DIAS_EN_PAPELERA} días: lo podés recuperar. Después se borra solo.</p>
+  <p class="bajada">Lo que borrás queda acá ${DIAS_EN_PAPELERA} días y lo podés recuperar. Después se borra solo.</p>
   ${lista.length ? `<div class="papelera-lista">${filas}</div><button class="ronda-texto rojo papelera-vaciar" data-vaciar>Vaciar la papelera</button>` : '<p class="nota">La papelera está vacía.</p>'}
 </section>`;
     app.onclick = async (e) => {

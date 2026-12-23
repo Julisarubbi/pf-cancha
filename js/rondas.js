@@ -224,6 +224,21 @@ export function guardarFoto(clave, foto, extra = {}) {
     }
     return hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).put({ ...extra, clave, foto: imagen }));
 }
+// Lo que ocupan, en bytes: las que se usan y las que están en la papelera ('papelera:…'). De a una, sin tenerlas todas a la vez.
+export async function pesoDeFotos() {
+    const peso = { enUso: 0, enPapelera: 0 };
+    await hacer([FOTOS], 'readonly', (tx) => {
+        const pedido = tx.objectStore(FOTOS).openCursor();
+        pedido.onsuccess = () => {
+            const c = pedido.result;
+            if (!c) return;
+            const { clave, foto } = c.value;
+            peso[String(clave).startsWith('papelera:') ? 'enPapelera' : 'enUso'] += foto instanceof Blob ? foto.size : foto?.length ?? 0;
+            c.continue();
+        };
+    });
+    return peso;
+}
 // Todas las que empiezan con `prefijo` (por ejemplo 'lic:'), en el orden en que se subieron.
 export async function fotosQueEmpiezan(prefijo) {
     try {

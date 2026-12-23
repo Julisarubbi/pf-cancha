@@ -18,7 +18,7 @@
 // o 'ideal'), con los equipos, los duelos y las fotos de ese momento.
 
 import { PIEZAS, fichasDe, FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
-import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, minimoIdeal, alejaIdeal, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL } from './ideal-video.js';
+import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, minimoIdeal, alejaIdeal, PRESENTA, PRESENTA_MIN, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { coloresDeEscudo } from './juntos-video.js';
@@ -105,6 +105,8 @@ function edicionLimpia(ed, m = M) {
         suplentes: (Array.isArray(ed.suplentes) ? ed.suplentes : []).filter((x) => typeof x?.id === 'string' && /^sup-[a-z0-9]+$/.test(x.id)).slice(0, SUPLENTES_MAX).map((x) => ({ id: x.id, nombre: texto(x.nombre, 30) })),
         // Lo que dice el cartel del 11 ideal.
         titulo: texto(ed.titulo, 30),
+        // Y si arranca con la presentación (PF, 23/12/2026): sí, salvo que se la saque.
+        ...(m.dos ? {} : { presenta: ed.presenta !== false }),
         formacion: formacionPorClave(ed.formacion) ? ed.formacion : '4-3-3',
         pares: Math.max(PARES.min, Math.min(PARES.max, Math.round(Number(ed.pares)) || PARES.normal)),
         equipos: [equipoLimpio(ed.equipos?.[0], '#6CB4EE'), equipoLimpio(ed.equipos?.[1], '#E63946')],
@@ -198,7 +200,7 @@ function rondaDe(ed, fotos) {
         ...(suplentesDe(ed).length ? { suplentes: suplentesDe(ed).length } : {}),
         aciertos: [],
         entra: 0,
-        ...(M.dos ? {} : { zoomLibre: true }), // la cancha queda entera hasta que se marca el zoom (js/ideal-video.js)
+        ...(M.dos ? {} : { zoomLibre: true, ...(ed.presenta ? { presenta: 'cancha' } : {}) }), // la cancha queda entera hasta que se marca el zoom (js/ideal-video.js)
         fin: Infinity
     };
 }
@@ -322,7 +324,7 @@ const NOTA_OTRA = 'Los números de atrás para adelante, sin el arquero: tienen 
 function pantallaEdicion(app, ed0) {
     let escribiendo = false; // «+ Otra» abierto
     let fotos = new Map();
-    let turno = 0;
+    let turno = 0, mirar = false; // mirar: la presentación, andando
     const pintar = () => {
         const ed = edicionDe(ed0.id);
         if (!ed) return (location.hash = `#/${M.id}`);
@@ -369,6 +371,8 @@ function pantallaEdicion(app, ed0) {
       <div class="cat-bloque-cabeza"><h2><span>1</span>${M.dos ? 'Los equipos' : 'El equipo'}</h2></div>
       <p class="cat-bloque-nota">${M.dos ? 'El de la izquierda y el de la derecha: van en el cartel de arriba y en el aro de cada jugador.' : 'Va en el cartel de arriba y en el aro de cada jugador.'} Al elegir la bandera o el escudo, el color sale de ahí (lo podés cambiar).</p>
       ${M.dos ? '' : `<label class="cat-campo pyq-nombre"><span>Lo que dice el cartel</span><input type="text" id="pyq-titulo" value="${esc(ed.titulo)}" placeholder="MI 11 IDEAL" maxlength="30"></label>`}
+      ${M.dos ? '' : `<div class="pyq-presenta"><span>La presentación</span><div class="filtros"><button type="button" class="chip${ed.presenta ? ' activo' : ''}" data-presenta="si" aria-pressed="${ed.presenta}">Se arma la cancha</button><button type="button" class="chip${ed.presenta ? '' : ' activo'}" data-presenta="no" aria-pressed="${!ed.presenta}">Sin presentación</button></div></div>
+      <p class="cat-bloque-nota">${ed.presenta ? `Arranca con el título en grande, que sube mientras se levanta la cancha y aparecen los lugares: ${String(PRESENTA).replace('.', ',')} segundos (menos, si al primero lo nombra enseguida). Mirala en «Al empezar».` : 'Arranca directo con la cancha entera.'}</p>`}
       <div class="pyq-equipos${M.dos ? '' : ' uno'}">${equipo(ed.equipos[0], 0)}${M.dos ? equipo(ed.equipos[1], 1) : ''}</div>
     </section>
     <section class="cat-bloque">
@@ -424,7 +428,7 @@ function pantallaEdicion(app, ed0) {
         if (!M.dos) {
             // El 11 ideal: la cancha vacía; la cámara en el segundo puesto, ya dicho; o todos dichos, ya alejada.
             const orden = todosIdeal(r);
-            if (vistaEstado === 'presentacion') return { r, t: 0.3 };
+            if (vistaEstado === 'presentacion') return { r, t: r.presenta ? PRESENTA + 0.1 : 0.3, desde: r.presenta ? 0 : null };
             const hasta = vistaEstado === 'duelo' ? 2 : orden.length;
             r.aciertos = momentosIdeal(r, orden.slice(0, hasta).map((k) => ({ k, cat: 0, momento: 0 })));
             if (vistaEstado === 'duelo') return { r, t: r.aciertos[1].momento + 0.4 };
@@ -445,10 +449,21 @@ function pantallaEdicion(app, ed0) {
         const yo = ++turno;
         const lienzo = document.getElementById('pyq-vista');
         if (!lienzo) return;
-        const { r, t } = rondaVista();
+        const { r, t, desde = null } = rondaVista();
         await prepararPanYQueso(r);
         if (yo !== turno || !lienzo.isConnected) return;
-        M.dibujar(lienzo.getContext('2d'), t, r, r.aciertos);
+        const x = lienzo.getContext('2d');
+        if (desde === null || !mirar || matchMedia('(prefers-reduced-motion: reduce)').matches) return M.dibujar(x, t, r, r.aciertos);
+        // La presentación se ve andando, una vez.
+        mirar = false;
+        const t0 = performance.now();
+        const cuadro = () => {
+            if (yo !== turno || !lienzo.isConnected) return;
+            const va = Math.min(t, desde + (performance.now() - t0) / 1000);
+            M.dibujar(x, va, r, r.aciertos);
+            if (va < t) requestAnimationFrame(cuadro);
+        };
+        cuadro();
     };
     let luego = 0;
     const vistaLuego = () => {
@@ -483,6 +498,7 @@ function pantallaEdicion(app, ed0) {
         if (!b) return;
         if (b.dataset.vista) {
             vistaEstado = b.dataset.vista;
+            mirar = true;
             for (const x of document.querySelectorAll('[data-vista]')) x.classList.toggle('activo', x === b);
             return pintarVista();
         }
@@ -517,6 +533,12 @@ function pantallaEdicion(app, ed0) {
         }
         if (b.dataset.letraSola !== undefined) {
             cambiarEdicion(ed0.id, (ed) => delete ed.equipos[b.dataset.letraSola].letra);
+            return pintar();
+        }
+        if (b.dataset.presenta) {
+            cambiarEdicion(ed0.id, (ed) => (ed.presenta = b.dataset.presenta === 'si'));
+            vistaEstado = 'presentacion';
+            mirar = true;
             return pintar();
         }
         if (b.dataset.dt !== undefined) {
@@ -991,7 +1013,7 @@ function guardarLaRonda(g) {
     const fecha = p?.fecha ?? Date.now();
     const entra = Math.max(0, seg(g.t0));
     const { enVivo, ...deLaRonda } = g.base; // en la ronda guardada ya se sabe cuándo dijo a cada uno
-    const base = { ...deLaRonda, entra, ...(a.zoom && !a.zoomSolo ? { zoom: Math.max(0, seg(a.zoom)) } : {}) };
+    const base = { ...deLaRonda, entra, ...(a.zoom && !a.zoomSolo ? { zoom: Math.max(deLaRonda.presenta ? entra + PRESENTA : 0, seg(a.zoom)) } : {}) }; // si tocó ACERCAR durante la presentación, se acercó al terminar
     // Cada elección, cuando el hincha lo dijo (el toque, menos lo que tarda el dedo), pero nunca antes de que se vea
     // su duelo.
     const marcas = a.elegidos.map((x) => {
@@ -1099,7 +1121,9 @@ async function cargarVideo(app, ed) {
             // La cancha está entera desde el principio del video (o desde que se marca) y se acerca donde se marca, con ACERCAR en el panel.
             momentos: [
                 { id: 'zoom', oculto: true, texto: 'ACERCAR', linea: 'se acerca' },
-                { id: 'cancha', texto: 'APARECE LA CANCHA', tecla: 'A', linea: 'aparece la cancha', que: 'Si no lo marcás, está desde el principio del video' }
+                base.presenta
+                    ? { id: 'cancha', texto: 'ARRANCA LA PRESENTACIÓN', tecla: 'A', linea: 'presentación', que: 'Si no lo marcás, arranca con el video' }
+                    : { id: 'cancha', texto: 'APARECE LA CANCHA', tecla: 'A', linea: 'aparece la cancha', que: 'Si no lo marcás, está desde el principio del video' }
             ],
             // Su propio panel: LO DIJO, para el que va, y un botón por cada suplente, que se pueden decir en cualquier momento.
             libre: {
@@ -1129,7 +1153,7 @@ async function cargarVideo(app, ed) {
                 deAntes: (m) => (m.tipo === 'si' && lista[m.k] ? { q: lista[m.k].q } : null)
             },
             textos: {
-                bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado: arranca entera y se acerca donde vos querés. Cada vez que el hincha nombra al del puesto que va, tocás LO DIJO: la cámara se queda con él hasta el que sigue y, al terminar cada parte, repasa cómo quedó. Después lo ajustás en Rondas y armás el video.',
+                bajada: `Para un video que ya grabaste. Lo mirás con la cancha al lado: arranca ${base.presenta ? 'con la presentación, queda entera' : 'entera'} y se acerca donde vos querés. Cada vez que el hincha nombra al del puesto que va, tocás LO DIJO: la cámara se queda con él hasta el que sigue y, al terminar cada parte, repasa cómo quedó. Después lo ajustás en Rondas y armás el video.`,
                 nota: 'Son los puestos en el orden de la cámara: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros.',
                 paso1: `Cuando nombra al que va, LO DIJO${banco.length ? '; si es un suplente, el suyo' : ''}. La cámara se queda con él y pasa sola al que sigue; si querés manejarla vos, los amarillos`,
                 va: (marcas) => {
@@ -1151,7 +1175,9 @@ async function cargarVideo(app, ed) {
                     else if (quien(a.d.q)) marcas.push({ k: indice(quien(a.d.q).q), cat: 0, toque: a.toque, momento: a.momento, movido: false });
                 }
                 const primera = marcas.length ? Math.min(...marcas.map((x) => x.momento)) : Infinity;
-                const r = { ...base, entra: Math.max(0, Math.min(momentos?.cancha ?? 0, primera - antes)), ...(Number.isFinite(zoom) ? { zoom } : {}) };
+                // Con presentación, tiene que entrar antes de que la cámara se acerque (si hay lugar).
+                const conPres = Math.min(primera - ZOOM_IDEAL - MIN_IDEAL, zoom ?? Infinity) - PRESENTA_MIN;
+                const r = { ...base, entra: Math.max(0, Math.min(momentos?.cancha ?? 0, base.presenta && conPres >= 0 ? conPres : primera - antes)), ...(Number.isFinite(zoom) ? { zoom } : {}) };
                 r.aciertos = momentosIdeal(r, marcas);
                 r.fin = r.aciertos.length === lista.length ? Math.max(final < 1e8 ? final : 0, finCompleto(r, r.aciertos)) : final;
                 return r;

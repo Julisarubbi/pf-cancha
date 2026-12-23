@@ -15,10 +15,11 @@
 // y después los suplentes: `suplentes`, cuántos son), aciertos [{ k, momento, pasa?, repaso? }] (k: el lugar, en el orden en que
 // los dijo; pasa: cuándo la cámara lo deja para ir al que sigue; repaso: cuándo se abre para mostrar cómo quedó esa parte; los
 // dos, si se marcaron), repasos (false: sin los que salen solos), entra (cuándo aparece la cancha), zoom (cuándo se acerca la cámara al primero, si se marcó), zoomLibre (las rondas
-// desde el 23/12/2026: la cancha queda entera hasta el zoom) y fin (si terminó antes de decirlos todos).
+// desde el 23/12/2026: la cancha queda entera hasta el zoom), presenta ('cancha': arranca con la presentación, ver ahí) y fin
+// (si terminó antes de decirlos todos).
 
 import { MAGENTA } from './motor-magenta.js';
-import { PIEZAS, fichasDe, lugaresDe, formacionDe, LUGAR_DT } from './panyqueso-video.js';
+import { PIEZAS, fichasDe, lugaresDe, formacionDe, letraDe, LUGAR_DT } from './panyqueso-video.js';
 
 const { E, X, quad, texto, inclinado, insignia, ficha, cancha, colorDe, av, eo, eio } = PIEZAS;
 
@@ -61,6 +62,8 @@ export function esperaIdeal(r, dichos) {
 // ALEJA. En la cancha, mientras se juega (r.enVivo), no se sabe cuándo va a decir al que sigue: ahí va enseguida y espera.
 export const ENTRA = 0.8, ZOOM = 0.8, MIN = 0.3, QUEDA = 0.45, PASA = 0.6, ALEJA = 1;
 const AIRE = 0.5;
+// La presentación, entera, y lo menos que puede durar (va más rápido si el primero viene enseguida; ver «La presentación»).
+export const PRESENTA = 2.6, PRESENTA_MIN = 1.5;
 // Los que nombra seguido (PF, 23/12/2026: «nombra muy rápido a todos… Suárez me termina apareciendo 2 segundos después»): si
 // entre uno y otro hay menos de RAPIDO (lo justo que la cámara necesita: 1,35 s), no llega a ir de a uno. Ahí muestra la
 // línea entera, y cada uno aparece justo cuando lo dice. Nunca a dos solos («siento como que queda mal»: Godín y Lugano, con
@@ -75,14 +78,20 @@ const saleDesde = (r, ultimo, primero) => (ultimo === undefined ? { sale: saleEl
 // Cuándo sale la cámara de la cancha entera, si al primero lo dice en `primero` (Infinity: todavía no dijo a nadie). Nunca
 // tan tarde que no llegue.
 function saleElPrimero(r, primero = Infinity) {
-    const piso = (r.entra ?? 0) + ENTRA, justo = primero - MIN - ZOOM;
+    const piso = quedaEntera(r), justo = primero - MIN - ZOOM;
     if (Number.isFinite(r.zoom)) return Math.max(piso, Math.min(r.zoom, justo));
-    return r.zoomLibre ? Math.max(piso, justo - AIRE) : piso;
+    if (!r.zoomLibre) return piso;
+    // Con presentación, si hay poco tiempo sale un poco más tarde (sin el AIRE): así la presentación entra completa.
+    const quiere = justo - AIRE;
+    return Math.max(piso, r.presenta ? Math.min(justo, Math.max(quiere, (r.entra ?? 0) + PRESENTA)) : quiere);
 }
+// Hasta cuándo, al menos, la cancha está entera. Jugando no se sabe cuándo va a nombrar al primero: la presentación va
+// completa.
+const quedaEntera = (r) => (r.entra ?? 0) + (r.enVivo && r.presenta ? PRESENTA : ENTRA);
 // Lo más temprano que puede aparecer el que sigue, con estas marcas ya puestas.
 export function minimoIdeal(r, antes) {
     const ultimo = tiemposIdeal(r, antes).filter((x) => Number.isFinite(x.m)).at(-1)?.m;
-    if (ultimo === undefined) return (r.entra ?? 0) + ENTRA + ZOOM + MIN; // el primero: la cámara sale cuando haga falta
+    if (ultimo === undefined) return quedaEntera(r) + ZOOM + MIN; // el primero: la cámara sale cuando haga falta
     return ultimo + SEGUIDOS;
 }
 // Por dónde va la cámara: [{ k, sale, viaje, llega, m, ks?, con? }] (ks: si son varios seguidos, todos los que muestra, con la línea entera; con: no
@@ -97,7 +106,7 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
     for (const a of [...(marcas ?? [])].filter((x) => todos.has(x.k)).sort((x, y) => x.momento - y.momento)) {
         if (enOrden.some((x) => x.k === a.k)) continue;
         const antes = enOrden.at(-1)?.m;
-        enOrden.push({ ...a, m: antes === undefined ? Math.max(a.momento, (r.entra ?? 0) + ENTRA + ZOOM + MIN) : Math.max(a.momento, antes + SEGUIDOS) });
+        enOrden.push({ ...a, m: antes === undefined ? Math.max(a.momento, quedaEntera(r) + ZOOM + MIN) : Math.max(a.momento, antes + SEGUIDOS) });
     }
     const primero = enOrden[0]?.m;
     for (const [i, a] of enOrden.entries()) {
@@ -307,10 +316,31 @@ function comoQueda(cam, p) {
 
 // ---------- El cartel: la insignia, «MI 11 IDEAL» y el equipo, con la raya de su color ----------
 const CARTEL = { alto: 84, aire: 22 };
-function encabezado(c, r) {
+// Qué dice y dónde va cada cosa: la insignia, el título (`tp`, su letra) y el equipo.
+function delCartel(c, r) {
     const eq = r.equipos?.[0] ?? {};
-    const col = colorDe(eq);
-    const ancho = E.Wb / (1 + E.d) - 10, alto = CARTEL.alto, y = E.yt - CARTEL.aire - alto / 2, x0 = E.cx - ancho / 2;
+    const ancho = E.Wb / (1 + E.d) - 10, alto = CARTEL.alto, y = E.yt - CARTEL.aire - alto / 2;
+    const titulo = String(r.titulo ?? '').trim().toUpperCase() || 'MI 11 IDEAL';
+    const segundo = [String(eq.nombre ?? '').trim().toUpperCase(), String(eq.anio ?? '').trim()].filter(Boolean).join(' ');
+    const lado = 22, aire = 14;
+    let tp = 40;
+    const medir = () => {
+        c.font = `${tp}px Anton`;
+        const w1 = c.measureText(titulo).width;
+        c.font = `${Math.round(tp * 0.7)}px Anton`;
+        const w2 = segundo ? c.measureText(segundo).width : 0;
+        return { w1, w2, total: lado * 2 + aire + w1 + (segundo ? 14 + w2 : 0) };
+    };
+    let m = medir();
+    while (m.total > ancho - 60 && tp > 18) {
+        tp -= 1;
+        m = medir();
+    }
+    return { eq, ancho, alto, y, yc: y - 3.5, titulo, segundo, tp, lado, w1: m.w1, w2: m.w2, xi: E.cx - m.total / 2 + lado, xt: E.cx - m.total / 2 + lado * 2 + aire };
+}
+function encabezado(c, r) {
+    const { eq, ancho, alto, y, yc, titulo, segundo, tp, lado, w1, xi, xt } = delCartel(c, r);
+    const col = colorDe(eq), x0 = E.cx - ancho / 2;
     const d = (Math.tan(Math.PI / 18) * alto) / 2;
     c.save();
     c.save();
@@ -330,39 +360,155 @@ function encabezado(c, r) {
     c.fillStyle = col;
     c.fillRect(x0 - 20, y + alto / 2 - 7, ancho + 40, 7);
     c.restore();
-    const titulo = String(r.titulo ?? '').trim().toUpperCase() || 'MI 11 IDEAL';
-    const nombre = String(eq.nombre ?? '').trim().toUpperCase();
-    const anio = String(eq.anio ?? '').trim();
-    const segundo = [nombre, anio].filter(Boolean).join(' ');
-    const yc = y - 3.5, lado = 22, aire = 14;
-    let tp = 40;
-    const medir = () => {
-        c.font = `${tp}px Anton`;
-        const w1 = c.measureText(titulo).width;
-        c.font = `${Math.round(tp * 0.7)}px Anton`;
-        const w2 = segundo ? c.measureText(segundo).width : 0;
-        return { w1, w2, total: lado * 2 + aire + w1 + (segundo ? 14 + w2 : 0) };
-    };
-    let m = medir();
-    while (m.total > ancho - 60 && tp > 18) {
-        tp -= 1;
-        m = medir();
-    }
-    let ix = E.cx - m.total / 2;
-    insignia(c, eq, ix + lado, yc, lado);
-    ix += lado * 2 + aire;
+    insignia(c, eq, xi, yc, lado);
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     c.font = `${tp}px Anton`;
     const sube = c.measureText('H').actualBoundingBoxAscent / 2;
     c.fillStyle = '#FFFFFF';
-    c.fillText(titulo, ix, yc + sube);
+    c.fillText(titulo, xt, yc + sube);
     if (segundo) {
         c.font = `${Math.round(tp * 0.7)}px Anton`;
         c.fillStyle = col;
-        c.fillText(segundo, ix + m.w1 + 14, yc + sube);
+        c.fillText(segundo, xt + w1 + 14, yc + sube);
     }
     c.restore();
+}
+
+// ---------- La presentación ----------
+// «Se arma la cancha» (PF, 23/12/2026, que la eligió entre dos: «la opción B me gustó mucho»). En grande, encima de la
+// grabación, entra la bandera dando una vuelta, se abre la placa con el título y baja la del equipo. Después todo eso sube y
+// se achica hasta ser el cartel de siempre, la cancha se levanta desde abajo y los once lugares aparecen de a uno, desde el
+// arquero. Termina exactamente como está la cancha entera, vacía: de ahí sigue la cámara.
+// Es de la ronda (r.presenta) y arranca con ella (r.entra). Dura PRESENTA; si la cámara sale antes para el primero, va más
+// rápido, y si no llega ni a PRESENTA_MIN no hay tiempo de verla: arranca con la cancha, como siempre. Las respuestas no se
+// corren por la presentación.
+const TITULO = { bandera: 0.42, placa: [0.12, 0.3], equipo: [0.34, 0.28], sube: 1.05, viaja: 0.5 };
+const ARMA = { cancha: 1.13, dura: 0.55, lugar: 1.52, entre: 0.075 };
+// Cuánto dura en esta ronda: { dura, ritmo } (ritmo: 1, normal; menos, más rápido), o null si no va.
+export function presentacionIdeal(r, marcas = r.aciertos) {
+    if (!r.presenta) return null;
+    const hay = (tiemposIdeal(r, marcas)[0]?.sale ?? Infinity) - (r.entra ?? 0), dura = Math.min(PRESENTA, hay);
+    return dura < PRESENTA_MIN - 0.002 ? null : { dura, ritmo: dura / PRESENTA };
+}
+// Los sonidos: un woosh con el título y otro cuando sube, y un pop bajito con la placa y con cada lugar.
+export function eventosPresentacion(r, marcas = r.aciertos) {
+    const p = presentacionIdeal(r, marcas);
+    if (!p) return [];
+    const n = formacionDe(r).lugares.length, en = (t) => (r.entra ?? 0) + t * p.ritmo;
+    return [
+        { tipo: 'otra', t: en(0.02), vol: 0.7 },
+        { tipo: 'pop', t: en(0.3), vol: 0.8 },
+        { tipo: 'otra', t: en(TITULO.sube), vol: 0.7 },
+        ...Array.from({ length: n }, (_, i) => ({ tipo: 'pop', t: en(ARMA.lugar + i * ARMA.entre), vol: 0.45 }))
+    ];
+}
+const entre = (a, b, q) => a + (b - a) * q;
+const colorEntre = (a, b, q) => {
+    const n = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = n(a), y = n(b);
+    return `rgb(${x.map((v, i) => Math.round(entre(v, y[i], q))).join(',')})`;
+};
+// El título en grande que, al subir (va: 0 a 1), se convierte en el cartel de arriba: cada cosa va a su lugar.
+function tituloGrande(c, r, t, va) {
+    const F = delCartel(c, r), { eq, titulo, segundo } = F, col = colorDe(eq);
+    let letra = 150;
+    c.font = `${letra}px Anton`;
+    while (c.measureText(titulo).width > 830) c.font = `${--letra}px Anton`;
+    const w0 = Math.max(420, c.measureText(titulo).width + 110), h0 = letra * 1.42, y0 = 1050;
+    const arriba = Math.max(h0 / 2 + 78, c.measureText('H').actualBoundingBoxAscent / 2 + 122); // la bandera, montada en la placa sin pisar las letras
+    const w = entre(w0, F.ancho, va), h = entre(h0, F.alto, va), y = entre(y0, F.y, va), yc = y - 3.5 * va;
+    // La placa, que se abre desde el medio.
+    const abre = eo(av(t, ...TITULO.placa));
+    c.save();
+    c.beginPath();
+    c.rect(E.cx - 560 * abre, -900, 1120 * abre, 3400);
+    c.clip();
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)';
+    c.shadowBlur = entre(34, 24, va);
+    c.shadowOffsetY = entre(12, 8, va);
+    inclinado(c, E.cx + entre(14, 0, va), y + entre(16, 0, va), w, h, col);
+    c.restore();
+    inclinado(c, E.cx, yc, w, h - 7 * va, '#0B0B0B');
+    texto(c, titulo, entre(E.cx, F.xt + F.w1 / 2, va), yc, `${entre(letra, F.tp, va)}px Anton`, '#FFFFFF');
+    c.restore();
+    // El equipo: baja en su placa y, al subir, queda al lado del título, con su color en la letra. Sube último, para no
+    // cruzarse con el título.
+    const baja = eo(av(t, ...TITULO.equipo)), tarde = va * va;
+    if (segundo && baja > 0) {
+        c.save();
+        c.globalAlpha *= Math.min(1, baja * 1.5);
+        let grande = 64;
+        c.font = `${grande}px Anton`;
+        while (c.measureText(segundo).width > 640) c.font = `${--grande}px Anton`;
+        const wp = c.measureText(segundo).width + 70, x = entre(E.cx, F.xt + F.w1 + 14 + F.w2 / 2, va), yy = entre(y + h / 2 + 44 - (1 - baja) * 40, yc, tarde), placa = 1 - av(va, 0.25, 0.45);
+        if (placa > 0) {
+            c.save();
+            c.globalAlpha *= placa;
+            inclinado(c, x, yy, entre(wp, F.w2 + 30, va), entre(88, 44, va), col);
+            c.restore();
+        }
+        // En el cartel apoya en el mismo renglón que el título, que es más grande.
+        c.font = `${F.tp}px Anton`;
+        const renglon = c.measureText('H').actualBoundingBoxAscent / 2;
+        c.font = `${entre(grande, Math.round(F.tp * 0.7), va)}px Anton`;
+        c.fillStyle = colorEntre(letraDe(eq), col, av(va, 0.25, 0.5));
+        c.textAlign = 'center';
+        c.textBaseline = 'alphabetic';
+        c.fillText(segundo, x, yy + entre(c.measureText('H').actualBoundingBoxAscent / 2, renglon, va));
+        c.restore();
+    }
+    // La bandera (o el escudo) entra girando. Al subir va primero para el costado: así no tapa el título.
+    const salta = atras(av(t, 0, TITULO.bandera));
+    if (salta > 0) {
+        const giro = Math.abs(Math.cos((1 - eo(av(t, 0, TITULO.bandera + 0.18))) * Math.PI * 2));
+        c.save();
+        c.translate(entre(E.cx, F.xi, eo(va)), entre(y - arriba, yc, tarde));
+        c.scale(salta * Math.max(0.04, giro), salta);
+        c.shadowColor = `rgba(0,0,0,${0.5 * (1 - va)})`;
+        c.shadowBlur = 30;
+        c.shadowOffsetY = 10;
+        insignia(c, eq, 0, 0, entre(96, F.lado, eo(va)));
+        c.restore();
+    }
+}
+function presentacion(c, t, r) {
+    const once = fichasDe(r), n = formacionDe(r).lugares.length;
+    const sube = av(t, ARMA.cancha, ARMA.dura), va = eio(av(t, TITULO.sube, TITULO.viaja));
+    if (sube > 0) {
+        c.save();
+        c.translate(0, E.yb);
+        c.scale(1, Math.max(0.001, atras(sube)));
+        c.translate(0, -E.yb);
+        c.globalAlpha *= Math.min(1, sube * 4);
+        pasto(c);
+        c.save();
+        quad(c, -1, 0, 1, 1);
+        c.clip();
+        cancha(c);
+        c.restore();
+        bordeBlanco(c);
+        c.restore();
+    }
+    ordenIdeal(r).filter((k) => k < n).forEach((k, i) => {
+        const llega = ARMA.lugar + i * ARMA.entre, { x, y, r: rr } = once[k];
+        const R = rr * 0.8 * atras(av(t, llega - 0.05, 0.35)) * (1 + 0.1 * Math.sin(Math.PI * av(t, llega, 0.25))), luz = 1 - av(t, llega, 0.32);
+        if (t < llega - 0.05 || R <= 1) return;
+        if (luz > 0 && t >= llega) {
+            // Un destello atrás.
+            c.save();
+            c.shadowColor = `rgba(255,255,255,${0.9 * luz})`;
+            c.shadowBlur = 40 * luz;
+            c.beginPath();
+            c.arc(x, y, R * 1.05, 0, Math.PI * 2);
+            c.fillStyle = `rgba(8,12,24,${0.8 * luz})`;
+            c.fill();
+            c.restore();
+        }
+        ficha(c, x, y, R, null, null, {});
+    });
+    if (va < 1) tituloGrande(c, r, t, va);
+    else encabezado(c, r);
 }
 
 // ---------- La escena ----------
@@ -378,9 +524,30 @@ function quadDe(c, puntos) {
     c.closePath();
 }
 const atras = (q) => 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2);
+// El pasto con su sombra, y el borde blanco.
+function pasto(c) {
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.55)';
+    c.shadowBlur = 40;
+    c.shadowOffsetY = 18;
+    quad(c, -1, 0, 1, 1);
+    c.fillStyle = '#1F6B3A';
+    c.fill();
+    c.restore();
+}
+function bordeBlanco(c) {
+    c.save();
+    c.strokeStyle = '#FFFFFF';
+    c.lineWidth = BORDE;
+    quad(c, -1, 0, 1, 1);
+    c.stroke();
+    c.restore();
+}
 function escena(c, t, r, marcas) {
     const entra = r.entra ?? 0;
     if (t < entra) return;
+    const pres = presentacionIdeal(r, marcas);
+    if (pres && t < entra + pres.dura) return presentacion(c, (t - entra) / pres.ritmo, r);
     const once = fichasDe(r);
     const banco = fichasSuplentes(r);
     const K = [...once, ...banco];
@@ -393,14 +560,7 @@ function escena(c, t, r, marcas) {
     const esSup = (k) => k >= once.length;
     const dicho = new Map(T.filter((x) => Number.isFinite(x.m)).map((x) => [x.k, x.m]));
     // El pasto con su sombra, quieto; adentro de su forma, la cancha con la cámara.
-    c.save();
-    c.shadowColor = 'rgba(0,0,0,.55)';
-    c.shadowBlur = 40;
-    c.shadowOffsetY = 18;
-    quad(c, -1, 0, 1, 1);
-    c.fillStyle = '#1F6B3A';
-    c.fill();
-    c.restore();
+    pasto(c);
     const conCamara = () => {
         c.translate(C0.x, C0.y);
         c.scale(cam.z, cam.z);
@@ -412,14 +572,6 @@ function escena(c, t, r, marcas) {
     conCamara();
     cancha(c);
     c.restore();
-    const borde = () => {
-        c.save();
-        c.strokeStyle = '#FFFFFF';
-        c.lineWidth = BORDE;
-        quad(c, -1, 0, 1, 1);
-        c.stroke();
-        c.restore();
-    };
     // El lugar del DT, todavía vacío: aparece cuando la cámara sale para ahí y, si terminó sin nombrarlo, se va.
     const saleDT = (k) => T.find((x) => x.k === k)?.sale ?? Infinity;
     // En un repaso, los de esa parte laten uno atrás del otro y los demás quedan más apagados.
@@ -457,7 +609,7 @@ function escena(c, t, r, marcas) {
         for (const x of partidas) x.dibujar(x.adentro);
         c.restore();
     }
-    borde();
+    bordeBlanco(c);
     const saliendo = partidas.filter((x) => x.afuera > 0.001);
     if (saliendo.length) {
         // Lo que se sale, desde el borde para afuera.

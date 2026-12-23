@@ -8,6 +8,7 @@ import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { juegoDe, conoceJuego } from './juegos-ronda.js';
 import { listaDePistas, duracionDePista, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, borrarPistas, devolverPista } from './sonidos.js';
+import { cajaEspacio, pintarEspacio } from './espacio.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -97,9 +98,11 @@ export function pantallaEfectos(app) {
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" style="margin-top: 14px">Pistas de efectos</h1>
-  <p class="bajada">Cada hincha deja su pista guardada acá, aunque no la hayas bajado en la cancha. Se guardan las últimas 60. Para encontrar la tuya, fijate el club y la hora en que grabaste.</p>
-  <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen cuando se juega ¿De quién es esta carrera?, ¿Se va o se queda? o Los últimos 7 campeones.</p>'}</div>
+  <p class="bajada">Queda la pista de cada hincha, las últimas 60. Buscá la tuya por el club y la hora.</p>
+  ${cajaEspacio}
+  <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen solas cuando grabás con un juego que tiene sonidos.</p>'}</div>
 </section>`;
+    pintarEspacio();
 
     app.onclick = (e) => {
         const una = e.target.closest('[data-borrar]');

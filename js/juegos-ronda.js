@@ -13,6 +13,8 @@
 //   presentación, en r.desde; null = sola),
 //   woosh?: { min, max } (cuántos cuadros después de que asoma cada escudo suena el woosh, en r.woosh),
 //   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece),
+//   entrada?: { titulo, lista: [{ id, texto }], de(r), cambio(id), nota?(r) } (cómo arranca la ronda, si se puede elegir: la
+//   presentación del 11 ideal), final?: lo mismo, para el final,
 //   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver, campo }] (las marcas de más de cada
 //   respuesta, que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no
 //   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
@@ -39,7 +41,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, SEGUIDOS as SEGUIDOS_IDEAL, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, presentacionIdeal, eventosPresentacion as eventosPresentacionIdeal, PRESENTA_MIN as PRESENTA_MIN_IDEAL, SEGUIDOS as SEGUIDOS_IDEAL, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -503,10 +505,14 @@ const APARECE_IDEAL = {
     que: 'cancha',
     campo: 'entra',
     rotulo: 'Arranca',
-    nota: 'la cancha',
+    nota: (r) => (presentacionIdeal(r) ? 'la presentación' : 'la cancha'),
     tiene: (r, k) => k === 0,
     tiempo: (r) => r.entra ?? 0,
-    limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ENTRA_IDEAL - ZOOM_IDEAL - MIN_IDEAL)],
+    // Con presentación, hasta donde todavía entra (si hay lugar).
+    limites: (r) => {
+        const primero = (r.aciertos[0]?.momento ?? Infinity) - ZOOM_IDEAL - MIN_IDEAL, justo = Math.min(primero, r.zoom ?? Infinity) - PRESENTA_MIN_IDEAL;
+        return [0, r.presenta && justo >= 0 ? justo : Math.max(0, primero - ENTRA_IDEAL)];
+    },
     elegido: () => true,
     aca: 'Que arranque en el cursor'
 };
@@ -595,7 +601,8 @@ const ideal = {
         const aleja = alejaIdeal(r);
         return decima(Math.max(Number.isFinite(aleja) ? aleja + ALEJA_IDEAL : 0, Number.isFinite(r.fin) ? r.fin : 0, ...r.aciertos.map((a) => a.momento)) + 2.5);
     },
-    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
+    suenan: ['si', 'otra', 'pop'], // los de la presentación, que se puede prender acá
+    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...eventosPresentacionIdeal(r), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento }))].sort((a, b) => a.t - b.t),
     mini: (r, a) => ({ src: r.duelos?.[a.k]?.a?.foto }),
     etiqueta: (r, a) => {
         const n = (r.duelos ?? []).length - (r.suplentes ?? 0); // los once y el DT; después, los suplentes
@@ -610,6 +617,19 @@ const ideal = {
         return [min, sigue ? Math.max(min, sigue.momento - SEGUIDOS_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
+    // Las rondas de antes también la pueden tener (y ahí la cancha queda entera hasta el zoom).
+    entrada: {
+        titulo: 'La presentación',
+        lista: [{ id: 'cancha', texto: 'Se arma la cancha' }, { id: 'no', texto: 'Sin presentación' }],
+        de: (r) => (r.presenta ? 'cancha' : 'no'),
+        cambio: (id) => (id === 'no' ? { presenta: '' } : { presenta: 'cancha', zoomLibre: true }),
+        nota: (r) => {
+            const p = presentacionIdeal(r);
+            if (!r.presenta) return '';
+            if (!p) return `No entra: entre que arranca y el primero que nombra tiene que haber al menos ${String(PRESENTA_MIN_IDEAL + ZOOM_IDEAL + MIN_IDEAL).replace('.', ',')} segundos. Por ahora arranca con la cancha.`;
+            return `El título en grande sube, se levanta la cancha y aparecen los lugares, antes de que la cámara vaya al primero.${p.ritmo < 0.995 ? ` Va más rápido (${p.dura.toFixed(1).replace('.', ',')} s) porque al primero lo nombra enseguida.` : ''}`;
+        }
+    },
     final: {
         titulo: 'Los repasos',
         lista: [{ id: 'si', texto: 'Con repasos' }, { id: 'no', texto: 'Solo los que marco' }],

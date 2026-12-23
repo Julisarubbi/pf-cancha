@@ -14,6 +14,7 @@
 import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
+import { megas, cajaEspacio, pintarEspacio } from './espacio.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { banderasParaRonda, pintarMuestraFlecha } from './duelos.js';
 import { elegirColoresDe } from './colores-de.js';
@@ -74,12 +75,6 @@ const CUADRO = 1 / 60;
 export const inicioDe = (r) => juegoDe(r).inicio?.(r) ?? 0;
 const largoDelVideo = (r) => Math.round((duracionDeRonda(r) - inicioDe(r)) * 10) / 10;
 
-// Cuánto ocupa, para leer: «850 KB», «2,9 MB».
-function megas(bytes) {
-    if (bytes < 1e6) return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
-    return `${(Math.round(bytes / 1e5) / 10).toLocaleString('es-AR')} MB`;
-}
-
 // Borra una ronda del todo: la ronda, su audio y su pista en «Pistas de efectos». No queda nada de ella en el
 // celular (lo que se haya bajado o compartido, en Fotos o Archivos, queda donde se guardó).
 export async function borrarDelTodo(r) {
@@ -97,7 +92,7 @@ function avisoDeRondas(app, van) {
 }
 
 // ---------- La lista ----------
-// Arriba, cuánto ocupan las rondas (y la app entera, si el navegador lo dice). Abajo, borrar de una vez las que
+// Arriba, cuánto ocupa la app y cuánto las rondas (js/espacio.js). Abajo, borrar de una vez las que
 // ya tienen el video hecho, o todas.
 export async function pantallaRondas(app) {
     salirDeRonda();
@@ -106,8 +101,8 @@ export async function pantallaRondas(app) {
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
   <h1 class="titulo" style="margin-top: 14px">Rondas guardadas</h1>
-  <p class="bajada">Cada hincha queda guardado acá, con lo que escuchó el micrófono. Abrí uno, marcá cuándo dijo cada respuesta y armá el video limpio.</p>
-  <p class="ronda-espacio" id="rondas-espacio"></p>
+  <p class="bajada">Cada hincha queda acá, con su audio. Abrilo, marcá cada respuesta y armá el video.</p>
+  ${cajaEspacio}
   <div class="lista lista-pistas lista-rondas" id="rondas-lista"><p class="nota">Buscando…</p></div>
   <div class="rondas-pie">
     <label class="boton gris ronda-abrir">Abrir una ronda guardada en Archivos<input type="file" accept=".json,application/json" id="rondas-archivo" hidden></label>
@@ -157,20 +152,12 @@ export async function pantallaRondas(app) {
   </span>
   <button class="ronda-quitar" data-borrar-una="${esc(r.id)}" aria-label="Borrar esta ronda" title="Borrar esta ronda"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
 </a>`;
-    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen cuando se juega Los últimos 7 campeones, ¿De quién es esta carrera?, ¿Qué equipo falta? o ¿Se va o se queda?.</p>';
+    }).join('') || '<p class="nota">Todavía no hay rondas. Aparecen solas cuando grabás en la cancha o cargás un video.</p>';
 
     pintarMinis(rondas);
-    const total = rondas.reduce((a, r) => a + r.peso, 0);
     const conVideo = rondas.filter((r) => r.video);
     const pesoConVideo = conVideo.reduce((a, r) => a + r.peso, 0);
-    const espacio = document.getElementById('rondas-espacio');
-    if (rondas.length) espacio.textContent = `${rondas.length} ${rondas.length === 1 ? 'ronda ocupa' : 'rondas ocupan'} ${megas(total)} en este celular.`;
-    try {
-        const est = await navigator.storage?.estimate?.();
-        if (est?.usage && document.getElementById('rondas-espacio')) espacio.textContent += ` Con todo lo demás, la app usa ${megas(est.usage)}.`;
-    } catch {
-        /* el navegador no lo dice */
-    }
+    pintarEspacio();
     // Una sola: el tachito de cada tarjeta. Las del día: el botón al lado de cada día.
     lista.onclick = async (e) => {
         const una = e.target.closest('[data-borrar-una]');
@@ -316,7 +303,7 @@ function picos(audio, paso) {
 function pintar(app) {
     const r = m.ronda;
     const juego = juegoDe(r);
-    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.final || juego.aspecto || conFotos(r));
+    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.entrada || juego.final || juego.aspecto || conFotos(r));
     // Los pasos, en pestañas (PF, 22/12/2026): una cosa a la vez, en vez de una columna larga.
     const pasos = [juego.presentacion && ['presentacion', 'Presentación'], ['respuestas', 'Respuestas'], conAjustes && ['ajustes', 'Ajustes'], ['video', 'Video']].filter(Boolean);
     const mm = juego.ancho / juego.alto;
@@ -783,6 +770,8 @@ function tocar(e) {
     if (transicion !== undefined) return ponerTransicion(transicion);
     const flechaQue = e.target.closest('[data-flechas-ronda]')?.dataset.flechasRonda;
     if (flechaQue && juegoDe(m.ronda).flechas) return tocarFlechas(flechaQue, e.target.closest('[data-flecha-de]')?.dataset.flechaDe);
+    const entrada = e.target.closest('[data-entrada]')?.dataset.entrada;
+    if (entrada && juegoDe(m.ronda).entrada) return tocarEntrada(entrada);
     const final = e.target.closest('[data-final]')?.dataset.final;
     if (final && juegoDe(m.ronda).final) return tocarFinal(final);
     if (e.target.closest('[data-final-mas]') && juegoDe(m.ronda).final?.mas) return tocarFinal(null);
@@ -1790,7 +1779,7 @@ function pintarDetalle() {
             const elegido = ex.elegido(r, m.sel), t = ex.tiempo(r, m.sel), sin = !elegido && ex.nada && !(ex.solo && Number.isFinite(t)); // con las dos: `nada`, si todavía no tiene momento
             filas.push({
                 t: sin || !Number.isFinite(t) ? Infinity : t,
-                html: fila(ex.rotulo, sin ? `<small>${esc(ex.nada)}</small>` : `${seg(t)}${elegido || !ex.solo ? '' : `<small class="abajo">${esc(ex.solo(r, m.sel))}</small>`}${ex.nota ? `<small class="abajo">${esc(ex.nota)}</small>` : ''}`,
+                html: fila(ex.rotulo, sin ? `<small>${esc(ex.nada)}</small>` : `${seg(t)}${elegido || !ex.solo ? '' : `<small class="abajo">${esc(ex.solo(r, m.sel))}</small>`}${ex.nota ? `<small class="abajo">${esc(typeof ex.nota === 'function' ? ex.nota(r) : ex.nota)}</small>` : ''}`,
                     `${elegido && ex.volver ? `<button class="ronda-texto" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}<button class="ronda-chico" data-extra="${ex.que}:aca" title="${esc(ex.aca)}">${sin ? esc(ex.aca) : 'Poner acá'}${ex.que === 'aparece' ? ' <kbd>A</kbd>' : ''}</button>`)
             });
         } else if (ex.que === 'aparece') {
@@ -1810,7 +1799,7 @@ function pintarExtra() {
     if (!caja || !m) return;
     const juego = juegoDe(m.ronda);
     const r = m.ronda;
-    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : 'aspecto']);
+    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.entrada ? 'entrada' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : 'aspecto']);
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     if (juego.transiciones) {
@@ -1841,11 +1830,18 @@ function pintarExtra() {
 ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data-flechas-ronda="suyas">Volver todas a las de su país o su gráfica</button>' : ''}
 </details>`;
     }
+    if (juego.entrada) {
+        const F = juego.entrada, ya = F.de(r), nota = F.nota?.(r);
+        html += `<details class="ronda-caja" data-caja="entrada"${abierta('entrada')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
+<div class="ronda-opciones ronda-entrada">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-entrada="${x.id}">${esc(x.texto)}</button>`).join('')}</div>${nota ? `
+<p class="ronda-explica">${esc(nota)}</p>` : ''}
+</details>`;
+    }
     if (juego.final) {
         // Cómo queda al final («Calificá del 1 al 10»: ordenados o como salieron).
         const F = juego.final, ya = F.de(r);
         html += `<details class="ronda-caja" data-caja="final"${abierta('final')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
-<div class="ronda-opciones">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>${F.mas ? `
+<div class="ronda-opciones${F.lista.length === 2 ? ' ronda-entrada' : ''}">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>${F.mas ? `
 <div class="ronda-opciones ronda-final-mas"><button class="ronda-opcion${F.mas.de(r) ? ' activo' : ''}" data-final-mas aria-pressed="${F.mas.de(r)}">${esc(F.mas.texto)}</button></div>` : ''}
 </details>`;
     }
@@ -2182,6 +2178,14 @@ async function traerAspecto() {
     pintarFotos();
     const boton = document.querySelector('[data-traer-aspecto]');
     if (boton) boton.textContent = deLaApp ? 'Listo: quedó como está ahora' : 'Listo: quedó como en la edición';
+}
+// Cómo arranca la ronda (la presentación del 11 ideal): cambia y se va a mirarlo.
+async function tocarEntrada(que) {
+    const r = m.ronda, yo = m;
+    await vestirRonda(juegoDe(r).entrada.cambio(que));
+    if (m !== yo) return;
+    m.t = Math.max(0, (juegoDe(r).inicio?.(r) ?? 0) + 0.8);
+    dibujarTodo();
 }
 // «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo.
 async function tocarFinal(que) {

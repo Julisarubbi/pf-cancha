@@ -289,7 +289,12 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha arranca entera y se queda así
   hasta que se marca el zoom (PF, 23/12/2026: ACERCAR en la cancha y al cargar un video, «Se acerca» en Rondas; `zoom` en la
   ronda). Si no se marca, se acerca sola justo antes del primero. Al cargar un video, la cancha está desde el principio, o
-  desde «APARECE LA CANCHA». Las rondas de antes (sin `zoomLibre`) quedan como estaban. La cámara va al arquero y, cuando lo dice
+  desde «APARECE LA CANCHA». Las rondas de antes (sin `zoomLibre`) quedan como estaban. Arranca con **la presentación**, «Se
+  arma la cancha» (PF, 23/12/2026, que la eligió entre dos): el título en grande sube hasta ser el cartel, la cancha se
+  levanta desde abajo y aparecen los once lugares (`presentacion`, en `js/ideal-video.js`), con dos woosh y un pop bajito por
+  lugar. Dura 2,6 segundos; si al primero lo nombra enseguida va más rápido (hasta 1,5), y con menos no entra y arranca con la
+  cancha: las respuestas no se corren. Se prende o se apaga en la edición (`presenta`, prendida si no dice nada), y en cada
+  ronda en Ajustes, «La presentación» (`presenta: 'cancha'`; las de antes no la tienen y se les puede poner). La cámara va al arquero y, cuando lo dice
   (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha. La cámara se queda con él mientras se habla de él y
   sale para el siguiente justo antes de que lo nombre, o donde se marque (PF, 23/12/2026: PASAR, tecla Z, al cargar un video;
   «Pasa» en Rondas; `pasa` en cada marca; en la última, «Se aleja»). En la cancha, mientras se juega, pasa enseguida, porque
@@ -554,7 +559,8 @@ prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ron
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
 desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
 «Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
-Arriba de la lista dice cuánto ocupan; abajo se pueden borrar de una vez las que ya tienen video, o todas, y al
+Arriba de la lista dice cuánto ocupa la app entera y de qué es cada parte (la app con sus imágenes, las rondas, las fotos
+y la papelera), igual que en «Pistas de efectos» (`js/espacio.js`; PF, 23/12/2026); abajo se pueden borrar de una vez las que ya tienen video, o todas, y al
 lado de cada día, las de ese día. Borrar una
 ronda se lleva también su audio y su pista de «Pistas de efectos»: no queda nada de ella en el celular (lo que se
 bajó o compartió queda en Fotos o Archivos).
@@ -1124,7 +1130,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   Tiempo y tic se hacen con el sintetizador del navegador. Un efecto puede ir más bajo que los demás (`vol`, en el evento).
 - `js/formacion.js`, `js/formacion-video.js` y `js/formaciones.js`: Adivina la formación (las pantallas, el dibujo y los
   partidos). `js/arma.js` y `js/arma-video.js`: Arma y comprueba, el otro modo de esos partidos.
-- `js/efectos.js`: la pantalla «Pistas de efectos».
+- `js/efectos.js`: la pantalla «Pistas de efectos». `js/espacio.js`: cuánto ocupa la app, ahí y en «Rondas guardadas». El
+  total lo dice el navegador; si no lo dice, muestra solo lo guardado. El texto de abajo del título, en esas dos y en la
+  papelera, entra en dos líneas en el iPhone.
 - `js/compartir.js`: lo común de compartir y recibir archivos. `js/fotos-archivo.js`: el archivo de las fotos del paso 1.
 - `js/inicio.js`: el inicio por club y la página de cada club, con qué juegos tiene cada uno.
 - `js/campeones.js`: Los últimos 7 campeones. `js/campeones-video.js`: su tablero dibujado para el video limpio.
