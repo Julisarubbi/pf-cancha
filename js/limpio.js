@@ -630,7 +630,7 @@ async function grabarEnTiempoReal({ lienzo, dibujar, duracion, audio, nombre, al
 }
 
 // Que la pantalla no se apague mientras se arma el video (si el celular lo permite).
-async function mantenerDespierto() {
+export async function mantenerDespierto() {
     try {
         return await navigator.wakeLock?.request('screen');
     } catch {

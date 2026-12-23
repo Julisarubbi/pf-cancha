@@ -9,7 +9,7 @@
 // En el celular es lo mismo en una columna, con el tablero siempre a la vista.
 // En compu entra entera en la pantalla, y las ondas se manejan con el mouse y el teclado (ver manejarCerca,
 // manejarLejos y teclas).
-// Rutas: #/rondas · #/rondas/<id>
+// Rutas: #/rondas · #/rondas/<id> · #/rondas/<id>/camara (la gráfica sobre el video de la cámara, js/camara-pantalla.js)
 
 import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
@@ -60,7 +60,7 @@ function dia(fecha) {
 }
 const hora = (fecha) => `${dos(new Date(fecha).getHours())}:${dos(new Date(fecha).getMinutes())}`;
 const reloj = (s) => `${Math.floor(s / 60)}:${dos(Math.round(s) % 60)}`;
-function sello(fecha) {
+export function sello(fecha) {
     const d = new Date(fecha);
     return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}`;
 }
@@ -71,7 +71,7 @@ export const eventosDelVideo = (r) => juegoDe(r).eventos(r);
 const ANTES = 1.5; // al elegir un acierto, el cursor queda 1,5 s antes de su marca (Espacio escucha cómo llega)
 const CUADRO = 1 / 60;
 // El video limpio arranca en `inicio` (en los formatos con fondo magenta, un segundo antes de la presentación).
-const inicioDe = (r) => juegoDe(r).inicio?.(r) ?? 0;
+export const inicioDe = (r) => juegoDe(r).inicio?.(r) ?? 0;
 const largoDelVideo = (r) => Math.round((duracionDeRonda(r) - inicioDe(r)) * 10) / 10;
 
 // Cuánto ocupa, para leer: «850 KB», «2,9 MB».
@@ -919,7 +919,7 @@ function tocar(e) {
 }
 
 // «45 % · faltan unos 2 minutos», mientras se arma el video.
-function textoFalta(x) {
+export function textoFalta(x) {
     const por = `${Math.round((x.avance ?? 0) * 100)} %`;
     if (!x.falta) return `${por} · calculando cuánto falta…`;
     const s = x.falta.segundos;
@@ -2254,10 +2254,11 @@ function ponerTono(cual, valor) {
     dibujarTodo();
 }
 
-function guardarEncuadreUsado() {
-    if (juegoDe(m.ronda).encuadre?.normal) return; // el de ¿Se va o se queda? es suyo: no cambia el de los demás formatos
+const guardarEncuadreUsado = () => recordarEncuadre(m.ronda);
+export function recordarEncuadre(r) {
+    if (juegoDe(r).encuadre?.normal) return; // el de ¿Se va o se queda? es suyo: no cambia el de los demás formatos
     try {
-        localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: m.ronda.escala ?? 1, posY: m.ronda.posY ?? 0 }));
+        localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: r.escala ?? 1, posY: r.posY ?? 0 }));
     } catch {
         /* queda solo en la ronda */
     }
@@ -2422,7 +2423,7 @@ function pintarSalida() {
 <ol class="ronda-pasos">${capcut.map((x) => `<li>${x}</li>`).join('')}</ol>
 ${m.fondoArmado === 'verde' ? '<p class="ronda-nota">Salió con fondo verde: la gráfica tiene rosa o violeta, y con magenta la clave cromática se lo comería.</p>' : ''}
 ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transparente (PNG), en ${m.tamano}: 60 cuadros por segundo exactos · ${megas(m.video.size)}.` : m.forma === 'cuadro por cuadro' ? `Armado cuadro por cuadro${m.tamano ? `, en ${m.tamano}` : ''}: 60 cuadros por segundo exactos.` : 'Armado en tiempo real (este navegador no permite armarlo cuadro por cuadro): 60 cuadros por segundo si el equipo da abasto.'}</p>` : ''}
-<button class="ronda-texto" data-accion="de-nuevo">Armar de nuevo o en otro formato</button>`;
+<button class="ronda-texto" data-accion="de-nuevo">Armar de nuevo o en otro formato</button>${puertaCamara()}`;
         return;
     }
     const largo = largoDelVideo(m.ronda);
@@ -2434,8 +2435,10 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transp
     const conAudio = m.audio ? `Trae el audio ${m.ronda.origen === 'video' ? 'del video de la cámara' : 'del micrófono'} para Sincronizar, y los efectos van en un archivo aparte.` : 'Trae los efectos de audio (no hubo micrófono), y también van en un archivo aparte.';
     caja.innerHTML = `${elegir}${avisoFaltan(m.ronda)}
 <button class="boton" data-accion="armar">ARMAR VIDEO</button>
-${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}` : `<p class="ronda-nota">${queSale} ${conAudio}</p>`}`;
+${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<button class="boton gris" data-accion="armar-1080">Armar en 1080 igual</button>' : ''}` : `<p class="ronda-nota">${queSale} ${conAudio}</p>`}${puertaCamara()}`;
 }
+// La otra salida: la gráfica ya puesta encima de lo que grabó la cámara, sin pasar por CapCut (js/camara-pantalla.js).
+const puertaCamara = () => `<a class="ronda-camara" href="#/rondas/${encodeURIComponent(m.id)}/camara"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg><span><b>Con el video de la cámara</b><small>La gráfica ya puesta encima: mirá cómo queda y sacá el video terminado, sin CapCut.</small></span></a>`;
 
 // ---------- El video ----------
 // Los formatos con fondo magenta salen en 4K (juego.salida), en un lienzo aparte (la vista previa es chica). Si el equipo

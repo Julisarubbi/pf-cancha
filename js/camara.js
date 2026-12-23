@@ -1,0 +1,583 @@
+// La gráfica encima del video de la cámara, sin pasar por CapCut (PF, 22/12/2026). Acá está el motor: leer el video que
+// grabó la cámara, cuadro por cuadro y con su sonido, y armar el terminado. La pantalla, en js/camara-pantalla.js; el
+// sonido que los ubica, en js/sincronizar.js.
+//
+// El video de la cámara pesa cientos de megas y en el iPhone no entra en la memoria: nunca se lee entero. Se lee el índice
+// del .mov o .mp4 (la caja «moov»: dónde está cada cuadro y cuándo va) y después, de a pedazos, lo que hace falta. Los
+// cuadros los abre el chip del equipo (WebCodecs: H.264 y HEVC, también el HDR del iPhone) y cada uno va a su segundo
+// exacto. Si el equipo no puede con ese video así, se arma pasándolo de a un cuadro en un <video>, que es más lento.
+// El terminado se va guardando en pedazos (Blob), tampoco queda entero en la memoria.
+
+import { tipo, cajas, hija, buscarNombre, configAac } from './audio-mp4.js';
+import { leerAudioDeArchivo } from './rondas.js';
+import { configAAC, mantenerDespierto } from './limpio.js';
+
+const PEDAZO = 4 << 20;
+
+// ---------- El último video de cada ronda ----------
+// Al guardar una ronda marcada en «Cargar video» ya se tiene el archivo: queda a mano (mientras no se recargue la página)
+// para ponerle la gráfica encima sin volver a elegirlo.
+// `ultimaCamara`: el último, para otra ronda grabada en el mismo video.
+const ultimos = new Map();
+let ultimo = null;
+export function recordarCamara(ronda, archivo) {
+    if (!archivo || archivo.type.startsWith('audio/')) return;
+    ultimos.set(ronda, archivo);
+    ultimo = archivo;
+}
+export const camaraDe = (ronda) => ultimos.get(ronda) ?? null;
+export const ultimaCamara = () => ultimo;
+
+// ---------- El índice ----------
+const hex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
+function codecHevc(v, ini) {
+    const b1 = v.getUint8(ini + 1);
+    let compat = v.getUint32(ini + 2), alReves = 0;
+    for (let k = 0; k < 32; k++) {
+        alReves = ((alReves << 1) | (compat & 1)) >>> 0;
+        compat >>>= 1;
+    }
+    const resto = Array.from({ length: 6 }, (_, k) => v.getUint8(ini + 6 + k));
+    while (resto.length && !resto.at(-1)) resto.pop();
+    return `hvc1.${['', 'A', 'B', 'C'][b1 >> 6]}${b1 & 31}.${alReves.toString(16)}.${b1 & 32 ? 'H' : 'L'}${v.getUint8(ini + 12)}${resto.map((x) => `.${hex(x)}`).join('')}`;
+}
+// La configuración para abrir los cuadros de una pista de video, o null si es un formato que no se sabe leer.
+function configVideo(v, stsd) {
+    const entrada = cajas(v, stsd.ini + 8, stsd.fin)[0];
+    if (!entrada) return null;
+    const dentro = cajas(v, entrada.ini + 78, entrada.fin);
+    const caja = (n) => dentro.find((c) => c.tipo === n);
+    const con = (codec, c) => ({ codec, description: new Uint8Array(v.buffer.slice(v.byteOffset + c.ini, v.byteOffset + c.fin)) });
+    const avc = caja('avcC'), hevc = caja('hvcC');
+    if (avc) return con(`avc1.${hex(v.getUint8(avc.ini + 1))}${hex(v.getUint8(avc.ini + 2))}${hex(v.getUint8(avc.ini + 3))}`, avc);
+    if (hevc) return con(codecHevc(v, hevc.ini), hevc);
+    return null;
+}
+// Dónde está cada muestra de una pista y cuándo va: { n, lugar, largo, dts, t, dura, clave }, en segundos del video.
+function tabla(v, trak, escala, escalaPeli) {
+    const stbl = hija(v, hija(v, hija(v, trak, 'mdia'), 'minf'), 'stbl');
+    const de = (n) => hija(v, stbl, n);
+    const stsz = de('stsz'), stsc = de('stsc'), stts = de('stts'), stco = de('stco'), co64 = de('co64'), ctts = de('ctts'), stss = de('stss');
+    if (!stsz || !stsc || !stts || !(stco || co64)) return null;
+    const fijo = v.getUint32(stsz.ini + 4), n = v.getUint32(stsz.ini + 8);
+    if (!n) return null; // en pedazos (moof): no es de una cámara
+    const lugar = new Float64Array(n), largo = new Uint32Array(n), dts = new Float64Array(n), t = new Float64Array(n), dura = new Float64Array(n), clave = new Uint8Array(n);
+    for (let k = 0; k < n; k++) largo[k] = fijo || v.getUint32(stsz.ini + 12 + 4 * k);
+    const bloques = v.getUint32((stco ?? co64).ini + 4);
+    const bloque = (k) => (stco ? v.getUint32(stco.ini + 8 + 4 * k) : Number(v.getBigUint64(co64.ini + 8 + 8 * k)));
+    const tramos = v.getUint32(stsc.ini + 4);
+    for (let q = 0, s = 0; q < tramos; q++) {
+        const primero = v.getUint32(stsc.ini + 8 + 12 * q) - 1, por = v.getUint32(stsc.ini + 12 + 12 * q);
+        const ultimo = q + 1 < tramos ? v.getUint32(stsc.ini + 8 + 12 * (q + 1)) - 1 : bloques;
+        for (let b = primero; b < ultimo; b++) for (let k = 0, pos = bloque(b); k < por && s < n; k++, s++) {
+            lugar[s] = pos;
+            pos += largo[s];
+        }
+    }
+    for (let q = 0, s = 0, ya = 0; q < v.getUint32(stts.ini + 4); q++) {
+        const cuantas = v.getUint32(stts.ini + 8 + 8 * q), delta = v.getUint32(stts.ini + 12 + 8 * q);
+        for (let k = 0; k < cuantas && s < n; k++, s++) {
+            dts[s] = ya;
+            dura[s] = delta / escala;
+            ya += delta;
+        }
+    }
+    t.set(dts);
+    if (ctts) {
+        const v1 = v.getUint8(ctts.ini) === 1;
+        for (let q = 0, s = 0; q < v.getUint32(ctts.ini + 4); q++) {
+            const cuantas = v.getUint32(ctts.ini + 8 + 8 * q), corre = v1 ? v.getInt32(ctts.ini + 12 + 8 * q) : v.getInt32(ctts.ini + 12 + 8 * q);
+            for (let k = 0; k < cuantas && s < n; k++, s++) t[s] += corre;
+        }
+    }
+    if (stss) for (let q = 0; q < v.getUint32(stss.ini + 4); q++) clave[v.getUint32(stss.ini + 8 + 4 * q) - 1] = 1;
+    else clave.fill(1);
+    // La lista de ediciones: desde qué momento de la pista se ve, y si arranca con un vacío.
+    let corre = 0;
+    const elst = hija(v, hija(v, trak, 'edts'), 'elst');
+    if (elst) {
+        const v1 = v.getUint8(elst.ini) === 1;
+        for (let k = 0, i = elst.ini + 8; k < v.getUint32(elst.ini + 4); k++, i += v1 ? 20 : 12) {
+            const largoTramo = v1 ? Number(v.getBigUint64(i)) : v.getUint32(i), desde = v1 ? Number(v.getBigInt64(i + 8)) : v.getInt32(i + 4);
+            if (desde === -1) corre += escalaPeli ? largoTramo / escalaPeli : 0;
+            else {
+                corre -= desde / escala;
+                break;
+            }
+        }
+    }
+    for (let k = 0; k < n; k++) {
+        dts[k] = dts[k] / escala + corre;
+        t[k] = t[k] / escala + corre;
+    }
+    return { n, lugar, largo, dts, t, dura, clave };
+}
+// Abre el video: { archivo, video: { config, tabla, giro, cps } | null, sonido: { cfg, tabla } | null, dura }. null si no es
+// un .mov o .mp4 que se pueda leer así (queda el <video>).
+export async function abrirCamara(archivo) {
+    let pos = 0, v = null;
+    while (pos + 8 <= archivo.size) {
+        const h = new DataView(await archivo.slice(pos, pos + 16).arrayBuffer());
+        let largo = h.getUint32(0);
+        if (largo === 1 && h.byteLength >= 16) largo = Number(h.getBigUint64(8));
+        else if (largo === 0) largo = archivo.size - pos;
+        if (largo < 8 || !/^[\x20-\x7e]{4}$/.test(tipo(h, 4))) return null;
+        if (tipo(h, 4) === 'moov') {
+            v = new DataView(await archivo.slice(pos, pos + largo).arrayBuffer());
+            break;
+        }
+        pos += largo;
+    }
+    const moov = v && cajas(v, 0, v.byteLength)[0];
+    if (!moov) return null;
+    const mvhd = hija(v, moov, 'mvhd');
+    const escalaPeli = mvhd ? v.getUint32(mvhd.ini + (v.getUint8(mvhd.ini) === 1 ? 20 : 12)) : 0;
+    const sale = { archivo, video: null, sonido: null, dura: 0 };
+    for (const trak of cajas(v, moov.ini, moov.fin).filter((c) => c.tipo === 'trak')) {
+        const mdia = hija(v, trak, 'mdia'), hdlr = hija(v, mdia, 'hdlr'), mdhd = hija(v, mdia, 'mdhd');
+        const clase = hdlr ? tipo(v, hdlr.ini + 8) : '';
+        const escala = mdhd ? v.getUint32(mdhd.ini + (v.getUint8(mdhd.ini) === 1 ? 20 : 12)) : 0;
+        const stsd = hija(v, hija(v, hija(v, mdia, 'minf'), 'stbl'), 'stsd');
+        if (!escala || !stsd) continue;
+        if (clase === 'vide' && !sale.video) {
+            const config = configVideo(v, stsd), T = config && tabla(v, trak, escala, escalaPeli);
+            if (!T) continue;
+            const tkhd = hija(v, trak, 'tkhd');
+            const mz = tkhd ? tkhd.ini + (v.getUint8(tkhd.ini) === 1 ? 52 : 40) : 0;
+            const giro = mz ? (Math.round(Math.atan2(v.getInt32(mz + 4), v.getInt32(mz)) / (Math.PI / 2)) + 4) % 4 : 0;
+            const fin = T.t.reduce((a, x, k) => Math.max(a, x + T.dura[k]), 0);
+            sale.video = { config, tabla: T, giro, cps: T.n / (T.dura.reduce((a, x) => a + x, 0) || 1) };
+            sale.dura = Math.max(sale.dura, fin);
+        } else if (clase === 'soun' && !sale.sonido) {
+            const entrada = cajas(v, stsd.ini + 8, stsd.fin)[0];
+            if (entrada?.tipo !== 'mp4a') continue;
+            const esds = buscarNombre(v, entrada.ini + 28, entrada.fin, 'esds'), cfg = esds && configAac(v, esds);
+            const T = cfg && tabla(v, trak, escala, escalaPeli);
+            if (T) sale.sonido = { cfg, tabla: T };
+        }
+    }
+    return sale.video || sale.sonido ? sale : null;
+}
+
+// Lee las muestras de a pedazos grandes: en el archivo, el video y el sonido van intercalados.
+function lectorDe(archivo, T) {
+    let desde = 0, bytes = null;
+    return async (k) => {
+        const a = T.lugar[k], b = a + T.largo[k];
+        if (!bytes || a < desde || b > desde + bytes.length) {
+            desde = a;
+            bytes = new Uint8Array(await archivo.slice(a, Math.max(b, a + PEDAZO)).arrayBuffer());
+            if (b - a > bytes.length) throw new Error('El video está cortado.');
+        }
+        return bytes.subarray(a - desde, b - desde);
+    };
+}
+
+// ---------- El sonido ----------
+// El sonido entre dos segundos del video, en `canales` a `frecuencia`: [Float32Array, …]. null si no tiene.
+export async function sonidoEntre(camara, desde, hasta, frecuencia, canales = 2) {
+    const n = Math.max(1, Math.round((hasta - desde) * frecuencia));
+    const out = Array.from({ length: canales }, () => new Float32Array(n));
+    const { cfg, tabla: T } = camara.sonido ?? {};
+    if (!T) return null;
+    const leer = lectorDe(camara.archivo, T);
+    let i = 0;
+    while (i < T.n && T.t[i] + T.dura[i] <= desde) i++;
+    // De a 60 segundos. Cada tramo arranca unos marcos antes: el primero de un AAC cortado sale mal.
+    while (i < T.n && T.t[i] < hasta) {
+        const antes = Math.max(0, i - 4);
+        let fin = i, bytes = 0;
+        while (fin < T.n && T.t[fin] < Math.min(hasta, T.t[i] + 60)) fin++;
+        for (let k = antes; k < fin; k++) bytes += T.largo[k] + 7;
+        const aac = new Uint8Array(bytes);
+        for (let k = antes, o = 0; k < fin; k++) {
+            const largo = T.largo[k] + 7;
+            aac.set([0xff, 0xf1, ((cfg.objeto - 1) << 6) | (cfg.frec << 2) | (cfg.canales >> 2), ((cfg.canales & 3) << 6) | (largo >> 11), (largo >> 3) & 0xff, ((largo & 7) << 5) | 0x1f, 0xfc], o);
+            aac.set(await leer(k), o + 7);
+            o += largo;
+        }
+        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const buf = await new OAC(1, 1, frecuencia).decodeAudioData(aac.buffer);
+        // Algún navegador se come el arranque del AAC: lo que falta, falta adelante.
+        const espera = (T.t[fin - 1] + T.dura[fin - 1] - T.t[antes]) * frecuencia, falta = espera - buf.length;
+        const cero = Math.round((T.t[antes] - desde) * frecuencia + (falta > 0 && falta < frecuencia * 0.12 ? falta : 0));
+        const util = Math.max(0, Math.round((T.t[i] - desde) * frecuencia));
+        for (let c = 0; c < canales; c++) {
+            const datos = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1));
+            for (let k = Math.max(0, util - cero); k < datos.length && cero + k < n; k++) out[c][cero + k] = datos[k];
+        }
+        i = fin;
+    }
+    return out;
+}
+// Todo el sonido del video, en 8000 muestras por segundo y un canal, para sincronizar.
+export async function sonidoParaSincronizar(archivo, camara) {
+    if (camara?.sonido) {
+        try {
+            // De a 4 minutos: un video de media hora no entra entero.
+            const TRAMO = 240, out = new Float32Array(Math.ceil(camara.dura * 8000));
+            for (let t = 0; t < camara.dura; t += TRAMO) {
+                const [x] = await sonidoEntre(camara, t, Math.min(camara.dura, t + TRAMO), 24000, 1);
+                out.set(a8000({ muestras: x, frecuencia: 24000 }).muestras.subarray(0, out.length - t * 8000), t * 8000);
+            }
+            return { muestras: out, frecuencia: 8000 };
+        } catch {
+            /* que pruebe el navegador con el archivo entero */
+        }
+    }
+    return a8000(await leerAudioDeArchivo(archivo));
+}
+// Baja la frecuencia promediando: para comparar sonidos alcanza.
+export function a8000({ muestras, frecuencia }) {
+    const paso = frecuencia / 8000, n = Math.floor(muestras.length / paso), out = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+        const a = Math.floor(k * paso), b = Math.max(a + 1, Math.floor((k + 1) * paso));
+        let s = 0;
+        for (let i = a; i < b; i++) s += muestras[i];
+        out[k] = s / (b - a);
+    }
+    return { muestras: out, frecuencia: 8000 };
+}
+
+// El sonido de la cámara tal como está, sin volver a comprimirlo: se copia cuando no van los efectos, o si el equipo no
+// sabe comprimir AAC (ahí el video sale sin efectos). null si no es un AAC común.
+const FRECUENCIAS = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function sonidoComoEsta(camara) {
+    const { cfg, tabla: T } = camara?.sonido ?? {}, frecuencia = FRECUENCIAS[cfg?.frec];
+    if (!T || cfg.objeto !== 2 || !frecuencia || Math.abs(T.dura[0] * frecuencia - 1024) > 1) return null;
+    const asc = new Uint8Array([(cfg.objeto << 3) | (cfg.frec >> 1), ((cfg.frec & 1) << 7) | (cfg.canales << 3)]);
+    const meta = { decoderConfig: { codec: 'mp4a.40.2', sampleRate: frecuencia, numberOfChannels: cfg.canales, description: asc } };
+    return {
+        frecuencia, canales: cfg.canales,
+        copiar: async (muxer, desde, hasta) => {
+            const leer = lectorDe(camara.archivo, T);
+            for (let k = 0, va = 0; k < T.n && T.t[k] + T.dura[k] / 2 < hasta; k++) {
+                if (T.t[k] + T.dura[k] / 2 < desde) continue;
+                muxer.addAudioChunkRaw((await leer(k)).slice(), 'key', Math.max(0, Math.round((T.t[k] - desde) * 1e6)), Math.round(T.dura[k] * 1e6), va++ ? undefined : meta);
+            }
+        }
+    };
+}
+
+// ---------- Los cuadros ----------
+// Pasa los cuadros entre dos segundos, en orden, con `usar(imagen, t)`. La imagen sirve solo adentro de `usar`.
+export async function puedeAbrir(camara) {
+    try {
+        return Boolean(camara?.video) && typeof VideoDecoder !== 'undefined' && (await VideoDecoder.isConfigSupported(camara.video.config)).supported;
+    } catch {
+        return false;
+    }
+}
+async function pasarCuadros(camara, desde, hasta, usar) {
+    const { tabla: T, config } = camara.video;
+    const leer = lectorDe(camara.archivo, T);
+    let i = 0;
+    for (let k = 0; k < T.n && T.dts[k] <= desde; k++) if (T.clave[k] && T.t[k] <= desde + 1e-4) i = k;
+    const listos = [];
+    let error = null, avisar = null, hecho = false;
+    const despertar = () => avisar?.();
+    const deco = new VideoDecoder({
+        output: (f) => {
+            listos.push(f);
+            despertar();
+        },
+        error: (e) => {
+            error = e;
+            despertar();
+        }
+    });
+    const esperar = () => new Promise((ok) => {
+        const reloj = setTimeout(ok, 40);
+        avisar = () => {
+            clearTimeout(reloj);
+            avisar = null;
+            ok();
+        };
+    });
+    // Los cuadros abiertos ocupan lugares contados del chip: se usan y se sueltan enseguida.
+    const usarListos = async () => {
+        while (listos.length) {
+            const f = listos.shift(), t = f.timestamp / 1e6;
+            try {
+                if (t >= desde - 1e-4 && t < hasta) await usar(f, t);
+            } finally {
+                f.close();
+            }
+        }
+    };
+    try {
+        deco.configure({ ...config, optimizeForLatency: false });
+        for (; i < T.n && T.dts[i] < hasta && !error; i++) {
+            deco.decode(new EncodedVideoChunk({ type: T.clave[i] ? 'key' : 'delta', timestamp: Math.round(T.t[i] * 1e6), duration: Math.round(T.dura[i] * 1e6), data: await leer(i) }));
+            await usarListos();
+            while (deco.decodeQueueSize > 6 && !error) {
+                await esperar();
+                await usarListos();
+            }
+        }
+        if (!error) deco.flush().catch((e) => (error ??= e)).finally(() => {
+            hecho = true;
+            despertar();
+        });
+        while (!hecho && !error) {
+            await esperar();
+            await usarListos();
+        }
+        if (error) throw error;
+        await usarListos();
+    } finally {
+        for (const f of listos) f.close();
+        try {
+            deco.close();
+        } catch {
+            /* ya estaba cerrado */
+        }
+    }
+}
+// Lo mismo con un <video>, saltando de a un cuadro: más lento, pero anda con todo lo que el navegador reproduce.
+async function pasarConVideo(archivo, desde, hasta, cps, usar) {
+    const url = URL.createObjectURL(archivo);
+    const v = Object.assign(document.createElement('video'), { src: url, muted: true, playsInline: true, preload: 'auto' });
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none';
+    document.body.append(v);
+    const cuando = (que, ms = 15000) => new Promise((ok, mal) => {
+        const reloj = setTimeout(() => mal(new Error('El video no responde.')), ms);
+        v.addEventListener(que, () => (clearTimeout(reloj), ok()), { once: true });
+        v.addEventListener('error', () => (clearTimeout(reloj), mal(new Error('No se pudo abrir el video.'))), { once: true });
+    });
+    try {
+        if (v.readyState < 2) await cuando('loadeddata');
+        for (let k = 0; desde + k / cps < hasta; k++) {
+            const t = desde + k / cps, salto = cuando('seeked');
+            v.currentTime = Math.min(v.duration - 0.001, t + 0.0005);
+            await salto;
+            await usar(v, t);
+        }
+    } finally {
+        v.remove();
+        v.removeAttribute('src');
+        v.load();
+        URL.revokeObjectURL(url);
+    }
+}
+
+// Dibuja un cuadro de la cámara llenando el lienzo (si no es vertical como él, se recorta parejo de los costados).
+export function dibujarCamara(c, imagen, ancho, alto, giro = 0) {
+    const w = imagen.displayWidth ?? imagen.videoWidth, h = imagen.displayHeight ?? imagen.videoHeight;
+    if (!w || !h) return;
+    const [vw, vh] = giro % 2 ? [h, w] : [w, h];
+    const k = Math.max(ancho / vw, alto / vh);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.translate(ancho / 2, alto / 2);
+    c.rotate((giro * Math.PI) / 2);
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(imagen, (-w * k) / 2, (-h * k) / 2, w * k, h * k);
+    c.restore();
+}
+
+// ---------- Armar el terminado ----------
+const SONIDO = 48000;
+const CODECS = { chico: ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a'], grande: ['avc1.640034', 'avc1.640033', 'avc1.4d0034'] };
+async function configSalida(ancho, alto, cps) {
+    if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+    const grande = ancho * alto > 1920 * 1088, rapido = cps > 40 ? 1.35 : 1;
+    for (const codec of grande ? CODECS.grande : CODECS.chico) {
+        const config = { codec, width: ancho, height: alto, bitrate: Math.round((grande ? 45e6 : 16e6) * rapido), framerate: Math.max(1, Math.round(cps)), avc: { format: 'avc' }, latencyMode: 'quality' };
+        try {
+            if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+        } catch {
+            /* el que sigue */
+        }
+    }
+    return null;
+}
+async function configDeSonido(canales) {
+    for (const c of canales === 2 ? [2, 1] : [1]) {
+        const config = { codec: 'mp4a.40.2', sampleRate: SONIDO, numberOfChannels: c, bitrate: c === 2 ? 192_000 : 128_000 };
+        try {
+            if (typeof AudioEncoder !== 'undefined' && (await AudioEncoder.isConfigSupported(config)).supported) return config;
+        } catch {
+            /* el que sigue */
+        }
+    }
+    return null;
+}
+// El MP4 se arma en pedazos: los que ya están pasan a un Blob, que el navegador puede guardar en el disco. Al final se
+// corrige el comienzo (dice cuánto pesa), que se deja a mano.
+function destinoEnPedazos(StreamTarget) {
+    const hechos = [];
+    let primero = null, sueltos = [], pesan = 0, largo = 0;
+    const juntar = () => {
+        if (sueltos.length) hechos.push(new Blob(sueltos));
+        sueltos = [];
+        pesan = 0;
+    };
+    const target = new StreamTarget({
+        onData: (datos, pos) => {
+            if (pos === largo) {
+                const copia = datos.slice();
+                if (!primero) primero = copia;
+                else {
+                    sueltos.push(copia);
+                    pesan += copia.length;
+                    if (pesan > 8 << 20) juntar();
+                }
+                largo += copia.length;
+            } else if (primero && pos + datos.length <= primero.length) primero.set(datos, pos);
+            else throw new Error('Un pedazo del video quedó fuera de lugar.');
+        }
+    });
+    return { target, archivo: (nombre) => (juntar(), new File([primero, ...hechos], nombre, { type: 'video/mp4' })) };
+}
+// Los dos sonidos juntos: el de la cámara y, encima, los efectos (`efectos`: { muestras, frecuencia, t }, en qué segundo del
+// terminado arrancan). Se suma en el lugar, sin copiar el de la cámara (unos minutos en estéreo ya son muchos megas). Si la
+// suma se pasa, se baja todo un poco: no satura.
+async function mezclar(camara, efectos, dura) {
+    const n = Math.max(1, Math.round(dura * SONIDO));
+    if (!camara && !efectos) return null;
+    const sale = camara ?? [new Float32Array(n)];
+    if (efectos && efectos.t < dura && -efectos.t < efectos.muestras.length / efectos.frecuencia) {
+        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const oac = new OAC(1, n, SONIDO), b = oac.createBuffer(1, efectos.muestras.length, efectos.frecuencia), f = oac.createBufferSource();
+        b.copyToChannel(efectos.muestras, 0);
+        f.buffer = b;
+        f.connect(oac.destination);
+        f.start(Math.max(0, efectos.t), Math.max(0, -efectos.t));
+        const e = (await oac.startRendering()).getChannelData(0);
+        for (const x of sale) for (let k = 0; k < x.length; k++) x[k] += e[k];
+    }
+    let tope = 0;
+    for (const x of sale) for (const v of x) if (Math.abs(v) > tope) tope = Math.abs(v);
+    if (tope > 0.98) for (const x of sale) for (let k = 0; k < x.length; k++) x[k] *= 0.98 / tope;
+    return sale;
+}
+export const MOTIVO = { NO_PUEDE: 'NO_PUEDE', CANCELADO: 'CANCELADO' };
+const falla = (codigo, texto) => Object.assign(new Error(texto), { codigo });
+const respirar = () => new Promise((ok) => setTimeout(ok, 0));
+
+// Arma el video terminado, de `desde` a `hasta` (segundos de la cámara), en ancho × alto.
+//   dibujar(ctx, t): pone la gráfica encima, en el segundo t de la cámara (la cámara ya está dibujada).
+//   efectos: { muestras, frecuencia, t } (t, en qué segundo de la cámara arrancan) o null.
+//   cortar(): true para cancelarlo. otroCamino: ir de a un cuadro con el <video>, aunque se pueda directo.
+// Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo }.
+export async function armarSobreCamara({ archivo, camara, desde, hasta, ancho, alto, dibujar, efectos = null, nombre, otroCamino = false, alAvanzar = () => {}, cortar = () => false }) {
+    const dura = hasta - desde;
+    const cps = Math.max(10, Math.min(60, camara?.video?.cps ?? 30));
+    const config = await configSalida(ancho, alto, cps);
+    if (!config) throw falla(MOTIVO.NO_PUEDE, 'no puede comprimir un video de ese tamaño');
+    const despierto = await mantenerDespierto();
+    try {
+        // El sonido, primero. Sin efectos, el de la cámara va copiado; con efectos, se mezclan y se comprime de nuevo.
+        const comprime = await configDeSonido(2);
+        const copia = !efectos || !comprime ? sonidoComoEsta(camara) : null;
+        let deCamara = null;
+        if (!copia) try {
+            deCamara = camara?.sonido ? await sonidoEntre(camara, desde, hasta, SONIDO, camara.sonido.cfg.canales >= 2 ? 2 : 1) : null;
+            if (!camara?.sonido) {
+                const todo = await leerAudioDeArchivo(archivo);
+                const f = todo.frecuencia, a = Math.round(desde * f);
+                const oac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.max(1, Math.round(dura * SONIDO)), SONIDO);
+                const b = oac.createBuffer(1, Math.max(1, Math.round(dura * f)), f), s = oac.createBufferSource();
+                b.copyToChannel(todo.muestras.subarray(a, a + b.length), 0);
+                s.buffer = b;
+                s.connect(oac.destination);
+                s.start();
+                deCamara = [(await oac.startRendering()).getChannelData(0)];
+            }
+        } catch {
+            deCamara = null; // un video sin sonido: van solo los efectos
+        }
+        const pcm = copia ? null : await mezclar(deCamara, efectos && { ...efectos, t: efectos.t - desde }, dura);
+        const conSonido = pcm && comprime ? await configDeSonido(pcm.length) : null;
+        const como = { sinEfectos: Boolean(efectos && !conSonido), mudo: !copia && !conSonido };
+        const { Muxer, StreamTarget } = await import('./vendor/mp4-muxer.js');
+        const pasada = async (directo) => {
+            const destino = destinoEnPedazos(StreamTarget);
+            const muxer = new Muxer({
+                target: destino.target, fastStart: false, firstTimestampBehavior: 'offset',
+                video: { codec: 'avc', width: ancho, height: alto },
+                ...(copia ? { audio: { codec: 'aac', sampleRate: copia.frecuencia, numberOfChannels: copia.canales } }
+                    : conSonido ? { audio: { codec: 'aac', sampleRate: SONIDO, numberOfChannels: conSonido.numberOfChannels } } : {})
+            });
+            let error = null;
+            const mal = (e) => (error ??= e);
+            await copia?.copiar(muxer, desde, hasta);
+            if (conSonido) {
+                const ch = conSonido.numberOfChannels;
+                const arreglar = (meta) => {
+                    if (!meta?.decoderConfig) return meta;
+                    const asc = configAAC(meta.decoderConfig.description);
+                    // Si no se encontró la de adentro, configAAC da la de un canal: con dos, 0x11 0x90.
+                    return { ...meta, decoderConfig: { ...meta.decoderConfig, description: ch === 2 && asc[0] === 0x11 && asc[1] === 0x88 ? new Uint8Array([0x11, 0x90]) : asc } };
+                };
+                const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, arreglar(meta)), error: mal });
+                enc.configure(conSonido);
+                const TROZO = 4800, n = pcm[0].length;
+                for (let i = 0; i < n; i += TROZO) {
+                    const m = Math.min(TROZO, n - i), datos = new Float32Array(m * ch);
+                    for (let c = 0; c < ch; c++) datos.set(pcm[Math.min(c, pcm.length - 1)].subarray(i, i + m), c * m);
+                    const trozo = new AudioData({ format: 'f32-planar', sampleRate: SONIDO, numberOfFrames: m, numberOfChannels: ch, timestamp: Math.round((i / SONIDO) * 1e6), data: datos });
+                    enc.encode(trozo);
+                    trozo.close();
+                    while (enc.encodeQueueSize > 40) await respirar();
+                }
+                await enc.flush();
+                enc.close();
+            }
+            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: mal });
+            enc.configure(config);
+            const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+            const c = lienzo.getContext('2d', { alpha: false });
+            let k = 0, ultimaClave = -Infinity, ultimo = 0;
+            const usar = async (imagen, t) => {
+                if (error) throw error;
+                if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
+                dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0);
+                dibujar(c, t);
+                const ts = k ? Math.max(ultimo + 1, Math.round((t - desde) * 1e6)) : 0;
+                const cuadro = new VideoFrame(lienzo, { timestamp: ts, duration: Math.round(1e6 / cps) });
+                const clave = ts - ultimaClave >= 2e6;
+                if (clave) ultimaClave = ts;
+                enc.encode(cuadro, { keyFrame: clave });
+                cuadro.close();
+                ultimo = ts;
+                while (enc.encodeQueueSize > 4 && !error) await new Promise((ok) => setTimeout(ok, 2));
+                if (k++ % 4 === 0) {
+                    alAvanzar(Math.min(1, (t - desde) / dura));
+                    await respirar();
+                }
+            };
+            try {
+                await (directo ? pasarCuadros(camara, desde, hasta, usar) : pasarConVideo(archivo, desde, hasta, cps, usar));
+                if (!k) throw new Error('No salió ningún cuadro.');
+                await enc.flush();
+                if (error) throw error;
+                muxer.finalize();
+                alAvanzar(1);
+                return destino.archivo(`${nombre}.mp4`);
+            } catch (e) {
+                e.comprimiendo = Boolean(error); // falló al comprimir, no al abrir la cámara
+                throw e;
+            } finally {
+                try {
+                    enc.close();
+                } catch {
+                    /* ya estaba cerrado */
+                }
+            }
+        };
+        if (!otroCamino && (await puedeAbrir(camara))) {
+            try {
+                return { ...como, archivo: await pasada(true), forma: 'directo' };
+            } catch (e) {
+                if (e.codigo === MOTIVO.CANCELADO) throw e;
+                if (e.comprimiendo) throw falla(MOTIVO.NO_PUEDE, e.message);
+                console.warn('La cámara no se pudo abrir directo; va de a un cuadro.', e);
+            }
+        }
+        return { ...como, archivo: await pasada(false), forma: 'de a un cuadro' };
+    } finally {
+        despierto?.release?.().catch(() => {});
+    }
+}

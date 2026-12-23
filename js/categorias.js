@@ -18,6 +18,7 @@ import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
+import { recordarCamara } from './camara.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { archivoDeFotos, leerFotos, DE_QUIEN } from './fotos-archivo.js';
@@ -2459,6 +2460,7 @@ async function guardarYAjustar() {
         if (caja) caja.innerHTML = '<span class="rojo">No se pudo guardar la ronda en este navegador (¿falta lugar?).</span>';
         return;
     }
+    recordarCamara(guardada.id, v.archivo); // para ponerle la gráfica encima sin volver a elegirlo
     salirDeCategorias();
     location.hash = `#/rondas/${encodeURIComponent(guardada.id)}`;
 }

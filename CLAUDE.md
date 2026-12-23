@@ -15,6 +15,11 @@ se pone al día sola con «Fetch origin» y «Pull origin».
 
 - Antes de subir, fijarse que la Mac esté en el último commit de `main` y que no tenga cambios sin commitear en esos
   archivos (comparar su md5 con el del commit). Si los tiene, frenar y preguntarle a PF.
+- **Con la Mac apagada o sin conexión, preguntarle siempre a PF antes de subir** y esperar su sí, cada vez (PF, 22/12/2026:
+  «puede ser que algún compañero mío entre desde su computadora y sin querer suba algo, por lo que creo que conviene que
+  siempre me preguntes»).
+- Siempre, con la Mac prendida o no, justo antes de subir: `git fetch` y fijarse que nadie más haya subido algo a `main`. Si
+  hay un commit que no es de esta copia, frenar y contarle a PF de quién es y qué cambia.
 - Después de subir, avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
 
 En la Mac de PF nunca se corre git, ni siquiera `git status`: una vez quedó trabado un archivo de bloqueo. Para

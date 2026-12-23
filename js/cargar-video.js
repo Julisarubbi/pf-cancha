@@ -61,6 +61,7 @@
 import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
+import { recordarCamara } from './camara.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
@@ -959,6 +960,7 @@ async function guardarVideoYAjustar() {
         if (boton) boton.textContent = 'GUARDAR Y AJUSTAR';
         return avisarV('No se pudo guardar la ronda en este navegador (¿falta lugar?).');
     }
+    recordarCamara(ronda.id, fv.archivo); // para ponerle la gráfica encima sin volver a elegirlo
     fv.guardada = true; // ya es una ronda: lo de esta pantalla no hace falta
     borrarBorradorV(fv.clave);
     salirDelVideo();

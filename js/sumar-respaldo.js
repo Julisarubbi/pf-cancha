@@ -70,7 +70,7 @@ const PREFIJOS = Object.keys(DE_QUIEN); // las gráficas que se suben en cada fo
 const RESERVADAS = ['papelera:', 'entera:', 'taller:', ...PREFIJOS, ...EDICIONES.filter((t) => t.tipo !== 'censo').map((t) => `${t.tipo}:`)];
 
 // Lo demás de localStorage. Una clave que no esté en ninguna lista (una nueva) se suma si acá no hay nada.
-const PREFERENCIAS = /^pfc:(sonidos|formato-video|rondas:efectos|limpio:microfono|censo:marcar|categorias:encuadre|cargar-video:solo-sonido|taller:(orden|ultimo-pais|tanda)|top:(reloj|cantidad)|campeones:reloj|falta:reloj|carrera:reloj(-otro|-modo)?|fotos-como-imagen|inicio:usados|papelera|respaldo:.*)$/;
+const PREFERENCIAS = /^pfc:(sonidos|formato-video|rondas:efectos|limpio:microfono|censo:marcar|categorias:encuadre|cargar-video:solo-sonido|camara:tablero|taller:(orden|ultimo-pais|tanda)|top:(reloj|cantidad)|campeones:reloj|falta:reloj|carrera:reloj(-otro|-modo)?|fotos-como-imagen|inicio:usados|papelera|respaldo:.*)$/;
 const APARTE = new Set([TALLER, ...EDICIONES.map((t) => t.clave), 'pfc:efectos:pistas', 'pfc:cargar-video:borradores', 'pfc:escudos:aprendidos', 'pfc:taller:nombres-tandas']);
 const CORREGIDOS = /^pfc:(top:ajustes|formacion:ajustes|formacion:colores):/; // lo que se corrigió a mano: se avisa si es distinto
 

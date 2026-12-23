@@ -8,7 +8,7 @@
 //   El top: #/top (clubes) · #/top/<club> (la lista, cuántos y el reloj) · #/top/<club>/<lista>
 //   Los últimos 7 campeones: #/campeones · #/campeones/jugar
 //   Pistas de efectos: #/efectos
-//   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio)
+//   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio) · #/rondas/<id>/camara (sobre la cámara)
 //   Taller de gráficas: #/taller (la biblioteca) · #/taller/subir · #/taller/ajustar · #/taller/tanda (ver js/taller.js)
 
 import { PLANTELES } from './planteles.js';
@@ -28,6 +28,7 @@ import { pantallaEfectos } from './efectos.js';
 import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salirDeTop } from './top.js';
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
+import { pantallaCamara, salirDeCamara } from './camara-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
 import { htmlInicio, pantallaClub, pantallaEditar, anotarUsado, FORMATOS_EDITAR } from './inicio.js';
 import { transferenciasClub } from './transferencias-club.js';
@@ -333,6 +334,7 @@ function salirDelJuego() {
     salirDeTop();
     salirDeCampeones();
     salirDeRonda();
+    salirDeCamara();
     salirDeCategorias();
     if (!partida) return;
     partida = null;
@@ -533,6 +535,7 @@ function ir() {
     }
     if (partes[0] === 'rondas') {
         salirDelJuego();
+        if (partes[2] === 'camara') return pantallaCamara(app, decodeURIComponent(partes[1])); // la gráfica sobre la cámara
         return partes[1] ? pantallaRonda(app, decodeURIComponent(partes[1])) : pantallaRondas(app);
     }
     if (partes[0] === 'editar') {

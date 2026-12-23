@@ -7,10 +7,11 @@
 //              lo salta la lista de ediciones); silencio: los segundos sin sonido al principio del video, si hay.
 //     Con eso, el sonido decodificado queda alineado con el video, igual que leyéndolo entero.
 
-const tipo = (v, i) => String.fromCharCode(v.getUint8(i), v.getUint8(i + 1), v.getUint8(i + 2), v.getUint8(i + 3));
+// Las piezas para leer el contenedor las usa también js/camara.js.
+export const tipo = (v, i) => String.fromCharCode(v.getUint8(i), v.getUint8(i + 1), v.getUint8(i + 2), v.getUint8(i + 3));
 
 // Las cajas que hay entre [desde, hasta): { tipo, ini (donde empieza lo de adentro), fin }.
-function cajas(v, desde, hasta) {
+export function cajas(v, desde, hasta) {
     const out = [];
     let i = desde;
     while (i + 8 <= hasta) {
@@ -26,11 +27,11 @@ function cajas(v, desde, hasta) {
     }
     return out;
 }
-const hija = (v, caja, nombre) => (caja ? cajas(v, caja.ini, caja.fin).find((c) => c.tipo === nombre) : undefined);
+export const hija = (v, caja, nombre) => (caja ? cajas(v, caja.ini, caja.fin).find((c) => c.tipo === nombre) : undefined);
 
 // Busca una caja por su nombre en cualquier lugar de los bytes [desde, hasta) (para la «esds», que en los .mov viejos
 // va adentro de otra caja «wave»).
-function buscarNombre(v, desde, hasta, nombre) {
+export function buscarNombre(v, desde, hasta, nombre) {
     for (let i = desde; i + 8 <= hasta; i++) {
         if (tipo(v, i + 4) === nombre) {
             const largo = v.getUint32(i);
@@ -41,7 +42,7 @@ function buscarNombre(v, desde, hasta, nombre) {
 }
 
 // La AudioSpecificConfig de la «esds»: los descriptores 0x03 → 0x04 → 0x05.
-function configAac(v, esds) {
+export function configAac(v, esds) {
     let i = esds.ini + 4; // versión y flags
     const largoDesc = () => {
         let n = 0;
