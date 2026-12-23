@@ -247,27 +247,113 @@ const adentro = (cam) => {
     const libre = 520 - 520 / cam.z;
     return { z: cam.z, x: lim(cam.x, 540 - libre, 540 + libre), y: lim(cam.y, E.yt + (C0.y - E.yt) / cam.z, E.yb - (E.yb - C0.y) / cam.z) };
 };
-// Lo más cerca que se puede estar viendo enteros a todos estos (con sus nombres), adentro de la forma de la cancha.
+// Lo más cerca que se puede estar viendo enteros a todos estos (con sus nombres), adentro del borde. Los que ya nombró (`vecinos`)
+// también tienen que entrar enteros, o no verse.
 const arribaMedio = E.Wb / (1 + E.d) / 2;
-function encuadreDeVarios(ps) {
+function encuadreDeVarios(ps, vecinos = []) {
     const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x)), y0 = Math.min(...ps.map((p) => p.y - p.r)), y1 = Math.max(...ps.map((p) => p.y + p.r * 1.12));
     for (let z = 1.6; z > 1; z -= 0.02) {
         const cam = adentro({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z });
-        const entra = (x, y) => {
-            const sx = C0.x + (x - cam.x) * z, sy = C0.y + (y - cam.y) * z, q = (sy - E.yt) / (E.yb - E.yt);
-            return sy >= E.yt + 4 && sy <= E.yb + 12 && Math.abs(sx - E.cx) <= arribaMedio + (E.Wb / 2 - arribaMedio) * q;
-        };
-        if (ps.every((p) => [-1, 1].every((l) => entra(p.x + l * p.r * 1.06, p.y - p.r * 0.5) && entra(p.x + l * p.r * 1.06, p.y + p.r * 1.12)) && entra(p.x, p.y - p.r))) return cam;
+        if (ps.every((p) => entero(cam, p)) && vecinos.every((p) => noPisa(cam, p))) return cam;
     }
     return C0;
 }
+// Cuánto se sale del borde una ficha con su nombre, con la cámara ahí: { abajo, costado, arriba } (0 o menos: está adentro, con
+// AIRE_BORDE de aire hasta la línea). `p.medio`: la mitad del ancho de su placa; `p.cartel`: hasta dónde llega, a la izquierda,
+// el cartelito del DT o del suplente (ver medirNombres).
+const AIRE_BORDE = 4;
+function seSale(cam, p) {
+    const y = (v) => C0.y + (v - cam.y) * cam.z, x = C0.x + (p.x - cam.x) * cam.z, t = (p.tam ?? 0) * cam.z, q = p.r * 1.08 * cam.z, yn = y(p.py);
+    const lado = Math.abs(x - E.cx), aire = AIRE_BORDE + BORDE / 2;
+    return {
+        abajo: yn + t * 0.81 - (E.yb - aire),
+        costado: Math.max(lado + q - medioAncho(y(p.y)), lado + (p.medio ?? 0) * cam.z - medioAncho(yn), E.cx - x + (p.cartel ?? 0) * cam.z - medioAncho(y(p.y - p.r * 0.98))),
+        arriba: E.yt + aire - (y(p.y) - q),
+    };
+}
+// Entra entero, por esos lados. El arquero y los de arriba ya están pegados a la línea con la cancha entera: con eso alcanza.
+const LADOS = ['abajo', 'costado', 'arriba'];
+function entero(cam, p, lados = LADOS) {
+    const v = seSale(cam, p), lejos = seSale(C0, p);
+    return lados.every((x) => v[x] <= Math.max(0, lejos[x]) + 1);
+}
+// Uno que está al lado del que mira la cámara: o entra entero (su nombre no pisa el borde), o no se ve, o el borde lo tapa de costado.
+function noPisa(cam, p) {
+    const como = comoQueda(cam, p);
+    return como === 'no' || entero(cam, p, como === 'detras' ? ['abajo'] : ['abajo', 'costado']);
+}
+// La parada en uno solo, acomodada para que los que ya nombró y se ven al lado entren enteros, con su nombre, adentro del borde
+// (PF, 23/12/2026: «las gráficas de Bentancur y Valverde sobresalen… el nombre, por abajo»: con el zoom en Forlán, los nombres
+// de los volantes pisaban la línea). Si ya entran, no la toca; si no, lo mínimo: se corre apenas o se aleja un poco.
+const acomodadas = new Map();
+function acomodar(k, K, dichos, base) {
+    const clave = `${k}|${base.z}|${[...dichos].sort((a, b) => a - b).join()}|${K.map((p) => [p.x, p.y, p.r, p.medio].map(Math.round).join()).join(';')}`;
+    if (acomodadas.has(clave)) return acomodadas.get(clave);
+    const antes = seSale(adentro(base), K[k]), vecinos = [...dichos].filter((j) => j !== k);
+    const bien = (cam) => {
+        const el = seSale(cam, K[k]);
+        if (LADOS.some((x) => el[x] > Math.max(0, antes[x]) + 0.01)) return false;
+        return vecinos.every((j) => noPisa(cam, K[j]));
+    };
+    let sale = base, cuesta = Infinity;
+    if (!bien(adentro(base))) for (let z = base.z; z >= base.z * 0.78; z -= 0.02) {
+        if ((base.z - z) * 100 >= cuesta) break;
+        for (let dy = -48; dy <= 48; dy += 4) for (let dx = -48; dx <= 48; dx += 8) {
+            const cam = { x: base.x + dx, y: base.y + dy, z };
+            let c = (base.z - z) * 100 + Math.hypot(dx, dy) * 0.35;
+            if (c >= cuesta || !bien(adentro(cam))) continue;
+            c += 12 * vecinos.filter((j) => comoQueda(adentro(cam), K[j]) === 'detras').length; // mejor si no deja a nadie a medias
+            if (c < cuesta) [sale, cuesta] = [cam, c];
+        }
+    }
+    if (acomodadas.size > 400) acomodadas.clear();
+    acomodadas.set(clave, sale);
+    return sale;
+}
+// La mitad del ancho de la cancha a esa altura, con su aire hasta el borde.
+const medioAncho = (y) => arribaMedio + (E.Wb / 2 - arribaMedio) * lim((y - E.yt) / (E.yb - E.yt), 0, 1) - AIRE_BORDE - BORDE / 2;
+// Los lugares del once: los de fichasDe y, si una fila no entra a lo ancho (los cinco volantes del 3-5-2 pisaban el borde de los
+// costados), se junta lo justo. También en la presentación, que termina con los mismos lugares.
+function lugaresDelOnce(r) {
+    const once = fichasDe(r);
+    return once.map((p) => {
+        const fila = once.filter((q) => Math.abs(q.y - p.y) < 2), justo = Math.min(1, ...fila.map((q) => (medioAncho(q.y) - q.r * 1.08) / Math.max(1, Math.abs(q.x - E.cx))));
+        return { ...p, x: E.cx + (p.x - E.cx) * justo };
+    });
+}
+// Con la cancha entera, si un nombre largo pisa el borde o el de al lado, se achica hasta que entre. Suma `medio`: la mitad de lo
+// que ocupa cada nombre a lo ancho (la placa inclinada con su sombra).
+function medirNombres(c, r, once, banco) {
+    c.save();
+    const conMedio = (p, k, tope = p.tope ?? p.r * 2.5) => {
+        c.font = `${p.tam}px Anton`;
+        const ancho = c.measureText(String(r.duelos?.[k]?.a?.nombre ?? '').trim().toUpperCase()).width;
+        return { ...p, tope, medio: (Math.min(ancho, tope) + p.tam) / 2 + p.tam * 0.22 };
+    };
+    const juntos = once.map((p, k) => conMedio(p, k));
+    const K = juntos.map((p, k) => {
+        const alLado = juntos.filter((q) => q !== p && Math.abs(q.y - p.y) < 2 && Math.abs(q.x - p.x) < p.medio + q.medio);
+        const libre = Math.min(medioAncho(p.py) - Math.abs(p.x - E.cx), ...alLado.map((q) => Math.abs(q.x - p.x) / 2));
+        return p.medio > libre ? conMedio(p, k, Math.max(p.r, (libre - p.tam * 0.22) * 2 - p.tam)) : p;
+    });
+    c.restore();
+    if (r.conDT) K.at(-1).cartel = K.at(-1).r * 1.09;
+    return [...K, ...banco.map((p, i) => ({ ...conMedio(p, once.length + i), cartel: p.r * 1.15 }))];
+}
 // Las paradas de la cámara, en orden: cada jugador y cada repaso.
 function camara(t, K, T, repasos, aleja, chico) {
+    const antesDe = (m) => T.filter((x) => x.m < m).map((x) => x.k);
     const deUno = (k) => {
         const p = K[k];
-        return { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
+        const base = { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
+        return acomodar(k, K, new Set(antesDe(T.find((x) => x.k === k)?.m ?? Infinity)), base);
     };
-    const paradas = [...T.filter((x) => !x.con).map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : deUno(x.k)) })), ...repasos.map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : C0) }))].sort((a, b) => a.sale - b.sale);
+    const deVarios = (ks, m) => encuadreDeVarios(ks.map((k) => K[k]), antesDe(m).filter((k) => !ks.includes(k)).map((k) => K[k]));
+    const unaVez = (f) => {
+        let v;
+        return () => (v ??= f());
+    };
+    const paradas = [...T.filter((x) => !x.con).map((x) => ({ ...x, foco: unaVez(() => (x.ks ? deVarios(x.ks, x.m) : deUno(x.k))) })), ...repasos.map((x) => ({ ...x, foco: unaVez(() => (x.ks ? deVarios(x.ks, x.sale) : C0)) }))].sort((a, b) => a.sale - b.sale);
     let i = paradas.length - 1;
     while (i >= 0 && Math.min(t, aleja) < paradas[i].sale) i--;
     // Algo que tiene un valor en cada parada (`en1`; `lejos`, con la cancha entera), en el momento t: pasa de uno a otro con la
@@ -282,8 +368,8 @@ function camara(t, K, T, repasos, aleja, chico) {
     };
     const cam = adentro(pasando((x) => x.foco(), C0, mezclar));
     // Cómo se ve cada uno (PF, 23/12/2026: «que estén detrás del borde blanco siempre… cuando ya estén los 11 en cámara se van a
-    // ver bien»). Mientras la cámara viaja, el borde blanco lo tapa, como una ventana; lo poco que toca la línea cuando ya
-    // entró (su nombre) sale por arriba del borde recién al final. Nunca cortado en el aire. Devuelve { adentro, afuera }:
+    // ver bien»). Mientras la cámara viaja, el borde blanco lo tapa, como una ventana. Cuando para, entra
+    // entero (ver acomodar); si algo llega a tocar la línea, sale por arriba del borde recién al final. Devuelve { adentro, afuera }:
     // cuánto se ve lo que cae en la cancha y lo que se sale.
     const seVe = (k) => {
         const en1 = (x) => {
@@ -484,7 +570,7 @@ function tituloGrande(c, r, t, va) {
 }
 // t: los segundos desde r.entra, a ritmo normal; antes de 0, el título entrando.
 function presentacion(c, t, r) {
-    const once = fichasDe(r), n = formacionDe(r).lugares.length;
+    const once = lugaresDelOnce(r), n = formacionDe(r).lugares.length;
     const sube = av(t, ARMA.cancha, ARMA.dura), va = eio(av(t, TITULO.sube, TITULO.viaja));
     if (sube > 0) {
         c.save();
@@ -558,9 +644,9 @@ function escena(c, t, r, marcas) {
     const entra = r.entra ?? 0, pres = t < entra - PREVIA ? null : presentacionIdeal(r, marcas);
     if (t < entra) return pres && entra >= PREVIA ? presentacion(c, t - entra, r) : undefined;
     if (pres && t < entra + pres.dura) return presentacion(c, (t - entra) / pres.ritmo, r);
-    const once = fichasDe(r);
+    const once = lugaresDelOnce(r);
     const banco = fichasSuplentes(r);
-    const K = [...once, ...banco];
+    const K = medirNombres(c, r, once, banco);
     const T = tiemposIdeal(r, marcas);
     const aleja = alejaIdeal(r, marcas);
     const repasos = repasosIdeal(r, marcas, T);

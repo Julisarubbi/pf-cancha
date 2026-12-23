@@ -314,8 +314,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   con menos de 1,35 s entre uno y otro la cámara se apura (`apuro`), y recién con menos de 0,72 s, que no llega, muestra la línea
   entera y cada uno aparece justo cuando lo dice (`ks` en `tiemposIdeal`). Al que quedaría cortado a menos de la mitad
   no se lo ve. Mientras la cámara viaja, todos van por detrás del borde blanco, como por una ventana (PF, 23/12/2026: «que
-  estén detrás del borde blanco siempre»); lo poco que toca la línea cuando ya entraron (un nombre) sale por arriba recién al
-  final (`seVe` en `camara`): nunca cortados en el aire. El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
+  estén detrás del borde blanco siempre»; `seVe` en `camara`). Cuando la cámara para, los que ya nombró y se ven al lado entran
+  enteros, con su nombre, adentro del borde (PF, 23/12/2026, viendo a Bentancur y Valverde abajo de Forlán: eligió «entero
+  adentro» antes que el nombre pisando la línea o cortado): si no entran, se corre apenas o se aleja un poco (`acomodar`). Con
+  la cancha entera, una fila que no entra a lo ancho (los cinco del 3-5-2) se junta lo justo (`lugaresDelOnce`) y un nombre largo
+  que pisa el borde o el de al lado se achica (`medirNombres`). El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
   primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
   (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
