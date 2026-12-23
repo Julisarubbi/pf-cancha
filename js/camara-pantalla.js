@@ -2,8 +2,10 @@
 // queda y sacar el video terminado sin pasar por CapCut. Se entra desde la pestaña Video de cada ronda.
 //   1. Se elige el video de la cámara. No se guarda: pesa mucho y ya está en Fotos. Se acuerda de dónde va cada cosa.
 //   2. Se ubica solo, comparando su sonido con el de la ronda (js/sincronizar.js). Si no puede, o para afinar, a mano.
-//   3. Se acomoda la gráfica arrastrándola, y se elige qué parte sale, los efectos y la calidad.
-//   4. ARMAR EL VIDEO (js/camara.js): cada cuadro de la cámara con el suyo de la gráfica.
+//   3. Se corta, como en CapCut (PF, 23/12/2026): se divide donde está el cursor y se saca el pedazo que sobra. La gráfica y
+//      los efectos siguen al corte, porque van con el segundo de la cámara. Las cuentas, en js/camara-cortes.js.
+//   4. Se acomodan la gráfica y la cámara (con su escala, en cada pedazo) arrastrándolas, y se eligen los efectos y la calidad.
+//   5. ARMAR EL VIDEO (js/camara.js): cada cuadro de la cámara con el suyo de la gráfica.
 // Lo que se ve es la cámara en un <video> y, arriba, un lienzo con la gráfica: la dibuja el motor de cada formato, el mismo
 // que arma el video de siempre.
 // Ruta: #/rondas/<id>/camara
@@ -12,7 +14,8 @@ import { leerRonda, leerAudio, cambiarRonda, audioComoNumeros } from './rondas.j
 import { juegoDe, tituloDe } from './juegos-ronda.js';
 import { duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
 import { sincronizar } from './sincronizar.js';
-import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
+import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
+import * as CO from './camara-cortes.js';
 import { muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
 import { modoParaSonar } from './limpio.js';
 
@@ -22,6 +25,11 @@ const iconoPlay = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="
 const iconoPausa = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg>';
 const iconoCuadro = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 const iconoIr = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3" height="14" rx="1" fill="currentColor"/><path d="M20 5v14L9 12z" fill="currentColor"/></svg>';
+const iconoTijera = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="3 3.5"/><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>';
+const iconoSacar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></svg>';
+const iconoPoner = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const iconoJuntar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h7M7 8.5l3.5 3.5L7 15.5M21 12h-7M17 8.5L13.5 12l3.5 3.5"/></svg>';
+const iconoDeshacer = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L4 8l4 4"/><path d="M4 8h10a6 6 0 0 1 0 12h-3"/></svg>';
 const entre = (x, a, b) => Math.max(a, Math.min(b, x));
 const minutos = (t) => {
     const d = Math.round(Math.max(0, t) * 10);
@@ -34,6 +42,7 @@ const EFECTOS = [['no', 'Sin efectos', 0], ['bajos', 'Más bajos', 0.5], ['si', 
 // Los juegos con tablero (falta, carrera, campeones…) no tienen tamaño ni altura propios: van en un cuadro sobre la cámara,
 // abajo, para no taparle la cara al hincha. Se acuerda del último lugar que se usó.
 const CLAVE_TABLERO = 'pfc:camara:tablero';
+const NOMBRES = { abierto: 'Abierto', cerca: 'Cerca' };
 
 let s = null;
 
@@ -130,7 +139,7 @@ async function elegir(archivo) {
     const antes = s.ronda.camara, sigue = antes && antes.peso === archivo.size;
     Object.assign(s, {
         archivo, url: URL.createObjectURL(archivo), camara: null, dura: 0, error: '', hecho: null, urlHecho: null, armando: false,
-        lugar: lugarGuardado(), corre: sigue ? antes.corre : 0, desde: sigue ? antes.desde : null, hasta: sigue ? antes.hasta : null,
+        lugar: lugarGuardado(), corre: sigue ? antes.corre : 0, tramos: null, gancho: null, enGancho: false, encuadres: { ...CO.ENCUADRES, ...(antes?.encuadres ?? {}) }, pasos: [], onda: null, ventana: 8, cual: 0, cuadros: null,
         efectos: antes?.efectos ?? 'si', como: sigue ? 'guardado' : 'buscando', calidad: null
     });
     pintar();
@@ -148,8 +157,12 @@ async function elegir(archivo) {
     }
     if (s !== yo || s.archivo !== archivo) return;
     s.dura = v.duration;
+    s.sobra = CO.sobraDe(s.video.videoWidth, s.video.videoHeight);
     s.calidad = grande() ? '4k' : '1080';
-    if (s.desde === null) partePorDefecto();
+    if (sigue && antes.tramos) s.tramos = CO.enRegla(antes.tramos, s.dura);
+    else if (sigue && Number.isFinite(antes.desde)) s.tramos = soloEsto(antes.desde, antes.hasta);
+    else partePorDefecto();
+    if (sigue && antes.gancho?.hasta <= s.dura + 0.01) s.gancho = antes.gancho;
     irA(sigue ? primera() : 0);
     pintarPanel();
     try {
@@ -158,8 +171,11 @@ async function elegir(archivo) {
         s.camara = null; // va con el <video>
     }
     if (s !== yo || s.archivo !== archivo) return;
+    if (s.camara?.video) s.cuadros = Float64Array.from(s.camara.video.tabla.t).sort();
     pintarPanel();
-    if (!sigue) await ubicar({ parte: true });
+    if (!sigue) return ubicar({ parte: true });
+    const sonido = await sonidoParaSincronizar(archivo, s.camara).catch(() => null);
+    if (s === yo && s.archivo === archivo) ponerOnda(sonido);
 }
 // ¿La cámara grabó en 4K?
 const grande = () => Math.min(s.video.videoWidth, s.video.videoHeight) >= 2000;
@@ -167,10 +183,35 @@ const cuadro = () => 1 / entre(s.camara?.video?.cps ?? 30, 10, 60);
 // La primera respuesta, un segundo antes; en segundos de la cámara.
 const primera = () => entre((s.ronda.aciertos[0]?.momento ?? s.inicio) + s.corre - 1, 0, Math.max(0, s.dura - 0.1));
 
+// Un solo pedazo, de `desde` a `hasta`: lo demás queda afuera, a mano para volver a ponerlo.
+const soloEsto = (desde, hasta) => {
+    let T = CO.entero(s.dura);
+    if (hasta < s.dura - CO.MINIMO) T = CO.terminarEn(T, hasta);
+    return desde > CO.MINIMO ? CO.empezarEn(T, desde) : T;
+};
 function partePorDefecto() {
-    const entero = s.dura <= ENTERO_HASTA;
-    s.desde = entero ? 0 : entre(s.inicio + s.corre - 3, 0, s.dura - 1);
-    s.hasta = entero ? s.dura : entre(s.fin + s.corre + 1, s.desde + 1, s.dura);
+    s.tramos = s.dura <= ENTERO_HASTA ? CO.entero(s.dura) : soloEsto(alCuadro(entre(s.inicio + s.corre - 3, 0, s.dura - 1)), alCuadro(entre(s.fin + s.corre + 1, 1, s.dura)));
+}
+// El comienzo del cuadro que se ve en el segundo t: los cortes van siempre entre dos cuadros.
+function alCuadro(t) {
+    const L = s.cuadros;
+    if (!L?.length) return Math.max(0, Math.round(t / cuadro()) * cuadro());
+    let a = 0, b = L.length - 1;
+    while (a < b) {
+        const m = (a + b + 1) >> 1;
+        if (L[m] <= t + 0.002) a = m;
+        else b = m - 1;
+    }
+    return Math.max(0, L[a]);
+}
+// La onda del sonido de la cámara: el volumen de cada centésima, de 0 a 1.
+function ponerOnda(sonido) {
+    if (!sonido?.muestras.length) return;
+    const n = Math.round(sonido.frecuencia / 100), out = new Float32Array(Math.ceil(sonido.muestras.length / n));
+    for (let k = 0; k < out.length; k++) for (let i = k * n; i < Math.min(sonido.muestras.length, (k + 1) * n); i++) out[k] = Math.max(out[k], Math.abs(sonido.muestras[i]));
+    const tope = Float32Array.from(out).sort()[Math.floor(out.length * 0.995)] || 1;
+    s.onda = out.map((x) => Math.min(1, x / tope));
+    dibujarOnda();
 }
 
 // ---------- Ubicarla con el sonido ----------
@@ -178,13 +219,18 @@ async function ubicar({ parte = false } = {}) {
     const yo = s, archivo = s.archivo;
     if (!s.audio) {
         s.como = 'sin-sonido';
-        return pintarPanel();
+        pintarPanel();
+        const sonido = await sonidoParaSincronizar(archivo, s.camara).catch(() => null);
+        if (s === yo && s.archivo === archivo) ponerOnda(sonido);
+        return;
     }
     s.como = 'buscando';
     pintarPanel();
     let r = null;
     try {
         const camara = await sonidoParaSincronizar(archivo, s.camara);
+        if (s !== yo || s.archivo !== archivo) return;
+        ponerOnda(camara);
         await new Promise((ok) => setTimeout(ok, 30)); // que se vea el aviso
         r = sincronizar(a8000(s.audio), camara);
     } catch {
@@ -210,8 +256,9 @@ function pintar() {
   ${cabeza()}
   <div class="cam-cuerpo">
     <div class="cam-izq">
-      <div class="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video><canvas id="cam-grafica" aria-label="La gráfica: arrastrala para subirla o bajarla"></canvas></div></div>
+      <div class="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><p class="cam-aviso">Este pedazo no sale</p></div></div>
       <div class="cam-linea" id="cam-linea" role="slider" tabindex="0" aria-label="El momento del video" aria-valuemin="0"></div>
+      <canvas class="cam-onda" id="cam-onda" aria-label="De cerca: arrastrá para moverte, o arrastrá un corte para correrlo"></canvas>
       <div class="ronda-mandos cam-mandos">
         <span class="ronda-reloj" id="cam-reloj"></span>
         <div class="ronda-play">
@@ -220,8 +267,9 @@ function pintar() {
           <button class="ronda-redondo grande" data-cam="play" id="cam-play" title="Reproducir o pausar (Espacio)" aria-label="Reproducir">${iconoPlay}</button>
           <button class="ronda-redondo" data-cuadro="1" title="Un cuadro para adelante (→)" aria-label="Un cuadro para adelante">${iconoCuadro(1)}</button>
         </div>
-        <span></span>
+        <div class="cam-lupa"><button class="ronda-chico" data-lupa="2" title="Alejar (−)" aria-label="Alejar">−</button><button class="ronda-chico" data-lupa="0.5" title="Acercar (+)" aria-label="Acercar">+</button></div>
       </div>
+      <div class="cam-cortes" id="cam-cortes"></div>
     </div>
     <div class="cam-der" id="cam-panel"></div>
   </div>
@@ -230,10 +278,14 @@ function pintar() {
     v.src = s.url;
     v.addEventListener('play', pintarPlay);
     v.addEventListener('playing', sonarEfectos);
-    for (const e of ['pause', 'waiting', 'seeking']) v.addEventListener(e, () => (callar(), pintarPlay()));
+    for (const e of ['pause', 'waiting', 'seeking']) v.addEventListener(e, () => {
+        if (!s?.pasando) callar(); // al pasar un corte, lo que ya estaba sonando termina
+        pintarPlay();
+    });
     v.addEventListener('seeked', () => {
         if (!s) return;
         const va = s.pendiente;
+        s.pasando = false;
         s.pendiente = null;
         if (va !== null && va !== undefined) saltar(va);
         else if (!v.paused) sonarEfectos();
@@ -248,8 +300,9 @@ function pintar() {
         };
         v.requestVideoFrameCallback(cada);
     }
-    arrastrarGrafica(document.getElementById('cam-grafica'));
+    arrastrarEnElVideo(document.getElementById('cam-grafica'));
     manejarLinea(document.getElementById('cam-linea'));
+    manejarOnda(document.getElementById('cam-onda'));
     const panel = document.getElementById('cam-panel');
     panel.addEventListener('input', alCambiar);
     panel.addEventListener('change', (e) => e.target.id === 'cam-archivo' && e.target.files[0] && elegir(e.target.files[0]));
@@ -263,13 +316,17 @@ function pintar() {
             s.t = t;
             s.sinDibujar = true;
         }
-        if (!v.paused && s.hasta && t >= s.hasta - 0.01 && !s.pasado) {
-            v.pause(); // la vista termina donde termina el video
-            s.pasado = true;
-        }
-        if (t !== s.dibujado) {
-            s.dibujado = t;
+        if (!v.paused && !v.seeking && s.tramos) pasarCorte(t);
+        const donde = `${t} ${s.t}`; // el cuadro que se ve llega un poco después que el reloj
+        if (donde !== s.dibujado) {
+            s.dibujado = donde;
             pintarReloj();
+            dibujarOnda();
+            const cual = CO.cualEs(s.tramos ?? [{}], s.t);
+            if (cual !== s.cual) {
+                s.cual = cual;
+                pintarPedazo();
+            }
         }
         if (s.sinDibujar && !s.armando) dibujar();
     };
@@ -299,6 +356,8 @@ function pintarPanel() {
     if (!caja || !s) return;
     pintarLinea();
     pintarReloj();
+    pintarCortes();
+    dibujarOnda();
     if (!s.dura) {
         caja.innerHTML = '<p class="ronda-nota">Abriendo el video…</p>';
         return;
@@ -324,11 +383,11 @@ ${s.hecho.forma === 'directo' ? '<p class="ronda-nota">¿Los colores de la cáma
         return;
     }
     const [clase, texto] = COMO[s.como]();
-    const b = barra(), v = s.video, conLugar = s.como !== 'buscando';
-    const acostado = v.videoWidth > v.videoHeight;
-    const dura = s.hasta - s.desde, cps = Math.round(1 / cuadro());
-    const peso = ((s.calidad === '4k' ? 45e6 : 16e6) * (cps > 40 ? 1.35 : 1) * dura) / 8;
+    const b = barra(), conLugar = s.como !== 'buscando';
+    const cps = Math.round(1 / cuadro());
+    const peso = (pesoPorSegundo(s.camara, s.calidad === '4k', 1 / cuadro()) * CO.cuantoDura(loQueVa())) / 8;
     caja.innerHTML = `
+<div class="cam-bloque" id="cam-pedazo"></div>
 <div class="cam-bloque">
   <p class="cam-estado ${clase}" role="status">${texto}</p>
   ${conLugar ? `<details class="cam-mano"${clase === 'mal' || s.manoAbierta ? ' open' : ''}><summary>Correrla a mano</summary>
@@ -339,15 +398,10 @@ ${s.hecho.forma === 'directo' ? '<p class="ronda-nota">¿Los colores de la cáma
   </details>` : ''}
 </div>
 <div class="cam-bloque">
-  <p class="ronda-rotulo">Dónde va</p>
+  <p class="ronda-rotulo">La gráfica</p>
   <label class="cam-barra"><span>Tamaño <b id="cam-tam">${b.tam} %</b></span><input type="range" data-barra="tam" min="${b.tamMin}" max="${b.tamMax}" step="1" value="${b.tam}"></label>
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="alto" min="${b.altoMin}" max="${b.altoMax}" step="1" value="${b.alto}"></label>
-  <p class="ronda-nota">También la podés arrastrar sobre el video, para arriba o para abajo.</p>
-</div>
-<div class="cam-bloque">
-  <p class="ronda-rotulo">Qué parte sale</p>
-  <p class="cam-parte">De <b>${minutos(s.desde)}</b> a <b>${minutos(s.hasta)}</b> · ${minutos(dura)} en total</p>
-  <div class="cam-tres">${boton('data-cam="empieza"', 'Empieza acá')}${boton('data-cam="termina"', 'Termina acá')}${boton('data-cam="entero"', 'Todo')}</div>
+  <p class="ronda-nota">También la podés arrastrar en el video, para arriba o para abajo.</p>
 </div>
 <div class="cam-bloque">
   <p class="ronda-rotulo">Los efectos de sonido</p>
@@ -359,9 +413,52 @@ ${grande() ? `<div class="cam-bloque">
 </div>` : ''}
 <div class="cam-bloque">
   <button class="boton" data-cam="armar"${conLugar ? '' : ' disabled'}>ARMAR EL VIDEO</button>
-  ${s.error ? `<p class="ronda-nota rojo">${esc(s.error)}</p>` : `<p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '4K (2160 × 3840)' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara, unos ${pesoDe(peso)}.${acostado ? ' La cámara grabó acostada: sale el medio de la imagen.' : ''}</p>`}
+  ${s.error ? `<p class="ronda-nota rojo">${esc(s.error)}</p>` : `<p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '4K (2160 × 3840)' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara, unos ${pesoDe(peso)}.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>`}
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}
 </div>`;
+    pintarPedazo();
+}
+
+// Los botones de cortar, abajo de la línea de tiempo.
+function pintarCortes() {
+    const caja = document.getElementById('cam-cortes');
+    if (!caja || !s.tramos) return;
+    const i = CO.cualEs(s.tramos, s.t), fuera = s.tramos[i].fuera, sale = CO.loQueSale(s.tramos), dura = CO.cuantoDura(loQueVa());
+    const b = (dato, icono, texto, si, titulo) => `<button class="cam-herramienta" data-cam="${dato}" title="${titulo}"${si ? '' : ' disabled'}>${icono}<span>${texto}</span></button>`;
+    caja.innerHTML = `<div class="cam-herramientas">${b('dividir', iconoTijera, 'Dividir', true, 'Corta donde está el cursor (S)')}${fuera ? b('poner', iconoPoner, 'Poner', true, 'Este pedazo vuelve a salir (⌫)') : b('sacar', iconoSacar, 'Sacar', CO.cuantosSalen(s.tramos) > 1, 'El pedazo donde está el cursor no sale (⌫)')}${b('juntar', iconoJuntar, 'Juntar', s.tramos.length > 1, 'Saca la división más cercana al cursor')}${b('deshacer', iconoDeshacer, 'Deshacer', s.pasos.length > 0, 'Deshacer (Cmd + Z)')}</div>
+<div class="cam-tres">${boton('data-cam="empieza"', 'Empieza acá')}${boton('data-cam="termina"', 'Termina acá')}${boton('data-cam="entero"', 'Todo')}</div>
+<p class="cam-parte">Sale de <b>${minutos(dura)}</b>${sale.length > 1 ? `, en ${sale.length} partes seguidas` : ''} · la cámara dura ${minutos(s.dura)}</p>
+${s.gancho ? `<p class="cam-parte cam-gancho"><i></i>Arranca con el gancho: ${minutos(s.gancho.hasta - s.gancho.desde)} <button class="ronda-texto" data-cam="sin-gancho">Sacarlo</button></p>` : ''}`;
+}
+// El pedazo donde está el cursor: cómo se ve la cámara ahí.
+function pintarPedazo() {
+    const caja = document.getElementById('cam-pedazo');
+    pintarCortes();
+    if (!caja || !s?.tramos) return;
+    const i = (s.cual = CO.cualEs(s.tramos, s.t)), p = s.tramos[i], n = s.tramos.length;
+    const cual = n > 1 ? `Pedazo ${i + 1} de ${n} · ${minutos(p.hasta - p.desde)}` : 'Todo el video';
+    if (p.fuera) {
+        caja.innerHTML = `<p class="ronda-rotulo">La cámara</p><p class="ronda-nota">${cual}: no sale. Con «Poner» vuelve.</p>`;
+        return;
+    }
+    const z = p.z ?? 1, hayAntes = s.tramos.slice(0, i).some((x) => !x.fuera);
+    caja.innerHTML = `<p class="ronda-rotulo">La cámara</p>
+  <p class="cam-parte">${cual}</p>
+  <div class="cam-chips" role="radiogroup" aria-label="Encuadre">${Object.keys(CO.ENCUADRES).map((id, k) => `<button class="chip${p.enc === id ? ' activo' : ''}" role="radio" aria-checked="${p.enc === id}" data-encuadre="${id}" title="Tecla ${k + 1}">${NOMBRES[id]}</button>`).join('')}</div>
+  <label class="cam-barra"><span>Escala <b id="cam-z">${Math.round(z * 100)} %</b></span><input type="range" data-barra="z" min="100" max="${CO.ESCALA.max * 100}" step="1" value="${Math.round(z * 100)}"></label>
+  ${hayAntes ? `<div class="cam-chips" role="radiogroup" aria-label="Cómo llega a esa escala">${[['', 'De golpe'], ['1', 'De a poco']].map(([v, x]) => `<button class="chip${Boolean(p.suave) === Boolean(v) ? ' activo' : ''}" role="radio" aria-checked="${Boolean(p.suave) === Boolean(v)}" data-suave="${v}">${x}</button>`).join('')}</div>` : ''}
+  ${n > 1 || z !== 1 || p.x || p.y ? `<div class="cam-tres dos">${n > 1 ? boton('data-cam="escala-todos"', 'Igual en todos') : ''}${boton('data-cam="escala-cero"', 'Volver a 100 %', z !== 1 || p.x || p.y ? '' : 'apagado')}</div>` : ''}
+  <p class="ronda-nota" id="cam-nitidez">${textoEscala(z)}</p>
+  ${n > 1 ? `<div class="cam-tres dos">${boton('data-cam="turnar"', 'Turnar abierto y cerca')}${boton('data-cam="gancho"', 'Usar de gancho')}</div><p class="ronda-nota">El gancho es el pedazo con el que arranca el video: sale al principio y también en su lugar.</p>` : ''}`;
+}
+// Cuántos puntos de la cámara hay por cada punto del video que sale: con menos de 0,6 se nota.
+function textoEscala(z) {
+    const v = s.video, [w, h] = s.calidad === '4k' ? [2160, 3840] : [1080, 1920];
+    const nitidez = 1 / (Math.max(w / v.videoWidth, h / v.videoHeight) * z);
+    if (nitidez < 0.6 && z > 1) return `Con esta escala empieza a perder nitidez, porque la cámara grabó en ${Math.min(v.videoWidth, v.videoHeight) >= 2000 ? '4K' : '1080'}.${grande() ? ' En 1080 se ve más nítida.' : ''}`;
+    if (z > 1) return 'Arrastrá la cámara en el video para elegir qué se ve. La gráfica no cambia de tamaño.';
+    if (s.sobra.x > 1.02) return 'La cámara grabó acostada: arrastrala en el video para elegir qué parte se ve.';
+    return s.tramos.length > 1 ? 'La escala es de este pedazo. La gráfica no cambia de tamaño.' : 'Para acercarla solo en una parte, primero dividí el video.';
 }
 
 // ---------- Dibujar ----------
@@ -410,14 +507,85 @@ function dibujar() {
     c.clearRect(0, 0, w, h);
     s.vista ??= graficaEn({});
     s.vista(c, s.t, w, h);
+    // La cámara, con la escala de este momento.
+    const { z, x, y } = s.enGancho && s.gancho ? CO.encajar(s.gancho, s.sobra) : CO.escalaEn(s.tramos, s.t, s.sobra), caja = document.getElementById('cam-caja');
+    Object.assign(s.video.style, { width: `${s.sobra.x * 100}%`, height: `${s.sobra.y * 100}%`, transform: `translate(-50%, -50%) translate(${x * caja.clientWidth}px, ${y * caja.clientHeight}px) scale(${z})` });
+    caja.classList.toggle('fuera', !s.enGancho && Boolean(s.tramos[CO.cualEs(s.tramos, s.t)].fuera));
 }
-const alCambiarTamano = () => s && (s.sinDibujar = true);
+function alCambiarTamano() {
+    if (!s) return;
+    s.sinDibujar = true;
+    dibujarOnda();
+}
+// La línea de cerca: el sonido de la cámara alrededor del cursor, que queda en el medio, con los cortes y las respuestas.
+function dibujarOnda() {
+    const c = document.getElementById('cam-onda');
+    if (!c || !s?.tramos || !c.clientWidth) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) Object.assign(c, { width: Math.round(w * dpr), height: Math.round(h * dpr) });
+    const x = c.getContext('2d'), medio = s.centro ?? s.t, T = s.ventana, enX = (t) => w / 2 + ((t - medio) / T) * w;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, w, h);
+    const alto = h - 22, cy = 16 + (alto - 8) / 2;
+    s.tramos.forEach((p, i) => {
+        const a = Math.max(0, enX(p.desde)), b = Math.min(w, enX(p.hasta));
+        if (b <= a) return;
+        x.fillStyle = p.fuera ? '#0c110e' : i === s.cual && s.tramos.length > 1 ? '#22352a' : '#16211a';
+        x.fillRect(a, 14, b - a, h - 14);
+        x.fillStyle = p.fuera ? '#33423a' : '#6fa583';
+        if (s.onda) for (let q = Math.floor(a); q < b; q++) {
+            const k0 = Math.floor((medio + ((q - w / 2) / w) * T) * 100), k1 = Math.max(k0 + 1, Math.floor((medio + ((q + 1 - w / 2) / w) * T) * 100));
+            let v = 0;
+            for (let k = Math.max(0, k0); k < Math.min(s.onda.length, k1); k++) v = Math.max(v, s.onda[k]);
+            const e = Math.max(0.6, (v * (alto - 10)) / 2);
+            x.fillRect(q, cy - e, 1, e * 2);
+        }
+    });
+    // Dónde está la gráfica (verde, abajo) y cada respuesta.
+    const ga = Math.max(0, enX(s.inicio + s.corre)), gb = Math.min(w, enX(s.fin + s.corre));
+    x.fillStyle = '#1a8a48';
+    if (gb > ga) x.fillRect(ga, h - 5, gb - ga, 5);
+    x.font = "700 10px 'Plus Jakarta Sans', system-ui, sans-serif";
+    x.textBaseline = 'middle';
+    let libre = -Infinity;
+    for (const a of s.ronda.aciertos) {
+        const q = enX(a.momento + s.corre);
+        if (q < -120 || q > w + 4) continue;
+        x.fillStyle = 'rgba(255,255,255,.75)';
+        x.fillRect(q - 0.5, 14, 1, h - 14);
+        const texto = String(s.juego.etiqueta(s.ronda, a)?.corto ?? '');
+        if (q < libre || !texto) continue;
+        x.fillText(texto, q + 3, 7);
+        libre = q + x.measureText(texto).width + 10;
+    }
+    // Los cortes, con su manija para correrlos.
+    for (const p of s.tramos.slice(1)) {
+        const q = enX(p.desde);
+        if (q < -8 || q > w + 8) continue;
+        x.fillStyle = '#FFFFFF';
+        x.fillRect(q - 1, 14, 2, h - 14);
+        x.beginPath();
+        x.roundRect(q - 5, cy - 11, 10, 22, 4);
+        x.fill();
+        x.fillStyle = '#16211a';
+        x.fillRect(q - 1.5, cy - 5, 1, 10);
+        x.fillRect(q + 0.5, cy - 5, 1, 10);
+    }
+    x.fillStyle = '#ffd34d';
+    const cur = enX(s.t);
+    x.fillRect(cur - 1, 0, 2, h);
+    x.beginPath();
+    x.moveTo(cur - 6, 0);
+    x.lineTo(cur + 6, 0);
+    x.lineTo(cur, 8);
+    x.fill();
+}
 
 function pintarReloj() {
     const r = document.getElementById('cam-reloj'), a = document.getElementById('cam-aguja');
     if (!r || !s?.dura) return;
     const t = s.video.currentTime;
-    r.innerHTML = `<b>${minutos(t)}</b> / ${minutos(s.dura)}`;
+    r.innerHTML = `<b>${minutos(t)}</b><small> / ${minutos(s.dura)}</small>`;
     if (a) a.style.left = `${(100 * t) / s.dura}%`;
     const l = document.getElementById('cam-linea');
     l.setAttribute('aria-valuemax', s.dura.toFixed(1));
@@ -431,13 +599,13 @@ function pintarPlay() {
     b.innerHTML = anda ? iconoPausa : iconoPlay;
     b.setAttribute('aria-label', anda ? 'Pausa' : 'Reproducir');
 }
-// La línea: lo que sale (lo demás, apagado), dónde está la gráfica (verde) y cada respuesta.
+// La línea: lo que sale (lo demás, apagado), los cortes, dónde está la gráfica (verde) y cada respuesta.
 function pintarLinea() {
     const l = document.getElementById('cam-linea');
-    if (!l || !s.dura) return;
+    if (!l || !s.dura || !s.tramos) return;
     const en = (t) => `${((100 * entre(t, 0, s.dura)) / s.dura).toFixed(3)}%`;
     const a = s.inicio + s.corre, b = s.fin + s.corre;
-    l.innerHTML = `<i class="cam-sale" style="left:${en(s.desde)};right:calc(100% - ${en(s.hasta)})"></i><i class="cam-verde" style="left:${en(a)};right:calc(100% - ${en(b)})"></i>${s.ronda.aciertos.map((x) => x.momento + s.corre).filter((t) => t >= 0 && t <= s.dura).map((t) => `<i class="cam-marca" style="left:${en(t)}"></i>`).join('')}<i class="cam-aguja" id="cam-aguja"></i>`;
+    l.innerHTML = `${s.tramos.filter((x) => !x.fuera).map((x) => `<i class="cam-sale" style="left:${en(x.desde)};right:calc(100% - ${en(x.hasta)})"></i>`).join('')}<i class="cam-verde" style="left:${en(a)};right:calc(100% - ${en(b)})"></i>${s.ronda.aciertos.map((x) => x.momento + s.corre).filter((t) => t >= 0 && t <= s.dura).map((t) => `<i class="cam-marca" style="left:${en(t)}"></i>`).join('')}${s.tramos.slice(1).map((x) => `<i class="cam-corte" style="left:${en(x.desde)}"></i>`).join('')}${s.gancho ? `<i class="cam-es-gancho" style="left:${en(s.gancho.desde)};right:calc(100% - ${en(s.gancho.hasta)})"></i>` : ''}<i class="cam-aguja" id="cam-aguja"></i>`;
 }
 
 // ---------- Moverse ----------
@@ -450,15 +618,36 @@ function saltar(t) {
 }
 function irA(t) {
     if (!s?.dura) return;
-    s.pasado = false;
+    s.enGancho = false;
     saltar(entre(t, 0, Math.max(0, s.dura - 0.02)));
+}
+// Mirando: lo que se sacó, se saltea; al terminar lo último que sale, se para. En la vista el salto puede tardar un
+// instante (el navegador busca el cuadro); en el video armado, no.
+function pasarCorte(t) {
+    if (s.enGancho && s.gancho) {
+        if (t < s.gancho.hasta - 0.012 && t >= s.gancho.desde - 0.1) return;
+        s.enGancho = false;
+        s.pasando = true;
+        return saltar(s.tramos.find((x) => !x.fuera).desde + 0.001);
+    }
+    const T = s.tramos, i = CO.cualEs(T, t + 0.012), sigue = T.slice(i).find((x) => !x.fuera);
+    if (T[i].fuera && sigue) {
+        s.pasando = true;
+        return saltar(sigue.desde + 0.001);
+    }
+    if (!sigue) s.video.pause();
 }
 function reproducir() {
     const v = s.video;
     if (!v.paused) return v.pause();
     contexto();
-    if (v.currentTime >= (s.hasta ?? s.dura) - 0.05) irA(s.desde ?? 0);
-    s.pasado = v.currentTime >= (s.hasta ?? s.dura);
+    const T = s.tramos, sale = T.filter((x) => !x.fuera);
+    if (v.currentTime >= sale.at(-1).hasta - 0.05) irA(sale[0].desde + 0.001);
+    // Desde el principio, primero el gancho.
+    if (s.gancho && Math.abs((s.pendiente ?? v.currentTime) - sale[0].desde) < 0.06) {
+        saltar(s.gancho.desde + 0.001);
+        s.enGancho = true;
+    }
     v.play().catch(() => {});
 }
 function deslizar(el, usar, alSoltar) {
@@ -479,19 +668,162 @@ function deslizar(el, usar, alSoltar) {
 function manejarLinea(l) {
     deslizar(l, (e) => s.dura && irA(((entre(e.offsetX, 0, l.clientWidth)) / l.clientWidth) * s.dura));
 }
-function arrastrarGrafica(c) {
-    let desde = 0, alto = 0;
+// De cerca: se arrastra la línea para moverse; si se agarra un corte, se corre el corte (y se ve el cuadro donde queda).
+function manejarOnda(c) {
+    let x0 = 0, t0 = 0, corte = 0, movio = false;
+    const en = (x) => (s.centro ?? s.t) + ((x - c.clientWidth / 2) / c.clientWidth) * s.ventana;
     deslizar(c, (e, primero) => {
-        if (!s.dura || s.hecho) return;
-        const y = e.offsetY / c.clientHeight;
+        if (!s.tramos || s.hecho) return;
+        const x = e.offsetX;
         if (primero) {
-            desde = y;
-            alto = s.juego.encuadre ? Number(s.ronda.posY) || 0 : s.lugar.y;
+            x0 = x;
+            t0 = s.t;
+            movio = false;
+            const cerca = s.tramos.slice(1).map((p, k) => ({ i: k + 1, d: Math.abs(((p.desde - s.t) / s.ventana) * c.clientWidth + c.clientWidth / 2 - x) })).sort((a, b) => a.d - b.d)[0];
+            corte = cerca && cerca.d < 16 ? cerca.i : 0;
+            if (corte) {
+                s.video.pause();
+                s.centro = s.t;
+                anotar('corte');
+            }
             return;
         }
-        if (s.juego.encuadre) ponerAltura(alto - (y - desde) * 3840);
-        else ponerAltura(alto + (y - desde));
-    }, () => pintarPanel());
+        if (Math.abs(x - x0) > 3) movio = true;
+        if (!movio) return;
+        if (!corte) return irA(t0 - ((x - x0) / c.clientWidth) * s.ventana);
+        s.tramos = CO.moverCorte(s.tramos, corte, alCuadro(entre(en(x), 0, s.dura)));
+        irA(s.tramos[corte].desde + 0.001);
+        pintarLinea();
+        dibujarOnda();
+    }, (e) => {
+        if (!s.tramos || s.hecho) return;
+        const estaba = corte;
+        corte = 0;
+        if (!movio) irA(estaba ? s.tramos[estaba].desde + 0.001 : en(e.offsetX));
+        s.centro = null;
+        if (estaba && movio) cambio();
+        dibujarOnda();
+    });
+}
+// En el video se arrastra la gráfica (para arriba o para abajo) o la cámara (para donde sea, si tiene lugar): lo que haya
+// abajo del dedo. Con dos dedos, o pellizcando en el trackpad, la escala de la cámara.
+function arrastrarEnElVideo(c) {
+    const dedos = new Map();
+    let que = '', x0 = 0, y0 = 0, antes = null, pellizco = 0;
+    const lejos = () => {
+        const [a, b] = [...dedos.values()];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const enLaGrafica = (e) => {
+        const k = c.width / c.clientWidth, r = Math.round(14 * k);
+        const d = c.getContext('2d').getImageData(Math.round(e.offsetX * k) - r, Math.round(e.offsetY * k) - r, 2 * r, 2 * r).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return true;
+        return false;
+    };
+    const p = () => s.tramos[CO.cualEs(s.tramos, s.t)];
+    const poner = (cambios) => {
+        const e = CO.encajar({ ...p(), ...cambios }, s.sobra);
+        s.tramos = CO.cambiar(s.tramos, CO.cualEs(s.tramos, s.t), e);
+        recordarEncuadreDe(e);
+        s.sinDibujar = true;
+    };
+    c.addEventListener('pointerdown', (e) => {
+        if (!s.tramos || s.armando || s.hecho || dedos.size > 1) return;
+        c.setPointerCapture?.(e.pointerId);
+        dedos.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+        const fuera = p().fuera;
+        if (dedos.size === 2) {
+            pellizco = fuera ? 0 : lejos();
+            que = 'pellizco';
+            antes = { ...CO.encajar(p(), s.sobra) };
+            if (pellizco) anotar('z');
+            return;
+        }
+        x0 = e.offsetX;
+        y0 = e.offsetY;
+        const aire = !fuera && (s.sobra.x * (p().z ?? 1) > 1.005 || s.sobra.y * (p().z ?? 1) > 1.005);
+        que = aire && !enLaGrafica(e) ? 'camara' : 'grafica';
+        antes = que === 'camara' ? CO.encajar(p(), s.sobra) : { alto: s.juego.encuadre ? Number(s.ronda.posY) || 0 : s.lugar.y };
+    });
+    c.addEventListener('pointermove', (e) => {
+        if (!dedos.has(e.pointerId)) return;
+        dedos.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+        const dx = (e.offsetX - x0) / c.clientWidth, dy = (e.offsetY - y0) / c.clientHeight;
+        if (que === 'pellizco') {
+            if (dedos.size === 2 && pellizco) {
+                const z = entre((antes.z * lejos()) / pellizco, CO.ESCALA.min, CO.ESCALA.max);
+                poner({ z, x: (antes.x * z) / antes.z, y: (antes.y * z) / antes.z });
+            }
+            return;
+        }
+        if (Math.hypot(e.offsetX - x0, e.offsetY - y0) < 3) return;
+        anotar(que);
+        if (que === 'camara') poner({ x: antes.x + dx, y: antes.y + dy });
+        else ponerAltura(s.juego.encuadre ? antes.alto - dy * 3840 : antes.alto + dy);
+    });
+    for (const q of ['pointerup', 'pointercancel']) c.addEventListener(q, (e) => {
+        if (!dedos.delete(e.pointerId)) return;
+        if (que === 'pellizco' && dedos.size) return; // que el dedo que queda no la mueva
+        if (!dedos.size) {
+            que = '';
+            guardarLuego();
+            pintarPanel();
+        }
+    });
+    c.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey || !s.tramos || s.armando || s.hecho || p().fuera) return;
+        e.preventDefault();
+        anotar('z');
+        const a = CO.encajar(p(), s.sobra), z = entre(a.z * Math.exp(-e.deltaY / 100), CO.ESCALA.min, CO.ESCALA.max);
+        poner({ z, x: (a.x * z) / a.z, y: (a.y * z) / a.z });
+        guardarLuego();
+        pintarPedazo();
+    }, { passive: false });
+}
+
+// Lo que se acomoda en un pedazo «Cerca» (o «Abierto») es con lo que arranca el próximo: la persona se va moviendo.
+function recordarEncuadreDe({ z, x, y }) {
+    const { enc } = s.tramos[CO.cualEs(s.tramos, s.t)];
+    if (enc) s.encuadres = { ...s.encuadres, [enc]: { z, x, y } };
+}
+function encuadrar(enc) {
+    const i = CO.cualEs(s.tramos, s.t);
+    if (s.tramos[i].fuera) return;
+    anotar(`${enc}${performance.now()}`);
+    s.tramos = CO.cambiar(s.tramos, i, { ...CO.encajar(s.encuadres[enc], s.sobra), enc });
+    cambio();
+}
+// Lo que sale, en orden: el gancho, si hay, y después lo demás.
+const loQueVa = () => [...(s.gancho ? [{ desde: s.gancho.desde, hasta: s.gancho.hasta }] : []), ...CO.loQueSale(s.tramos)];
+
+// ---------- Deshacer ----------
+const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, lugar: s.lugar });
+// Antes de cada cambio. Lo mismo seguido (una barra que se arrastra) cuenta como un solo cambio.
+function anotar(que) {
+    const ahora = performance.now();
+    if (s.ultimo?.que === que && ahora - s.ultimo.cuando < 900 && que !== 'corte') return void (s.ultimo.cuando = ahora);
+    s.ultimo = { que, cuando: ahora };
+    const f = foto();
+    if (s.pasos.at(-1) !== f) s.pasos.push(f);
+    if (s.pasos.length > 80) s.pasos.shift();
+}
+function deshacer() {
+    let f = s.pasos.pop();
+    if (f === foto()) f = s.pasos.pop(); // se había agarrado algo sin moverlo
+    s.ultimo = null;
+    if (!f) return pintarCortes();
+    const { tramos, gancho, corre, como, escala, posY, lugar } = JSON.parse(f);
+    Object.assign(s, { tramos, gancho, corre, como, lugar });
+    Object.assign(s.ronda, { escala, posY });
+    cambio();
+}
+// Cambió algo de lo que se ve: se guarda y se dibuja.
+function cambio() {
+    s.sinDibujar = true;
+    callar();
+    if (!s.video.paused) sonarEfectos();
+    guardarLuego();
+    pintarPanel();
 }
 
 // ---------- Cambiar ----------
@@ -505,6 +837,17 @@ function ponerAltura(x) {
 function alCambiar(e) {
     const que = e.target.dataset?.barra, n = Number(e.target.value);
     if (!que) return;
+    anotar(que);
+    if (que === 'z') {
+        const i = CO.cualEs(s.tramos, s.t), a = CO.encajar(s.tramos[i], s.sobra), z = n / 100;
+        const e = CO.encajar({ z, x: (a.x * z) / a.z, y: (a.y * z) / a.z }, s.sobra);
+        s.tramos = CO.cambiar(s.tramos, i, e);
+        recordarEncuadreDe(e);
+        document.getElementById('cam-z').textContent = `${Math.round(n)} %`;
+        document.getElementById('cam-nitidez').textContent = textoEscala(z);
+        s.sinDibujar = true;
+        return guardarLuego();
+    }
     if (que === 'alto') return ponerAltura(s.juego.encuadre ? n * 10 : 0.5 - n / 384);
     if (s.juego.encuadre) s.ronda.escala = entre(n / 100, s.juego.encuadre.escala.min, s.juego.encuadre.escala.max);
     else s.lugar.k = n / 100;
@@ -518,9 +861,9 @@ function guardarLuego() {
 }
 function guardar() {
     s.guardarLuego = null;
-    if (!s.archivo || s.desde === null) return;
-    const { ronda: r, juego, archivo, corre, desde, hasta, efectos, lugar } = s;
-    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde, hasta, efectos, ...(lugar ?? {}) };
+    if (!s.archivo || !s.tramos) return;
+    const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, efectos, lugar } = s, sale = CO.loQueSale(tramos);
+    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, ...(lugar ?? {}) };
     cambiarRonda(s.id, { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}) }).catch(() => {});
     if (juego.encuadre) return recordarEncuadre(r);
     try {
@@ -531,18 +874,27 @@ function guardar() {
     }
 }
 function correr(cuanto) {
+    anotar('corre');
     s.corre += cuanto;
     s.como = 'mano';
     s.manoAbierta = true;
-    s.sinDibujar = true;
-    callar();
-    if (!s.video.paused) sonarEfectos();
-    guardarLuego();
-    pintarPanel();
+    cambio();
+}
+function cortar(que) {
+    const t = alCuadro(s.t), T = s.tramos, i = CO.cualEs(T, t);
+    // La división más cercana al cursor.
+    const cerca = T.slice(1).reduce((m, p, k) => (Math.abs(p.desde - t) < Math.abs((T[m]?.desde ?? Infinity) - t) ? k + 1 : m), 0);
+    const nueva = { dividir: () => CO.dividir(T, t), sacar: () => CO.sacar(T, i), poner: () => CO.volverAPoner(T, i), juntar: () => CO.juntar(T, cerca), empieza: () => CO.empezarEn(T, t), termina: () => CO.terminarEn(T, alCuadro(s.t + cuadro() * 1.01)), entero: () => T.map((x) => ({ ...x, fuera: undefined })) }[que]();
+    if (nueva === T) return;
+    anotar(`${que}${performance.now()}`);
+    s.tramos = CO.enRegla(nueva, s.dura);
+    // Después de sacar un pedazo, el cursor sigue en el que viene (o en el anterior, si era el último).
+    if (que === 'sacar') irA((T.slice(i + 1).find((x) => !x.fuera) ?? T.slice(0, i).reverse().find((x) => !x.fuera)).desde + 0.001);
+    cambio();
 }
 
 function tocar(e) {
-    const b = e.target.closest('[data-cam], [data-corre], [data-cuadro], [data-efectos], [data-calidad]');
+    const b = e.target.closest('[data-cam], [data-corre], [data-cuadro], [data-efectos], [data-calidad], [data-lupa], [data-suave], [data-encuadre]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -550,6 +902,16 @@ function tocar(e) {
         return irA(s.t + Number(d.cuadro) * cuadro() + 0.001);
     }
     if (d.corre) return correr(d.corre === 'c' ? cuadro() : d.corre === '-c' ? -cuadro() : Number(d.corre));
+    if (d.lupa) {
+        s.ventana = entre(s.ventana * Number(d.lupa), 1, 64);
+        return dibujarOnda();
+    }
+    if (d.encuadre) return encuadrar(d.encuadre);
+    if (d.suave !== undefined) {
+        anotar(`suave${performance.now()}`);
+        s.tramos = CO.cambiar(s.tramos, CO.cualEs(s.tramos, s.t), { suave: Boolean(d.suave) || undefined });
+        return cambio();
+    }
     if (d.efectos) {
         s.efectos = d.efectos;
         callar();
@@ -565,18 +927,24 @@ function tocar(e) {
     if (d.cam === 'primera') return irA(primera());
     if (d.cam === 'aca') return correr(s.t - (s.ronda.aciertos[0]?.momento ?? s.inicio) - s.corre);
     if (d.cam === 'ubicar') return void ubicar();
-    if (d.cam === 'empieza' || d.cam === 'termina' || d.cam === 'entero') {
-        const t = s.video.currentTime;
-        if (d.cam === 'entero') [s.desde, s.hasta] = [0, s.dura];
-        else if (d.cam === 'empieza') {
-            s.desde = entre(t, 0, s.dura - 1);
-            if (s.hasta < s.desde + 1) s.hasta = s.dura;
-        } else {
-            s.hasta = entre(t, 1, s.dura);
-            if (s.desde > s.hasta - 1) s.desde = 0;
-        }
-        guardarLuego();
-        return pintarPanel();
+    if (['dividir', 'sacar', 'poner', 'juntar', 'empieza', 'termina', 'entero'].includes(d.cam)) return s.hecho || s.armando ? undefined : cortar(d.cam);
+    if (d.cam === 'deshacer') return deshacer();
+    if (d.cam === 'escala-todos' || d.cam === 'escala-cero') {
+        const i = CO.cualEs(s.tramos, s.t), { z, x, y, enc } = s.tramos[i], nada = { z: undefined, x: undefined, y: undefined, enc: undefined };
+        anotar(`${d.cam}${performance.now()}`);
+        s.tramos = d.cam === 'escala-cero' ? CO.cambiar(s.tramos, i, nada) : s.tramos.map((p) => ({ ...p, z, x, y, enc }));
+        return cambio();
+    }
+    if (d.cam === 'turnar') {
+        anotar(`turnar${performance.now()}`);
+        s.tramos = CO.turnar(s.tramos, Object.fromEntries(Object.entries(s.encuadres).map(([id, e]) => [id, CO.encajar(e, s.sobra)])));
+        return cambio();
+    }
+    if (d.cam === 'gancho' || d.cam === 'sin-gancho') {
+        anotar(`${d.cam}${performance.now()}`);
+        const p = s.tramos[CO.cualEs(s.tramos, s.t)];
+        s.gancho = d.cam === 'gancho' ? { desde: p.desde, hasta: p.hasta, ...CO.encajar(p, s.sobra) } : null;
+        return cambio();
     }
     if (d.cam === 'armar') return void armar();
     if (d.cam === 'otro-camino') return void armar({ otroCamino: true });
@@ -587,7 +955,16 @@ function tocar(e) {
 }
 function teclas(e) {
     if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], textarea')) return;
-    if (e.code === 'Space') reproducir();
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') deshacer();
+    else if (e.metaKey || e.ctrlKey || e.altKey) return;
+    else if (e.code === 'Space') reproducir();
+    else if (e.key.toLowerCase() === 's') cortar('dividir');
+    else if (e.key === '1' || e.key === '2') encuadrar(e.key === '1' ? 'abierto' : 'cerca');
+    else if (e.key === 'Backspace' || e.key === 'Delete') cortar(s.tramos[CO.cualEs(s.tramos, s.t)].fuera ? 'poner' : 'sacar');
+    else if (e.key === '+' || e.key === '=' || e.key === '-') {
+        s.ventana = entre(s.ventana * (e.key === '-' ? 2 : 0.5), 1, 64);
+        dibujarOnda();
+    }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.type !== 'range') {
         s.video.pause();
         irA(s.t + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1) * cuadro() + 0.001);
@@ -605,13 +982,15 @@ function contexto() {
     s.ac?.resume?.().catch(() => {});
 }
 function sonarEfectos() {
-    callar();
+    if (!s) return;
+    if (!s.pasando) callar();
     const vol = EFECTOS.find(([id]) => id === s?.efectos)?.[2];
     if (!s?.ac || s.video.paused || !vol) return;
-    const ahora = s.video.currentTime, t0 = s.ac.currentTime;
+    // Hasta donde termina lo que se está viendo de corrido: lo que sigue a un corte suena al pasarlo.
+    const ahora = s.video.currentTime, t0 = s.ac.currentTime, hasta = s.enGancho && s.gancho ? s.gancho.hasta : CO.loQueSale(s.tramos).find((x) => ahora < x.hasta)?.hasta ?? 0;
     for (const e of eventosDelVideo(s.ronda)) {
         const cuando = e.t + s.corre - ahora, x = s.sonidos[e.tipo];
-        if (e.t < s.inicio || cuando < -0.02 || !x) continue;
+        if (e.t < s.inicio || cuando < -0.02 || e.t + s.corre >= hasta || !x) continue;
         const b = s.ac.createBuffer(1, x.muestras.length, x.frecuencia), f = s.ac.createBufferSource(), g = s.ac.createGain();
         b.copyToChannel(x.muestras, 0);
         f.buffer = b;
@@ -645,13 +1024,16 @@ async function armar({ otroCamino = false } = {}) {
         await juego.preparar(r);
         const [ancho, alto] = s.calidad === '4k' ? [2160, 3840] : [1080, 1920];
         const vol = EFECTOS.find(([id]) => id === s.efectos)[2];
-        const eventos = eventosDelVideo(r).filter((e) => e.t >= s.inicio && e.t + s.corre < s.hasta).map((e) => ({ ...e, t: e.t - s.inicio, vol: (e.vol ?? 1) * vol }));
-        const pista = vol && eventos.length ? await muestrasDePista(eventos, Math.max(s.fin - s.inicio, ...eventos.map((e) => e.t + 2))) : null;
+        // Cada efecto, en su segundo del terminado; el de un pedazo que no sale, no va.
+        const partes = loQueVa(), dura = CO.cuantoDura(partes), { tramos, sobra, gancho } = s;
+        const eventos = eventosDelVideo(r).filter((e) => e.t >= s.inicio).flatMap((e) => CO.enElTerminado(partes, e.t + s.corre).map((t) => ({ ...e, t, vol: (e.vol ?? 1) * vol }))).sort((a, b) => a.t - b.t);
+        const pista = vol && eventos.length ? await muestrasDePista(eventos, dura) : null;
         const grafica = graficaEn({});
         const hecho = await armarSobreCamara({
-            archivo: s.archivo, camara: s.camara, desde: s.desde, hasta: s.hasta, ancho, alto, otroCamino,
+            archivo: s.archivo, camara: s.camara, partes, ancho, alto, otroCamino,
             nombre: `terminado-${r.juego}-${sello(r.fecha)}${s.calidad === '4k' ? '-4k' : ''}`,
-            efectos: pista && { ...pista, t: s.inicio + s.corre },
+            efectos: pista && { ...pista, t: 0 },
+            escala: (t, i) => (gancho && !i ? CO.encajar(gancho, sobra) : CO.escalaEn(tramos, t, sobra)),
             dibujar: (c, t) => grafica(c, t, ancho, alto),
             cortar: () => yo.cancelar || yo.cortado,
             alAvanzar: (x) => {
@@ -664,7 +1046,7 @@ async function armar({ otroCamino = false } = {}) {
             }
         });
         if (s !== yo) return;
-        s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(s.hasta - s.desde)}` };
+        s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}` };
         r.video = true;
         cambiarRonda(s.id, { video: true }).catch(() => {});
         // El terminado, para mirarlo ahí mismo.

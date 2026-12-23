@@ -571,23 +571,36 @@ ya puesta encima de lo que grabó la cámara, para ver cómo queda y sacar el vi
 todos los juegos. Ruta: `#/rondas/<id>/camara`.
 
 1. **Se elige el video.** No se guarda en PF Cancha (pesa mucho y ya está en Fotos): otro día se elige de nuevo y queda todo
-   donde estaba, porque eso sí se guarda, en la ronda (`camara`: `archivo`, `peso`, `corre`, `desde`, `hasta`, `efectos`, y `k`
+   donde estaba, porque eso sí se guarda, en la ronda (`camara`: `archivo`, `peso`, `corre`, los cortes, `efectos`, y `k`
    e `y` en los tableros). Si la ronda se acaba de marcar en «Cargar video», ya viene elegido; y si hay varios hinchas en el
    mismo video, en la ronda que sigue se ofrece el último que se eligió.
 2. **Se ubica sola** comparando el sonido de la ronda con el de la cámara, como «Sincronizar» de CapCut
    (`js/sincronizar.js`). Si no está segura no inventa: avisa y se ubica a mano, de a un cuadro, de a medio segundo o con
    «Acá dice la primera respuesta».
-3. **Se acomoda**: se arrastra sobre el video, o con las barras de tamaño y altura. En los formatos con fondo magenta o
-   transparente son la escala y la altura de la ronda (las de Ajustes). Los tableros (falta, carrera, campeones, tops…) van
-   en un cuadro, abajo, y se acuerda del último lugar (`pfc:camara:tablero`).
-4. **Qué parte sale**: hasta 3 minutos, el video entero; más largo, la parte de la ronda. Se cambia con «Empieza acá» y
-   «Termina acá». Los efectos van mezclados con el sonido de la cámara: normales, más bajos o sin efectos.
-5. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080).
+3. **Se corta** (PF, 23/12/2026: «sigo sin poder agrandar la escala, cortar, dividir»), como en CapCut: **Dividir** donde está
+   el cursor, **Sacar** el pedazo que sobra (no se borra: con **Poner** vuelve), **Juntar** dos, **Empieza acá** y **Termina
+   acá**. La línea de cerca muestra el sonido de la cámara; los cortes se arrastran y van siempre entre dos cuadros. La
+   gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
+   con solo la parte de la ronda. Todo se puede deshacer.
+4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
+   la gráfica. Dos encuadres, **Abierto** y **Cerca** (como los arma PF: 119 y 184 %), cada uno con lo último que se acomodó, y
+   «Turnar abierto y cerca», que los alterna en todos los pedazos.
+5. **El gancho**: un pedazo que sale al principio y también en su lugar.
+6. **Se acomoda la gráfica**: se arrastra en el video, o con las barras de tamaño y altura (lo que se arrastra es lo que haya
+   abajo del dedo: la gráfica o la cámara). En los formatos con fondo magenta o transparente son la escala y la altura de la
+   ronda (las de Ajustes). Los tableros (falta, carrera, campeones, tops…) van en un cuadro, abajo, y se acuerda del último
+   lugar (`pfc:camara:tablero`). Los efectos van mezclados con el sonido de la cámara: normales, más bajos o sin efectos.
+7. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
+   peso si la cámara grabó con más.
+
+Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a punta; `fuera`, los que no salen; `z`, `x`, `y`,
+la escala; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado: Espacio, ← →, S divide, ⌫ saca, 1 y 2
+los encuadres, + y − la línea, ⌘Z deshace.
 
 El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .mp4 y, de a pedazos, lo que hace falta. Cada
 cuadro lo abre WebCodecs y lleva la gráfica de su segundo exacto. Si el equipo no puede con ese formato así, va de a un cuadro
 con un `<video>`, más lento («Armalo por el otro camino», también a mano, por si los colores de un video HDR no quedan como en
-el original). Sin efectos, el sonido de la cámara se copia sin volver a comprimirlo.
+el original). Sin efectos ni cortes, el sonido de la cámara se copia sin volver a comprimirlo.
 
 ## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
 
@@ -1110,8 +1123,9 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
   gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
-  rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js` y
-  `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor y ubicarla con el sonido).
+  rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js`,
+  `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
+  ubicarla con el sonido).
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.

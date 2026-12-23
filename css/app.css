@@ -2458,8 +2458,12 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 @media (min-height: 700px) { .cam-fija { position: sticky; top: 0; z-index: 4; padding-top: 6px; } }
 .cam-caja { position: relative; height: min(52vh, 620px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
 body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
+body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-index: 4; padding-top: 6px; }
 .cam-caja video, .cam-caja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cam-caja video { object-fit: cover; }
+.cam-caja #cam-video { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
+.cam-caja.fuera #cam-video { opacity: 0.3; }
+.cam-aviso { display: none; position: absolute; left: 0; right: 0; top: 12px; margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #ffd34d; pointer-events: none; }
+.cam-caja.fuera .cam-aviso { display: block; }
 .cam-caja #cam-hecho { object-fit: contain; background: #000; z-index: 2; }
 .cam-caja canvas { touch-action: none; cursor: grab; }
 .cam-caja canvas:active { cursor: grabbing; }
@@ -2470,7 +2474,27 @@ body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
 .cam-sale { background: #22332a; }
 .cam-verde { top: 13px !important; bottom: 13px !important; border-radius: 3px; background: #1a8a48; }
 .cam-marca { width: 2px; margin-left: -1px; top: 8px !important; bottom: 8px !important; background: #fff; border-radius: 1px; }
+.cam-corte { width: 2px; margin-left: -1px; background: #0a0f0c; }
+.cam-es-gancho { bottom: auto !important; height: 5px; border-radius: 3px; background: #ffd34d; }
 .cam-aguja { width: 3px; margin-left: -1.5px; background: #ffd34d; }
+.cam-onda { display: block; width: 100%; height: 96px; border-radius: 10px; background: #0a0f0c; cursor: grab; touch-action: none; }
+.cam-onda:active { cursor: grabbing; }
+.cam-lupa { display: flex; gap: 6px; justify-self: end; }
+.cam-lupa .ronda-chico { width: 38px; min-height: 38px; padding: 0; font-size: 18px; }
+.cam-cortes { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 959px) {
+  .cam-mandos .ronda-play { gap: 0; }
+  .cam-mandos .ronda-reloj small { display: none; }
+  .cam-mandos .ronda-redondo:not(.grande) { width: 38px; }
+  .cam-lupa .ronda-chico { width: 34px; }
+}
+.cam-herramientas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cam-herramienta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.cam-herramienta:hover { border-color: #75aadb; }
+.cam-herramienta:disabled { opacity: 0.35; cursor: default; border-color: var(--borde); }
+.cam-gancho { display: flex; align-items: center; gap: 8px; }
+.cam-gancho i { width: 14px; height: 5px; border-radius: 3px; background: #ffd34d; }
+.cam-gancho .ronda-texto { padding: 4px 0; font-size: 13px; }
 .cam-bloque { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #0d1410; }
 .cam-bloque .ronda-rotulo { margin: 0; }
 .cam-der .boton { flex: none; min-height: 56px; }
@@ -2483,6 +2507,8 @@ body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
 .cam-mano .ancho { width: 100%; }
 .cam-cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cam-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cam-tres.dos { grid-template-columns: repeat(2, 1fr); }
+.cam-tres.dos > :only-child { grid-column: 1 / -1; }
 .cam-cuatro .ronda-chico, .cam-tres .ronda-chico { min-height: 42px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
 .cam-barra { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
 .cam-barra input { width: 100%; min-width: 0; height: 32px; margin: 0; accent-color: var(--queda); }
@@ -2494,7 +2520,7 @@ body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
 .cam-otro { display: inline-block; align-self: flex-start; }
 .cam-listo { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--queda); }
 .cam-en-linea { padding: 0; font-size: inherit; text-decoration: underline; }
-.cam-pagina.hecho .cam-linea, .cam-pagina.hecho .cam-mandos { display: none; }
+.cam-pagina.hecho :is(.cam-linea, .cam-mandos, .cam-onda, .cam-cortes) { display: none; }
 @media (min-width: 960px) {
   .pagina.cam-pagina { max-width: 1240px; height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; overflow: hidden; padding-top: 10px; padding-bottom: 14px; }
   .cam-pagina > .arriba, .cam-cabeza { flex: none; }
@@ -2505,4 +2531,8 @@ body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
   .cam-caja { height: 100%; }
   .cam-der { min-height: 0; overflow-y: auto; padding-right: 8px; }
   .cam-der > * { flex: none; }
+  .cam-cortes { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); }
+  .cam-cortes .cam-tres { align-items: stretch; }
+  .cam-cortes > .cam-parte { grid-column: 1 / -1; }
+  .cam-herramienta { min-height: 48px; }
 }
