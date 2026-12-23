@@ -21,7 +21,7 @@ import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, GANA, QUIETO, 
 import { buscarCortes } from './cortes.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { picosV, barrasV, claroV, tc } from './cargar-video.js';
-import { guardarRonda, comprimirAudio, leerAudioDeArchivo } from './rondas.js';
+import { guardarRonda, conEncuadre, comprimirAudio, leerAudioDeArchivo } from './rondas.js';
 import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 
@@ -605,7 +605,7 @@ async function guardarYAjustar() {
     boton.textContent = 'GUARDANDO…';
     try {
         const ronda = { ...r, id: `${motor.prefijo}-${fecha}`, fecha, pista: null, nombre: ed.nombre || motor.nombre, origen: 'video', archivo: archivo.name, fin, video: false };
-        await guardarRonda(ronda, sonido);
+        await guardarRonda(conEncuadre(ronda), sonido);
         salirDeCenso();
         location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
     } catch {

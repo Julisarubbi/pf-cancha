@@ -25,7 +25,7 @@ import { elegirColoresDe, coloresDeImagen, paletaDe, htmlTomarColores, prepararT
 import { mostrarMarca } from './marca.js';
 import { sonar, empezarPista, deshacerSonido, anotarResultado, pistaActual, archivoDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo, inicioDePista } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { encajarRotulos } from './pantalla.js';
 import { seMuestra, SELLOS, botonesRespuesta } from './respuestas.js';
@@ -2269,7 +2269,7 @@ function guardarLaRonda(g) {
         apagarSiSeFue();
         const ronda = { id: `${g.motor.id}-${fecha}`, juego: g.motor.id, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), edicion: g.ed.id, nombreEdicion: g.ed.nombre, fondo: g.fondo, ...(g.fondoAcerto ? { fondoAcerto: g.fondoAcerto } : {}), opacidad: g.opacidad, encuadre: g.encuadre ?? null, tonos: tonosCompletos(g.ed), marco: g.ed.marco ?? null, bandera: g.bandera ?? null, seg: g.seg, carreras, pasos, final, fin: final + 4, aciertos, eventos, video: false };
         try {
-            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            await guardarRonda(conEncuadre(ronda), audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
         } catch {
             esta.estado = 'no';

@@ -16,7 +16,7 @@ import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { mostrarMarca } from './marca.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { abrirCargarVideo } from './cargar-video.js';
 
 const icono = (d, n = 24, g = 2.6) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -340,7 +340,7 @@ function guardarLaRonda(g) {
         apagarSiSeFue();
         const ronda = { ...base, id: `arma-${fecha}`, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), entra, ...(a.banco ? { banco: Math.max(entra + 0.6, Math.min(seg(a.banco), primero - 0.7)) } : {}), aciertos, fin, eventos, carteles: [], video: false };
         try {
-            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            await guardarRonda(conEncuadre(ronda), audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
         } catch {
             esta.estado = 'no';

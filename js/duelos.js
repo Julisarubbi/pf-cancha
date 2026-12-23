@@ -25,7 +25,7 @@ import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './aj
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { soloSiSeMueve } from './pantalla.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
+import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 
@@ -946,7 +946,7 @@ function guardarLaRonda(g) {
         apagarSiSeFue();
         const ronda = { ...base, id: `duelos-${fecha}`, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), aciertos, fin, eventos, video: false };
         try {
-            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            await guardarRonda(conEncuadre(ronda), audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
         } catch {
             esta.estado = 'no';

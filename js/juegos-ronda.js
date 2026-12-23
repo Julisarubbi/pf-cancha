@@ -1106,6 +1106,7 @@ const escala = {
     tituloDe: (r) => `${r.estilo === 'mejor' ? 'Mejor o peor' : 'Más grande o más chico'} · ${r.propio?.nombre ?? ''}`,
     fotos: (r) => r.estilo === 'mejor',
     faltan: (r) => (r.estilo === 'mejor' ? r.items.filter((it) => it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })) : []),
+    frase: (r) => (r.estilo === 'mejor' && r.propio?.nombre ? `${r.propio.nombre}, ¿mejor o peor que…?` : ''), // para los subtítulos del comienzo
     ancho: ES.VISTA.ancho,
     alto: ES.VISTA.alto,
     salida: ES.SALIDA,

@@ -667,7 +667,8 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
      pone roja (también la del logo), y al soltar la gráfica avisa. No salen en el video.
 8. **Los subtítulos del comienzo** (PF, 23/12/2026: «es lo último que me faltaría como para que quede 100% completo. Así ya no
    tengo que volver a CapCut»; `js/subtitulos.js`): la frase con la que arranca, «¿SE VA O | SE QUEDA | DE BOCA?», y después ninguno. Se
-   escribe una vez (o se toca una ya usada en ese juego): se parte sola en líneas cortas (`partir`; con Enter, a mano) y se
+   escribe una vez (o se toca una ya usada en ese juego): se parte sola en líneas cortas (`partir`; un año va siempre con lo que tiene
+   antes, «INDEPENDIENTE 2002») y se
    reparte mientras la dicen, desde donde arranca el video, por lo larga que es cada una y el sonido (`repartir`). Es un reparto, no
    un reconocimiento de voz: se ajusta estirando los bordes de la tira roja en la línea de tiempo (por el medio, todas juntas) o
    con **Aparece acá** y **Se va acá** para la línea elegida. Como los de su CapCut, medidos en una grabación suya: Montserrat
@@ -676,6 +677,11 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    no salen en el gancho y siguen a los cortes. En la ronda, `camara.subtitulos`: `lineas`, `marcas` (segundos de la cámara, una
    más que las líneas), `tam`, `y` y `frase`. La letra va en `fonts/montserrat-subtitulos.woff2` (licencia OFL). La frase que
    se ofrece de entrada la dice cada juego (`frase`, en `js/juegos-ronda.js`).
+   **Qué palabras van en cada uno** (PF, 23/12/2026: «yo quiero que Independiente 2002 esté todo junto… ajustar puntualmente qué
+   entra en cada subtítulo»): el **+** entre dos los junta y, al tocar uno, la **tijera** entre dos palabras lo separa ahí
+   (`cortarTexto`; las cuentas, `juntar` y `separar`). Los demás no se mueven. También con Enter al escribir. Corregir el texto no lo
+   desarma (`seguirEscribiendo`) y queda para la próxima vez que se use esa frase: partida a mano, `frase` lleva un Enter entre uno y
+   otro (o al final, si es uno solo). **Volver a partirla sola** lo deja como al principio.
 9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
 10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
@@ -803,7 +809,9 @@ Estos videos salen siempre en 4K (2160 × 3840) a 60 cuadros por segundo exactos
 la clave cromática deje los bordes limpios (en 1080, CapCut deja bordes rosados al exportar). Si el equipo no puede
 armarlo en 4K, no baja solo: avisa y ofrece «Armar en 1080 igual». El tamaño y la altura de la gráfica se ajustan en
 PF Cancha (en la pantalla del video y en la de marcar, con los mismos números que Escala y Posición Y de CapCut en un
-proyecto 4K; `escala` y `posY` en la ronda, y los últimos usados en `pfc:categorias:encuadre`), porque achicada en
+proyecto 4K; `escala` y `posY` en la ronda, y los últimos usados en `pfc:categorias:encuadre`;
+los demás juegos, cada uno el suyo, en `pfc:encuadres`: `conEncuadre`, en `js/rondas.js`. El 11 ideal nuevo arranca al 94 %, para que
+la cancha entre justo entre los costados de la plantilla, PF, 23/12/2026; uno de antes, sin `escala`, va al 100 %), porque achicada en
 CapCut los escudos entran cortados: acá se achica la placa y los escudos siguen entrando y saliendo por el borde de la
 pantalla. En CapCut la gráfica va en 100 % y 0. Los bordes de los escudos y de la placa caen en bloques de 4 × 4
 píxeles (ver `docs/formatos-magenta.md`).

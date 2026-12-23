@@ -28,7 +28,7 @@ import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
-import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -838,7 +838,7 @@ function guardarLaRonda(g) {
         const { aciertos: _a, fin: _f, ...base } = g.base;
         const ronda = { ...base, ...(a.banco ? { banco: Math.max(0.6, Math.min(seg(a.banco), ...aciertos.filter((x) => base.partido.titulares[x.i]?.l === 'SUP').map((x) => x.momento - 0.7))) } : {}), id: `formacion-${fecha}`, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), aciertos, fin, eventos, carteles: [], video: false };
         try {
-            await guardarRonda(ronda, audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            await guardarRonda(conEncuadre(ronda), audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
             Object.assign(esta, { estado: 'guardada', id: ronda.id });
         } catch {
             esta.estado = 'no';

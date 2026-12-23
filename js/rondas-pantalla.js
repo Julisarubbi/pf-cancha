@@ -12,7 +12,7 @@
 // Rutas: #/rondas · #/rondas/<id> · #/rondas/<id>/camara (la gráfica sobre el video de la cámara, js/camara-pantalla.js)
 
 import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
-import { listaDeRondas, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { listaDeRondas, DE_ENTRADA, recordarEncuadreDe, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { megas, cajaEspacio, pintarEspacio } from './espacio.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
@@ -776,7 +776,7 @@ function tocar(e) {
         return pintarSalida();
     }
     if (cero === 'encuadre') {
-        ponerCampo('escala', Math.round((juegoDe(m.ronda).encuadre?.normal?.escala ?? 1) * 100));
+        ponerCampo('escala', Math.round((juegoDe(m.ronda).encuadre?.normal?.escala ?? DE_ENTRADA[m.ronda.juego] ?? 1) * 100));
         return ponerCampo('posY', 0);
     }
     if (cero === 'tonos') return ponerTono(null);
@@ -1880,8 +1880,8 @@ ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data
     }
     if (juego.encuadre) {
         // Un juego puede traer su escala de entrada (en ¿Se va o se queda?, 80 %) y una recomendación.
-        const normal = Math.round((juego.encuadre.normal?.escala ?? 1) * 100);
-        const k = Math.round((Number(r.escala) || normal / 100) * 100), y = Math.round(Number(r.posY) || 0);
+        const normal = Math.round((juego.encuadre.normal?.escala ?? DE_ENTRADA[r.juego] ?? 1) * 100);
+        const k = Math.round((Number(r.escala) || (juego.encuadre.normal?.escala ?? 1)) * 100), y = Math.round(Number(r.posY) || 0);
         html += `<details class="ronda-caja" data-caja="encuadre"${abierta('encuadre')}><summary><b>Tamaño y lugar de la gráfica</b><small>${k === normal && y === 0 ? `como viene${normal !== 100 ? ` (${normal} %)` : ''}` : `escala ${k} % · posición Y ${y}`}</small></summary>
 <p class="ronda-explica">Escribí acá lo que pondrías en CapCut (Escala y Posición Y) y en CapCut dejá la gráfica en 100 % y 0: así ${juego.encuadre.normal || juego.presentacion?.caras ? 'las caras entran desde el borde de la pantalla y no aparecen cortadas' : 'los escudos entran desde el borde de la pantalla y no aparecen cortados'}.${juego.encuadre.recomendado ? ` <b>${esc(juego.encuadre.recomendado)}</b>` : ''}</p>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-escala">Escala</label><input class="ronda-campo" id="campo-escala" type="number" step="1" min="${juego.encuadre.escala.min * 100}" max="${juego.encuadre.escala.max * 100}" value="${k}" data-campo="escala"><span class="ronda-unidad">%</span></div>
@@ -2305,9 +2305,11 @@ function ponerTono(cual, valor) {
     dibujarTodo();
 }
 
+const DE_CATEGORIAS = new Set(['categorias', 'grilla', 'escala', 'piramide']); // comparten el último que se usó (js/categorias.js)
 const guardarEncuadreUsado = () => recordarEncuadre(m.ronda);
 export function recordarEncuadre(r) {
     if (juegoDe(r).encuadre?.normal) return; // el de ¿Se va o se queda? es suyo: no cambia el de los demás formatos
+    if (!DE_CATEGORIAS.has(r.juego)) return recordarEncuadreDe(r.juego, r); // cada juego, el suyo
     try {
         localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: r.escala ?? 1, posY: r.posY ?? 0 }));
     } catch {

@@ -4,6 +4,7 @@
 // Y 45, de a dos o tres palabras. Las medidas salen de su grabación de pantalla.
 //
 // Se escribe la frase una vez: se parte sola en renglones cortos y se reparte mientras la dicen, mirando el sonido. Lo que queda:
+// Qué palabras van juntas se cambia tocando entre ellas (juntar y separar).
 // { lineas: ['¿SE VA O', 'SE QUEDA', 'DE BOCA?'], marcas: [t0, t1, t2, t3] }: la línea i va de marcas[i] a marcas[i + 1], en
 // segundos de la cámara (como los cortes: si se corta algo, los subtítulos siguen a lo que se dice).
 // Acá están las cuentas y el dibujo; la pantalla, en js/camara-pantalla.js (solapa «Texto»).
@@ -15,17 +16,18 @@ export const COMO_CAPCUT_TEXTO = { tam: 10, y: 45 };
 export const LIMITES = { tam: { min: 5, max: 24 }, y: { min: -1700, max: 1700 } };
 const EM = 0.0046; // lo que mide la letra por cada punto de tamaño, contra el ancho del video
 const TRAZO = 0.073, AURA = 0.045, BORROSO = 0.049, SOMBRA = 0.9; // contra la letra
-const ANCHO_MAX = 0.92; // una línea más larga que esto se achica
+const ANCHO_MAX = 0.9; // una línea más larga que esto se achica: con el trazo, queda entre los costados de la plantilla
 
 export const enMayuscula = (t) => String(t ?? '').toLocaleUpperCase('es').replace(/\s+/g, ' ').trim();
 // La frase en renglones: los que se escribieron (con Enter) o, si es de un solo renglón, partida sola en líneas parejas, de hasta 12
 // letras contando los espacios («¿SE VA O», «SE QUEDA», «DE BOCA?») y sin dejar un «DE» o un «LA» colgando si se puede. Una palabra
-// más larga va sola.
+// más larga va sola, y un año va siempre con lo que tiene antes («INDEPENDIENTE 2002»).
 const CUELGAN = new Set(['DE', 'DEL', 'LA', 'EL', 'LOS', 'LAS', 'UN', 'UNA', 'EN', 'CON', 'POR', 'AL', 'TU', 'SU', 'MI']);
 export function partir(texto, tope = 12) {
     const puestos = String(texto ?? '').split('\n').map(enMayuscula).filter(Boolean);
-    if (puestos.length !== 1) return puestos;
-    const P = puestos[0].split(' '), mejor = [{ costo: 0, lineas: [] }];
+    if (puestos.length !== 1 || esAMano(texto)) return puestos;
+    const P = [], mejor = [{ costo: 0, lineas: [] }];
+    for (const x of puestos[0].split(' ')) P.length && /^\d{4}\D*$/.test(x) ? (P[P.length - 1] += ` ${x}`) : P.push(x);
     for (let b = 1; b <= P.length; b++) {
         for (let a = b - 1; a >= 0; a--) {
             const linea = P.slice(a, b).join(' ');
@@ -35,6 +37,49 @@ export function partir(texto, tope = 12) {
         }
     }
     return mejor.at(-1).lineas;
+}
+
+// ---------- Qué palabras van en cada subtítulo ----------
+// (PF, 23/12/2026: «yo quiero que Independiente 2002 esté todo junto… ajustar puntualmente qué entra en cada subtítulo».) Partida a
+// mano, la frase lleva un Enter entre uno y otro; si quedó todo en un solo subtítulo, un Enter al final (si no, se partiría sola).
+export const esAMano = (frase) => String(frase ?? '').includes('\n');
+const pal = (t) => String(t ?? '').split(/\s+/).filter(Boolean);
+// Como se ve en el campo donde se escribe: de corrido.
+export const deCorrido = (frase) => pal(frase).join(' ');
+export const escrita = (lineas) => (lineas.length === 1 ? `${lineas[0]}\n` : lineas.join('\n'));
+// Dónde corta un texto con Enter: después de cuántas palabras.
+function cortesDe(filas) {
+    const C = [];
+    let van = 0;
+    for (const f of filas) C.push((van += pal(f).length));
+    return [...new Set(C)].filter((c) => c > 0 && c < van);
+}
+// Se cambió lo escrito (antes, `habia`; ahora, `texto`): lo que se había juntado o separado a mano queda, y se corre con sus
+// palabras. Los Enter que se ven en el campo mandan solos: se ponen y se sacan ahí.
+export function seguirEscribiendo(frase, habia, texto) {
+    const aLaVista = cortesDe(texto.split('\n')), V = pal(texto);
+    let cortes = aLaVista, junto = false;
+    if (esAMano(frase)) {
+        const W = pal(frase), ya = new Set(cortesDe(String(habia ?? '').split('\n')));
+        let p = 0, q = 0;
+        while (p < Math.min(W.length, V.length) && W[p].toUpperCase() === V[p].toUpperCase()) p++;
+        while (q < Math.min(W.length, V.length) - p && W[W.length - 1 - q].toUpperCase() === V[V.length - 1 - q].toUpperCase()) q++;
+        const corre = cortesDe(frase.split('\n')).filter((c) => !ya.has(c)).map((c) => (c <= p ? c : c >= W.length - q ? c + V.length - W.length : -1));
+        cortes = [...aLaVista, ...corre.filter((c) => c > 0 && c < V.length)];
+        junto = !cortes.length && p + q > 0 && !ya.size;
+    }
+    if (!cortes.length) return junto ? `${V.join(' ')}\n` : texto.replace(/\n+$/, '');
+    const L = [], C = [...new Set(cortes)].sort((a, b) => a - b);
+    [...C, V.length].forEach((c, i) => L.push(V.slice(i ? C[i - 1] : 0, c).join(' ')));
+    return L.join('\n');
+}
+// Juntar el subtítulo i con el que sigue: dura lo de los dos.
+export const juntar = ({ lineas, marcas }, i) => ({ lineas: [...lineas.slice(0, i), `${lineas[i]} ${lineas[i + 1]}`, ...lineas.slice(i + 2)], marcas: marcas.filter((_, k) => k !== i + 1) });
+// Separar el i después de n palabras. Los demás no se mueven; `cuando(dos, a, b)` dice en qué momento cambia, entre a y b.
+export function separar({ lineas, marcas }, i, n, cuando) {
+    const P = lineas[i].split(' '), dos = [P.slice(0, n).join(' '), P.slice(n).join(' ')], [a, b] = [marcas[i], marcas[i + 1]];
+    const t = Math.max(a + Math.min(MINIMO, (b - a) / 2), Math.min(b - Math.min(MINIMO, (b - a) / 2), cuando(dos, a, b)));
+    return { lineas: [...lineas.slice(0, i), ...dos, ...lineas.slice(i + 1)], marcas: [...marcas.slice(0, i + 1), t, ...marcas.slice(i + 1)] };
 }
 
 const letras = (t) => Math.max(1, t.replace(/[^\p{L}\p{N}]/gu, '').length);

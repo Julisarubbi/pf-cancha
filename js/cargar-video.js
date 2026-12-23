@@ -61,7 +61,7 @@
 // }
 
 import { abrirHoja, cerrarHoja } from './ajustes.js';
-import { guardarRonda, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
+import { guardarRonda, conEncuadre, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
@@ -1044,7 +1044,7 @@ async function guardarVideoYAjustar({ cortar = false } = {}) {
         boton.textContent = 'GUARDANDO…';
     }
     try {
-        await guardarRonda(ronda, audio);
+        await guardarRonda(antes ? ronda : conEncuadre(ronda), audio);
     } catch {
         if (boton) boton.textContent = 'GUARDAR Y AJUSTAR';
         return avisarV('No se pudo guardar la ronda en este navegador (¿falta lugar?).');

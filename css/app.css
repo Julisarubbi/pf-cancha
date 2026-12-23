@@ -2705,9 +2705,19 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-frase::placeholder { text-transform: none; font-weight: 500; color: var(--apagado); }
 #cam-texto-abajo { padding: 0; }
 .cam-lineas { display: flex; flex-wrap: wrap; gap: 6px; }
-.cam-lineas .chip { display: inline-flex; align-items: baseline; gap: 7px; min-height: 40px; padding: 10px 12px; }
+.cam-lineas .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 10px 12px; }
 .cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .cam-frases .chip { text-align: left; }
+/* Qué palabras van en cada uno: la tijera separa (en el elegido) y el + junta con el que sigue. */
+.cam-lineas { align-items: center; }
+.cam-lineas .chip.activo { gap: 0; cursor: pointer; }
+.cam-lineas .chip.activo b { font-weight: inherit; }
+.cam-lineas .chip.activo small { margin-left: 8px; }
+.cam-tijera { display: grid; place-items: center; align-self: stretch; min-width: 34px; margin: -10px 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0.75; cursor: pointer; }
+.cam-tijera svg { transform: rotate(-90deg); }
+.cam-junta { flex: none; display: grid; place-items: center; width: 30px; height: 40px; margin: 0 -3px; padding: 0; border: 0; background: none; color: var(--suave); font: 700 20px/1 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.cam-leyenda { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 12px; color: var(--apagado); white-space: nowrap; }
+@media (hover: hover) { .cam-tijera:hover { opacity: 1; } .cam-junta:hover { color: var(--queda); } }
 .cam-sub-pie { line-height: 2; }
 @media (min-width: 960px) { .cam-sub-pie { line-height: 1.6; } }
 [data-pliega="texto"] > summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2946,8 +2956,13 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   #cam-texto-abajo > .cam-tres { grid-area: 3 / 1; }
   #cam-texto-abajo > .cam-barra { grid-column: 2; }
   #cam-texto-abajo > .ronda-nota { grid-column: 2; }
-  .cam-der .cam-lineas { gap: 5px; }
+  .cam-der .cam-lineas { gap: 5px 0; }
   .cam-der .cam-lineas .chip { min-height: 34px; padding: 0 9px; gap: 5px; align-items: center; font-size: 12.5px; }
+  .cam-der .cam-lineas .chip.activo { gap: 0; }
+  .cam-tijera { min-width: 24px; margin: 0; }
+  .cam-junta { width: 22px; height: 34px; margin: 0; font-size: 17px; }
+  .cam-leyenda { font-size: 11.5px; }
+  @media (max-height: 679px) { .cam-frase { font-size: 14px; } }
   .cam-der .cam-tres .ronda-chico, .cam-der .cam-cuatro .ronda-chico { min-height: 38px; }
   #cam-bloque-logo { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; }
   .cam-pagina[data-solapa="mas"] .cam-barra { grid-template-columns: 98px 1fr; gap: 8px; }

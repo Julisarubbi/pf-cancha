@@ -1494,16 +1494,19 @@ const enCamara = (u) => {
     return x.t + 1e-4;
 };
 const marcasEnPista = () => s.sub.marcas.map((t) => CO.enPista(pista(), t, false));
+// El sonido desde el segundo `va` de la pista, de a centésimas (null: todavía no está).
+function ondaDesde(va, D) {
+    if (!s.onda) return null;
+    const onda = new Float32Array(Math.ceil(Math.min(12, D) * 100));
+    for (let k = 0; k < onda.length; k++) onda[k] = s.onda[Math.round(CO.dePista(pista(), va + k / 100).t * 100)] ?? 0;
+    return onda;
+}
 // Reparte la frase desde el segundo `u` de la pista (de entrada, donde arranca) y, si se sabe, hasta `fin`.
 function repartirFrase(u = null, fin = null) {
     const lineas = SU.partir(s.frase);
     if (!lineas.length || !s.tramos) return void (s.sub = null);
     const va = u ?? comienzo().va, D = CO.duraPista(pista()) - va;
-    let onda = null;
-    if (s.onda) {
-        onda = new Float32Array(Math.ceil(Math.min(12, D) * 100));
-        for (let k = 0; k < onda.length; k++) onda[k] = s.onda[Math.round(CO.dePista(pista(), va + k / 100).t * 100)] ?? 0;
-    }
+    const onda = ondaDesde(va, D);
     const marcas = SU.repartir(lineas, 0, onda, D, fin === null ? null : fin - va).map((x) => alCuadro(enCamara(va + Math.min(x, D))));
     s.sub = { lineas, marcas, ...medidasTexto(s.sub ?? undefined), pareja: true, ...(onda ? {} : { sola: true }) };
 }
@@ -1512,8 +1515,10 @@ const deCerca = () => (s.ventana = Math.min(s.ventana, 4));
 // Mientras se escribe: si quedan las mismas líneas, cambia el texto y no se mueve nada.
 function escribirFrase(texto) {
     anotar('frase');
-    s.frase = texto;
-    const lineas = SU.partir(texto);
+    s.frase = SU.seguirEscribiendo(s.frase, s.escrito, texto);
+    s.escrito = texto;
+    s.tijera = false;
+    const lineas = SU.partir(s.frase);
     if (s.sub && lineas.length === s.sub.lineas.length) s.sub = { ...s.sub, lineas };
     else {
         repartirFrase();
@@ -1525,6 +1530,7 @@ function escribirFrase(texto) {
     dibujarOnda();
 }
 function ponerFrase(texto) {
+    s.tijera = false;
     anotar(`frase${performance.now()}`);
     s.frase = texto;
     repartirFrase();
@@ -1534,7 +1540,7 @@ function ponerFrase(texto) {
 }
 // Las frases que ya se usaron en este juego, para no escribirlas de nuevo.
 function recordarFrase() {
-    const g = leerClave(CLAVE_TEXTO) ?? {}, id = s.ronda.juego, una = s.frase.trim();
+    const g = leerClave(CLAVE_TEXTO) ?? {}, id = s.ronda.juego, una = s.frase.replace(/^\s+|[^\S\n]+$/g, ''); // con cómo se partió a mano
     if (!una) return;
     guardarClave(CLAVE_TEXTO, { ...g, frases: { ...g.frases, [id]: [una, ...(g.frases?.[id] ?? []).filter((x) => x !== una)].slice(0, 4) } });
 }
@@ -1571,6 +1577,20 @@ function irALinea(i) {
     irAPista(marcasEnPista()[s.linea] + 0.002);
     pintarTexto();
 }
+// Tocar entre dos palabras: juntar el subtítulo i con el que sigue o separarlo después de n palabras. Los demás no se mueven.
+function cortarTexto(i, n) {
+    if (!s.sub?.lineas[i]) return;
+    anotar(`corte${performance.now()}`);
+    const cuando = (dos, a, b) => {
+        const u = CO.enPista(pista(), a, false), v = CO.enPista(pista(), b, false);
+        return v - u < 0.02 ? (a + b) / 2 : alCuadro(enCamara(u + SU.repartir(dos, 0, ondaDesde(u, v - u + 0.2), v - u, v - u)[1]));
+    };
+    Object.assign(s.sub, n ? SU.separar(s.sub, i, n, cuando) : SU.juntar(s.sub, i));
+    s.frase = SU.escrita(s.sub.lineas);
+    s.tijera = true;
+    cambio();
+    irALinea(i);
+}
 function tocarTexto(que) {
     if (que === 'fuera') {
         anotar(`fuera${performance.now()}`);
@@ -1585,7 +1605,11 @@ function tocarTexto(que) {
     }
     anotar(`${que}${performance.now()}`);
     const { marcas, lineas } = s.sub, i = entre(s.linea ?? 0, 0, lineas.length - 1), t = alCuadro(s.t), [a, b] = puntas();
-    if (que === 'capcut') ponerTexto({ ...SU.COMO_CAPCUT_TEXTO });
+    if (que === 'partir') {
+        s.frase = SU.deCorrido(s.frase);
+        repartirFrase();
+        s.linea = 0;
+    } else if (que === 'capcut') ponerTexto({ ...SU.COMO_CAPCUT_TEXTO });
     else if (que === 'solo') repartirFrase();
     else if (que === 'empieza' && i === 0 && s.sub.pareja) repartirFrase(CO.enPista(pista(), t, false), CO.enPista(pista(), t + marcas.at(-1) - marcas[0], false));
     else if (que === 'termina' && i === lineas.length - 1 && s.sub.pareja && t > marcas[0] + lineas.length * SU.MINIMO) repartirFrase(marcasEnPista()[0], CO.enPista(pista(), t, false));
@@ -1613,19 +1637,28 @@ function enElTexto(x, y) {
     const cy = 0.5 - s.sub.y / 3840, alto = (s.sub.tam * 0.0046 * 9) / 16;
     return Math.abs(y - cy) < alto * 0.75 + 0.008 && Math.abs(x - 0.5) < (s.sub.lineas[SU.cualVa(s.sub, s.t)].length * s.sub.tam * 0.0046 * 0.7) / 2 + 0.03;
 }
+const ICONO_TIJERA = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
 const datoTexto = () => (s.sub ? esc(s.sub.lineas.join(' ')) : 'No');
 function htmlTexto() {
+    s.escrito = SU.deCorrido(s.frase); // de corrido: cómo está partida se ve y se cambia abajo
     const frases = [...new Set([...(leerClave(CLAVE_TEXTO)?.frases?.[s.ronda.juego] ?? []), s.juego.frase?.(s.ronda)].filter(Boolean))].slice(0, 4);
-    return `<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="160" placeholder="Lo que se dice al comienzo" aria-label="La frase del comienzo" autocomplete="off" spellcheck="false">${esc(s.frase)}</textarea>
+    return `<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="160" placeholder="Lo que se dice al comienzo" aria-label="La frase del comienzo" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea>
   <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
 }
 function htmlLineas() {
     const { lineas, marcas, tam, y } = s.sub, i = entre(s.linea ?? 0, 0, lineas.length - 1), dura = (k) => `${(marcas[k + 1] - marcas[k]).toFixed(1).replace('.', ',')} s`;
-    return `<div class="cam-lineas" role="radiogroup" aria-label="Cuál se ajusta">${lineas.map((x, k) => `<button class="chip${k === i ? ' activo' : ''}" role="radio" aria-checked="${k === i}" data-sub="${k}">${esc(x)}<small>${dura(k)}</small></button>`).join('')}</div>
+    // Cada subtítulo, con sus palabras. En el que se tocó, una tijera entre palabra y palabra; entre uno y otro, el + que los junta.
+    const una = (x, k) => {
+        const P = x.split(' ');
+        if (k !== i) return `<button class="chip" role="radio" aria-checked="false" data-sub="${k}">${esc(x)}</button>`;
+        return `<span class="chip activo" role="radio" aria-checked="true" tabindex="0" data-sub="${k}">${!s.tijera ? `<b>${esc(x)}</b>` : P.map((p, n) => `${!n ? '' : `<button class="cam-tijera" data-parte="${k},${n}" title="Separar acá" aria-label="Separar «${esc(P[n - 1])}» de «${esc(p)}»">${ICONO_TIJERA}</button>`}<b>${esc(p)}</b>`).join('')}<small>${dura(k)}</small></span>`;
+    };
+    const mas = (k) => `<button class="cam-junta" data-parte="${k},0" title="Juntar los dos" aria-label="Juntar «${esc(lineas[k])}» con «${esc(lineas[k + 1])}»">+</button>`;
+    return `<div class="cam-lineas" role="radiogroup" aria-label="Los subtítulos: cuál se ajusta">${lineas.map((x, k) => una(x, k) + (k < lineas.length - 1 ? mas(k) : '')).join('')}<small class="cam-leyenda">Tocá uno: ${ICONO_TIJERA} separa · <b>+</b> junta</small></div>
   <div class="cam-tres">${boton('data-cam="sub-empieza" title="Esta línea arranca donde está el cursor"', 'Aparece acá')}${boton('data-cam="sub-termina" title="Esta línea termina donde está el cursor"', 'Se va acá')}${boton('data-cam="sub-oir" title="Desde un poco antes"', 'Escuchar')}</div>
   <label class="cam-barra"><span>Tamaño <b id="cam-sub-tam">${tam}</b></span><input type="range" data-barra="sub-tam" min="${SU.LIMITES.tam.min}" max="${SU.LIMITES.tam.max}" step="0.5" value="${tam}"></label>
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="sub-y" min="${SU.LIMITES.y.min}" max="${SU.LIMITES.y.max}" step="5" value="${y}"></label>
-  <p class="ronda-nota cam-sub-pie"><button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">Sacarlos</button></p>`;
+  <p class="ronda-nota cam-sub-pie">${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">Sacarlos</button></p>`;
 }
 // El campo, del alto de lo que tiene escrito.
 function altoFrase() {
@@ -2245,7 +2278,7 @@ function tocarClave(que) {
 
 function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
-    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-sub], [data-frase], [data-cps]');
+    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -2279,7 +2312,11 @@ function tocar(e) {
         return pintarPanel();
     }
     if (d.ir) return irASolapa(d.ir);
-    if (d.sub !== undefined) return irALinea(Number(d.sub));
+    if (d.parte) return cortarTexto(...d.parte.split(',').map(Number));
+    if (d.sub !== undefined) {
+        s.tijera = true; // recién ahí: si no, al tocar el primero para ir a él, se separaba
+        return irALinea(Number(d.sub));
+    }
     if (d.frase !== undefined) return ponerFrase(d.frase);
     if (d.cam?.startsWith('sub-')) return tocarTexto(d.cam.slice(4));
     if (d.cam === 'play') return reproducir();

@@ -119,6 +119,32 @@ export function audioComoNumeros(a) {
 
 const pesoDe = (ronda, audio) => (audio?.muestras?.byteLength ?? 0) + JSON.stringify({ ...ronda, peso: 0 }).length;
 
+// El tamaño y la altura con que arranca la gráfica de una ronda nueva: los últimos que se usaron en ESE juego o, si no, los de
+// entrada. El 11 ideal, al 94 %: así la cancha entra justo entre los costados de la plantilla (PF, 23/12/2026). Hasta ese día, achicar
+// uno de estos les cambiaba el tamaño a las rondas nuevas de los formatos de categorías, que llevan el suyo en
+// `pfc:categorias:encuadre` (js/categorias.js). Una ronda ya guardada no cambia: sin `escala`, va al 100 %.
+export const DE_ENTRADA = { ideal: 0.94 };
+const CLAVE_ENCUADRES = 'pfc:encuadres'; // { <juego>: { escala, posY } }
+const leerEncuadres = () => {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_ENCUADRES) || 'null') ?? {};
+    } catch {
+        return {};
+    }
+};
+export function recordarEncuadreDe(juego, { escala, posY }) {
+    try {
+        localStorage.setItem(CLAVE_ENCUADRES, JSON.stringify({ ...leerEncuadres(), [juego]: { escala: escala ?? 1, posY: posY ?? 0 } }));
+    } catch {
+        /* queda solo en la ronda */
+    }
+}
+export function conEncuadre(ronda) {
+    if (ronda.escala !== undefined || ronda.posY !== undefined) return ronda;
+    const e = leerEncuadres()[ronda.juego] ?? (DE_ENTRADA[ronda.juego] ? { escala: DE_ENTRADA[ronda.juego], posY: 0 } : null);
+    return e && Number.isFinite(e.escala) && Number.isFinite(e.posY) ? { ...ronda, escala: e.escala, posY: e.posY } : ronda;
+}
+
 export async function guardarRonda(ronda, audio) {
     pedirQueDuren();
     ronda.peso = pesoDe(ronda, audio);
