@@ -22,6 +22,7 @@ import { buscarCortes } from './cortes.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { picosV, barrasV, claroV, tc } from './cargar-video.js';
 import { guardarRonda, comprimirAudio, leerAudioDeArchivo } from './rondas.js';
+import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -240,6 +241,7 @@ function pantallaDatos(app, ed) {
   </div>
   </div>
 </section>`;
+        botonDeVideo(document.getElementById('censo-archivo'), n ? ed.archivo : '', (archivo) => abrirMarcar(app, ed, archivo));
         pintarVista();
     };
     // Cómo queda la gráfica: con lo que ya se marcó o, si todavía no hay nada, un ejemplo con los equipos elegidos.
@@ -312,10 +314,7 @@ function pantallaDatos(app, ed) {
         app.querySelector('[data-sumar]')?.click();
     };
     app.onchange = async (e) => {
-        if (e.target.id === 'censo-archivo') {
-            const archivo = e.target.files?.[0];
-            if (archivo) abrirMarcar(app, ed, archivo);
-        } else if (e.target.dataset.subirEscudo !== undefined && e.target.files?.[0]) {
+        if (e.target.dataset.subirEscudo !== undefined && e.target.files?.[0]) {
             try {
                 sumar(q.trim() || 'Equipo', await escudoDeArchivo(e.target.files[0]));
             } catch {

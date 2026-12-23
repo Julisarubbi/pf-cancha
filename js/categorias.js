@@ -19,6 +19,7 @@ import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespues
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
+import { campoDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { archivoDeFotos, leerFotos, DE_QUIEN } from './fotos-archivo.js';
@@ -1120,16 +1121,13 @@ function pintarElegir() {
         const nombres = esPiramide() ? nombre.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) : nombre ? [nombre] : [];
         for (const n of nombres) await agregarPorNombre(n);
     };
-    const archivo = document.getElementById('cat-archivo');
-    if (archivo) archivo.onchange = (e) => {
-        const elegido = e.target.files?.[0];
-        e.target.value = '';
-        if (!elegido || !s.juego.length) return;
+    campoDeVideo(document.getElementById('cat-archivo'), (elegido) => {
+        if (!s.juego.length) return;
         // Al principio pasan todos los del juego (salvo el primero); en la pantalla del video se sacan los que no.
         s.presentacion = M().sinPresentacion ? [] : M().primeroPasa ? [...s.juego] : s.juego.slice(1);
         guardar();
         empezarVideo(elegido);
-    };
+    });
 }
 
 // El orden de los elegidos se cambia en el panel de la derecha (en la compu): arrastrando o con ↑ y ↓.

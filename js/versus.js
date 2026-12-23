@@ -15,6 +15,7 @@ import { abrirMarcar, salirDeCenso } from './censo.js';
 import { graficaDeArchivo } from './graficas-edicion.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, circuloDeArchivo, ajustarDesdeJuego, ajustadosDesdeJuego } from './taller.js';
 import { guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
+import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -207,6 +208,7 @@ function pantallaDatos(app, ed) {
   </div>
   </div>
 </section>`;
+        botonDeVideo(document.getElementById('versus-archivo'), n ? ed.archivo : '', (archivo) => alElegir(archivo));
         pintarVista();
     };
     const notaMeta = () => (ed.meta ? `El número se pone amarillo cuando ya ganó: al otro no le alcanza con los que faltan. De ${ed.meta}, al llegar a ${Math.floor(ed.meta / 2) + 1}.` : 'Sin total, el número del ganador se pone amarillo al final.');
@@ -294,9 +296,7 @@ function pantallaDatos(app, ed) {
         guardarEdicion(ed);
         if (t.id !== 'versus-nombre') pintarVista();
     };
-    app.onchange = (e) => {
-        const archivo = e.target.id === 'versus-archivo' ? e.target.files?.[0] : null;
-        if (!archivo) return;
+    const alElegir = (archivo) => {
         // Lo que se vota: los dos, con su gráfica (que no se guarda en la edición).
         ed.equipos = ed.jugadores.map((j) => ({ id: j.id, nombre: j.nombre.trim().toUpperCase(), src: fotos[j.id] ?? '' }));
         abrirMarcar(app, ed, archivo, motorDe(fotos));

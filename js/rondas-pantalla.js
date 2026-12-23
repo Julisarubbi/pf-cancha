@@ -1760,6 +1760,11 @@ function refrescarMarcas() {
     });
     pintarDetalle();
 }
+// En «Arranca», poner o sacar la presentación del juego (ex.entrada): el mismo botón que en Ajustes.
+function suEntrada(ex, r) {
+    const x = ex.entrada?.(r);
+    return x ? `<button class="${x.id === 'no' ? 'ronda-texto' : 'ronda-chico ronda-mas'}" data-entrada="${x.id}">${esc(x.texto)}</button>` : '';
+}
 // Lo de la respuesta elegida, abierto debajo de su nombre: qué fue y sus momentos, cada uno con «Poner acá» (en el
 // cursor amarillo).
 function pintarDetalle() {
@@ -1780,7 +1785,7 @@ function pintarDetalle() {
             filas.push({
                 t: sin || !Number.isFinite(t) ? Infinity : t,
                 html: fila(ex.rotulo, sin ? `<small>${esc(ex.nada)}</small>` : `${seg(t)}${elegido || !ex.solo ? '' : `<small class="abajo">${esc(ex.solo(r, m.sel))}</small>`}${ex.nota ? `<small class="abajo">${esc(typeof ex.nota === 'function' ? ex.nota(r) : ex.nota)}</small>` : ''}`,
-                    `${elegido && ex.volver ? `<button class="ronda-texto" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}<button class="ronda-chico" data-extra="${ex.que}:aca" title="${esc(ex.aca)}">${sin ? esc(ex.aca) : 'Poner acá'}${ex.que === 'aparece' ? ' <kbd>A</kbd>' : ''}</button>`)
+                    `${suEntrada(ex, r)}${elegido && ex.volver ? `<button class="ronda-texto" data-extra="${ex.que}:solo">${esc(ex.volver)}</button>` : ''}<button class="ronda-chico" data-extra="${ex.que}:aca" title="${esc(ex.aca)}">${sin ? esc(ex.aca) : 'Poner acá'}${ex.que === 'aparece' ? ' <kbd>A</kbd>' : ''}</button>`)
             });
         } else if (ex.que === 'aparece') {
             filas.push({ t: a.momento - 0.001, html: fila(ex.rotulo, `<small>${esc(ex.primero ?? 'al final de la presentación')}</small>`, '') });

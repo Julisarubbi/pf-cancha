@@ -165,6 +165,12 @@ export function pistaDe(tramos, gancho = null) {
     return out;
 }
 export const duraPista = (pista) => pista.at(-1).va + pista.at(-1).hasta - pista.at(-1).desde;
+// El punto de corte más cercano a `u` para un lado (-1 o 1), contando el principio y el final; null si no hay más. `cerca`:
+// a esta distancia ya se está en ese punto.
+export function corteCerca(pista, u, lado, cerca = 0.01) {
+    const puntos = [...pista.map((p) => p.va), duraPista(pista)];
+    return (lado < 0 ? puntos.findLast((x) => x < u - cerca) : puntos.find((x) => x > u + cerca)) ?? null;
+}
 // En qué segundo de la pista está el segundo t de la cámara (en el gancho o en lo demás). Lo sacado cae donde se pegó.
 export function enPista(pista, t, gancho = false) {
     const suyos = pista.filter((x) => (x.i < 0) === gancho);

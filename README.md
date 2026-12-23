@@ -294,7 +294,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   levanta desde abajo y aparecen los once lugares (`presentacion`, en `js/ideal-video.js`), con dos woosh y un pop bajito por
   lugar. Dura 2,6 segundos; si al primero lo nombra enseguida va más rápido (hasta 1,5), y con menos no entra y arranca con la
   cancha: las respuestas no se corren. Se prende o se apaga en la edición (`presenta`, prendida si no dice nada), y en cada
-  ronda en Ajustes, «La presentación» (`presenta: 'cancha'`; las de antes no la tienen y se les puede poner). La cámara va al arquero y, cuando lo dice
+  ronda en Ajustes, «La presentación», o en Respuestas, al lado de «Arranca» (`presenta: 'cancha'`; las de antes no la tienen y se les puede poner). La cámara va al arquero y, cuando lo dice
   (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha. La cámara se queda con él mientras se habla de él y
   sale para el siguiente justo antes de que lo nombre, o donde se marque (PF, 23/12/2026: PASAR, tecla Z, al cargar un video;
   «Pasa» en Rondas; `pasa` en cada marca; en la última, «Se aleja»). En la cancha, mientras se juega, pasa enseguida, porque
@@ -583,8 +583,12 @@ En la pestaña **Video** de cada ronda, además de ARMAR VIDEO, está «Con el v
 ya puesta encima de lo que grabó la cámara, para ver cómo queda y sacar el video terminado sin pasar por CapCut. Vale para
 todos los juegos. Ruta: `#/rondas/<id>/camara`.
 
-1. **Se elige el video.** No se guarda en PF Cancha (pesa mucho y ya está en Fotos): otro día se elige de nuevo y queda todo
-   donde estaba, porque eso sí se guarda, en la ronda (`camara`: `archivo`, `peso`, `corre`, los cortes, `efectos`, y `k`
+1. **Se elige el video** (`js/elegir-video.js`, igual en todas las pantallas que piden un video; PF, 23/12/2026: «hay que mejorarla,
+   en todas las rondas, en todos los juegos»). En la compu, un marco parado (9:16) con la gráfica donde va a ir, al que se le
+   arrastra el video, y a la derecha lo que hay que hacer. El video no se guarda en PF Cancha (pesa mucho y ya está en Fotos).
+   En Chrome en la compu se acuerda de dónde está (el `FileSystemFileHandle`, en su propia base, `pf-cancha-videos`, que no va
+   en el respaldo): al recargar se abre solo y otro día, con **Seguir con ese video**. En el iPhone y en Safari no se puede:
+   se elige de nuevo. Siempre queda todo donde estaba, porque eso sí se guarda, en la ronda (`camara`: `archivo`, `peso`, `corre`, los cortes, `efectos`, y `k`
    e `y` en los tableros). Si la ronda se acaba de marcar en «Cargar video», ya viene elegido (**CORTAR EL VIDEO**,
    al lado de los botones de reproducir, guarda las marcas y entra directo acá); y si hay varios hinchas en el mismo video, en la ronda que sigue se ofrece el último que se eligió.
 2. **Se ubica sola** comparando el sonido de la ronda con el de la cámara, como «Sincronizar» de CapCut
@@ -595,7 +599,8 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    **Juntar** dos, **Empieza acá** y **Termina acá**. Lo borrado desaparece de la línea de tiempo y lo que sigue se pega (PF,
    23/12/2026: «que directamente se corte y se una con lo otro»): la línea, el reloj y las flechas van en segundos del
    terminado, con el gancho adelante (`pistaDe` en `js/camara-cortes.js`). Donde hay algo borrado la manija es amarilla:
-   estirándola se recupera, y **Poner todo** trae todo de nuevo. La línea de cerca muestra el sonido de la cámara; los cortes
+   estirándola se recupera, y **Poner todo** trae todo de nuevo. **↑ y ↓** van al corte anterior y al siguiente, y al principio y
+   al final (con botones, para el celular). La línea de cerca muestra el sonido de la cámara; los cortes
    se arrastran y van siempre entre dos cuadros. La gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
    con solo la parte de la ronda. Todo se puede deshacer.
 4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
@@ -618,12 +623,17 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    lugar, sin su margen transparente y con su tamaño (de 50 a 160 %). Un PNG de 9:16 va a pantalla completa, para los legales.
    Cada PNG se elige una sola vez y queda en el equipo, con las fotos (`logo:pf`, `logo:marca:<fecha>`); cuál va, en la ronda
    (`camara.logo`, `camara.logoTam`), y en la próxima se ofrece el último (`pfc:camara:logo`).
+   - **La línea del logo** (PF, 23/12/2026: «una línea horizontal que arranque justamente donde termina el logo, y que me deje a
+     mí moverla»): una guía verde, siempre a la vista, para que arriba de ella no vaya nada. No sale en el video. Sola, va
+     abajo de lo que se ve del logo elegido; sin logo, abajo del de PF (o donde termina su lugar). Se arrastra en el video y
+     queda ahí para todas las rondas (`pfc:camara:linea`); el botón de al lado la vuelve abajo del logo. Si al soltar la
+     gráfica quedó más arriba, avisa.
 8. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
    peso si la cámara grabó con más.
 
 Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a punta; `fuera`, los que no salen; `z`, `x`, `y`,
 la escala; `claves`, los fotogramas; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que
-usa PF: ⌘B (o S) divide, Q borra a la izquierda, W a la derecha, ⌫ borra el pedazo, ⌘⇧C y ⌘⇧V copia y pega atributos, ⌘Z deshace y ⌘⇧Z rehace; y K, un fotograma clave, Espacio, ← →, 1 y 2 los encuadres, + y −
+usa PF: ⌘B (o S) divide, ↑ y ↓ van de corte en corte, Q borra a la izquierda, W a la derecha, ⌫ borra el pedazo, ⌘⇧C y ⌘⇧V copia y pega atributos, ⌘Z deshace y ⌘⇧Z rehace; y K, un fotograma clave, Espacio, ← →, 1 y 2 los encuadres, + y −
 la línea.
 
 El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .mp4 y, de a pedazos, lo que hace falta. Cada
@@ -1100,6 +1110,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 
 - `index.html`, `css/app.css`, `js/app.js`: las pantallas y ¿Se va o se queda?. Sin nada que compilar.
 - `js/carrera.js`: ¿De quién es esta carrera?.
+- `js/elegir-video.js`: elegir el video, arrastrarlo y acordarse de dónde está, igual en todas las pantallas.
 - `js/cargar-video.js`: la pantalla de «Cargar video», compartida por falta, carrera, ¿Se va o se queda?, los
   campeones y el top; cada uno le pasa su motor (ver «Cargar video en todos los juegos»).
 - `js/falta.js`: ¿Qué equipo falta? (las ediciones, los jugadores y el juego). `js/falta-video.js`: su tablero para el

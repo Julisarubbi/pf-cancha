@@ -505,7 +505,9 @@ const APARECE_IDEAL = {
     que: 'cancha',
     campo: 'entra',
     rotulo: 'Arranca',
-    nota: (r) => (presentacionIdeal(r) ? 'la presentación' : 'la cancha'),
+    nota: (r) => (presentacionIdeal(r) ? 'la presentación' : r.presenta ? 'la cancha: la presentación no entra' : 'la cancha'),
+    // El botón para ponerla o sacarla desde acá (PF, 23/12/2026, que la buscó en Respuestas): lo mismo que en Ajustes.
+    entrada: (r) => (r.presenta ? { id: 'no', texto: 'Sin presentación' } : { id: 'cancha', texto: '+ Presentación' }),
     tiene: (r, k) => k === 0,
     tiempo: (r) => r.entra ?? 0,
     // Con presentación, hasta donde todavía entra (si hay lugar).

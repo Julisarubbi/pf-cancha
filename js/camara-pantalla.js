@@ -4,6 +4,7 @@
 //   2. Se ubica solo, comparando su sonido con el de la ronda (js/sincronizar.js). Si no puede, o para afinar, a mano.
 //   3. Se corta, como en CapCut (PF, 23/12/2026): se divide donde está el cursor y se saca el pedazo que sobra. La gráfica y
 //      los efectos siguen al corte, porque van con el segundo de la cámara. Las cuentas, en js/camara-cortes.js.
+//      ↑ y ↓ van al corte anterior y al siguiente.
 //   4. Se acomodan la gráfica y la cámara (con su escala, en cada pedazo) arrastrándolas, y se eligen los efectos y la calidad.
 //   5. ARMAR EL VIDEO (js/camara.js): cada cuadro de la cámara con el suyo de la gráfica.
 // Lo que se ve es la cámara en un <video> y, arriba, un lienzo con la gráfica: la dibuja el motor de cada formato, el mismo
@@ -16,6 +17,7 @@ import { duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta
 import { sincronizar } from './sincronizar.js';
 import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
 import * as CO from './camara-cortes.js';
+import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado, recuerdaVideos } from './elegir-video.js';
 import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
 import { modoParaSonar } from './limpio.js';
@@ -25,6 +27,8 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 const iconoPlay = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
 const iconoPausa = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg>';
 const iconoCuadro = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
+const iconoSubeBaja = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>';
+const iconoSalto = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M5 5v14M20 12H10M14 7.5L9.5 12l4.5 4.5' : 'M19 5v14M4 12h10M10 7.5l4.5 4.5-4.5 4.5'}"/></svg>`;
 const iconoIr = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3" height="14" rx="1" fill="currentColor"/><path d="M20 5v14L9 12z" fill="currentColor"/></svg>';
 const iconoTijera = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="3 3.5"/><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>';
 const iconoLado = (derecha) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${derecha ? '' : ' style="transform:scaleX(-1)"'}><path d="M8 4v16"/><path d="M12 8h8v8h-8z" stroke-dasharray="2.5 3"/></svg>`;
@@ -49,7 +53,7 @@ const EFECTOS = [['no', 'Sin efectos', 0], ['bajos', 'Más bajos', 0.5], ['si', 
 // abajo, para no taparle la cara al hincha. Se acuerda del último lugar que se usó.
 const CLAVE_TABLERO = 'pfc:camara:tablero';
 const NOMBRES = { abierto: 'Abierto', cerca: 'Cerca' };
-const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_LOGO = 'pfc:camara:logo';
+const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_RAYA = 'pfc:camara:linea', CLAVE_LOGO = 'pfc:camara:logo';
 const leerClave = (clave) => {
     try {
         return JSON.parse(localStorage.getItem(clave) ?? 'null');
@@ -105,15 +109,17 @@ export async function pantallaCamara(app, id) {
     app.onclick = tocar;
     addEventListener('keydown', teclas);
     addEventListener('resize', alCambiarTamano);
-    Object.assign(s, { logo: '', logoTam: 1, logoAviso: '' });
+    Object.assign(s, { logo: '', logoTam: 1, logoAviso: '', raya: leerRaya() });
     const lista = juego.preparar(ronda);
-    const archivo = camaraDe(id);
+    const archivo = camaraDe(id) ?? (await elDeAntes());
+    if (s !== yo) return;
     if (archivo) elegir(archivo);
     else pintarElegir();
     leerLogos().catch(() => {});
     await lista;
     if (s !== yo) return;
     s.preparada = true;
+    pintarVista();
     dibujar();
     for (const tipo of new Set(eventosDelVideo(ronda).map((e) => e.tipo))) muestrasDeSonido(tipo).then((x) => (yo.sonidos[tipo] = x)).catch(() => {});
 }
@@ -124,22 +130,60 @@ const cabeza = (marcas = dondeSeMarco(s.id)) => `<div class="arriba"><a class="v
 const elegidor = (texto, clase) => `<label class="${clase}">${texto}<input type="file" id="cam-archivo" accept="video/*" hidden></label>`;
 
 // ---------- Elegir el video ----------
+// El de esta ronda: con el que se marcó o el que ya se cortó.
+const suVideo = (r = s.ronda) => r.camara?.archivo || (r.origen === 'video' ? r.archivo : '');
+// Si el navegador se acuerda de dónde está y ya deja leerlo (al recargar la página, por ejemplo), se abre solo.
+async function elDeAntes() {
+    const yo = s, x = await videoRecordado(suVideo(), s.ronda.camara?.peso);
+    yo.recordado = x;
+    return x?.abierto ? abrirRecordado(x).catch(() => (yo.recordado = null)) : null;
+}
 function pintarElegir(error = '') {
-    const r = s.ronda;
-    const otro = error ? null : ultimaCamara(); // varios hinchas en un mismo video
-    const mismo = r.camara?.archivo || (r.origen === 'video' ? r.archivo : '');
+    const r = s.ronda, mismo = suVideo(), x = s.recordado;
+    const otro = error || x ? null : ultimaCamara(); // varios hinchas en un mismo video
     const cortes = (r.camara?.tramos ?? []).length > 1, quedan = cortes ? CO.cuantosSalen(r.camara.tramos) : 0;
-    s.app.innerHTML = `<section class="pagina">
+    const pasos = ['La gráfica se ubica sola con el sonido.', 'Cortás el video y acomodás la cámara.', 'Sale el video terminado, sin pasar por CapCut.'];
+    s.app.innerHTML = `<section class="pagina cam-pagina cam-antes">
   ${cabeza()}
-  <p class="nota">Elegí el video que grabó la cámara en esta ronda y mirá la gráfica ya puesta encima. Se ubica sola con el sonido, y sale el video terminado, sin pasar por CapCut.</p>
-  ${mismo ? `<p class="nota">Es el video <b>${esc(mismo)}</b>.${cortes ? ` <b class="cam-guardados">Tus cortes están guardados</b> (${quedan === 1 ? 'sale 1 pedazo' : `salen ${quedan} pedazos`}): elegí el mismo video y seguís donde estabas.` : ''}</p>` : ''}
-  ${error ? `<p class="ronda-nota rojo">${esc(error)}</p>` : ''}
-  ${otro ? `<button class="boton cam-elegir" id="cam-mismo">Usar «${esc(otro.name)}»<small>El último que elegiste, si es el mismo</small></button>` : ''}
-  ${elegidor(otro ? 'Elegir otro video' : 'Elegir el video de la cámara', `boton cam-elegir${otro ? ' gris' : ''}`)}
-  <p class="ronda-nota">El video no se guarda en PF Cancha, para no llenar el celular: si volvés otro día, lo elegís de nuevo y la gráfica queda donde la dejaste.</p>
+  <div class="ev-cuerpo">
+    ${htmlMarco('cam-archivo')}
+    <div class="ev-lado">
+      <div class="ev-caja">
+        ${mismo ? `<p class="ev-cual">Esta ronda es del video <b>${esc(mismo)}</b></p>` : '<p class="ev-cual">Elegí el video que grabó la cámara en esta ronda.</p>'}
+        ${cortes ? `<p class="ronda-nota"><b class="cam-guardados">Tus cortes están guardados</b> (${quedan === 1 ? 'sale 1 pedazo' : `salen ${quedan} pedazos`}): seguís donde estabas.</p>` : ''}
+        <p class="ronda-nota rojo" id="ev-error" role="alert">${esc(error)}</p>
+        ${x ? `<button class="boton cam-elegir" id="cam-seguir">Seguir con ese video</button>` : ''}
+        ${otro ? `<button class="boton cam-elegir" id="cam-mismo">Usar «${esc(otro.name)}»<small>El último que elegiste, si es el mismo</small></button>` : ''}
+        ${elegidor(x || otro ? 'Elegir otro video' : 'Elegir el video de la cámara', `boton cam-elegir${x || otro ? ' gris' : ''}`)}
+        <p class="ronda-nota">${recuerdaVideos() ? 'PF Cancha no copia el video: se acuerda de dónde está. Mientras no lo muevas ni le cambies el nombre, la próxima vez se abre con un clic.' : 'El video no se guarda en PF Cancha, para no llenar el celular: si volvés otro día, lo elegís de nuevo y la gráfica queda donde la dejaste.'}</p>
+      </div>
+      <ol class="ev-pasos">${pasos.map((t, i) => `<li><span class="turno">${i + 1}</span>${t}</li>`).join('')}</ol>
+    </div>
+  </div>
 </section>`;
-    document.getElementById('cam-archivo').onchange = (e) => e.target.files[0] && elegir(e.target.files[0]);
+    const usar = (archivo, porque) => (archivo ? elegir(archivo) : (document.getElementById('ev-error').textContent = porque ?? ''));
+    campoDeVideo(document.getElementById('cam-archivo'), usar);
+    soltarVideo(document.getElementById('ev-marco'), usar);
     if (otro) document.getElementById('cam-mismo').onclick = () => elegir(otro);
+    if (x) document.getElementById('cam-seguir').onclick = () => {
+        const yo = s;
+        abrirRecordado(x).then((archivo) => s === yo && elegir(archivo), (e) => {
+            if (s !== yo) return;
+            if (!/permiso/.test(e.message)) s.recordado = null;
+            pintarElegir(e.message);
+        });
+    };
+    pintarVista();
+}
+// En el marco, la gráfica como queda al final, donde va a ir.
+function pintarVista() {
+    const lienzo = document.getElementById('ev-vista');
+    if (!lienzo || !s?.preparada) return;
+    s.lugar ??= lugarGuardado();
+    s.corre ??= 0;
+    const w = entre(Math.round(lienzo.clientWidth * (window.devicePixelRatio || 1)), 360, 1080), h = Math.round((w * 16) / 9);
+    Object.assign(lienzo, { width: w, height: h });
+    graficaEn({})(lienzo.getContext('2d'), Math.max(s.inicio, s.fin - 0.2) + s.corre, w, h);
 }
 
 function lugarGuardado() {
@@ -313,7 +357,7 @@ function pintar() {
   ${cabeza()}
   <div class="cam-cuerpo">
     <div class="cam-izq">
-      <div class="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video><canvas id="cam-logo" aria-hidden="true"></canvas><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><div class="cam-guias${leerClave(CLAVE_GUIAS) ? ' puestas' : ''}" id="cam-guias" aria-hidden="true"><i class="t"></i><i class="v"></i><i class="h"></i></div><button class="cam-boton-guias" data-cam="guias" title="Guías: el centro y los tercios (no salen en el video)" aria-label="Guías" aria-pressed="${Boolean(leerClave(CLAVE_GUIAS))}">${iconoGuias}</button></div></div>
+      <div class="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video><canvas id="cam-logo" aria-hidden="true"></canvas><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><div class="cam-guias${leerClave(CLAVE_GUIAS) ? ' puestas' : ''}" id="cam-guias" aria-hidden="true"><i class="t"></i><i class="v"></i><i class="h"></i></div><div class="cam-raya" id="cam-raya" hidden><i title="La línea del logo: arrastrala para arriba o para abajo"></i><span>${iconoSubeBaja}Logo</span><button data-cam="raya-cero" title="Volver abajo del logo" aria-label="Volver la línea abajo del logo" hidden>${iconoDeshacer}</button></div><button class="cam-boton-guias" data-cam="guias" title="Guías: el centro y los tercios (no salen en el video)" aria-label="Guías" aria-pressed="${Boolean(leerClave(CLAVE_GUIAS))}">${iconoGuias}</button></div></div>
       <div class="cam-tiempo">
       <div class="cam-linea" id="cam-linea" role="slider" tabindex="0" aria-label="El momento del video" aria-valuemin="0"></div>
       <canvas class="cam-onda" id="cam-onda" aria-label="De cerca: arrastrá para moverte, o arrastrá un corte para correrlo"></canvas>
@@ -361,6 +405,7 @@ function pintar() {
         v.requestVideoFrameCallback(cada);
     }
     arrastrarEnElVideo(document.getElementById('cam-grafica'));
+    manejarRaya(document.querySelector('#cam-raya i'));
     manejarLinea(document.getElementById('cam-linea'));
     manejarOnda(document.getElementById('cam-onda'));
     const panel = document.getElementById('cam-panel');
@@ -368,8 +413,7 @@ function pintar() {
     panel.addEventListener('change', (e) => {
         const archivo = e.target.files?.[0];
         if (!archivo) return;
-        if (e.target.id === 'cam-archivo') elegir(archivo);
-        else if (e.target.dataset.sube) subirLogo(archivo, e.target.dataset.sube);
+        if (e.target.dataset.sube) subirLogo(archivo, e.target.dataset.sube);
     });
     pintarPanel();
     cancelAnimationFrame(s.vuelta);
@@ -482,6 +526,7 @@ ${grande() ? `<div class="cam-bloque">
   ${s.error ? `<p class="ronda-nota rojo">${esc(s.error)}</p>` : `<p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '4K (2160 × 3840)' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara, unos ${pesoDe(peso)}.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>`}
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}
 </div>`;
+    campoDeVideo(document.getElementById('cam-archivo'), elegir);
     pintarPedazo();
 }
 
@@ -491,7 +536,7 @@ function pintarCortes() {
     if (!caja || !s.tramos) return;
     const T = s.tramos, gancho = enElGancho(), sale = CO.cuantoDura(CO.loQueSale(T)), sacado = s.dura - sale;
     const b = (dato, icono, texto, tecla, si, titulo) => `<button class="cam-herramienta" data-cam="${dato}" title="${titulo}"${si ? '' : ' disabled'}>${icono}<span>${texto}${tecla ? ` <kbd>${tecla}</kbd>` : ''}</span></button>`;
-    caja.innerHTML = `<div class="cam-herramientas">${b('dividir', iconoTijera, 'Dividir', '⌘B', !gancho, 'Corta donde está el cursor')}${b('izquierda', iconoLado(false), 'Borrar izq.', 'Q', !gancho, 'Borra a la izquierda: del pedazo donde está el cursor, lo de antes')}${b('derecha', iconoLado(true), 'Borrar der.', 'W', !gancho, 'Borra a la derecha: del pedazo donde está el cursor, lo que sigue')}${b('sacar', iconoSacar, 'Borrar', '⌫', gancho || CO.cuantosSalen(T) > 1, 'Borra el pedazo donde está el cursor: lo que sigue se pega')}${b('juntar', iconoJuntar, 'Juntar', '', !gancho && T.some((x, i) => i && !x.fuera && !T[i - 1].fuera), 'Saca la división más cercana al cursor')}${b('copiar', iconoCopiar, 'Copiar', '⌘⇧C', true, 'Copia los atributos del pedazo: la escala, dónde está la cámara y sus fotogramas')}${b('pegar', iconoPegar, 'Pegar', '⌘⇧V', Boolean(leerClave(CLAVE_ATRIBUTOS)), 'Le pone a este pedazo los atributos copiados (también de otro video)')}${b('deshacer', iconoDeshacer, 'Deshacer', '⌘Z', s.pasos.length > 0, 'Deshacer')}${b('rehacer', iconoRehacer, 'Rehacer', '⌘⇧Z', s.futuros.length > 0, 'Rehacer lo que deshiciste')}</div>
+    caja.innerHTML = `${pista().length > 1 ? `<div class="cam-tres dos cam-saltos"><button class="ronda-chico" data-cam="corte-antes" title="Ir al corte anterior (↑)">${iconoSalto(-1)}Corte anterior <kbd>↑</kbd></button><button class="ronda-chico" data-cam="corte-sigue" title="Ir al corte que sigue (↓)">Corte siguiente <kbd>↓</kbd>${iconoSalto(1)}</button></div>` : ''}<div class="cam-herramientas">${b('dividir', iconoTijera, 'Dividir', '⌘B', !gancho, 'Corta donde está el cursor')}${b('izquierda', iconoLado(false), 'Borrar izq.', 'Q', !gancho, 'Borra a la izquierda: del pedazo donde está el cursor, lo de antes')}${b('derecha', iconoLado(true), 'Borrar der.', 'W', !gancho, 'Borra a la derecha: del pedazo donde está el cursor, lo que sigue')}${b('sacar', iconoSacar, 'Borrar', '⌫', gancho || CO.cuantosSalen(T) > 1, 'Borra el pedazo donde está el cursor: lo que sigue se pega')}${b('juntar', iconoJuntar, 'Juntar', '', !gancho && T.some((x, i) => i && !x.fuera && !T[i - 1].fuera), 'Saca la división más cercana al cursor')}${b('copiar', iconoCopiar, 'Copiar', '⌘⇧C', true, 'Copia los atributos del pedazo: la escala, dónde está la cámara y sus fotogramas')}${b('pegar', iconoPegar, 'Pegar', '⌘⇧V', Boolean(leerClave(CLAVE_ATRIBUTOS)), 'Le pone a este pedazo los atributos copiados (también de otro video)')}${b('deshacer', iconoDeshacer, 'Deshacer', '⌘Z', s.pasos.length > 0, 'Deshacer')}${b('rehacer', iconoRehacer, 'Rehacer', '⌘⇧Z', s.futuros.length > 0, 'Rehacer lo que deshiciste')}</div>
 <div class="cam-tres">${boton('data-cam="empieza"', 'Empieza acá')}${boton('data-cam="termina"', 'Termina acá')}${boton('data-cam="entero" title="Vuelve todo lo que borraste"', 'Poner todo', sacado > 0.01 ? '' : 'apagado')}</div>
 <p class="cam-parte">Dura <b>${minutos(CO.duraPista(pista()))}</b>${sacado > 0.01 ? ` · borraste ${minutos(sacado)} de la cámara` : ''}</p>
 ${sacado > 0.01 ? '<p class="ronda-nota cam-nota-bordes">Donde está la manija amarilla hay algo borrado: estirala para recuperarlo.</p>' : ''}
@@ -596,6 +641,7 @@ function dibujar() {
     const { z, x, y } = enElGancho() ? CO.encajar(CO.valorEn(s.gancho, s.t), s.sobra) : CO.escalaEn(s.tramos, s.t, s.sobra), caja = document.getElementById('cam-caja');
     Object.assign(s.video.style, { width: `${s.sobra.x * 100}%`, height: `${s.sobra.y * 100}%`, transform: `translate(-50%, -50%) translate(${x * caja.clientWidth}px, ${y * caja.clientHeight}px) scale(${z})` });
     pintarLogo(w, h);
+    pintarRaya();
 }
 function alCambiarTamano() {
     if (!s) return;
@@ -768,8 +814,18 @@ async function leerLogos() {
     const yo = s, lista = await fotosQueEmpiezan('logo:');
     if (s !== yo) return;
     yo.logos = lista.map(({ clave, nombre, foto }) => ({ id: clave, nombre, foto }));
+    const pf = yo.logos.find((x) => esPF(x.id));
+    if (pf) await imagenDeLogo(pf); // la línea va abajo de este también sin logo
+    if (s !== yo) return;
     await cargarLogo();
     pintarBloqueLogo();
+}
+async function imagenDeLogo(uno) {
+    if (uno.im) return;
+    const im = new Image();
+    im.src = uno.foto;
+    await im.decode().catch(() => {});
+    uno.im = im.naturalWidth ? im : null;
 }
 // Deja lista la imagen del logo elegido.
 async function cargarLogo() {
@@ -779,12 +835,7 @@ async function cargarLogo() {
         s.sinDibujar = true;
         return;
     }
-    if (!uno.im) {
-        const im = new Image();
-        im.src = uno.foto;
-        await im.decode().catch(() => {});
-        uno.im = im.naturalWidth ? im : null;
-    }
+    await imagenDeLogo(uno);
     if (s !== yo || yo.logo !== uno.id) return;
     s.logoIm = uno.im;
     s.sinDibujar = true;
@@ -796,7 +847,9 @@ function htmlLogo() {
     return `<p class="ronda-rotulo">El logo</p>
   <div class="cam-chips" role="radiogroup" aria-label="El logo">${chip('', 'Sin logo')}${hayPF ? chip('logo:pf', 'Punto Fútbol') : sube('pf', 'Punto Fútbol…')}${marcas.map((x) => chip(x.id, x.nombre)).join('')}${sube('marca', '+ Marca')}</div>
   ${una && !esCompleto(una.im) ? `<label class="cam-barra"><span>Tamaño <b id="cam-logo-tam">${Math.round(s.logoTam * 100)} %</b></span><input type="range" data-barra="logo" min="50" max="160" step="1" value="${Math.round(s.logoTam * 100)}"></label>` : ''}
-  <p class="ronda-nota">${!hayPF && s.logo === '' ? 'Elegí una sola vez el PNG de tu logo y queda guardado. ' : ''}Va siempre en el mismo lugar, arriba al medio. Un PNG de 1080 × 1920 va a pantalla completa (para los legales).${una ? ' <button class="ronda-texto cam-en-linea" data-cam="borrar-logo">Borrar esta marca</button>' : hayPF && esPF(s.logo) ? ' <label class="ronda-texto cam-en-linea">Cambiar el PNG<input type="file" accept="image/*" data-sube="pf" hidden></label>' : ''}</p>
+  <div class="cam-chips cam-raya-fila"><button class="chip${s.raya.no ? '' : ' activo'}" data-cam="raya" aria-pressed="${!s.raya.no}">Línea del logo</button>${s.raya.no || s.raya.y === null ? '' : '<button class="ronda-texto" data-cam="raya-cero">Volver abajo del logo</button>'}</div>
+  <p class="ronda-nota">La línea marca hasta dónde llega el logo: arriba de ella no va nada. Arrastrala en el video y queda ahí para todas las rondas. No sale en el video.</p>
+  <p class="ronda-nota">${!hayPF && s.logo === '' ? 'Elegí una sola vez el PNG de tu logo y queda guardado. ' : ''}El logo va siempre en el mismo lugar, arriba al medio. Un PNG de 1080 × 1920 va a pantalla completa (para los legales).${una ? ' <button class="ronda-texto cam-en-linea" data-cam="borrar-logo">Borrar esta marca</button>' : hayPF && esPF(s.logo) ? ' <label class="ronda-texto cam-en-linea">Cambiar el PNG<input type="file" accept="image/*" data-sube="pf" hidden></label>' : ''}</p>
   ${s.logoAviso ? `<p class="ronda-nota rojo">${esc(s.logoAviso)}</p>` : ''}`;
 }
 function pintarBloqueLogo() {
@@ -877,24 +930,90 @@ function achicado(im, w, h) {
         [de, a, b] = [c, na, nb];
     }
 }
+// Cuánto mide ese logo en un video de ese tamaño.
+function medidaLogo(im, id, tam, ancho, alto) {
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    if (esCompleto(im)) return [ancho, alto];
+    if (esPF(id)) return [LOGO.pf * ancho, (LOGO.pf * ancho * ih) / iw];
+    const k = Math.min((LOGO.ancho * ancho) / iw, (LOGO.alto * alto) / ih) * tam;
+    return [iw * k, ih * k];
+}
 function dibujarLogo(c, ancho, alto) {
     const im = s?.logoIm;
     if (!im) return;
-    const iw = im.naturalWidth, ih = im.naturalHeight;
-    let w, h;
-    if (esCompleto(im)) [w, h] = [ancho, alto];
-    else if (esPF(s.logo)) [w, h] = [LOGO.pf * ancho, (LOGO.pf * ancho * ih) / iw];
-    else {
-        const k = Math.min((LOGO.ancho * ancho) / iw, (LOGO.alto * alto) / ih) * s.logoTam;
-        [w, h] = [iw * k, ih * k];
-    }
-    w = Math.max(1, Math.round(w));
-    h = Math.max(1, Math.round(h));
+    const [w, h] = medidaLogo(im, s.logo, s.logoTam, ancho, alto).map((x) => Math.max(1, Math.round(x)));
     if (s.logoHoja?.im !== im || s.logoHoja.w !== w || s.logoHoja.h !== h) s.logoHoja = { im, w, h, c: achicado(im, w, h) };
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(s.logoHoja.c, Math.round((ancho - w) / 2), esCompleto(im) ? 0 : Math.round(LOGO.y * alto - h / 2));
 }
 // En la vista va en su propio lienzo, abajo del de la gráfica, y se dibuja solo si cambió.
+// ---------- La línea del logo ----------
+// (PF, 23/12/2026: «una línea horizontal que arranque justamente donde termina el logo, y que me deje a mí moverla. Que
+// siempre tenga un botón de reset… si no tengo el logo de Punto Fútbol, que más o menos se respete el formato».) Una guía:
+// arriba de ella no va nada, y no sale en el video. Sola, va abajo de lo que se ve del logo elegido; sin logo (o con uno a
+// pantalla completa), abajo del de Punto Fútbol, y si no está en este equipo, donde termina el lugar del logo. A mano queda
+// donde se la deja, en todas las rondas: `pfc:camara:linea` = { y (de 0 a 1, o null si va sola), no (apagada) }.
+const RAYA = { aire: 10 / 1920, min: 0.02, max: 0.6 };
+function leerRaya() {
+    const v = leerClave(CLAVE_RAYA);
+    return { y: Number.isFinite(v?.y) ? entre(v.y, RAYA.min, RAYA.max) : null, no: Boolean(v?.no) };
+}
+// Hasta dónde se ve la imagen, de arriba a abajo (de 0 a 1): un PNG suele traer aire transparente.
+function hastaDondeSeVe(uno) {
+    if (uno.fondo) return uno.fondo;
+    const w = 240, h = Math.max(1, Math.round((w * uno.im.naturalHeight) / uno.im.naturalWidth)), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(uno.im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data;
+    let i = d.length - 1;
+    while (i > 0 && d[i] <= 40) i -= 4;
+    return (uno.fondo = i > 0 ? (Math.floor((i - 3) / 4 / w) + 1) / h : 1);
+}
+function rayaSola() {
+    const sirve = (x) => x?.im && !esCompleto(x.im), L = s.logos ?? [];
+    const uno = [L.find((x) => x.id === s.logo), L.find((x) => esPF(x.id))].find(sirve);
+    if (!uno) return LOGO.y + LOGO.alto / 2 + RAYA.aire;
+    const [, h] = medidaLogo(uno.im, uno.id, uno.id === s.logo ? s.logoTam : 1, 1080, 1920);
+    return entre(LOGO.y + (h / 1920) * (hastaDondeSeVe(uno) - 0.5) + RAYA.aire, RAYA.min, RAYA.max);
+}
+const rayaAca = () => s.raya.y ?? rayaSola();
+function pintarRaya() {
+    const caja = document.getElementById('cam-raya');
+    if (!caja) return;
+    const top = `${(rayaAca() * 100).toFixed(3)}%`;
+    if (caja.style.top !== top) caja.style.top = top;
+    caja.hidden = s.raya.no;
+    caja.querySelector('button').hidden = s.raya.y === null;
+}
+function ponerRaya(cambios) {
+    Object.assign(s.raya, cambios);
+    guardarClave(CLAVE_RAYA, s.raya);
+    pintarRaya();
+}
+// Se arrastra. Cerca de su lugar, abajo del logo, se pega y vuelve a ir sola.
+function manejarRaya(el) {
+    const caja = el.closest('.cam-raya');
+    let agarre = 0;
+    deslizar(el, (e, empieza) => {
+        if (empieza) agarre = e.offsetY;
+        caja.classList.add('mueve');
+        const alto = caja.parentElement.clientHeight, y = entre((caja.offsetTop + e.offsetY - agarre) / alto, RAYA.min, RAYA.max);
+        s.raya.y = Math.abs(y - rayaSola()) * alto < 5 ? null : y;
+        pintarRaya();
+    }, () => {
+        caja.classList.remove('mueve');
+        ponerRaya({});
+        pintarBloqueLogo();
+    });
+}
+// ¿La gráfica quedó arriba de la línea? Se mira al soltarla.
+function mirarRaya() {
+    const c = document.getElementById('cam-grafica');
+    if (s.raya.no || !c?.width) return;
+    const h = Math.floor(rayaAca() * c.height), d = c.getContext('2d').getImageData(0, 0, c.width, Math.max(1, h)).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 120) n++;
+    if (n > c.width) avisito('La gráfica pasa la línea del logo');
+}
 function pintarLogo(w, h) {
     const c = document.getElementById('cam-logo'), como = `${s.logoIm ? s.logo : ''}|${s.logoTam}|${w}`;
     if (!c || c.dataset.como === como) return;
@@ -946,6 +1065,13 @@ function pasarCorte(t) {
         s.video.pause();
         irA(t);
     }
+}
+// ↑ y ↓, como en CapCut (PF, 23/12/2026): al corte anterior o al siguiente, y también al principio y al final.
+function irAlCorte(lado) {
+    const v = s.video, t = s.pendiente ?? (v.seeking ? v.currentTime : s.t); // si todavía está yendo a otro, desde ese
+    const L = pista(), aca = CO.enPista(L, t, enElGancho()), u = CO.corteCerca(L, aca, lado, 0.6 * cuadro());
+    s.video.pause();
+    if (u !== null) irAPista(u);
 }
 function reproducir() {
     const v = s.video;
@@ -1135,6 +1261,7 @@ function arrastrarEnElVideo(c) {
         if (!dedos.delete(e.pointerId)) return;
         if (que === 'pellizco' && dedos.size) return; // que el dedo que queda no la mueva
         if (!dedos.size) {
+            if (que === 'grafica') mirarRaya();
             que = '';
             guias(false, false);
             guardarLuego();
@@ -1366,6 +1493,7 @@ function tocar(e) {
     }
     if (d.cam === 'play') return reproducir();
     if (d.cam === 'primera') return irA(primera());
+    if (d.cam === 'corte-antes' || d.cam === 'corte-sigue') return irAlCorte(d.cam === 'corte-antes' ? -1 : 1);
     if (d.cam === 'aca') return correr(s.t - (s.ronda.aciertos[0]?.momento ?? s.inicio) - s.corre);
     if (d.cam === 'ubicar') return void ubicar();
     if (['dividir', 'izquierda', 'derecha', 'sacar', 'juntar', 'empieza', 'termina', 'entero'].includes(d.cam)) return s.hecho || s.armando ? undefined : cortar(d.cam);
@@ -1374,6 +1502,10 @@ function tocar(e) {
     if (d.cam === 'copiar') return copiarAtributos();
     if (d.cam === 'pegar') return pegarAtributos();
     if (d.cam.includes('clave')) return tocarClave(d.cam);
+    if (d.cam === 'raya' || d.cam === 'raya-cero') {
+        ponerRaya(d.cam === 'raya' ? { no: !s.raya.no } : { y: null });
+        return pintarBloqueLogo();
+    }
     if (d.cam === 'guias') {
         const si = document.getElementById('cam-guias').classList.toggle('puestas');
         b.setAttribute('aria-pressed', String(si));
@@ -1425,6 +1557,8 @@ function teclas(e) {
     else if (masOMenos) {
         s.ventana = entre(s.ventana * (e.key === '-' || e.key === '_' ? 2 : 0.5), 1, 64);
         dibujarOnda();
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        irAlCorte(e.key === 'ArrowUp' ? -1 : 1);
     } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.type !== 'range') {
         s.video.pause();
         irAPista(cursor() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1) * cuadro());

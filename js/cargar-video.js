@@ -63,6 +63,7 @@ import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { guardarRonda, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
+import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
@@ -1089,29 +1090,58 @@ function pintarPantallaVideo() {
     fv.dormido = null;
     if (!fv.url) {
         // Antes de elegir el video: qué va a pasar y el botón (y, si quedaron marcas de antes, cuáles).
-        const queda = borradorDeV(fv.clave), hecha = guardadaV(queda), aMano = hecha && enMano?.clave === fv.clave;
+        const yo = fv, queda = borradorDeV(fv.clave), hecha = guardadaV(queda), aMano = hecha && enMano?.clave === fv.clave;
+        // ¿El navegador se acuerda de dónde está ese video? Se fija una vez y, si está, suma el botón.
+        if (queda && fv.recordado === undefined) {
+            fv.recordado = null;
+            videoRecordado(queda.archivo, queda.peso).then((x) => {
+                if (!x || fv !== yo || fv.url) return;
+                fv.recordado = x;
+                pintarPantallaVideo();
+            });
+        }
+        const x = queda ? fv.recordado : null;
+        const elCampo = (id, texto, clase) => `<label class="${clase}">${texto}<input type="file" id="${id}" accept="video/*,audio/*" hidden></label>`;
         app.innerHTML = `
 <section class="pagina falta-pagina fv-pagina">
   <div class="arriba"><a class="volver" href="${M.volver.hash}">${flecha} ${esc(M.volver.texto)}</a><p class="paso" style="margin:0">${esc(M.rotulo)} · CARGAR VIDEO</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Cargá el video</h1>
+  <div class="ev-cuerpo">
+  ${htmlMarco('fv-archivo')}
+  <div class="ev-lado">
+  <h1 class="titulo">Cargá el video</h1>
   <p class="bajada">${esc(M.textos.bajada)}</p>
-  ${hecha ? `<div class="fv-queda"><p><b>Ya guardaste «${esc(queda.ronda.nombre)}»</b> con «${esc(queda.archivo)}» (${cuantasV(queda)}). Si querés corregir algo, seguís donde estabas y los cortes del video no se pierden.</p>${aMano
+  <div class="ev-caja">
+  ${hecha ? `<p class="ev-cual"><b>Ya guardaste «${esc(queda.ronda.nombre)}»</b> con «${esc(queda.archivo)}» (${cuantasV(queda)}). Si querés corregir algo, seguís donde estabas y los cortes del video no se pierden.</p>${aMano || x
       ? '<button type="button" class="ronda-chico" data-seguir>Seguir con esas marcas</button>'
-      : '<label class="ronda-chico">Elegir ese video y seguir<input type="file" id="fv-sigue" accept="video/*,audio/*" hidden></label>'}</div>` : ''}
+      : elCampo('fv-sigue', 'Elegir ese video y seguir', 'ronda-chico ev-chico')}` : ''}
+  ${queda && !hecha ? `<p class="ev-cual"><b>Quedaron ${cuantasV(queda)}</b> de «${esc(queda.archivo)}». ${x ? 'Seguís donde estabas.' : 'Elegí el mismo video y seguís donde estabas.'}</p>` : ''}
+  <p class="ronda-nota rojo" id="ev-error" role="alert">${esc(fv.porque ?? '')}</p>
+  ${x && !hecha ? '<button type="button" class="boton fv-elegir" data-seguir>Seguir con ese video</button>' : ''}
+  ${elCampo('fv-archivo', hecha ? 'Cargar otro video' : x ? 'Elegir otro video' : queda ? 'Elegir el mismo video' : 'Elegir el video', `boton fv-elegir${x && !hecha ? ' gris' : ''}`)}
+  ${queda && !hecha ? '<button type="button" class="ronda-texto" data-de-cero>Borrar esas marcas y empezar de cero</button>' : ''}
+  <p class="ronda-nota">Si es muy pesado (por ejemplo, 4K largo), mejor una copia en 720p o solo su audio.</p>
+  </div>
   <ol class="fv-orden">${fv.lista.map((j, i) => { const cara = (M.caraLista ?? M.cara)(j); return `<li><span class="turno">${i + 1}</span>${cara ? `<img src="${cara}" alt="">` : '<i></i>'}<b>${esc(j.nombre)}</b></li>`; }).join('')}</ol>
-  ${queda && !hecha ? `<div class="fv-queda"><p><b>Quedaron ${cuantasV(queda)}</b> de «${esc(queda.archivo)}». Elegí el mismo video y seguís donde estabas.</p><button type="button" class="ronda-texto" data-de-cero>Borrarlas y empezar de cero</button></div>` : ''}
-  <label class="boton fv-elegir">${hecha ? 'Cargar otro video' : queda ? 'Elegir el mismo video' : 'Elegir el video'}<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
-  <p class="nota">${esc(M.textos.nota)} Si el video es muy pesado (por ejemplo, 4K largo), mejor una copia en 720p o solo su audio.</p>
+  <p class="nota">${esc(M.textos.nota)}</p>
+  </div>
+  </div>
 </section>`;
-        document.getElementById('fv-archivo').onchange = (e) => {
-            const archivo = e.target.files?.[0];
-            e.target.value = '';
-            if (archivo) elegirVideo(archivo);
-        };
-        const sigue = document.getElementById('fv-sigue');
-        if (sigue) sigue.onchange = () => sigue.files[0] && elegirVideo(sigue.files[0], { sigue: true });
+        const avisar = (porque) => (document.getElementById('ev-error').textContent = porque ?? '');
+        const usar = (archivo, porque) => (archivo ? elegirVideo(archivo) : avisar(porque));
+        campoDeVideo(document.getElementById('fv-archivo'), usar);
+        campoDeVideo(document.getElementById('fv-sigue'), (archivo) => elegirVideo(archivo, { sigue: true }));
+        soltarVideo(document.getElementById('ev-marco'), usar, { sonido: true });
+        pintarVistaV();
         app.onclick = (e) => {
-            if (e.target.closest('[data-seguir]')) return elegirVideo(enMano.archivo, { previo: enMano, sigue: true });
+            if (e.target.closest('[data-seguir]')) {
+                if (aMano) return elegirVideo(enMano.archivo, { previo: enMano, sigue: true });
+                return abrirRecordado(x).then((archivo) => fv === yo && elegirVideo(archivo, { sigue: true }), (error) => {
+                    if (fv !== yo) return;
+                    if (!/permiso/.test(error.message)) fv.recordado = null;
+                    fv.porque = error.message;
+                    pintarPantallaVideo();
+                });
+            }
             if (!e.target.closest('[data-de-cero]') || !confirm('¿Borrar esas marcas?')) return;
             borrarBorradorV(fv.clave);
             pintarPantallaVideo();
@@ -1219,13 +1249,10 @@ function pintarPantallaVideo() {
             pintarPlayV();
         };
     }
-    document.getElementById('fv-archivo').onchange = (e) => {
-        const archivo = e.target.files?.[0];
-        e.target.value = '';
-        if (!archivo) return;
+    campoDeVideo(document.getElementById('fv-archivo'), (archivo) => {
         if (fv.marcas.length && !confirm('¿Cargar otro video? Se pierden las marcas de este.')) return;
         elegirVideo(archivo, { nuevo: true });
-    };
+    });
     app.onclick = (e) => {
         if (!fv) return;
         e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
@@ -1316,5 +1343,29 @@ export async function abrirCargarVideo(app, motor) {
     await motor.preparar(rondaDelVideo()).catch(() => {});
     if (fv !== yo) return;
     fv.listoTablero = true;
+    pintarVistaV();
+}
+// Antes de elegir el video: el tablero, en el marco parado, donde va a ir la gráfica.
+function pintarVistaV() {
+    const lienzo = document.getElementById('ev-vista');
+    if (!lienzo || !fv?.listoTablero) return;
+    const { ancho, alto } = fv.motor.tablero, c = Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+    try {
+        fv.motor.dibujar(c.getContext('2d'), 4, rondaDelVideo());
+    } catch {
+        return; // este juego no tiene qué mostrar sin marcas
+    }
+    // Los bordes de arriba y de abajo se funden con el marco: algunos tableros traen su fondo.
+    const f = c.getContext('2d'), borde = f.createLinearGradient(0, 0, 0, alto);
+    for (const [p, a] of [[0, 0], [0.07, 1], [0.93, 1], [1, 0]]) borde.addColorStop(p, `rgba(0,0,0,${a})`);
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    f.globalAlpha = 1;
+    f.globalCompositeOperation = 'destination-in';
+    f.fillStyle = borde;
+    f.fillRect(0, 0, ancho, alto);
+    const w = 1080, h = Math.round((w * alto) / ancho), x = lienzo.getContext('2d');
+    Object.assign(lienzo, { width: w, height: 1920 });
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(c, 0, Math.min(1920 - h, 1240 - h / 2), w, h);
 }
 export const salirDeCargarVideo = () => salirDelVideo();

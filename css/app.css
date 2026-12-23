@@ -859,6 +859,7 @@ a { color: inherit; }
 .ronda-momento .ronda-chico { min-height: 38px; font-size: 13px; }
 .ronda-momento .ronda-texto { padding: 6px 0; font-size: 12px; }
 .ronda-momento.principal > b { color: #9cc9ff; }
+.ronda-momento .ronda-mas { border-color: var(--queda); color: var(--queda); white-space: nowrap; }
 .ronda-detalle em { font-style: normal; font-weight: 700; color: #ffd34d; }
 .ronda-remarcar { align-self: flex-start; }
 .pres-orden.pares > .pres-escudo:nth-child(2n) { margin-right: 14px; }
@@ -1849,10 +1850,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .fv-orden .turno { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--queda); color: var(--fondo); font-size: 12px; font-weight: 800; }
 .fv-orden img, .fv-orden i { flex: none; width: 36px; height: 36px; object-fit: contain; border-radius: 50%; background: #17231b; }
 .fv-orden b { min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fv-elegir { flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 320px; height: 56px; margin-top: 22px; cursor: pointer; }
+.fv-elegir { flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; height: 56px; cursor: pointer; }
 .fv-pagina .nota { text-align: left; }
-.fv-queda { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 640px; margin-top: 18px; padding: 12px 14px; border: 1px solid var(--queda); border-radius: 12px; background: var(--panel); }
-.fv-queda p { margin: 0; font-size: 14px; line-height: 1.45; }
 .cat-ahora .fv-cambiar { flex: none; margin-left: auto; min-height: 36px; padding: 0 12px; font-size: 13px; }
 .fv-uno[hidden] { display: none; }
 .fv-uno canvas { width: 56px; height: 56px; }
@@ -2500,6 +2499,16 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-guias.puestas .t { opacity: 0.8; }
 .cam-guias.puestas .v, .cam-guias.puestas .h { opacity: 0.45; }
 .cam-guias.en-v .v, .cam-guias.en-h .h { opacity: 1; }
+/* La línea del logo: una guía que se arrastra. Lo de arriba se oscurece mientras se mueve. */
+.cam-raya { position: absolute; left: 0; right: 0; height: 0; z-index: 1; pointer-events: none; }
+.cam-raya::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--queda); box-shadow: 0 0 0 1px rgba(0,0,0,0.3); }
+.cam-raya.mueve::after { content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 2000px; background: rgba(10,15,12,0.45); }
+.cam-raya i { position: absolute; left: 0; right: 0; top: -11px; height: 22px; pointer-events: auto; cursor: ns-resize; touch-action: none; }
+.cam-raya span { position: absolute; left: 8px; top: 0; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 0 0 8px 8px; background: var(--queda); color: var(--fondo); font-size: 11px; font-weight: 800; }
+.cam-raya button { position: absolute; right: 8px; top: 6px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.7); color: #fff; pointer-events: auto; cursor: pointer; }
+.cam-raya[hidden], .cam-raya button[hidden] { display: none; }
+.cam-caja.armando .cam-raya, .cam-caja:has(#cam-hecho) .cam-raya { display: none; }
+.cam-raya-fila { align-items: center; }
 .cam-boton-guias { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.6); color: #fff; cursor: pointer; touch-action: manipulation; }
 .cam-boton-guias[aria-pressed="true"] { background: var(--queda); color: var(--fondo); }
 .cam-caja.armando .cam-boton-guias, .cam-caja:has(#cam-hecho) .cam-boton-guias { display: none; }
@@ -2541,6 +2550,9 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
   .cam-mandos .ronda-redondo:not(.grande) { width: 38px; }
   .cam-lupa .ronda-chico { width: 34px; }
 }
+.cam-saltos .ronda-chico { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.cam-saltos kbd { display: none; font: 700 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 5px; border: 1px solid var(--borde); border-radius: 4px; color: var(--suave); }
+@media (pointer: fine) { .cam-saltos kbd { display: inline-block; } }
 .cam-herramientas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cam-herramienta kbd { display: none; font: 700 10px/14px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 4px; border: 1px solid var(--borde); border-radius: 4px; color: var(--suave); }
 @media (pointer: fine) { .cam-herramienta kbd { display: inline-block; } }
@@ -2576,6 +2588,51 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-listo { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--queda); }
 .cam-en-linea { padding: 0; font-size: inherit; text-decoration: underline; }
 .cam-pagina.hecho :is(.cam-linea, .cam-mandos, .cam-onda, .cam-cortes) { display: none; }
+/* Elegir el video (js/elegir-video.js), en todas las pantallas. En la compu (PF, 23/12/2026), el marco parado con la gráfica
+   donde va a ir, y a su derecha lo que hay que hacer. En el celular acostado, sin el marco. */
+.ev-cuerpo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ev-lado { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ev-lado > .titulo, .ev-lado > .bajada, .ev-lado > .nota, .ev-lado > .fv-orden { margin: 0; }
+.ev-lado > .nota { text-align: left; }
+.ev-marco { position: relative; box-sizing: border-box; flex: none; align-self: center; width: min(calc(36vh * 9 / 16), 190px); aspect-ratio: 9 / 16; overflow: hidden; border: 2px dashed var(--borde); border-radius: 16px; background: linear-gradient(#16211b, #0b100d); color: var(--suave); cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.ev-marco canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ev-llama { position: absolute; left: 10px; right: 10px; top: 12%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ev-llama svg { color: var(--queda); }
+.ev-llama b { font-size: 15px; line-height: 1.25; color: var(--texto); }
+.ev-llama small { font-size: 12px; line-height: 1.3; }
+.ev-marco:hover, .ev-marco:focus-within { border-color: var(--queda); }
+.ev-marco.encima { border-color: var(--queda); border-style: solid; box-shadow: 0 0 0 4px rgba(25, 224, 101, 0.25); }
+label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; }
+.ev-caja { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--borde); border-radius: 16px; background: var(--panel); }
+.ev-caja p, .ev-caja .boton { margin: 0; }
+.ev-caja p:empty { display: none; }
+.ev-cual { font-size: 15px; line-height: 1.45; color: var(--suave); overflow-wrap: anywhere; }
+.ev-cual b { color: var(--texto); }
+.ev-caja .cam-elegir { margin: 0; max-width: none; }
+.ev-caja .cam-elegir + .ronda-nota { margin: 0; }
+.ev-chico { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ev-seguir { margin-bottom: 8px; }
+.ev-pasos { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; font-size: 14px; color: var(--suave); }
+.ev-pasos li { display: flex; align-items: center; gap: 10px; }
+.ev-pasos .turno { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #17231b; color: var(--queda); font-size: 12px; font-weight: 800; }
+@media (max-width: 959px) { .fv-pagina .ev-marco { display: none; } }
+@media (max-width: 959px) and (max-height: 560px) { .ev-marco { display: none; } }
+@media (min-width: 960px) {
+  .ev-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start; }
+  .ev-marco { align-self: start; width: min(calc((100dvh - 116px) * 9 / 16), 34vw); }
+  .ev-llama { top: 14%; gap: 6px; }
+  .ev-llama b { font-size: 19px; }
+  .ev-llama small { font-size: 14px; }
+  .ev-llama svg { width: 40px; height: 40px; }
+  .ev-caja { padding: 20px; }
+  .ev-cual { font-size: 16px; }
+  .pagina.cam-pagina.cam-antes { max-width: 1040px; }
+  .cam-antes .ev-lado { max-height: 100%; overflow-y: auto; }
+  .fv-pagina .ev-marco { position: sticky; top: 20px; width: min(calc((100dvh - 130px) * 9 / 16), 34vw); }
+  .fv-pagina .ev-cuerpo { margin-top: 14px; }
+  .fv-pagina .fv-orden { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .pagina.fv-pagina { padding-bottom: 40px; }
+}
 @media (min-width: 960px) {
   /* En la compu: el video grande a la izquierda, la línea de tiempo con los cortes en el medio y lo demás a la derecha. Entra
      entero también en una ventana baja. */
