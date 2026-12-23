@@ -441,6 +441,7 @@ export const ESCUDOS_PF = {
   "Galatasaray",
   "GAZIANTEPSPOR",
   "GUANGZHOU EVERGRANDE",
+  "KRASNODAR",
   "MAMELODI SUNDOWNS",
   "OLIMPO",
   "OLYMPIACOS",

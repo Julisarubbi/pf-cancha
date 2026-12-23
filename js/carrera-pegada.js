@@ -255,6 +255,8 @@ const A_MANO = {
     'MLS/NEW YORK CITY': ['new york city fc', 'nycfc'],
     'MLS/CINCINNATI': ['fc cincinnati', 'cincinnati']
 };
+// Clubes que comparten la ciudad con uno que sí tiene escudo, y no son ese: sin escudo antes que con el equivocado.
+const SON_OTROS = ['kuban krasnodar'];
 const ESCUDOS = Object.entries(ESCUDOS_PF)
     .filter(([carpeta]) => ORDEN.includes(carpeta))
     .flatMap(([carpeta, nombres]) => nombres.map((nombre) => {
@@ -301,6 +303,7 @@ export function buscarEscudo(club, aprendidos = {}) {
     const ya = aprendidos[k];
     if (Array.isArray(ya) && existe({ carpeta: ya[0], nombre: ya[1] })) return { carpeta: ya[0], nombre: ya[1], seguro: true };
     const p = palabras(club);
+    if (SON_OTROS.some((x) => x.split(' ').every((w) => p.includes(w)))) return null;
     const pista = k.split(' ').map((w) => PISTAS[w]).find(Boolean);
     const porPista = (lista) => (pista ? [...lista].sort((a, b) => (b.carpeta === pista) - (a.carpeta === pista)) : lista);
     // Si el nombre dice un país (River Plate (Uruguay)), primero lo que haya en esa carpeta.
