@@ -10,12 +10,13 @@
 // mano), `ajuste` (el encuadre de la foto) y, en `entera:escala:<id>`, la foto como se subió. Un PNG ya hecho (de Canva o del
 // taller, con su aro) queda como vino, sin `aro` ni nombre. El nombre se pone y se saca cuando se quiera (PF, 23/12/2026: «que me
 // dé la opción de agregarle el nombre como que también le podamos quitar»): acá, en el paso 1 (una o todas) y en la ronda.
+// `de`: el club o la bandera de donde se tomaron los colores, si se eligió; si no, el que dice el nombre.
 
 import { guardarFoto, borrarFoto, fotosQueEmpiezan, fotoComoImagen } from './rondas.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, ajustableDelTaller, ajustableDeArchivo, ajustableDe, lienzoAjustado, montarAjuste } from './taller.js';
-import { DIBUJOS_ARO, EQUIPOS_ARO, aroLimpio, dibujoDeColores } from './dibujos-aro.js';
+import { DIBUJOS_ARO, EQUIPOS_ARO, FRANJAS_MAX, aroLimpio, dibujoDeColores, franjasDe } from './dibujos-aro.js';
 import { placaDeColores, placaDeImagen } from './duelos-video.js';
-import { coloresDeImagen, elegirColoresDe } from './colores-de.js';
+import { coloresDeImagen, elegirColoresDe, paletaDe, prepararTomarColores } from './colores-de.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
@@ -43,24 +44,34 @@ export function placaDeAro(aro) {
 }
 // Los colores que le tocan por el nombre («Racing 2001» → los de Racing): un equipo de los ya armados, un escudo (los
 // argentinos primero) o una bandera. Devuelve { aro, todos, de } o null: el aro va de un color, el principal (Boca, azul; River,
-// rojo), y `todos` es con el dibujo entero de sus colores.
-const conSuPrincipal = (todos, de) => ({ aro: aroLimpio({ colores: [todos.colores.find((c) => !esBlanco(c)) ?? todos.colores[0]], dibujo: 'uno' }), todos, de });
-const limpio = (t) => sinTildes(t).replace(/\([^)]*\)/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
-export async function coloresDelNombre(nombre) {
-    const n = limpio(nombre);
-    if (n.length < 3) return null;
-    const armado = EQUIPOS_ARO.find((q) => sinTildes(q.nombre) === n);
-    if (armado) return conSuPrincipal(aroLimpio({ cantidad: 9, ...armado }), armado.nombre);
+// rojo), `todos` es con el dibujo entero de sus colores y `de`, { nombre, src }: su escudo o su bandera.
+// El principal de un escudo (`colores`, ver coloresDeImagen) es el que más lugar ocupa, sin contar el blanco; el negro o un gris,
+// solo si ocupa el doble que el que sigue (si no, suele ser el contorno).
+const esApagado = (hex) => Math.max(...rgb(hex)) - Math.min(...rgb(hex)) < 28;
+function principalDe(colores) {
+    return colores.filter((c) => !esBlanco(c.hex)).sort((x, y) => y.parte * (esApagado(y.hex) ? 0.5 : 1) - x.parte * (esApagado(x.hex) ? 0.5 : 1))[0]?.hex;
+}
+const conSuPrincipal = (todos, de, colores = null) => ({ aro: aroLimpio({ colores: [(colores && principalDe(colores)) || (todos.colores.find((c) => !esBlanco(c)) ?? todos.colores[0])], dibujo: 'uno' }), todos, de });
+const limpio = (t) => sinTildes(String(t ?? '').replace(/['´`’‘]/g, '')).replace(/\([^)]*\)/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+// El escudo o la bandera de un nombre ya limpio.
+function escudoDeNombre(n) {
     const empieza = (x) => limpio(x).startsWith(`${n} `) || (n.startsWith(`${limpio(x)} `) && limpio(x).length > 3);
     const en = (carpeta, como) => (ESCUDOS_PF[carpeta] ?? []).filter(como).map((x) => ({ nombre: x, src: encodeURI(`escudos-pf/${carpeta}/${x}.webp`) }))[0];
     const otras = Object.keys(ESCUDOS_PF).filter((c) => c !== 'Argentina' && c !== 'Selecciones'), igual = (x) => limpio(x) === n;
     const bandera = BANDERAS.find(igual);
-    const hallado = en('Argentina', igual) ?? en('Argentina', empieza) ?? (bandera && { nombre: bandera, src: encodeURI(`banderas/${bandera}.webp`) })
-        ?? otras.map((c) => en(c, igual)).find(Boolean) ?? otras.map((c) => en(c, empieza)).find(Boolean);
+    return en('Argentina', igual) ?? en('Argentina', empieza) ?? (bandera && { nombre: bandera, src: encodeURI(`banderas/${bandera}.webp`) })
+        ?? otras.map((c) => en(c, igual)).find(Boolean) ?? otras.map((c) => en(c, empieza)).find(Boolean) ?? null;
+}
+export async function coloresDelNombre(nombre) {
+    const n = limpio(nombre);
+    if (n.length < 3) return null;
+    const armado = EQUIPOS_ARO.find((q) => sinTildes(q.nombre) === n);
+    if (armado) return conSuPrincipal(aroLimpio({ cantidad: 9, ...armado }), escudoDeNombre(n === 'central' ? 'rosario central' : n));
+    const hallado = escudoDeNombre(n);
     if (!hallado) return null;
     const colores = await coloresDeImagen(hallado.src).catch(() => []);
     const d = colores.length ? dibujoDeColores(colores) : null;
-    return d ? conSuPrincipal(aroLimpio(d), hallado.nombre) : null;
+    return d ? conSuPrincipal(aroLimpio(d), hallado, colores) : null;
 }
 
 // ---------- Lo que se sube ----------
@@ -143,7 +154,7 @@ async function guardarla(g) {
     const placa = await placaQueVa(g), { f } = g;
     const extra = {
         nombre: g.nombre.trim() || 'Sin nombre', fecha: g.fecha, ...(placa ? { placa } : {}), ...(g.placaMano ? { placaMano: g.placaMano } : {}),
-        ...(g.hecha ? {} : { aro: g.aro, aroSolo: g.aroSolo }), ...(g.hecha || f ? {} : { sinFoto: true }),
+        ...(g.de ? { de: g.de } : {}), ...(g.hecha ? {} : { aro: g.aro, aroSolo: g.aroSolo }), ...(g.hecha || f ? {} : { sinFoto: true }),
         ...(f ? { ajuste: { w: f.w, h: f.h, A: f.A, A0: f.A0, luz: f.luz, ...(g.taller ? { taller: g.taller } : {}) } } : {})
     };
     await guardarFoto(g.clave, g.hecha ?? hornear(g), extra);
@@ -190,7 +201,7 @@ export async function ponerNombresEnRonda(r, si) {
 async function leerla(clave) {
     const x = (await fotosQueEmpiezan(clave)).find((q) => q.clave === clave);
     if (!x) return null;
-    const g = { clave, nombre: x.nombre ?? '', fecha: x.fecha ?? Date.now(), aro: aroLimpio(x.aro), aroSolo: x.aroSolo === true, placaMano: x.placaMano ?? null, conPlaca: Boolean(x.placa) };
+    const g = { clave, nombre: x.nombre ?? '', fecha: x.fecha ?? Date.now(), aro: aroLimpio(x.aro), aroSolo: x.aroSolo === true, placaMano: x.placaMano ?? null, conPlaca: Boolean(x.placa), de: x.de?.src ? x.de : null };
     if (!g.aro) return x.sinFoto ? { ...g, aro: aroLimpio(ARO_DE_ENTRADA), aroSolo: true, conPlaca: true } : { ...g, hecha: x.foto }; // un PNG ya hecho, o un nombre de los de antes
     if (x.ajuste?.taller) {
         const f = await ajustableDelTaller(x.ajuste.taller, x.ajuste);
@@ -219,7 +230,7 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
     if (!nueva && !leida) return (location.hash = volver);
     const g = leida ?? { clave: nuevaClave(), nombre: '', fecha: Date.now(), aro: aroLimpio(ARO_DE_ENTRADA), aroSolo: true, placaMano: null, conPlaca: true };
     const toque = matchMedia('(pointer: coarse)').matches;
-    let placa = await placaSola(g), de = '', todos = null, sumada = !nueva;
+    let placa = await placaSola(g), ref = g.de ?? null, todos = null, sumada = !nueva;
     const delMedio = centro || g.clave === mejorDelMedio();
     app.innerHTML = `
 <section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha ag-pagina">
@@ -232,10 +243,12 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
       <label class="cat-campo"><span>Nombre</span><input type="text" id="ag-nombre" value="${esc(g.nombre)}" placeholder="${delMedio ? 'Independiente 2002' : 'Racing 2001'}" maxlength="30" autocomplete="off" enterkeyhint="done"></label>
       <div class="pyq-foto-botones"><label class="boton gris pyq-subir"><span id="ag-subir-texto">Subir foto</span><input type="file" accept="image/*" id="ag-subir" hidden></label>${jugadoresDelTaller().length ? '<button class="boton gris" type="button" data-taller-abrir>Del taller</button>' : ''}</div>
       <p class="cat-bloque-nota" id="ag-estado" aria-live="polite"></p>
+      <div id="ag-escudo"></div>
       <div id="ag-colores"></div>
       <a class="boton" href="${volver}">Listo</a>
     </div>
   </div>
+  <button type="button" class="ag-mini" id="ag-mini" aria-label="Volver a la gráfica"><canvas width="300" height="300"></canvas></button>
 </section>`;
     const $ = (id) => document.getElementById(id), viva = () => location.hash === hash && $('ag-ajuste');
     const decir = (t, mal = false) => {
@@ -263,6 +276,16 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
     };
     salir = guardarYa;
 
+    // En el celular los colores quedan más abajo que la gráfica: cuando no se ve, va una chiquita arriba, para ver cómo queda lo que
+    // se toca (tocarla sube). En la compu la gráfica acompaña al costado.
+    const pintarMini = () => {
+        const mini = $('ag-mini'), grande = document.querySelector('#ag-ajuste canvas');
+        if (!mini?.classList.contains('va') || !grande?.width) return;
+        const cv = mini.firstElementChild, c = cv.getContext('2d');
+        c.clearRect(0, 0, cv.width, cv.height);
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(grande, 0, 0, cv.width, cv.height);
+    };
     let imHecha = null;
     const ajuste = montarAjuste($('ag-ajuste'), {
         marco: { ancho: 2.6, alto: 2.6, x: 1.3, y: 1.24 },
@@ -276,6 +299,7 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
                 }
             } else pintarCirculo(c, x, y, R, foto, g.aro);
             if (g.conPlaca) pintarPlaca(c, x, y, R, g.nombre || 'NOMBRE', { ...placa, ...(g.placaMano ?? {}) });
+            requestAnimationFrame(pintarMini);
         },
         alCambiar: guardarLuego
     });
@@ -286,26 +310,89 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
         ajuste.pintar();
         pintarColores();
     };
+    // De dónde salen los colores (PF, 23/12/2026: «si yo pongo un club, que me aparezca el escudo… si yo puedo tomar los colores
+    // de ese escudo»): el escudo a la vista, con sus colores para tocar; también se toca cualquier punto del escudo. Van a lo
+    // que esté elegido en «Va a»: un color del aro, o el fondo, la letra o el borde del nombre.
+    let va = '';
+    const destinos = () => [
+        ...(g.hecha ? [] : g.aro.colores.map((c, i) => [`aro-${i}`, g.aro.colores.length > 1 ? `Aro ${i + 1}` : 'El aro', c])),
+        ...(g.conPlaca ? [['fondo', 'Fondo'], ['letra', 'Letra'], ['sombra', 'Borde']].map(([k, t]) => [k, t, { ...placa, ...(g.placaMano ?? {}) }[k]]) : [])
+    ];
+    const tomarColor = (hex) => {
+        if (va.startsWith('aro-')) {
+            const colores = [...g.aro.colores];
+            colores[+va.slice(4)] = hex;
+            Object.assign(g, { aro: aroLimpio({ ...g.aro, colores }), aroSolo: false });
+        } else g.placaMano = { ...(g.placaMano ?? {}), [va]: hex };
+        guardarLuego();
+        alDia();
+    };
+    const TOMAR = '<button type="button" class="chip" data-colores="club">Un club</button><button type="button" class="chip" data-colores="bandera">Una bandera</button>';
+    const pintarEscudo = async () => {
+        const caja = $('ag-escudo'), lista = destinos();
+        if (!caja) return;
+        if (!lista.length) return (caja.innerHTML = ''), (caja.dataset.src = '');
+        if (!lista.some(([k]) => k === va)) va = lista[0][0];
+        if (!ref) {
+            caja.dataset.src = '';
+            caja.innerHTML = `<div class="ag-fila ag-tomar"><span class="ag-de">Tomar los colores de</span>${TOMAR}</div>`;
+            return;
+        }
+        // La tarjeta se arma una vez por escudo; después solo cambia «Va a».
+        if (caja.dataset.src !== ref.src) {
+            const este = ref, que = ref.src.startsWith('banderas/') ? 'de la bandera' : 'del escudo', colores = await coloresDeImagen(ref.src).catch(() => []);
+            if (!viva() || ref !== este || caja.dataset.src === este.src) return;
+            caja.dataset.src = este.src;
+            caja.innerHTML = `<div class="colores-tomar con-ref ag-tomar">
+  <canvas id="colores-lienzo" width="320" height="320" role="img" aria-label="${esc(este.nombre)}: tocá un punto para tomar su color"></canvas>
+  <div class="colores-tomar-datos">
+    <span class="colores-tomar-rotulo">Colores de <b>${esc(este.nombre)}</b></span>
+    <div class="colores-paleta">${paletaDe(colores).map((h) => `<button type="button" data-tomar="${h}" style="background:${h}" aria-label="Color ${h}" title="${h}"></button>`).join('')}</div>
+    <small>Tocá uno, o cualquier punto ${que}.</small>
+    <div class="ag-va" id="ag-va" role="group" aria-label="A dónde va el color"></div>
+    <div class="ag-fila">${TOMAR.replace('Un club', 'Otro club')}</div>
+  </div>
+</div>`;
+            prepararTomarColores(este, tomarColor);
+        }
+        $('ag-va').innerHTML = `<span class="ag-de">Va a</span>${destinos().map(([k, t, c]) => `<button type="button" class="chip${k === va ? ' activo' : ''}" data-va="${k}" aria-pressed="${k === va}"><i style="background:${c}"></i>${t}</button>`).join('')}`;
+    };
+    // Lo propio de cada dibujo, como en el taller: hacia dónde va la banda (PF, 23/12/2026: «que yo pueda poner ambas opciones»),
+    // cuántas franjas, bastones o pedazos; y dar vuelta los colores.
+    const deEste = (a) => {
+        const gira = `<button type="button" class="chip" data-aro-gira>⇄ ${a.colores.length > 2 ? 'Girar' : 'Dar vuelta'} los colores</button>`;
+        const barra = (texto, n, min, max, dato) => `<label class="ag-cuantos"><span>${texto}: <b>${n}</b></span><input type="range" min="${min}" max="${max}" step="1" value="${n}" ${dato}></label>`;
+        const hacia = (k, t) => `<button type="button" class="chip${a.sentido === k ? ' activo' : ''}" role="radio" aria-checked="${a.sentido === k}" data-aro-sentido="${k}">${t}</button>`;
+        if (a.dibujo === 'uno') return '';
+        return `<div class="ag-fila">${a.dibujo === 'banda' ? `<span class="ag-fila" role="radiogroup" aria-label="Hacia dónde va la banda">${hacia('baja', '↘ Hacia la derecha')}${hacia('sube', '↙ Hacia la izquierda')}</span>` : ''}${a.dibujo === 'franjas' ? barra('Franjas', franjasDe(a), 2, FRANJAS_MAX, 'data-aro-franjas') : ''}${['bastones', 'salvavidas'].includes(a.dibujo) ? barra(a.dibujo === 'bastones' ? 'Bastones' : 'Pedazos', a.cantidad, 4, 24, 'data-aro-cantidad') : ''}${gira}</div>`;
+    };
     const pintarColores = () => {
+        pintarEscudo();
         const caja = $('ag-colores');
         if (!caja) return;
         const a = g.aro, p = { ...placa, ...(g.placaMano ?? {}) }, campo = (k, texto) => `<label class="falta-campo"><input type="color" data-placa="${k}" value="${p[k].toLowerCase()}"> ${texto}</label>`;
-        caja.innerHTML = `${g.hecha ? '' : `<div class="ag-grupo"><p class="ag-rotulo">El aro${de ? `<small>Los colores de ${esc(de)}</small>` : ''}</p>
-        <div class="ag-fila">${a.colores.map((c, i) => `<input type="color" data-aro="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1} del aro">`).join('')}${a.colores.length < 3 ? '<button type="button" class="chip" data-aro-mas>+ Color</button>' : ''}${a.colores.length > 1 ? '<button type="button" class="chip" data-aro-menos aria-label="Un color menos">− Color</button>' : ''}</div>
-        <div class="ag-fila"><span class="ag-de">Tomarlos de</span><button type="button" class="chip" data-colores="club">Un club</button><button type="button" class="chip" data-colores="bandera">Una bandera</button>${todos?.colores.length > 1 && a.colores.length === 1 ? '<button type="button" class="chip" data-todos>Con todos sus colores</button>' : ''}</div>
-        ${a.colores.length > 1 ? `<div class="ag-fila">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" data-dibujo="${k}">${t}</button>`).join('')}</div>` : ''}</div>`}
+        caja.innerHTML = `${g.hecha ? '' : `<div class="ag-grupo"><p class="ag-rotulo">El aro</p>
+        <div class="ag-fila">${a.colores.map((c, i) => `<input type="color" data-aro="${i}" value="${c.toLowerCase()}" aria-label="Color ${i + 1} del aro">`).join('')}${a.colores.length < 3 ? '<button type="button" class="chip" data-aro-mas>+ Color</button>' : ''}${a.colores.length > 1 ? '<button type="button" class="chip" data-aro-menos aria-label="Un color menos">− Color</button>' : ''}${todos?.colores.length > 1 && a.colores.length === 1 ? '<button type="button" class="chip" data-todos>Con todos sus colores</button>' : ''}</div>
+        ${a.colores.length > 1 ? `<div class="ag-fila">${DIBUJOS_ARO.map(([k, t]) => `<button type="button" class="chip${a.dibujo === k ? ' activo' : ''}" data-dibujo="${k}">${t}</button>`).join('')}</div>${deEste(a)}` : ''}</div>`}
       <div class="ag-grupo"><label class="ag-rotulo ag-tilde"><input type="checkbox" id="ag-placa"${g.conPlaca ? ' checked' : ''}> El nombre abajo</label>
         ${g.conPlaca ? `<div class="ag-fila">${campo('fondo', 'Fondo')}${campo('letra', 'Letra')}${campo('sombra', 'Borde')}${g.placaMano ? '<button type="button" class="ronda-texto" data-placa-cero>Los del aro</button>' : ''}</div>` : ''}</div>`;
     };
     // El aro, con los colores que dice el nombre (si no se eligieron a mano).
     let pedido = 0;
-    const porElNombre = async () => {
+    const porElNombre = async (soloEscudo = false) => {
         const este = ++pedido;
-        if (g.hecha || !g.aroSolo) return;
+        if (soloEscudo || g.hecha || !g.aroSolo) {
+            // Al abrirla, o si los colores ya se eligieron: solo se muestra el escudo que dice el nombre, para tomar otros.
+            const x = g.de ? null : await coloresDelNombre(g.nombre).catch(() => null);
+            if (g.de || este !== pedido || !viva() || ref?.src === x?.de?.src) return;
+            ref = x?.de ?? null;
+            todos = x?.todos ?? null;
+            return pintarColores();
+        }
         const x = await coloresDelNombre(g.nombre).catch(() => null);
         if (este !== pedido || !viva() || g.hecha || !g.aroSolo) return;
         const aro = x?.aro ?? aroLimpio(ARO_DE_ENTRADA);
-        de = x?.de ?? '';
+        if (!g.de) ref = x?.de ?? null;
         todos = x?.todos ?? null;
         if (JSON.stringify(aro) === JSON.stringify(g.aro)) return pintarColores();
         g.aro = aro;
@@ -329,8 +416,14 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
         await porElNombre();
     };
     app.onclick = (e) => {
-        const t = e.target, d = t.closest('[data-aro-mas], [data-aro-menos], [data-dibujo], [data-colores], [data-todos], [data-placa-cero], [data-taller-abrir]')?.dataset;
+        const t = e.target, d = t.closest('[data-aro-mas], [data-aro-menos], [data-aro-gira], [data-aro-sentido], [data-dibujo], [data-colores], [data-todos], [data-placa-cero], [data-taller-abrir], [data-tomar], [data-va]')?.dataset;
+        if (t.closest('#ag-mini')) return scrollTo({ top: 0, behavior: 'smooth' });
         if (!d) return;
+        if (d.tomar) return tomarColor(d.tomar);
+        if (d.va) {
+            va = d.va;
+            return pintarEscudo();
+        }
         const aMano = (aro) => {
             Object.assign(g, { aro: aroLimpio(aro), aroSolo: false });
             guardarLuego();
@@ -343,10 +436,11 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
             if (f) conFoto({ f, taller: id }, nombre);
             else decir('No se pudo abrir esa foto.', true);
         });
-        if (d.colores) return elegirColoresDe(app, { titulo: 'Los colores del aro', que: d.colores, elegir: (ref) => {
+        if (d.colores) return elegirColoresDe(app, { titulo: 'De dónde tomar los colores', que: d.colores, elegir: ({ nombre, src, colores }) => {
             if (!viva()) return;
-            const x = conSuPrincipal(aroLimpio(dibujoDeColores(ref.colores)), ref.nombre);
-            de = x.de;
+            ref = g.de = { nombre, src };
+            if (g.hecha) return guardarLuego(), pintarColores(); // un PNG ya hecho no tiene aro: solo para el nombre
+            const x = conSuPrincipal(aroLimpio(dibujoDeColores(colores)), ref, colores);
             todos = x.todos;
             aMano(x.aro);
         } });
@@ -358,6 +452,8 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
         }
         const colores = [...g.aro.colores];
         if (d.dibujo) return aMano({ ...g.aro, dibujo: d.dibujo, cantidad: 9 });
+        if (d.aroSentido) return aMano({ ...g.aro, sentido: d.aroSentido });
+        if ('aroGira' in d) return aMano({ ...g.aro, colores: [...colores.slice(1), colores[0]] });
         if ('aroMas' in d) return aMano({ ...g.aro, colores: [...colores, colores.includes('#FFFFFF') ? '#0B0B0B' : '#FFFFFF'], dibujo: g.aro.dibujo === 'uno' ? 'franjas' : g.aro.dibujo });
         aMano({ ...g.aro, colores: colores.slice(0, -1), dibujo: colores.length === 2 ? 'uno' : g.aro.dibujo, franjas: undefined });
     };
@@ -367,12 +463,16 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
         if (t.id === 'ag-nombre') {
             g.nombre = t.value;
             clearTimeout(reloj);
-            reloj = setTimeout(porElNombre, 350);
+            reloj = setTimeout(() => porElNombre(), 350);
         } else if (t.dataset.aro !== undefined) {
             const colores = [...g.aro.colores];
             colores[+t.dataset.aro] = t.value.toUpperCase();
             Object.assign(g, { aro: aroLimpio({ ...g.aro, colores }), aroSolo: false });
             placa = placaDeAro(g.aro);
+        } else if (t.dataset.aroFranjas !== undefined || t.dataset.aroCantidad !== undefined) {
+            const cual = t.dataset.aroFranjas !== undefined ? 'franjas' : 'cantidad';
+            Object.assign(g, { aro: aroLimpio({ ...g.aro, [cual]: Number(t.value) }), aroSolo: false });
+            t.closest('label').querySelector('b').textContent = cual === 'franjas' ? franjasDe(g.aro) : g.aro.cantidad;
         } else if (t.dataset.placa) g.placaMano = { ...(g.placaMano ?? {}), [t.dataset.placa]: t.value.toUpperCase() };
         else return;
         ajuste.pintar();
@@ -398,7 +498,12 @@ export async function pantallaArmarGrafica(app, { cual, volver }) {
         }
     };
     document.fonts?.load('60px Anton').catch(() => {}).then(() => viva() && ajuste.pintar());
+    new IntersectionObserver(([x]) => {
+        $('ag-mini')?.classList.toggle('va', x.intersectionRatio < 0.3 && x.boundingClientRect.top < 0);
+        pintarMini();
+    }, { threshold: 0.3 }).observe(document.querySelector('#ag-ajuste .foto-ajuste-lienzo'));
     mostrar();
+    if (g.nombre && !g.de) porElNombre(true);
     if (!g.nombre && !toque) $('ag-nombre').focus();
 }
 

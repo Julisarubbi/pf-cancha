@@ -13,7 +13,7 @@ export const DIBUJOS_ARO = [['uno', 'Un color'], ['mitades', 'Mitades'], ['franj
 // como Boca, etc.»), con los colores de js/estilos.js.
 export const EQUIPOS_ARO = [
     { nombre: 'Boca', colores: ['#003399', '#F5C400', '#003399'], dibujo: 'franjas' },
-    { nombre: 'River', colores: ['#FFFFFF', '#E1001A'], dibujo: 'banda', sentido: 'baja' },
+    { nombre: 'River', colores: ['#FFFFFF', '#E1001A'], dibujo: 'banda', sentido: 'sube' }, // como en su escudo y su camiseta (PF, 23/12/2026)
     { nombre: 'Racing', colores: ['#5BC0F8', '#FFFFFF'], dibujo: 'bastones', cantidad: 9 },
     { nombre: 'Independiente', colores: ['#C8102E'], dibujo: 'uno' },
     { nombre: 'San Lorenzo', colores: ['#1D3A8A', '#D4002A'], dibujo: 'bastones', cantidad: 9 },

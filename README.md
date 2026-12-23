@@ -46,7 +46,12 @@ acomoda con lo mismo del 11 ideal), el aro con el color del equipo, que sale sol
 una placa como la del Mano a mano. El nombre se pone y se saca: en cada una, en todos los rivales o en la ronda (`placa`, sus
 colores; sin `placa`, la gráfica va tal cual). Un PNG ya hecho (un círculo sin fondo) entra como está. También se pueden subir
 varias juntas o escribir los nombres. La placa termina justo donde termina el círculo y, en la barra, va más grande en
-proporción y con una línea blanca, para que se lea (`js/grafica-nombre.js`). La foto entera queda en `entera:escala:<id>`.
+proporción y con una línea blanca, para que se lea (`js/grafica-nombre.js`). La foto entera queda en `entera:escala:<id>`. El
+escudo de donde salen los colores (el que dice el nombre, o el club o la bandera que se elija: `de`) está a la vista (PF,
+23/12/2026: «que me aparezca el escudo del club… si yo puedo tomar los colores de ese escudo»): se toca uno de sus colores, o
+cualquier punto del escudo, y va a lo elegido en «Va a» (el aro, o el fondo, la letra o el borde del nombre). El color de
+entrada es el que más lugar ocupa en el escudo. La banda va para los dos lados, y las franjas, los bastones y el salvavidas,
+con su cantidad, como en el taller. En la compu la gráfica acompaña al bajar; en el celular, una chiquita arriba (`ag-mini`).
 
 **Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
 50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias.js`, su

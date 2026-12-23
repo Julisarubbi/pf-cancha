@@ -1310,6 +1310,21 @@ button.pres-escudo { cursor: pointer; }
 .ag-fila input[type="color"] { width: 44px; height: 38px; padding: 3px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); cursor: pointer; }
 .ag-fila .falta-campo { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .ag-de { font-size: 14px; color: var(--suave); }
+/* El escudo de donde se toman los colores, con sus colores y a dónde va el que se toca. */
+.ag-tomar { margin: 0 0 14px; }
+.colores-tomar.con-ref.ag-tomar { align-items: flex-start; }
+.colores-tomar.ag-tomar canvas { width: 136px; height: 136px; }
+.ag-mini { position: fixed; z-index: 20; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 124px; height: 124px; padding: 0; border: 1px solid var(--borde); border-radius: 16px; background: #22352a; box-shadow: 0 8px 24px rgba(0,0,0,0.5); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 0.18s, transform 0.18s, visibility 0.18s; cursor: pointer; }
+.ag-mini.va { opacity: 1; visibility: visible; transform: none; }
+.ag-mini canvas { display: block; width: 100%; height: 100%; }
+.ag-cuantos { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--suave); }
+.ag-cuantos b { display: inline-block; min-width: 18px; color: var(--texto); }
+.ag-cuantos input { width: 130px; accent-color: var(--queda); }
+.ag-va { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ag-va .ag-de { margin-right: 2px; font-size: 13px; }
+.ag-va .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 9px; }
+.ag-va .chip i { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(127,127,127,0.7); }
+@media (max-width: 480px) { .colores-tomar.ag-tomar canvas { width: 108px; height: 108px; } .colores-tomar.con-ref.ag-tomar { gap: 12px; padding: 10px; } .ag-va .chip { padding: 0 9px; } }
 .ag-pagina .boton { text-decoration: none; }
 .cat-propio-otra select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .cat-propio-caja .cat-opciones { grid-column: 1 / -1; }
@@ -2386,6 +2401,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     a.pyq-foto:hover { box-shadow: 0 0 0 3px var(--queda); }
     .sumar-ancha .pyq-foto-datos { max-width: 520px; }
     .pyq-ajuste { flex-direction: row; align-items: flex-start; gap: 28px; }
+    .ag-cuerpo .foto-ajuste { position: sticky; top: 14px; }
     .censo-datos .censo-vista { max-width: none; margin: 0; }
     .censo-datos .censo-vista-nota { margin-top: 0; }
     .duelos-datos small { flex: none; width: 74px; font-size: 12px; line-height: 1.25; }
