@@ -1470,8 +1470,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .aviso-borrado { position: fixed; z-index: 61; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; border: 1px solid var(--borde); background: #1b2a20; color: var(--texto); font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
 .aviso-borrado span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aviso-borrado button { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--queda); color: var(--fondo); font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
-.papelera-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; max-width: 720px; }
+.papelera-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .papelera-item { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
+.papelera-vista { flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #1b2a20; color: var(--suave); }
+.papelera-vista img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .papelera-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .papelera-datos b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .papelera-datos small { font-size: 12px; color: var(--apagado); }
@@ -1479,6 +1481,31 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .papelera-botones .boton { flex: none; width: auto; height: 38px; padding: 0 14px; margin: 0; font-size: 14px; }
 .papelera-botones .ronda-texto { text-align: center; }
 .papelera-vaciar { align-self: flex-start; margin-top: 22px; }
+.papelera-vacia { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 18px 0 0; padding: 44px 20px; border: 1px dashed var(--borde); border-radius: 16px; font-size: 15px; color: var(--apagado); }
+/* En la compu, a lo ancho como las demás (PF, 23/12/2026: «mantiene el tamaño y el diseño del celular, queda feo»): las
+   tarjetas en columnas, los botones en una fila y «Vaciar» arriba, a la derecha. */
+@media (min-width: 960px) {
+  .pagina.papelera { position: relative; max-width: 1240px; padding: 36px 40px 56px; }
+  .papelera-cabeza { margin-top: 18px; padding-right: 240px; }
+  .papelera-cabeza .titulo { font-size: 52px; }
+  .papelera-cabeza .bajada { margin: 10px 0 0; font-size: 17px; }
+  .papelera-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-top: 30px; }
+  .papelera-item { flex-wrap: wrap; gap: 16px; padding: 18px; border-radius: 16px; transition: border-color 0.15s; }
+  .papelera-item:hover { border-color: #3a5343; }
+  .papelera-vista { width: 72px; height: 72px; border-radius: 14px; }
+  .papelera-vista svg { width: 30px; height: 30px; }
+  .papelera-datos { gap: 4px; }
+  .papelera-datos b { font-size: 18px; }
+  .papelera-datos small { font-size: 14px; }
+  .papelera-botones { flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; }
+  .papelera-botones .boton { flex: 1; height: 44px; font-size: 15px; }
+  .papelera-botones .ronda-texto { flex: 1; min-height: 44px; margin: 0; border: 1px solid var(--borde); border-radius: 12px; font-size: 15px; }
+  .papelera-botones .ronda-texto:hover { border-color: currentColor; }
+  .papelera-vaciar { position: absolute; right: 40px; top: 106px; min-height: 42px; margin: 0; padding: 0 18px; border: 1px solid var(--borde); border-radius: 12px; }
+  .papelera-vaciar:hover { border-color: currentColor; }
+  .papelera-vacia { margin-top: 30px; padding: 90px 20px; font-size: 17px; }
+  .papelera-vacia svg { width: 40px; height: 40px; }
+}
 
 /* ---------- ¿Qué equipo falta? (js/falta.js) ---------- */
 .falta-pagina { padding-bottom: 190px; }
@@ -2485,8 +2512,8 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-caja video, .cam-caja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cam-caja { isolation: isolate; }
 .cam-caja .cam-atras { z-index: -1; }
-.cam-caja :is(#cam-video, #cam-video-b) { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
-.cam-caja #cam-logo { pointer-events: none; }
+.cam-caja :is(#cam-video, #cam-video-b, #cam-color) { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
+.cam-caja :is(#cam-logo, #cam-color) { pointer-events: none; }
 /* Las guías: solo en la vista, no salen en el video. La del centro aparece sola al centrar la cámara. */
 .cam-guias, .cam-guias i { position: absolute; pointer-events: none; }
 .cam-guias { inset: 0; }
@@ -2547,6 +2574,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-cortes { display: flex; flex-direction: column; gap: 8px; }
 .cam-avisito { margin: 0; height: 0; overflow: visible; text-align: center; font-size: 13px; font-weight: 700; color: var(--queda); opacity: 0; transform: translateY(-6px); transition: opacity 0.15s; pointer-events: none; }
 .cam-avisito.va { opacity: 1; }
+.cam-mover { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; margin: 2px 0 12px; font-size: 14px; font-weight: 600; }
+.cam-mover span b { display: block; font-size: 12px; font-weight: 600; color: var(--apagado); white-space: nowrap; }
+.cam-mover div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.cam-mover .ronda-chico { min-height: 40px; padding: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cam-mover .ronda-chico:disabled { opacity: 0.3; cursor: default; }
 .cam-claves { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px; }
 .cam-claves .ronda-chico { min-height: 40px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; white-space: nowrap; }
 .cam-claves .ronda-chico:disabled { opacity: 0.35; cursor: default; }
@@ -2668,12 +2700,15 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   .cam-der .cam-bloque:not(.cam-pliega) { padding: 10px 12px; }
   .cam-der .cam-bloque > .ronda-rotulo, .cam-titulo .ronda-rotulo { display: none; }
   /* La cámara, apretada: los encuadres y qué pedazo es, en el mismo renglón. */
+  /* Para acomodarla hace falta ver el video grande: la línea va más baja y lo que se usa menos queda más abajo. */
+  .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-onda { height: 58px; }
+  .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-der { max-height: min(226px, 34vh); }
   .cam-pagina[data-solapa="camara"] #cam-pedazo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; }
   #cam-pedazo > * { grid-column: 1 / -1; }
   #cam-pedazo > .cam-chips { grid-area: 1 / 1; }
   #cam-pedazo > .cam-titulo { grid-area: 1 / 2; justify-content: flex-end; text-align: right; }
   #cam-pedazo .chip { min-height: 38px; }
-  #cam-pedazo .cam-barra { grid-template-columns: 100px 1fr; }
+  #cam-pedazo :is(.cam-barra, .cam-mover) { grid-template-columns: 100px 1fr; margin: 0; }
   .cam-der .cam-pliega summary, .cam-der .cam-solo { min-height: 42px; }
   /* La línea del logo se corre solo en su solapa: en las otras queda la raya. Las guías, donde se acomoda algo. */
   .cam-pagina:not([data-solapa="logo"]) .cam-raya :is(i, span, button) { display: none; }

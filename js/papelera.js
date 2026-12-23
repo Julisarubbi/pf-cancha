@@ -8,7 +8,7 @@
 // del todo (registrarEnPapelera): así esta pantalla no sabe nada de cómo guarda cada uno. Las fotos no entran en
 // localStorage: quedan en su almacén con otra clave (`papelera:…`, ver moverFoto en rondas.js), que nadie más lee.
 
-import { rondasEnPapelera, cambiarRonda, borrarRonda } from './rondas.js';
+import { rondasEnPapelera, cambiarRonda, borrarRonda, fotoComoImagen } from './rondas.js';
 import { borrarPista, devolverPista, listaDePistas } from './sonidos.js';
 
 export const DIAS_EN_PAPELERA = 30;
@@ -132,7 +132,12 @@ export function avisarBorrado(texto, deshacer) {
 // ---------- La pantalla ----------
 const quedan = (fecha) => Math.max(1, Math.ceil((fecha + DIAS_EN_PAPELERA * DIA - Date.now()) / DIA));
 const cuando = (fecha) => new Date(fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-const JUEGOS = { svsq: 'Se va o se queda', carrera: '¿De quién es esta carrera?', campeones: 'Campeones', top: 'Top', categorias: 'Grande, Mediano, Chico', grilla: 'Grilla', escala: 'Más grande o más chico', falta: '¿Qué equipo falta?' };
+const trazo = (d) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DIBUJOS = {
+    ronda: trazo('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.2v5.6l4.8-2.8z"/>'),
+    pistas: trazo('<path d="M4 10v4M8 6.5v11M12 9v6M16 4.5v15M20 10v4"/>'),
+    otro: trazo('<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>')
+};
 
 export async function pantallaPapelera(app) {
     app.onclick = null;
@@ -142,22 +147,44 @@ export async function pantallaPapelera(app) {
     } catch {
         /* sin base */
     }
+    // Cómo se llama cada juego lo sabe js/juegos-ronda.js (se pide recién acá: importa casi todo).
+    const { tituloDe } = rondas.length ? await import('./juegos-ronda.js') : {};
+    const juegoDeRonda = (r) => {
+        try {
+            return tituloDe(r);
+        } catch {
+            return r.juego;
+        }
+    };
     if (location.hash !== '#/papelera') return;
     const lista = [
-        ...items().map((it) => ({ clave: `i:${it.id}`, fecha: it.fecha, rotulo: TIPOS[it.tipo].rotulo(it), nombre: it.nombre })),
-        ...rondas.map((r) => ({ clave: `r:${r.id}`, fecha: r.borrada, rotulo: `Ronda · ${JUEGOS[r.juego] ?? r.juego} · ${cuando(r.fecha)}`, nombre: r.nombre || 'Hincha' }))
+        ...items().map((it) => ({ clave: `i:${it.id}`, fecha: it.fecha, rotulo: TIPOS[it.tipo].rotulo(it), nombre: it.nombre, foto: it.guardada, dibujo: DIBUJOS[it.tipo] ?? DIBUJOS.otro })),
+        ...rondas.map((r) => ({ clave: `r:${r.id}`, fecha: r.borrada, rotulo: `Ronda · ${juegoDeRonda(r)} · ${cuando(r.fecha)}`, nombre: r.nombre || 'Hincha', dibujo: DIBUJOS.ronda }))
     ].sort((a, b) => b.fecha - a.fecha);
     const filas = lista.map((x) => `<div class="papelera-item">
+  <span class="papelera-vista"${x.foto ? ` data-foto="${esc(x.foto)}"` : ''}>${x.dibujo}</span>
   <span class="papelera-datos"><b>${esc(x.nombre)}</b><small>${esc(x.rotulo)}</small><small>Se borra del todo en ${quedan(x.fecha)} ${quedan(x.fecha) === 1 ? 'día' : 'días'}</small></span>
   <span class="papelera-botones"><button class="boton" data-recuperar="${esc(x.clave)}">Recuperar</button><button class="ronda-texto rojo" data-borrar-ya="${esc(x.clave)}">Borrar ya</button></span>
 </div>`).join('');
     app.innerHTML = `
 <section class="pagina papelera">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <h1 class="titulo">Papelera</h1>
-  <p class="bajada">Lo que borrás queda acá ${DIAS_EN_PAPELERA} días y lo podés recuperar. Después se borra solo.</p>
-  ${lista.length ? `<div class="papelera-lista">${filas}</div><button class="ronda-texto rojo papelera-vaciar" data-vaciar>Vaciar la papelera</button>` : '<p class="nota">La papelera está vacía.</p>'}
+  <div class="papelera-cabeza"><div><h1 class="titulo">Papelera</h1>
+  <p class="bajada">Lo que borrás queda acá ${DIAS_EN_PAPELERA} días y lo podés recuperar. Después se borra solo.</p></div></div>
+  ${lista.length ? `<div class="papelera-lista">${filas}</div><button class="ronda-texto rojo papelera-vaciar" data-vaciar>Vaciar la papelera</button>` : `<p class="papelera-vacia">${trazo('<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>')}La papelera está vacía.</p>`}
 </section>`;
+    // La foto de lo que era una foto, chiquita.
+    for (const caja of app.querySelectorAll('[data-foto]')) fotoComoImagen(caja.dataset.foto).then((foto) => {
+        if (!foto || !caja.isConnected) return;
+        const url = URL.createObjectURL(foto), im = new Image();
+        im.alt = '';
+        im.onload = () => {
+            caja.replaceChildren(im);
+            URL.revokeObjectURL(url);
+        };
+        im.onerror = () => URL.revokeObjectURL(url);
+        im.src = url;
+    }).catch(() => {});
     app.onclick = async (e) => {
         const recuperar = e.target.closest('[data-recuperar]')?.dataset.recuperar;
         const borrarYa = e.target.closest('[data-borrar-ya]')?.dataset.borrarYa;

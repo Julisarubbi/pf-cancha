@@ -382,6 +382,71 @@ export function configAAC(descripcion) {
 }
 const metaAAC = (meta) => (meta?.decoderConfig ? { ...meta, decoderConfig: { ...meta.decoderConfig, description: configAAC(meta.decoderConfig.description) } } : meta);
 
+// Un MP4 dice dos veces cómo están guardados los colores: adentro del video (en su SPS) y en la caja `colr`, que se arma con lo
+// que cuenta el navegador. El iPhone cuenta el rango del lienzo (completo) y no el que usó al comprimir (el de siempre, de 16 a
+// 235): los programas que le creen a la caja muestran el negro gris y todo lavado (PF, 23/12/2026, el primer terminado del
+// iPhone). Se anota lo que dice el video, que es lo que vale.
+export function conSuRango(meta) {
+    const cfg = meta?.decoderConfig;
+    if (!cfg?.colorSpace?.fullRange || !cfg.description) return meta;
+    const { primaries, transfer, matrix } = cfg.colorSpace;
+    return rangoCompleto(cfg.description) ? meta : { ...meta, decoderConfig: { codec: cfg.codec, codedWidth: cfg.codedWidth, codedHeight: cfg.codedHeight, displayAspectWidth: cfg.displayAspectWidth, displayAspectHeight: cfg.displayAspectHeight, description: cfg.description, colorSpace: { primaries, transfer, matrix, fullRange: false } } };
+}
+// Lee el SPS de adentro de la caja avcC (H.264) hasta el dato del rango: si no está, es el de siempre.
+function rangoCompleto(description) {
+    try {
+        const caja = new Uint8Array(description.buffer ?? description, description.byteOffset ?? 0, description.byteLength), largo = (caja[6] << 8) | caja[7], d = [];
+        for (let i = 8, ceros = 0; i < 8 + largo; i++) {
+            if (ceros >= 2 && caja[i] === 3) ceros = 0; // ese 3 separa, no es un dato
+            else {
+                d.push(caja[i]);
+                ceros = caja[i] ? 0 : ceros + 1;
+            }
+        }
+        let p = 8;
+        const bit = () => (d[p >> 3] >> (7 - (p++ & 7))) & 1, bits = (n) => Array.from({ length: n }, bit).reduce((s, b) => s * 2 + b, 0);
+        const ue = () => {
+            let k = 0;
+            while (!bit()) if (++k > 32) throw new Error('no es un SPS');
+            return 2 ** k - 1 + bits(k);
+        };
+        const perfil = bits(8);
+        bits(16);
+        ue();
+        if ([100, 110, 122, 244, 44].includes(perfil)) {
+            if (ue() === 3) bit();
+            ue();
+            ue();
+            bit();
+            if (bit()) return true; // con matrices propias: ningún equipo las usa; se deja como lo dijo el navegador
+        }
+        ue();
+        const orden = ue();
+        if (orden === 0) ue();
+        else if (orden === 1) {
+            bit();
+            ue();
+            ue();
+            for (let n = ue(); n > 0; n--) ue();
+        }
+        ue();
+        bit();
+        ue();
+        ue();
+        if (!bit()) bit();
+        bit();
+        if (bit()) for (let k = 0; k < 4; k++) ue();
+        if (!bit()) return false; // no trae la parte de los colores
+        if (bit() && bits(8) === 255) bits(32);
+        if (bit()) bit();
+        if (!bit()) return false;
+        bits(3);
+        return bit() === 1;
+    } catch {
+        return true;
+    }
+}
+
 async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
     // H.264 pide medidas pares: si el lienzo tiene una impar (¿Se va o se queda? es de 1080 × 875), se pasa a una
     // copia un píxel más grande (se estira un 0,1 %, no se nota).
@@ -400,7 +465,7 @@ async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, 
         ...(audio ? { audio: { codec: 'aac', sampleRate: AUDIO.sampleRate, numberOfChannels: 1 } } : {})
     });
     let error = null;
-    const video = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: (e) => (error = e) });
+    const video = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, conSuRango(meta)), error: (e) => (error = e) });
     video.configure(config);
     const ctx = lienzo.getContext('2d');
     const copia = ancho === lienzo.width && alto === lienzo.height ? null : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });

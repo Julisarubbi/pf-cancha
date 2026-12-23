@@ -64,11 +64,18 @@ export const ENTRA = 0.8, ZOOM = 0.8, MIN = 0.3, QUEDA = 0.45, PASA = 0.6, ALEJA
 const AIRE = 0.5;
 // La presentación, entera, y lo menos que puede durar (va más rápido si el primero viene enseguida; ver «La presentación»).
 export const PRESENTA = 2.6, PRESENTA_MIN = 1.5;
-// Los que nombra seguido (PF, 23/12/2026: «nombra muy rápido a todos… Suárez me termina apareciendo 2 segundos después»): si
-// entre uno y otro hay menos de RAPIDO (lo justo que la cámara necesita: 1,35 s), no llega a ir de a uno. Ahí muestra la
-// línea entera, y cada uno aparece justo cuando lo dice. Nunca a dos solos («siento como que queda mal»: Godín y Lugano, con
-// 1,4 s, van de a uno). SEGUIDOS es lo menos que puede haber entre dos.
-const RAPIDO = QUEDA + PASA + MIN - 0.002;
+// Los que nombra seguido. Cada uno tiene su zoom (PF, 23/12/2026: «se le va a hacer el zoom personalizado a cada uno, como
+// habíamos dicho en un comienzo»: Godín y Lugano, con 1,4 s en la cámara, quedaban en 1,3 después de los cortes y mostraba la
+// línea). Con menos de HOLGADO entre uno y otro, la cámara se apura: se queda menos con el que está, viaja más rápido y llega más
+// justa, hasta JUSTO. Recién con menos de RAPIDO (0,72 s) no llega: ahí muestra la línea entera, y cada uno aparece justo cuando lo
+// dice («nombra muy rápido a todos… Suárez me termina apareciendo 2 segundos después»). Nunca a dos solos («siento como que
+// queda mal»). SEGUIDOS es lo menos que puede haber entre dos.
+const HOLGADO = QUEDA + PASA + MIN, JUSTO = { queda: 0.3, pasa: 0.36, min: 0.06 };
+const RAPIDO = JUSTO.queda + JUSTO.pasa + JUSTO.min - 0.002;
+const apuro = (hay) => {
+    const q = Math.max(0, Math.min(1, (hay - RAPIDO) / (HOLGADO - RAPIDO))), de = (a, b) => a + (b - a) * q;
+    return { queda: de(JUSTO.queda, QUEDA), pasa: de(JUSTO.pasa, PASA), min: de(JUSTO.min, MIN) };
+};
 export const SEGUIDOS = 0.1;
 const Z = 2.1;
 // Lo que hay que esperar en la cancha, desde el toque, para que la cámara vaya hasta uno que no se esperaba.
@@ -126,8 +133,9 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
         // Justo a tiempo, o cuando se marcó.
         const tarde = m - MIN - PASA;
         if (ultimo !== undefined && !r.enVivo) {
-            const s = Math.max(sale, Math.min(tarde, deja ?? tarde - AIRE));
-            out.push({ k: a.k, sale: s, viaje: PASA, llega: s + PASA, m });
+            const { queda, pasa, min } = apuro(m - ultimo), justo = m - min - pasa;
+            const s = Math.max(ultimo + queda, Math.min(justo, deja ?? justo - AIRE));
+            out.push({ k: a.k, sale: s, viaje: pasa, llega: s + pasa, m });
         } else if (espera === a.k) out.push({ k: a.k, sale, viaje, llega: sale + viaje, m });
         else {
             // Si da para llegar antes al que se esperaba y verlo un momento, pasa por ahí.

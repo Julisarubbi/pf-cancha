@@ -23,6 +23,7 @@
 // elegir, el que estaba se va ahí).
 
 import { MAGENTA } from './motor-magenta.js';
+import { enGrupo } from './sombras.js';
 
 // ---------- Las imágenes y las letras ----------
 const imagenes = new Map();
@@ -334,10 +335,15 @@ function insignia(c, eq, x, y, r) {
 }
 // Una ficha: la foto en círculo con el aro de su equipo, la insignia arriba a la derecha y la placa inclinada montada
 // sobre la parte de abajo. Sin jugador (eq null), un lugar vacío: una silueta clarita.
-function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false, sup = false, tope = r * 2.5, foto = null } = {}) {
+// A medio borrar se borra toda junta (enGrupo): nunca se ve el disco a través de la foto.
+function ficha(c, x, y, r, jug, eq, como = {}) {
+    const { tam, py, gris = 0, alfa = 1, brillo = 0, nombreAlfa = 1, conNombre = true, dt = false, sup = false, tope = r * 2.5, foto = null } = como;
     if (alfa <= 0) return;
+    if (alfa < 0.999) {
+        const lado = Math.max(r * 1.7, tope / 2 + (tam ?? 0) * 1.6), abajo = Math.max(y + r * 1.3, (py ?? y) + (tam ?? 0) * 1.6 + 10);
+        return enGrupo(c, alfa, { x0: x - lado, y0: y - r * 1.5, x1: x + lado, y1: abajo }, r + 100 * brillo + 4, (q) => ficha(q, x, y, r, jug, eq, { ...como, alfa: 1 }));
+    }
     c.save();
-    c.globalAlpha *= alfa;
     const aro = eq ? colorDe(eq) : 'rgba(255,255,255,.3)';
     // La sombra está siempre y el brillo va aparte, encima, y se apaga: antes el brillo iba en lugar de la sombra, y cuando
     // terminaba la sombra aparecía de golpe (PF, 23/12/2026).
@@ -374,7 +380,7 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
     if (im) {
         c.drawImage(im, x - r, y - r, 2 * r, 2 * r);
         if (gris > 0) {
-            c.globalAlpha = gris * alfa;
+            c.globalAlpha = gris;
             c.globalCompositeOperation = 'saturation';
             c.fillStyle = '#888';
             c.fillRect(x - r, y - r, 2 * r, 2 * r);

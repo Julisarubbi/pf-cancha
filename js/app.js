@@ -11,6 +11,7 @@
 //   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio) · #/rondas/<id>/camara (sobre la cámara)
 //   Taller de gráficas: #/taller (la biblioteca) · #/taller/subir · #/taller/ajustar · #/taller/tanda (ver js/taller.js)
 
+import './sombras.js'; // antes que nada se dibuje: en el iPhone arregla las sombras a medio borrar
 import { PLANTELES } from './planteles.js';
 import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, carreraVideo, salirDeCarrera } from './carrera.js';

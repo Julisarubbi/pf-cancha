@@ -10,7 +10,8 @@
 
 import { tipo, cajas, hija, buscarNombre, configAac } from './audio-mp4.js';
 import { leerAudioDeArchivo } from './rondas.js';
-import { configAAC, mantenerDespierto } from './limpio.js';
+import { configAAC, mantenerDespierto, conSuRango } from './limpio.js';
+import { correctorDeLienzo } from './color-camara.js';
 
 const PEDAZO = 4 << 20;
 
@@ -471,11 +472,13 @@ function destinoEnPedazos(StreamTarget) {
 }
 // Los dos sonidos juntos: el de la cámara y, encima, los efectos (`efectos`: { muestras, frecuencia, t }, en qué segundo del
 // terminado arrancan). Se suma en el lugar, sin copiar el de la cámara (unos minutos en estéreo ya son muchos megas). Si la
-// suma se pasa, se baja todo un poco: no satura.
-async function mezclar(camara, efectos, dura) {
+// suma se pasa, se baja todo un poco: no satura. `volumen` es el de la cámara; si se subió algo a mano, en lugar de bajar todo
+// se sujetan solo los picos (si no, subir el volumen no se notaría).
+async function mezclar(camara, efectos, dura, volumen = 1, subido = volumen > 1) {
     const n = Math.max(1, Math.round(dura * SONIDO));
     if (!camara && !efectos) return null;
     const sale = camara ?? [new Float32Array(n)];
+    if (volumen !== 1) for (const x of sale) for (let k = 0; k < x.length; k++) x[k] *= volumen;
     if (efectos && efectos.t < dura && -efectos.t < efectos.muestras.length / efectos.frecuencia) {
         const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         const oac = new OAC(1, n, SONIDO), b = oac.createBuffer(1, efectos.muestras.length, efectos.frecuencia), f = oac.createBufferSource();
@@ -486,10 +489,27 @@ async function mezclar(camara, efectos, dura) {
         const e = (await oac.startRendering()).getChannelData(0);
         for (const x of sale) for (let k = 0; k < x.length; k++) x[k] += e[k];
     }
+    if (subido) return sujetar(sale);
     let tope = 0;
     for (const x of sale) for (const v of x) if (Math.abs(v) > tope) tope = Math.abs(v);
     if (tope > 0.98) for (const x of sale) for (let k = 0; k < x.length; k++) x[k] *= 0.98 / tope;
     return sale;
+}
+// Baja solo los picos que se pasan, de a poco: un instante antes (5 milésimas) y volviendo en un décimo de segundo.
+export function sujetar(canales, tope = 0.97) {
+    const B = 48, n = canales[0].length, m = Math.ceil(n / B), g = new Float32Array(m + 1).fill(1);
+    for (const x of canales) for (let i = 0; i < m; i++) {
+        let pico = 0;
+        for (let k = i * B; k < Math.min(n, (i + 1) * B); k++) pico = Math.max(pico, Math.abs(x[k]));
+        if (pico > tope) g[i] = Math.min(g[i], tope / pico);
+    }
+    for (let i = m - 1; i >= 0; i--) g[i] = Math.min(g[i], g[i + 1] + 0.2);
+    for (let i = 1; i <= m; i++) g[i] = Math.min(g[i], g[i - 1] + 0.01);
+    if (g.every((v) => v === 1)) return canales;
+    // En el borde entre dos pedazos, el más bajo de los dos: en el medio nunca queda más alto que lo que hace falta.
+    const borde = (i) => Math.min(g[i], g[Math.max(0, i - 1)]);
+    for (const x of canales) for (let i = 0; i < m; i++) for (let a = borde(i), b = borde(i + 1), k = 0; k < B && i * B + k < n; k++) x[i * B + k] *= a + ((b - a) * k) / B;
+    return canales;
 }
 export const MOTIVO = { NO_PUEDE: 'NO_PUEDE', CANCELADO: 'CANCELADO' };
 const falla = (codigo, texto) => Object.assign(new Error(texto), { codigo });
@@ -500,18 +520,20 @@ const respirar = () => new Promise((ok) => setTimeout(ok, 0));
 //   escala(t, i): cómo se ve la cámara en el segundo t del pedazo i ({ z, x, y }).
 //   dibujar(ctx, t, i): pone la gráfica encima, en el segundo t de la cámara del pedazo i (la cámara ya está dibujada).
 //   efectos: { muestras, frecuencia, t } (t, en qué segundo del terminado arrancan) o null.
+//   volumen: el del sonido de la cámara (1, como se grabó). sujeta: los efectos se subieron, y se sujetan los picos.
+//   color: la corrección de color de la cámara, de 0 a 100 (js/color-camara.js).
 //   cortar(): true para cancelarlo. otroCamino: ir de a un cuadro con el <video>, aunque se pueda directo.
 // Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo }.
-export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, nombre, otroCamino = false, alAvanzar = () => {}, cortar = () => false }) {
+export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, volumen = 1, sujeta = false, color = 0, nombre, otroCamino = false, alAvanzar = () => {}, cortar = () => false }) {
     const dura = partes.reduce((s, x) => s + x.hasta - x.desde, 0);
     const cps = Math.max(10, Math.min(60, camara?.video?.cps ?? 30));
     const config = await configSalida(camara, ancho, alto, cps);
     if (!config) throw falla(MOTIVO.NO_PUEDE, 'no puede comprimir un video de ese tamaño');
     const despierto = await mantenerDespierto();
     try {
-        // El sonido, primero. Sin efectos ni cortes, el de la cámara va copiado; si no, se arma y se comprime de nuevo.
+        // El sonido, primero. Sin efectos ni cortes y con su volumen, el de la cámara va copiado; si no, se arma y se comprime de nuevo.
         const comprime = await configDeSonido(2);
-        const copia = (!efectos && partes.length === 1) || !comprime ? sonidoComoEsta(camara) : null;
+        const copia = (!efectos && partes.length === 1 && volumen === 1) || !comprime ? sonidoComoEsta(camara) : null;
         let deCamara = null;
         if (!copia) try {
             deCamara = camara?.sonido ? await sonidoDePartes(camara, partes, SONIDO, camara.sonido.cfg.canales >= 2 ? 2 : 1) : null;
@@ -533,9 +555,10 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
         } catch {
             deCamara = null; // un video sin sonido: van solo los efectos
         }
-        const pcm = copia ? null : await mezclar(deCamara, efectos, dura);
+        const pcm = copia ? null : await mezclar(deCamara, efectos, dura, volumen, sujeta || volumen > 1);
         const conSonido = pcm && comprime ? await configDeSonido(pcm.length) : null;
-        const como = { sinEfectos: Boolean(efectos && !conSonido), mudo: !copia && !conSonido };
+        const como = { sinEfectos: Boolean((efectos || volumen !== 1) && !conSonido), mudo: !copia && !conSonido };
+        const corregir = color > 0 ? correctorDeLienzo(ancho, alto) : null;
         const { Muxer, StreamTarget } = await import('./vendor/mp4-muxer.js');
         const pasada = async (directo) => {
             const destino = destinoEnPedazos(StreamTarget);
@@ -570,7 +593,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 await enc.flush();
                 enc.close();
             }
-            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: mal });
+            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, conSuRango(meta)), error: mal });
             enc.configure(config);
             const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
             const c = lienzo.getContext('2d', { alpha: false });
@@ -580,6 +603,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 if (error) throw error;
                 if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
                 dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0, escala(t, i));
+                corregir?.(c, color);
                 dibujar(c, t, i);
                 const ts = k ? Math.max(ultimo + 1, Math.round((va + t - desde) * 1e6)) : 0;
                 const cuadro = new VideoFrame(lienzo, { timestamp: ts, duration: Math.round(1e6 / cps) });

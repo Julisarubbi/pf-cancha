@@ -302,9 +302,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   no se sabe cuándo va a decir al otro. Al terminar cada parte, un repaso (PF, 23/12/2026: «antes de pasar al mediocampo se
   podría repasar cómo quedó la defensa»): la cámara se abre y muestra al arquero con toda la línea de atrás, después el
   mediocampo y, con la delantera, la cancha entera (`repasosIdeal`). Sale solo si da el tiempo; se marca con REPASO (tecla
-  R), se corre en Rondas («Repaso», `repaso` en la marca) y se apagan los que salen solos en Ajustes (`repasos: false`). Si
-  los nombra tan seguido que la cámara no llega (menos de 1,35 s entre uno y otro), no va de a uno: muestra la línea entera y
-  cada uno aparece justo cuando lo dice (PF, 23/12/2026; `ks` en `tiemposIdeal`). Al que quedaría cortado a menos de la mitad
+  R), se corre en Rondas («Repaso», `repaso` en la marca) y se apagan los que salen solos en Ajustes (`repasos: false`). Cada
+  uno tiene su zoom, también cuando los nombra seguido (PF, 23/12/2026: «se le va a hacer el zoom personalizado a cada uno»):
+  con menos de 1,35 s entre uno y otro la cámara se apura (`apuro`), y recién con menos de 0,72 s, que no llega, muestra la línea
+  entera y cada uno aparece justo cuando lo dice (`ks` en `tiemposIdeal`). Al que quedaría cortado a menos de la mitad
   no se lo ve. Mientras la cámara viaja, todos van por detrás del borde blanco, como por una ventana (PF, 23/12/2026: «que
   estén detrás del borde blanco siempre»); lo poco que toca la línea cuando ya entraron (un nombre) sale por arriba recién al
   final (`seVe` en `camara`): nunca cortados en el aire. El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
@@ -610,7 +611,7 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    con solo la parte de la ronda. Todo se puede deshacer.
 4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
    la gráfica. Dos encuadres, **Abierto** y **Cerca** (como los arma PF: 119 y 184 %), cada uno con lo último que se acomodó, y
-   «Turnar abierto y cerca», que los alterna en todos los pedazos. Al arrastrar, el centro atrae y aparece la línea que lo
+   «Turnar abierto y cerca», que los alterna en todos los pedazos. Al arrastrar con el mouse, el centro atrae y aparece la línea que lo
    marca; el botón de la grilla, arriba del video, deja a la vista el centro y los tercios (`pfc:camara:guias`). Las guías no
    salen en el video.
    - **Fotogramas clave** (PF, 23/12/2026: «si el invitado se llega a mover mucho…»): se pone uno (K), se adelanta y se
@@ -622,7 +623,11 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
 6. **Se acomoda la gráfica**: se arrastra en el video, o con las barras de tamaño y altura (lo que se arrastra es lo que haya
    abajo del dedo: la gráfica o la cámara). En los formatos con fondo magenta o transparente son la escala y la altura de la
    ronda (las de Ajustes). Los tableros (falta, carrera, campeones, tops…) van en un cuadro, abajo, y se acuerda del último
-   lugar (`pfc:camara:tablero`). Los efectos van mezclados con el sonido de la cámara: normales, más bajos o sin efectos.
+   lugar (`pfc:camara:tablero`). Los efectos van mezclados con el sonido de la cámara. En «El sonido» (PF, 23/12/2026), una barra
+   para el volumen del video y otra para el de los efectos, de 0 a 200 % (`camara.volumen`; el de los efectos queda para la
+   próxima ronda en `pfc:camara:volumen`). Si se sube algo, se sujetan solo los picos (`sujetar`, en `js/camara.js`).
+   La cámara también se mueve con flechas (de a 4 puntos de 1080 × 1920; apretadas, sigue; la del medio la centra; en la compu,
+   Alt y las flechas), y con el dedo el centro ya no la atrae.
 7. **El logo** (PF, 23/12/2026: «dejarlo seteado en una posición y no modificarla»): sin logo, el de Punto Fútbol o el de una
    marca. El de PF va como lo pone él en CapCut: el PNG entero, al 30 %, al medio, en Y 1500. El de una marca, en ese mismo
    lugar, sin su margen transparente y con su tamaño (de 50 a 160 %). Un PNG de 9:16 va a pantalla completa, para los legales.
@@ -639,7 +644,7 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    peso si la cámara grabó con más.
 
 **Cómo está ordenada.** En la compu, a la derecha: la cámara, la gráfica y el logo; lo que se usa menos va cerrado, con lo que
-tiene puesto a la vista («Más de la cámara», «Ubicar la gráfica», «Los efectos de sonido», «El video que sale»). **En el
+tiene puesto a la vista («Más de la cámara», «Ubicar la gráfica», «El sonido», «Corrección de color», «El video que sale»). **En el
 celular** (PF, 23/12/2026, editando desde el iPhone: «es muy difícil entender todo… yo muevo un poco y ya se me mueve el
 fotograma o la posición de la gráfica… que no esté todo tan abajo»), todo en una pantalla, como en CapCut: el video, la línea y,
 abajo, las solapas Cortar, Cámara, Gráfica, Logo y Más; ARMAR, arriba a la derecha. Nada se mueve sin querer: en el video, un
@@ -653,6 +658,15 @@ Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a 
 la escala; `claves`, los fotogramas; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que
 usa PF: ⌘B (o S) divide, ↑ y ↓ van de corte en corte, Q borra a la izquierda, W a la derecha, ⌫ borra el pedazo, ⌘⇧C y ⌘⇧V copia y pega atributos, ⌘Z deshace y ⌘⇧Z rehace; y K, un fotograma clave, Espacio, ← →, 1 y 2 los encuadres, + y −
 la línea.
+
+**Corrección de color** (PF, 23/12/2026; `js/color-camara.js`): la de CapCut en 20, que es como la usa él, copiada de un mismo
+cuadro con ella y sin ella (tres curvas, una por color; en ese cuadro se aparta de CapCut 0,3 niveles de 255 en promedio). Va
+solo sobre la cámara, no sobre la gráfica ni el logo. Con más de 20 se aplica de nuevo sobre lo corregido. La hace el chip
+gráfico (WebGL), y en la vista es la misma cuenta que en el terminado. Queda en la ronda (`camara.color`) y para la próxima
+(`pfc:camara:color`).
+
+El terminado del iPhone llevaba mal una etiqueta: decía que los colores iban de 0 a 255 y van de 16 a 235, y los programas que le
+creen mostraban el negro gris. `conSuRango` (en `js/limpio.js`) anota lo que dice el propio video.
 
 El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .mp4 y, de a pedazos, lo que hace falta. Cada
 cuadro lo abre WebCodecs y lleva la gráfica de su segundo exacto. Si el equipo no puede con ese formato así, va de a un cuadro
@@ -1011,6 +1025,8 @@ calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 
 ## Papelera
 
+En la compu va a lo ancho, en tarjetas (PF, 23/12/2026), con la foto de lo que era una foto.
+
 Lo que se borra (una ronda, una pista de efectos, una foto de Leyenda, Ídolo, Crack o una gráfica de la grilla, de
 «Mejor o peor» o de la pirámide, una edición de «¿Qué equipo falta?» o uno de sus jugadores, un jugador del taller de gráficas) va a la papelera
 (`#/papelera`, `js/papelera.js`, PF 17/12/2026): queda 30 días, se puede recuperar y después se borra solo al abrir la
@@ -1181,7 +1197,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
-  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
