@@ -46,3 +46,21 @@ export function encajarRotulos(raiz = document) {
         if (sePasa()) r.style.overflowWrap = 'anywhere';
     }
 }
+
+// La batería en la cancha (PF, 23/12/2026: «para que ande más fluido, gaste menos batería»): en Calificá, el Mano a mano, el pan y
+// queso y el 11 ideal, el lienzo (1920 × 1080) se dibujaba 60 veces por segundo todo el tiempo, también mientras el hincha piensa.
+// Devuelve una función que dice si hay que dibujar ahora: siempre mientras algo se mueve (al arrancar, `alArrancar` segundos; después
+// de cada cosa que se toca, 5: lo que más tarda en acomodarse son 3,4) y, quieto, 2 veces por segundo, por las dudas.
+export function soloSiSeMueve(alArrancar) {
+    let va = null, hasta = alArrancar, ultimo = -Infinity;
+    return (t, r) => {
+        const ahora = JSON.stringify([r.aciertos, r.fin, r.zoom]);
+        if (ahora !== va) {
+            if (va !== null) hasta = Math.max(hasta, t + 5, ...[...r.aciertos.map((a) => a.momento), r.fin, r.zoom].filter(Number.isFinite).map((m) => m + 5));
+            va = ahora;
+        }
+        if (t > hasta && t - ultimo < 0.5) return false;
+        ultimo = t;
+        return true;
+    };
+}

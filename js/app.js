@@ -333,6 +333,7 @@ function salirDelJuego() {
     salirDeFormacion();
     salirDePanYQueso();
     salirDeDuelos();
+    salirDeCalificar();
     salirDeCenso();
     salirDeTop();
     salirDeCampeones();

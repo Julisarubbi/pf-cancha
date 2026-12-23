@@ -45,7 +45,7 @@ taller»; `js/armar-grafica.js`, `#/escala/mejor/grafica/<cuál>`): la foto en s
 acomoda con lo mismo del 11 ideal), el aro con el color del equipo, que sale solo del nombre («Racing 2001»), y el nombre abajo, en
 una placa como la del Mano a mano. El nombre se pone y se saca: en cada una, en todos los rivales o en la ronda (`placa`, sus
 colores; sin `placa`, la gráfica va tal cual). Un PNG ya hecho (un círculo sin fondo) entra como está. También se pueden subir
-varias juntas o escribir los nombres. En el círculo del medio, la gráfica llena el círculo blanco con un borde parejo y el nombre queda adentro (PF,
+varias juntas o escribir los nombres. En el círculo del medio, la gráfica llena el círculo blanco con un borde parejo y el nombre queda adentro de la barra (PF,
 23/12/2026); al viajar a la barra, el nombre es uno solo que va cambiando de tamaño. La placa termina justo donde termina el círculo y, en la barra, va más grande en
 proporción y con una línea blanca, para que se lea (`js/grafica-nombre.js`). La foto entera queda en `entera:escala:<id>`. El
 escudo de donde salen los colores (el que dice el nombre, o el club o la bandera que se elija: `de`) está a la vista (PF,
@@ -1048,7 +1048,14 @@ Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seg
 veces por segundo solo mientras el video suena, se lee su audio o se acaba de tocar algo; en pausa y sin tocar nada,
 se fijan 4 veces por segundo, y cualquier toque, tecla, ruedita o cambio del video las despierta al instante. El reloj
 se reescribe solo cuando cambia. En 5 s en pausa, la de falta pasó de 807 ms de trabajo y 300 rearmados de la página
-a 9 ms y ninguno (18/12/2026). El micrófono y el audio se apagan al salir de cada juego.
+a 9 ms y ninguno (18/12/2026). El micrófono y el audio se apagan al salir de cada juego (`salirDelJuego`, en `js/app.js`, que
+llama al `salirDe…` de cada uno: un juego nuevo se suma ahí. Hasta el 23/12/2026 faltaba Calificá, y al salir quedaban prendidos el
+micrófono y el dibujo).
+
+En la cancha, los juegos con lienzo dibujan mientras algo se mueve. Calificá, el Mano a mano, el pan y queso y el 11 ideal
+dibujaban sus 1920 × 1080 a 60 por segundo también quietos; desde el 23/12/2026, 5 s después de lo último que se tocó (lo que
+más tarda en acomodarse son 3,4) pasan a 2 por segundo, y con cualquier toque vuelven al instante (`soloSiSeMueve`, en
+`js/pantalla.js`).
 
 Mientras suena una ronda, la vista previa del tablero se dibuja 60 veces por segundo. En el iPhone, los tableros de
 1920 de ancho (campeones, carrera, falta) se ven a unos 350 puntos: si se ve a menos del 60 % del tablero, el lienzo

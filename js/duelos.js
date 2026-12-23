@@ -23,6 +23,7 @@ import { elegirColoresDe, paletaDe, coloresDeImagen } from './colores-de.js';
 import { mostrarMarca } from './marca.js';
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { soloSiSeMueve } from './pantalla.js';
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo, guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
@@ -786,13 +787,15 @@ function jugar(app, ed) {
             g.t0 = performance.now();
             pintarCostados();
         });
+    const mueve = soloSiSeMueve(4 + g.base.jugadores.length / 2); // la batería: quieto, casi no se dibuja
     const cuadro = () => {
         if (juego !== g) return;
         g.cuadro = requestAnimationFrame(cuadro);
         const lienzo = document.getElementById('tablero-vivo');
         if (!g.listo || !lienzo) return;
-        const r = rondaViva(g);
-        dibujarDuelosCancha(lienzo.getContext('2d'), (performance.now() - g.t0) / 1000, r, r.aciertos);
+        const r = rondaViva(g), t = (performance.now() - g.t0) / 1000;
+        if (!mueve(t, r)) return;
+        dibujarDuelosCancha(lienzo.getContext('2d'), t, r, r.aciertos);
     };
     g.cuadro = requestAnimationFrame(cuadro);
 }
