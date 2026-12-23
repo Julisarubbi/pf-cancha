@@ -659,16 +659,27 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
      abajo de lo que se ve del logo elegido; sin logo, abajo del de PF (o donde termina su lugar). Se arrastra en el video y
      queda ahí para todas las rondas (`pfc:camara:linea`); el botón de al lado la vuelve abajo del logo. Si al soltar la
      gráfica quedó más arriba, avisa.
-8. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
+8. **Los subtítulos del comienzo** (PF, 23/12/2026: «es lo último que me faltaría como para que quede 100% completo. Así ya no
+   tengo que volver a CapCut»; `js/subtitulos.js`): la frase con la que arranca, «¿SE VA O | SE QUEDA | DE BOCA?», y después ninguno. Se
+   escribe una vez (o se toca una ya usada en ese juego): se parte sola en líneas cortas (`partir`; con Enter, a mano) y se
+   reparte mientras la dicen, desde donde arranca el video, por lo larga que es cada una y el sonido (`repartir`). Es un reparto, no
+   un reconocimiento de voz: se ajusta estirando los bordes de la tira roja en la línea de tiempo (por el medio, todas juntas) o
+   con **Aparece acá** y **Se va acá** para la línea elegida. Como los de su CapCut, medidos en una grabación suya: Montserrat
+   ExtraBold en mayúsculas, tamaño 10, en Y 45, borde negro y sombra; el tamaño y la altura se cambian (la altura, también
+   arrastrando el texto en el video) y quedan para la próxima (`pfc:camara:texto`, con las frases por juego). Van arriba de todo,
+   no salen en el gancho y siguen a los cortes. En la ronda, `camara.subtitulos`: `lineas`, `marcas` (segundos de la cámara, una
+   más que las líneas), `tam`, `y` y `frase`. La letra va en `fonts/montserrat-subtitulos.woff2` (licencia OFL). La frase que
+   se ofrece de entrada la dice cada juego (`frase`, en `js/juegos-ronda.js`).
+9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
-9. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
+10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
    peso si la cámara grabó con más.
 
-**Cómo está ordenada.** En la compu, a la derecha: la cámara, la gráfica y el logo; lo que se usa menos va cerrado, con lo que
+**Cómo está ordenada.** En la compu, a la derecha: la cámara, la gráfica, los subtítulos y el logo; lo que se usa menos va cerrado, con lo que
 tiene puesto a la vista («Más de la cámara», «Ubicar la gráfica», «El sonido», «Corrección de color», «El video que sale»). **En el
 celular** (PF, 23/12/2026, editando desde el iPhone: «es muy difícil entender todo… yo muevo un poco y ya se me mueve el
 fotograma o la posición de la gráfica… que no esté todo tan abajo»), todo en una pantalla, como en CapCut: el video, la línea y,
-abajo, las solapas Cortar, Cámara, Gráfica, Logo y Más; ARMAR, arriba a la derecha. Nada se mueve sin querer: en el video, un
+abajo, las solapas Cortar, Cámara, Gráfica, Logo, Texto y Más; ARMAR, arriba a la derecha. Nada se mueve sin querer: en el video, un
 toque reproduce o pausa, la cámara se arrastra solo en Cámara y la gráfica solo en Gráfica; en la línea el dedo recorre (con
 envión, y dos dedos acercan o alejan) y nunca agarra un corte ni un fotograma. Para estirar un pedazo, primero se lo toca y le
 aparecen las manijas; tocar un rombo lleva a ese fotograma.

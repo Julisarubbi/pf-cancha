@@ -23,6 +23,7 @@
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
+//   frase?(r) → lo que se suele decir al comienzo, para ofrecerlo en los subtítulos (js/camara-pantalla.js),
 //   aspecto: { de(r) → lo que cambia (o null si la edición no está), trae, datos? } («Traer lo que cambié en la edición»,
 //   para una ronda ya grabada; PF, 22/12/2026: en todos los juegos. Con `datos`, el juego no tiene ediciones y trae lo que
 //   cambió en la app). Uno nuevo lo trae también }
@@ -53,6 +54,7 @@ import * as ES from './escala-video.js';
 import { prepararCategorias, dibujarCategorias, eventosCategorias, duracionCategorias, minimoRespuesta, maximoRespuesta, limitesPresentacion, limitesAparece, apareceDe, cuantosPasan, inicioVideo, tiempos, palabrasDe, placaDeRonda, VISTA, SALIDA, WOOSH, ENCUADRE } from './categorias-video.js';
 
 const decima = (x) => Math.round(x * 10) / 10;
+const mayusculaSola = (t) => String(t).toLowerCase().replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase());
 // Lo que se trae de la edición, de la pantalla de cada juego (se carga recién al tocar el botón).
 const traeDe = (modulo, funcion) => (r) => modulo().then((x) => x[funcion](r));
 const deOnce = traeDe(() => import('./panyqueso.js'), 'aspectoDeOnce');
@@ -888,6 +890,7 @@ async function aspectoDeSvsq(r) {
 }
 const svsq = {
     titulo: '¿Se va o se queda?',
+    frase: (r) => (estiloDe(r.slug)?.corto ? `¿Se va o se queda de ${mayusculaSola(estiloDe(r.slug).corto)}?` : ''), // para los subtítulos del comienzo
     // La vista previa de Rondas es el cuadro solo; el video sale sin fondo, en 1080 × 1920 (transparente o magenta en
     // 4K), con el cuadro en su escala y su altura y las caras entrando desde el borde de la pantalla (PF, 21/12/2026:
     // achicado en CapCut, quedaban cortadas en el borde del cuadro).

@@ -31,6 +31,14 @@
     font-display: swap;
     src: url('../fonts/montserrat-titulos.woff2') format('woff2');
 }
+/* Los subtítulos del comienzo (js/subtitulos.js): Montserrat 800, como los de PF en CapCut. */
+@font-face {
+    font-family: 'Montserrat Subtitulos';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/montserrat-subtitulos.woff2') format('woff2');
+}
 
 :root {
     --fondo: #0a0f0c;
@@ -2688,6 +2696,16 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-parte { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--suave); }
 .cam-parte b { color: var(--texto); }
 .cam-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Los subtítulos del comienzo: la frase, sus líneas y a cuál se le cambia el momento. */
+.cam-frase { width: 100%; box-sizing: border-box; min-height: 52px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); font: 700 16px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; resize: none; overflow: hidden; }
+.cam-frase::placeholder { text-transform: none; font-weight: 500; color: var(--apagado); }
+#cam-texto-abajo { padding: 0; }
+.cam-lineas { display: flex; flex-wrap: wrap; gap: 6px; }
+.cam-lineas .chip { display: inline-flex; align-items: baseline; gap: 7px; min-height: 40px; padding: 10px 12px; }
+.cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.cam-frases .chip { text-align: left; }
+.cam-sub-pie { line-height: 2; }
+[data-pliega="texto"] > summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cam-chips .chip { min-height: 40px; padding: 0 14px; }
 .cam-elegir + .ronda-nota { margin-top: 14px; }
 .cam-otro { display: inline-block; align-self: flex-start; }
@@ -2741,6 +2759,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-der > :not([data-en="camara"]),
   .cam-pagina[data-solapa="grafica"]:not(.ocupada) .cam-der > :not([data-en="grafica"]),
   .cam-pagina[data-solapa="logo"]:not(.ocupada) .cam-der > :not([data-en="logo"]),
+  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der > :not([data-en="texto"]),
   .cam-pagina[data-solapa="mas"]:not(.ocupada) .cam-der > :not([data-en="mas"]) { display: none; }
   .cam-der { flex: none; max-height: 38cqh; max-height: min(290px, 38vh); overflow-y: auto; gap: 8px; margin-top: 8px; padding-bottom: 8px; overscroll-behavior: contain; }
   .cam-der > * { flex: none; }
@@ -2760,7 +2779,16 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   /* La línea del logo se corre solo en su solapa: en las otras queda la raya. Las guías, donde se acomoda algo. */
   .cam-pagina:not([data-solapa="logo"]) .cam-raya :is(i, span, button) { display: none; }
   .cam-pagina:is([data-solapa="cortar"], [data-solapa="mas"]) .cam-boton-guias:not(.cam-ampliar) { display: none; }
-  .cam-solapas { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; margin: 0 -6px; border-top: 1px solid var(--borde); }
+  .cam-der [data-pliega="texto"] > summary { display: none; }
+  /* El texto, apretado: la frase, sus líneas en una fila que se desliza y los botones; el tamaño y la altura, más abajo. */
+  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-onda { height: 62px; }
+  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der { max-height: min(190px, 30vh); }
+  .cam-der [data-pliega="texto"] > .cam-adentro { padding: 8px 10px 10px; }
+  .cam-frase { min-height: 0; padding: 8px 12px; border-radius: 10px; }
+  .cam-lineas { flex-wrap: nowrap; margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cam-lineas::-webkit-scrollbar { display: none; }
+  .cam-lineas .chip { flex: none; }
+  .cam-solapas { display: grid; grid-template-columns: repeat(6, 1fr); flex: none; margin: 0 -6px; border-top: 1px solid var(--borde); }
   .cam-solapas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; padding: 0; border: 0; background: none; color: var(--apagado); font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
   .cam-solapas button[aria-selected="true"] { color: var(--queda); }
   .ocupada .cam-solapas { display: none; }
