@@ -61,6 +61,11 @@ export function esperaIdeal(r, dichos) {
 // ALEJA. En la cancha, mientras se juega (r.enVivo), no se sabe cuándo va a decir al que sigue: ahí va enseguida y espera.
 export const ENTRA = 0.8, ZOOM = 0.8, MIN = 0.3, QUEDA = 0.45, PASA = 0.6, ALEJA = 1;
 const AIRE = 0.5;
+// Los que nombra seguido (PF, 23/12/2026: «nombra muy rápido a todos… Suárez me termina apareciendo 2 segundos después»): si
+// entre uno y otro hay menos de RAPIDO, la cámara no llega a ir de a uno. Ahí los muestra juntos, y cada uno aparece justo
+// cuando lo dice. SEGUIDOS es lo menos que puede haber entre dos.
+const RAPIDO = QUEDA + PASA + MIN + 0.15; // 1,5 s
+export const SEGUIDOS = 0.1;
 const Z = 2.1;
 // Lo que hay que esperar en la cancha, desde el toque, para que la cámara vaya hasta uno que no se esperaba.
 export const VA_A_BUSCARLO = PASA + MIN;
@@ -77,23 +82,37 @@ function saleElPrimero(r, primero = Infinity) {
 export function minimoIdeal(r, antes) {
     const ultimo = tiemposIdeal(r, antes).filter((x) => Number.isFinite(x.m)).at(-1)?.m;
     if (ultimo === undefined) return (r.entra ?? 0) + ENTRA + ZOOM + MIN; // el primero: la cámara sale cuando haga falta
-    const { sale, viaje } = saleDesde(r, ultimo);
-    return sale + viaje + MIN;
+    return ultimo + SEGUIDOS;
 }
-// Por dónde va la cámara: [{ k, sale, viaje, llega, m }] (m = Infinity si todavía no lo dijo; `paso`: esperaba a ese y
+// Por dónde va la cámara: [{ k, sale, viaje, llega, m, ks?, con? }] (ks: si son varios seguidos, todos los que muestra; con: no
+// es una parada aparte, va en la del primero de esos. m = Infinity si todavía no lo dijo; `paso`: esperaba a ese y
 // nombró a otro, así que se fue sin que aparezca). Los que siguen no están.
 export function tiemposIdeal(r, marcas = r.aciertos) {
     const todos = new Set(todosIdeal(r));
     const dichos = new Set();
     const out = [];
     let ultimo, deja; // cuándo apareció el último, y cuándo se marcó que la cámara lo deja
-    const enOrden = [...(marcas ?? [])].filter((a) => todos.has(a.k)).sort((x, y) => x.momento - y.momento);
-    const primero = enOrden[0]?.momento;
-    for (const a of enOrden) {
-        if (dichos.has(a.k)) continue;
+    const enOrden = [];
+    for (const a of [...(marcas ?? [])].filter((x) => todos.has(x.k)).sort((x, y) => x.momento - y.momento)) {
+        if (enOrden.some((x) => x.k === a.k)) continue;
+        const antes = enOrden.at(-1)?.m;
+        enOrden.push({ ...a, m: antes === undefined ? Math.max(a.momento, (r.entra ?? 0) + ENTRA + ZOOM + MIN) : Math.max(a.momento, antes + SEGUIDOS) });
+    }
+    const primero = enOrden[0]?.m;
+    for (const [i, a] of enOrden.entries()) {
+        const m = a.m;
+        const junto = !r.enVivo && i > 0 && m - ultimo < RAPIDO; // va con el anterior
+        if (junto) {
+            const p = out.findLast((x) => !x.con);
+            p.ks = [...(p.ks ?? [p.k]), a.k];
+            out.push({ k: a.k, sale: p.sale, viaje: p.viaje, llega: p.llega, m, con: true });
+            dichos.add(a.k);
+            ultimo = m;
+            deja = Number.isFinite(a.pasa) ? a.pasa : undefined;
+            continue;
+        }
         const espera = esperaIdeal(r, dichos);
         const { sale, viaje } = saleDesde(r, ultimo, primero);
-        const m = Math.max(a.momento, sale + viaje + MIN);
         // Justo a tiempo, o cuando se marcó.
         const tarde = m - MIN - PASA;
         if (ultimo !== undefined && !r.enVivo) {
@@ -151,6 +170,7 @@ export function repasosIdeal(r, marcas = r.aciertos, T = tiemposIdeal(r, marcas)
     T.forEach((x, i) => {
         if (!Number.isFinite(x.m)) return;
         dichos.add(x.k);
+        if (T[i + 1]?.con) return; // viene otro pegado: todavía no
         const marcado = (marcas ?? []).find((a) => a.k === x.k)?.repaso, sigue = T[i + 1]?.sale ?? Infinity, hasta = Math.min(sigue, aleja);
         let sale;
         if (Number.isFinite(marcado)) sale = Math.max(x.m + QUEDA, marcado);
@@ -158,6 +178,9 @@ export function repasosIdeal(r, marcas = r.aciertos, T = tiemposIdeal(r, marcas)
             if (r.repasos === false || dichos.size === total || !Number.isFinite(sigue) || sigue > aleja || !cierraParte(r, dichos, x.k)) return;
             sale = Math.max(x.m + HABLA, sigue - REPASA - VISTA);
             if (sigue - sale < REPASA + 1) return;
+            // Si los acaba de mostrar a todos juntos, no hace falta.
+            const parte = parteDe(lugaresDe(r)[x.k].puesto), vistos = T.slice(0, i + 1).findLast((y) => !y.con)?.ks ?? [];
+            if (parte !== 2 && deLaParte(r, parte).every((k) => vistos.includes(k))) return;
         }
         const viaje = Math.min(REPASA, hasta - sale), parte = parteDe(lugaresDe(r)[x.k]?.puesto);
         if (viaje >= 0.3) out.push({ k: x.k, sale, viaje, ks: parte === 0 || parte === 1 ? deLaParte(r, parte) : null });
@@ -220,7 +243,7 @@ function camara(t, K, T, repasos, aleja, chico) {
         const p = K[k];
         return { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
     };
-    const paradas = [...T.map((x) => ({ ...x, foco: () => deUno(x.k) })), ...repasos.map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : C0) }))].sort((a, b) => a.sale - b.sale);
+    const paradas = [...T.filter((x) => !x.con).map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : deUno(x.k)) })), ...repasos.map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : C0) }))].sort((a, b) => a.sale - b.sale);
     // Dónde está en el momento q, si la última parada es la i: sale de donde haya quedado, aunque no hubiera llegado.
     const en = (i, q) => (i < 0 ? C0 : mezclar(en(i - 1, paradas[i].sale), paradas[i].foco(), eio(av(q, paradas[i].sale, paradas[i].viaje))));
     let i = paradas.length - 1;

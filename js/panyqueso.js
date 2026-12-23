@@ -18,7 +18,7 @@
 // o 'ideal'), con los equipos, los duelos y las fotos de ese momento.
 
 import { PIEZAS, fichasDe, FORMACIONES_PYQ, formacionPorClave, leerFormacion, letraDe, LUGAR_DT, nombreDelLugar, puestoCorto, prepararPanYQueso, dibujarPanYQuesoCancha, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
-import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, tiemposIdeal, minimoIdeal, alejaIdeal, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL } from './ideal-video.js';
+import { dibujarIdealCancha, ordenIdeal, suplentesIdeal, todosIdeal, esperaIdeal, minimoIdeal, alejaIdeal, SUPLENTES_MAX, VA_A_BUSCARLO, ALEJA, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { coloresDeEscudo } from './juntos-video.js';
@@ -841,7 +841,9 @@ function rondaViva(g) {
     const s = (h) => (h - g.t0) / 1000;
     const base = g.anota.zoom ? { ...g.base, zoom: s(g.anota.zoom) } : g.base;
     // A uno que no se esperaba (un suplente, o el primero sin haber acercado) la cámara lo va a buscar: aparece cuando llega.
-    return { ...base, aciertos: conMomentos(base, g.anota.elegidos.map((x) => ({ k: x.k, cat: x.cat, momento: s(x.hora) + (x.tarde || 0) }))), fin: g.anota.fin ? s(g.anota.fin) : Infinity };
+    let antes = -Infinity; // en el orden en que se tocaron, aunque a uno la cámara lo haya tenido que ir a buscar
+    const marcas = g.anota.elegidos.map((x) => ({ k: x.k, cat: x.cat, momento: (antes = Math.max(antes + 0.001, s(x.hora) + (x.tarde || 0))) }));
+    return { ...base, aciertos: conMomentos(base, marcas), fin: g.anota.fin ? s(g.anota.fin) : Infinity };
 }
 function tocar(e) {
     const g = juego;
@@ -867,19 +869,17 @@ function tocar(e) {
         g.anota.zoom = performance.now();
         return pintarCostados();
     }
-    // El 11 ideal: LO DIJO, el que va (cuando la cámara ya llegó a su lugar), o un suplente, cuando sea. Si todavía no se
-    // acercó, se acerca ahí.
+    // El 11 ideal: LO DIJO, el que va, o un suplente, cuando sea; seguidos, si los nombra rápido. Si todavía no se acercó, se
+    // acerca ahí.
     if (accion === 'dijo' && !fin && g.listo && !M.dos) {
         const k = Number(e.target.closest('[data-k]')?.dataset.k);
         const dichos = new Set(g.anota.elegidos.map((x) => x.k));
         if (!todosIdeal(g.base).includes(k) || dichos.has(k)) return;
-        const r = rondaViva(g);
-        const ahora = (performance.now() - g.t0) / 1000;
+        const hora = performance.now(), ultimo = g.anota.elegidos.at(-1);
         const lejos = !g.anota.zoom, otro = esperaIdeal(g.base, dichos) !== k;
-        if (ahora < (lejos || otro ? ENTRA_IDEAL : tiemposIdeal(r, r.aciertos).at(-1).llega - 0.2)) return;
-        const hora = performance.now();
+        if ((hora - g.t0) / 1000 < ENTRA_IDEAL || (ultimo && hora - ultimo.hora < 350)) return; // un doble toque sin querer no cuenta
         if (lejos) Object.assign(g.anota, { zoom: hora, zoomSolo: true });
-        g.anota.elegidos.push({ k, cat: 0, hora, tarde: lejos ? ZOOM_IDEAL + MIN_IDEAL : otro ? VA_A_BUSCARLO : 0 });
+        g.anota.elegidos.push({ k, cat: 0, hora, tarde: lejos ? ZOOM_IDEAL + MIN_IDEAL : !ultimo ? Math.max(otro ? VA_A_BUSCARLO : 0, (g.anota.zoom - hora) / 1000 + ZOOM_IDEAL + MIN_IDEAL) : otro ? VA_A_BUSCARLO : 0 });
         sonar('si');
         if (g.anota.elegidos.length === todosIdeal(g.base).length) terminar(g, true);
         return pintarCostados();

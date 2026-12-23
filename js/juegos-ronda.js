@@ -39,7 +39,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, SEGUIDOS as SEGUIDOS_IDEAL, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -534,7 +534,8 @@ const PASA_DEL_IDEAL = {
     que: 'pasa',
     rotulo: 'Pasa',
     nota: 'al que sigue',
-    tiene: (r, k) => !ultimaDelIdeal(r, k) || !estanTodos(r),
+    // Si el que sigue va pegado (los muestra juntos), no hay adónde pasar.
+    tiene: (r, k) => (ultimaDelIdeal(r, k) ? !estanTodos(r) : !tiemposIdeal(r).find((x) => x.k === r.aciertos[k + 1]?.k)?.con),
     // El viaje que sale después de que apareció este.
     tiempo: (r, k) => {
         const T = tiemposIdeal(r), i = T.findIndex((x) => x.k === r.aciertos[k]?.k && Number.isFinite(x.m));
@@ -555,7 +556,7 @@ const PASA_DEL_IDEAL = {
 const REPASO_DEL_IDEAL = {
     que: 'repaso',
     rotulo: 'Repaso',
-    tiene: (r, k) => !(ultimaDelIdeal(r, k) && estanTodos(r)) && (Number.isFinite(r.aciertos[k]?.repaso) || cierraParte(r, new Set(r.aciertos.slice(0, k).map((a) => a.k)), r.aciertos[k]?.k)),
+    tiene: (r, k) => !(ultimaDelIdeal(r, k) && estanTodos(r)) && !tiemposIdeal(r).find((x) => x.k === r.aciertos[k + 1]?.k)?.con && (Number.isFinite(r.aciertos[k]?.repaso) || cierraParte(r, new Set(r.aciertos.slice(0, k).map((a) => a.k)), r.aciertos[k]?.k)),
     tiempo: (r, k) => repasosIdeal(r).find((x) => x.k === r.aciertos[k]?.k)?.sale ?? r.aciertos[k]?.repaso,
     limites: (r, k) => {
         const T = tiemposIdeal(r), i = T.findIndex((x) => x.k === r.aciertos[k]?.k && Number.isFinite(x.m)), min = r.aciertos[k].momento + QUEDA_IDEAL;
@@ -606,7 +607,7 @@ const ideal = {
         const k = r.aciertos.indexOf(a);
         const sigue = r.aciertos[k + 1];
         const min = minimoIdeal(r, r.aciertos.slice(0, Math.max(0, k)));
-        return [min, sigue ? Math.max(min, sigue.momento - QUEDA_IDEAL - PASA_IDEAL - MIN_IDEAL) : Infinity];
+        return [min, sigue ? Math.max(min, sigue.momento - SEGUIDOS_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
     final: {

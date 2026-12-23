@@ -293,8 +293,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   no se sabe cuándo va a decir al otro. Al terminar cada parte, un repaso (PF, 23/12/2026: «antes de pasar al mediocampo se
   podría repasar cómo quedó la defensa»): la cámara se abre y muestra al arquero con toda la línea de atrás, después el
   mediocampo y, con la delantera, la cancha entera (`repasosIdeal`). Sale solo si da el tiempo; se marca con REPASO (tecla
-  R), se corre en Rondas («Repaso», `repaso` en la marca) y se apagan los que salen solos en Ajustes (`repasos: false`). El
-  orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
+  R), se corre en Rondas («Repaso», `repaso` en la marca) y se apagan los que salen solos en Ajustes (`repasos: false`). Si
+  los nombra seguido, con menos de un segundo y medio entre uno y otro, no va de a uno: la cámara los muestra juntos y cada
+  uno aparece justo cuando lo dice (PF, 23/12/2026; `ks` en `tiemposIdeal`). El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
   primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
   (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en
