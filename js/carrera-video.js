@@ -9,6 +9,7 @@
 
 import { estiloDe, marcoDe } from './estilos.js';
 import { cargarImagen } from './limpio.js';
+import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
@@ -258,7 +259,8 @@ function placa(c, t, { bg, txt, sombra, texto, tam, icono, anim, desde }) {
 // (hasta el borde del tablero): la fila mide 121 (escudo 98, aire 4, años 17 y su contorno); la placa termina en
 // TY + 217 y el tablero en TY + 370, así que arranca en TY + 233 (antes, TY + 228: quedaba 11 arriba y 21 abajo).
 const FILA_Y = 233, FLECHA = 16;
-function escudos(c, t, cc, desde, comienzos = null) {
+// `entrada`: { comienzos: [cuándo entra cada uno], dura } (ver js/ritmo.js).
+function escudos(c, t, cc, entrada) {
     const n = cc.esc.length;
     const anchoFila = n * 104 + (n - 1) * 30;
     let x = TX + TW / 2 - anchoFila / 2;
@@ -269,10 +271,10 @@ function escudos(c, t, cc, desde, comienzos = null) {
     const sube = c.measureText('2001').actualBoundingBoxAscent || 12.4;
     cc.esc.forEach((e, j) => {
         const pw = 104 + (j < n - 1 ? 30 : 0);
-        const p = avance(t, comienzos?.[j] ?? desde + 0.1 + j * 0.12, 0.35);
+        const p = avanza(t, entrada.comienzos[j], entrada.dura);
         if (p > 0) {
             c.save();
-            c.globalAlpha = p;
+            c.globalAlpha = Math.min(1, 1.5 * p);
             const cx = x + pw / 2, cy = y + 62;
             c.translate(cx, cy + 14 * (1 - p));
             const s = 0.7 + 0.3 * p;
@@ -541,7 +543,7 @@ export const TIPOS_TRANSICION = [
     { id: 'fundido', texto: 'Fundido' }
 ];
 export const transicionDe = (r) => (Object.hasOwn(TRANSICIONES, r?.transicion ?? '') ? r.transicion : 'sale');
-const ENTRA = 0.4, CORRE = 120, BANDA = 90;
+const CORRE = 120, BANDA = 90;
 
 // Cuándo aparece cada carrera: lo que se pasó en la cancha (r.pasos) o, si se corrió en Rondas, la marca «aparece» de
 // su respuesta (a.aparece). La primera no se corre: es el arranque.
@@ -559,12 +561,11 @@ export function limitesPaso(r, j) {
     const max = resp(j) !== undefined ? resp(j) - 0.35 : (p[j + 1] ?? r.final) - 0.6;
     return [min, Math.max(min, max)];
 }
-const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? TRANSICIONES[transicionDe(r)].entra : 0);
 
 // Cuándo pasa el borde derecho de la franja del barrido por el punto (x, y) del tablero, contando desde el cambio.
 const curvaBarrido = bezier(0.4, 0, 0.6, 1);
 const DIAG = H * Math.tan((14 * Math.PI) / 180);
-function pasaBarrido(x, y) {
+function pasaBarrido(x, y, dura) {
     const objetivo = (x + DIAG * (y / H) + 6) / (W + BANDA + DIAG + 12);
     let a = 0, b = 1;
     for (let n = 0; n < 24; n++) {
@@ -572,19 +573,22 @@ function pasaBarrido(x, y) {
         if (curvaBarrido(m) < objetivo) a = m;
         else b = m;
     }
-    return ((a + b) / 2) * TRANSICIONES.barrido.dura;
+    return ((a + b) / 2) * dura;
 }
-function comienzosBarrido(r, i, n) {
-    const anchoFila = n * 104 + (n - 1) * 30;
+// La fila de escudos, al ritmo del tiempo que haya hasta la respuesta (PF, 22/12/2026, como en la transferencia). En el
+// barrido, cada uno entra cuando la franja le pasa por encima.
+function entradaDeFila(r, i, n) {
+    const tipo = i > 0 ? transicionDe(r) : 'corte', p = pasosDe(r), k = ritmoDe(r, i, p);
+    if (tipo !== 'barrido') return filaDeEscudos(k, n, p[i], tipo === 'corte');
+    const anchoFila = n * 104 + (n - 1) * 30, { dura } = cambioA(k, tipo);
     const x0 = TX + TW / 2 - anchoFila / 2, y = TY + FILA_Y + 49;
-    return Array.from({ length: n }, (_, j) => pasosDe(r)[i] + pasaBarrido(x0 + j * 134 + 8, y));
+    return { comienzos: Array.from({ length: n }, (_, j) => p[i] + pasaBarrido(x0 + j * 134 + 8, y, dura)), dura: 0.2 * Math.min(1, k) };
 }
 
 // Una carrera entera, sobre el fondo ya pintado (lo de siempre: la silueta o la foto, la placa, los escudos, el sello
 // y el reloj).
 function tarjeta(c, t, r, k, i, marcas) {
     const cc = r.carreras[i];
-    const desde = entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
     figura(c, t, cc, resp);
     const z = resp?.tipo === 'si'
@@ -593,7 +597,7 @@ function tarjeta(c, t, r, k, i, marcas) {
             ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
             : { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: '¿QUIÉN ES?', tam: 30, icono: false, anim: false };
     placa(c, t, z);
-    escudos(c, t, cc, desde, transicionDe(r) === 'barrido' && i > 0 ? comienzosBarrido(r, i, cc.esc.length) : null);
+    escudos(c, t, cc, entradaDeFila(r, i, cc.esc.length));
     if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
     else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
     if (r.seg && !resp) reloj(c, Math.max(0, r.seg - Math.floor(t - pasosDe(r)[i])), r.seg, k.acento);
@@ -623,7 +627,7 @@ export function dibujarCarrera(c, t, r, marcas = r.aciertos) {
     let i = 0;
     while (i + 1 < P.length && t >= P[i + 1]) i++;
     const fin = t >= r.final;
-    const tipo = transicionDe(r), T = TRANSICIONES[tipo];
+    const tipo = transicionDe(r), T = { ...TRANSICIONES[tipo], ...(fin ? null : cambioA(ritmoDe(r, i, P), tipo)) }; // al resultado, siempre igual
     // Cuánto va del cambio: desde que aparece esta carrera (si no es la primera) o desde el resultado.
     const cambio = fin ? t - r.final : i > 0 ? t - P[i] : Infinity;
     const enCambio = cambio < T.dura;
@@ -650,12 +654,12 @@ export function dibujarCarrera(c, t, r, marcas = r.aciertos) {
     if (tipo !== 'sale' || !enCambio || cambio >= T.entra) {
         const e = cambio - T.entra;
         if (fin) final(c, t - T.entra, r, k, marcas);
-        else if (tipo === 'sale' && i > 0 && e < ENTRA) {
-            const q = easeOut(e / ENTRA);
+        else if (tipo === 'sale' && i > 0 && e < T.llega) {
+            const q = T.curva(e / T.llega);
             const v = capa(t, r, k, i, marcas, false, 1);
             c.save();
             c.setTransform(1, 0, 0, 1, 0, 0);
-            c.globalAlpha *= q;
+            c.globalAlpha *= easeOut(e / T.aclara);
             c.drawImage(v, CORRE * (1 - q) * EX, 0);
             c.restore();
         } else tarjeta(c, t, r, k, i, marcas);

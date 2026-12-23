@@ -11,15 +11,16 @@
 // La grilla siempre va pareja (PF: «13: 4 arriba, 5 en el centro y 4 abajo»): ver filasParejas.
 //
 // La ronda trae: jugadores [{ id, nombre, foto }] en el orden en que se preguntan (la foto, la gráfica entera del taller),
-// aciertos [{ k, cat, momento, aparece? }] (k: el jugador; cat: la nota, de 0 a 10 para 1 a 11, y 11 sin nota; aparece:
-// cuándo entra, si se eligió), consigna [renglones], placa { fondo, letra } (y tonos, si se cambió en Rondas), desde
+// aciertos [{ k, cat, momento, aparece? }] (k: el jugador; cat: la nota, de 0 a 10 para 1 a 11, y 11 sin nota; con medio
+// punto, medio más: 6.5 es un 7,5; aparece: cuándo entra, si se eligió), promedio (si al final sale el promedio), consigna [renglones], placa { fondo, letra } (y tonos, si se cambió en Rondas), desde
 // (cuándo arranca la presentación; null, sola), presentacion (los ids que pasan; si no está, los `pasan` que siguen al
 // primero), cierra (cuándo va a su lugar el último, si se eligió), ordenar, filas (0 o nada: automático) y fin (cuándo
 // terminó). `vivo`: se está jugando en la cancha.
 
 import { cargarFuente, MAGENTA, ANCHO, ALTO, T, seg, CX, GRANDE, FUERA_D, FUERA_I, tramo, suave, xPresentacion, entraPrimero } from './motor-magenta.js';
 
-const NUMEROS = '"Montserrat Numeros", Montserrat, "Plus Jakarta Sans", sans-serif';
+// La coma de los medios puntos sale de la de los títulos (la de los números trae solo los dígitos).
+const NUMEROS = '"Montserrat Numeros", "Montserrat Titulos", Montserrat, "Plus Jakarta Sans", sans-serif';
 const TITULOS = '"Montserrat Titulos", Montserrat, "Plus Jakarta Sans", sans-serif';
 const PLACAS = '"Alfa Slab One", Rockwell, Georgia, serif';
 export const PLACA_NORMAL = { fondo: '#22336F', letra: '#FFFFFF' };
@@ -31,6 +32,11 @@ export const placaDe = (r) => Object.fromEntries(Object.entries(PLACA_NORMAL).ma
 export const SIN_NOTA = 11;
 export const NOTAS = [...Array.from({ length: 11 }, (_, i) => String(i + 1)), 'SIN NOTA'];
 export const valorDe = (cat) => (cat >= 0 && cat < SIN_NOTA ? cat + 1 : null);
+// Los medios puntos (PF, 22/12/2026; «siete y medio»): del 1,5 al 10,5. `conMedio` le pone el medio a una nota, o se lo
+// saca si ya lo tenía; null: a esa no se le puede (un 11, o sin nota).
+export const tieneMedio = (cat) => cat >= 0 && cat < SIN_NOTA && cat % 1 !== 0;
+export const conMedio = (cat) => (tieneMedio(cat) ? Math.floor(cat) : cat >= 0 && cat <= SIN_NOTA - 2 ? cat + 0.5 : null);
+export const textoDeNota = (cat) => (valorDe(cat) === null ? 'SIN NOTA' : String(valorDe(cat)).replace('.', ','));
 export const colorDeNota = (cat) => {
     const n = valorDe(cat);
     return n === null ? '#FFFFFF' : n >= 7 ? '#17F03A' : n >= 4 ? '#FFE100' : '#FF1744';
@@ -130,7 +136,7 @@ export const ELIGE_MIN = 0.1; // lo menos entre que llega al centro y la nota
 const QUEDA_MIN = 0.25; // lo menos que se ve la nota en grande
 export const ENTRE = QUEDA_MIN + DEJA + CRUZA + ELIGE_MIN; // entre una nota y la siguiente
 const ESPERA = 1; // sin elegir, el primero llega al centro 1 s antes de su nota
-const ORDENA = 0.8, ANTES_DE_ORDENAR = 0.6;
+const ORDENA = 0.8, ANTES_DE_ORDENAR = 0.6, MAS_CON_PROMEDIO = 0.4;
 export const AL_FINAL = 2.2; // lo que queda la grilla final
 const finito = (x) => Number.isFinite(x) && x < 1e8; // 1e9: todavía sin marcar (en cargar video)
 
@@ -189,10 +195,13 @@ export function tiempos(r, marcas = r.aciertos) {
     for (const x of J) x.puesto = x.va + VA;
     return { desde, pasan, lista: lista.slice(0, pasan), J, orden, cerrada };
 }
+// El promedio, arriba de la grilla final, si la edición lo pide: sale cuando ya quedaron acomodados.
+const conPromedio = (r, X) => (r.promedio === true && finito(X.orden) ? promedioDe(X.J.filter((x) => finito(x.m))) : null);
+const salePromedio = (r, X) => X.orden + (r.ordenar === false ? 0 : ORDENA) + 0.05;
 // Hasta cuándo se mueve algo, y lo que queda quieta la grilla final.
 export function finCalificar(r) {
     const X = tiempos(r);
-    return Math.max(finito(X.orden) ? X.orden + (r.ordenar === false ? 0 : ORDENA) + AL_FINAL : 0, finito(r.fin) ? r.fin : 0);
+    return Math.max(finito(X.orden) ? X.orden + (r.ordenar === false ? 0 : ORDENA) + AL_FINAL + (conPromedio(r, X) ? MAS_CON_PROMEDIO : 0) : 0, finito(r.fin) ? r.fin : 0);
 }
 // Cuándo termina una ronda en la que todos tienen nota: cuando quedaron ordenados.
 export const finCompleto = (r, marcas) => tiempos({ ...r, fin: Infinity }, marcas).orden + ORDENA;
@@ -237,6 +246,7 @@ export function eventosCalificar(r) {
         if (finito(x.m)) ev.push({ tipo: 'pop', t: x.m });
     }
     if (finito(X.orden) && r.ordenar !== false) ev.push({ tipo: 'otra', t: X.orden + 0.1 });
+    if (conPromedio(r, X) !== null) ev.push({ tipo: 'pop', t: salePromedio(r, X) });
     return ev.sort((a, b) => a.t - b.t);
 }
 
@@ -308,11 +318,16 @@ function placa(c, nombre, x, y, esc, alfa, P) {
     c.fillText(texto, x, y + c.measureText('H').actualBoundingBoxAscent / 2);
     c.restore();
 }
-function numero(c, cat, x, y, tam) {
+// `cabe`: el ancho que puede ocupar (un 10,5 es más ancho que el círculo: se achica).
+function numero(c, cat, x, y, tam, cabe = Infinity) {
     if (tam <= 1) return;
-    const n = valorDe(cat);
+    const n = valorDe(cat), s = n === null ? '–' : textoDeNota(cat);
     c.save();
     c.font = `900 ${tam}px ${n === null ? TITULOS : NUMEROS}`;
+    if (tieneMedio(cat)) {
+        const ancho = c.measureText(s).width;
+        if (ancho > cabe) c.font = `900 ${(tam *= cabe / ancho)}px ${NUMEROS}`;
+    }
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     c.lineJoin = 'round';
@@ -320,7 +335,7 @@ function numero(c, cat, x, y, tam) {
     c.shadowBlur = tam * 0.14 * escalaDe(c);
     c.strokeStyle = '#000000';
     c.lineWidth = tam * 0.2;
-    const s = n === null ? '–' : String(n), yy = y + tam * 0.35;
+    const yy = y + tam * 0.35;
     c.strokeText(s, x, yy);
     c.shadowColor = 'transparent';
     c.fillStyle = colorDeNota(cat);
@@ -380,8 +395,37 @@ function escena(c, t, r, marcas, { derecha = FUERA_D, izquierda = FUERA_I } = {}
         }
         circulo(c, j, px, py, d);
         placa(c, String(j?.nombre ?? '').toUpperCase(), px, py + d / 2 - 8 * (d / GRANDE), d / GRANDE, 1 - tramo(v, 0, 0.34), P);
-        if (tieneNota && t >= x.m) numero(c, x.cat, px, py, d * lerp(0.46, 0.6, v) * salto((t - x.m) / 0.28));
+        if (tieneNota && t >= x.m) numero(c, x.cat, px, py, d * lerp(0.46, 0.6, v) * salto((t - x.m) / 0.28), d * 0.86);
     }
+    const p = conPromedio(r, X), desde = p === null ? 0 : salePromedio(r, X);
+    if (p !== null && t >= desde) {
+        const arriba = Math.min(...final.map((g) => g.y - g.d / 2));
+        promedio(c, p, CX, arriba - 50, salto((t - desde) / 0.28));
+    }
+}
+// «PROMEDIO 7,3»: la palabra en blanco y el número con el color de su nota.
+function promedio(c, valor, x, y, esc) {
+    const partes = [['PROMEDIO', `900 46px ${TITULOS}`, '#FFFFFF', 9], [conComa(Math.round(valor * 10) / 10), `900 84px ${NUMEROS}`, colorDeNota(Math.round(valor * 10) / 10 - 1), 15]];
+    const aire = 18;
+    c.save();
+    c.translate(x, y);
+    c.scale(esc, esc);
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.lineJoin = 'round';
+    c.strokeStyle = '#000000';
+    const anchos = partes.map(([s, f]) => ((c.font = f), c.measureText(s).width));
+    let px = -(anchos[0] + aire + anchos[1]) / 2;
+    partes.forEach(([s, f, color, linea], i) => {
+        c.font = f;
+        c.lineWidth = linea;
+        const py = c.measureText('0').actualBoundingBoxAscent / 2;
+        c.strokeText(s, px, py);
+        c.fillStyle = color;
+        c.fillText(s, px, py);
+        px += anchos[i] + aire;
+    });
+    c.restore();
 }
 
 // ---------- La cancha: 1920 × 1080, para jugar acostado ----------

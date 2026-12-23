@@ -15,7 +15,7 @@
 // almacén de fotos, con la clave calificar:<edición>:<jugador>. Cada hincha queda como ronda (juego 'calificar'), con los
 // jugadores y sus gráficas de ese momento.
 
-import { prepararCalificar, dibujarCalificarCancha, tiempos, conMomentos, finCompleto, listaPresentacion, promedioDe, conComa, resumenDeNotas, colorBoton, grillaDe, NOTAS, SIN_NOTA, PLACA_NORMAL, CRUZA } from './calificar-video.js';
+import { prepararCalificar, dibujarCalificarCancha, tiempos, conMomentos, finCompleto, listaPresentacion, promedioDe, conComa, resumenDeNotas, colorBoton, conMedio, tieneMedio, textoDeNota, valorDe, grillaDe, NOTAS, SIN_NOTA, PLACA_NORMAL, CRUZA } from './calificar-video.js';
 import { jugadoresDelTaller, graficaDelTaller, ajustadosDesdeJuego } from './taller.js';
 import { pantallasDeGraficas, arrastrarFilas } from './graficas-edicion.js';
 import { placaDeColores } from './duelos-video.js';
@@ -74,6 +74,7 @@ export function edicionLimpia(ed) {
         placa: placaLimpia(ed.placa),
         pasan: Number.isFinite(pasan) ? Math.max(PASAN.min, Math.min(PASAN.max, pasan)) : PASAN.normal,
         ordenar: ed.ordenar !== false,
+        promedio: ed.promedio === true, // al final, el promedio arriba de la grilla
         filas: Math.max(0, Math.min(6, filas)),
         fecha: Number(ed.fecha) || Date.now()
     };
@@ -121,6 +122,7 @@ function rondaDe(ed, fotos) {
         placa: ed.placa,
         pasan: ed.pasan,
         ordenar: ed.ordenar,
+        promedio: ed.promedio,
         filas: ed.filas,
         aciertos: [],
         desde: 0,
@@ -132,13 +134,13 @@ function rondaDe(ed, fotos) {
 export async function aspectoDeCalificar(r) {
     const ed = edicionDe(r.edicion);
     if (!ed) return null;
-    const { jugadores, consigna, placa, ordenar, filas } = rondaDe(ed, await fotosDe(ed.id));
+    const { jugadores, consigna, placa, ordenar, promedio, filas } = rondaDe(ed, await fotosDe(ed.id));
     return {
         jugadores: (r.jugadores ?? []).map((j) => {
             const n = jugadores.find((x) => x.id === j.id);
             return n ? { ...n, nombre: n.nombre || j.nombre, foto: n.foto ?? j.foto } : j;
         }),
-        consigna, placa, ordenar, filas, tonos: undefined
+        consigna, placa, ordenar, promedio, filas, tonos: undefined
     };
 }
 
@@ -226,7 +228,7 @@ function pantallaEdiciones(app) {
 const referencias = new Map();
 let vistaEstado = 'nota'; // la vista previa: 'presentacion', 'nota' o 'final'
 // Las notas de muestra de la vista previa.
-const MUESTRA = [9, 3, 7, 10, 8, 5, 6, 11, 4, 2];
+const MUESTRA = [9, 3, 7.5, 10, 8, 5, 6, 11, 4, 2];
 function pantallaEdicion(app, ed0) {
     let fotos = new Map();
     let turno = 0;
@@ -281,6 +283,7 @@ function pantallaEdicion(app, ed0) {
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>4</span>La grilla</h2></div>
       <div class="filtros"><button type="button" class="chip${ed.ordenar ? ' activo' : ''}" data-ordenar="1">Al final, de mayor a menor</button><button type="button" class="chip${ed.ordenar ? '' : ' activo'}" data-ordenar="0">Como salieron</button></div>
+      <div class="filtros"><button type="button" class="chip${ed.promedio ? ' activo' : ''}" data-promedio aria-pressed="${ed.promedio}">Al final, el promedio arriba</button></div>
       <div class="pyq-pares"><span>Filas</span><button class="chip" data-filas="-1" aria-label="Una menos"${ed.filas ? '' : ' disabled'}>−</button><b class="calificar-filas">${ed.filas || 'Auto'}</b><button class="chip" data-filas="1" aria-label="Una más"${ed.filas >= Math.min(6, Math.max(1, n)) ? ' disabled' : ''}>+</button></div>
       <p class="cat-bloque-nota">${n > 1 ? `Los ${n} van ${reparto.length > 1 ? `en ${reparto.length} filas: ${reparto.join(' + ')}` : 'en una fila'}. ` : ''}En automático se reparten parejo, lo más grande que entren.</p>
     </section>
@@ -403,6 +406,7 @@ function pantallaEdicion(app, ed0) {
         if (d.ajustar) return ajustar(ed0.id, d.ajustar, decir);
         if (d.pasan) return cambiar((ed) => (ed.pasan = Math.max(0, Math.min(PASAN.max, Math.min(ed.pasan, Math.max(0, ed.jugadores.length - 1)) + Number(d.pasan)))), 'presentacion');
         if (d.ordenar) return cambiar((ed) => (ed.ordenar = d.ordenar === '1'), 'final');
+        if (d.promedio !== undefined) return cambiar((ed) => (ed.promedio = !ed.promedio), 'final');
         if (d.filas) {
             // De «Auto», más filas arranca en una más que las que van ahora; una menos que 1 vuelve a «Auto».
             return cambiar((ed) => {
@@ -581,6 +585,16 @@ function tocar(e) {
         if (g.anota.notas.length === n) terminar(g, true);
         return pintarCostados();
     }
+    // «Siete… y medio»: el medio punto va a la última nota, y con otro toque se saca. Al terminar, mientras la ronda no
+    // se guardó (el último también puede ser «y medio»).
+    const ultima = g.anota.notas.at(-1);
+    if (accion === 'medio' && ultima && conMedio(ultima.cat) !== null && !g.anota.ronda?.id) {
+        ultima.cat = conMedio(ultima.cat);
+        const suya = g.anota.aciertos?.at(-1);
+        if (suya) suya.cat = ultima.cat;
+        if (fin) anotarResultado(resumenDeNotas(g.anota.notas, n));
+        return pintarCostados();
+    }
     if (accion === 'volver' && !fin && g.anota.notas.length) {
         g.anota.notas.pop();
         deshacerSonido();
@@ -637,11 +651,13 @@ function pintarCostados() {
 <a class="cuadrado" href="#/calificar/${g.ed.id}" aria-label="Volver a la edición">${flecha}</a>
 <p class="tanteo bien">${k}/${n}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
     let der;
+    const ultima = g.anota.notas.at(-1), puedeMedio = Boolean(ultima) && conMedio(ultima.cat) !== null;
+    const medio = `<button class="calificar-medio${tieneMedio(ultima?.cat) ? ' puesto' : ''}" data-accion="medio"${puedeMedio ? '' : ' disabled'}>${puedeMedio ? `${textoDeNota(Math.floor(ultima.cat))} ` : ''}Y MEDIO</button>`;
     if (fin) {
         const p = promedioDe(g.anota.notas);
-        der = `<p class="formacion-cuenta"><b>${p === null ? 'TERMINÓ' : 'PROMEDIO'}</b> <span>${p === null ? '' : conComa(p)}</span></p><span class="relleno"></span><div class="formacion-botones"><button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button></div>`;
+        der = `<p class="formacion-cuenta"><b>${p === null ? 'TERMINÓ' : 'PROMEDIO'}</b> <span>${p === null ? '' : conComa(p)}</span></p>${puedeMedio && !ronda?.id ? medio : ''}<span class="relleno"></span><div class="formacion-botones"><button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button></div>`;
     } else {
-        der = `<p class="formacion-cuenta calificar-quien"><b>${esc(g.base.jugadores[k]?.nombre ?? '')}</b> <span>${Math.min(k + 1, n)}/${n}</span></p><div class="calificar-notas espera">${NOTAS.map((t, cat) => `<button data-accion="nota" data-cat="${cat}" style="--club:${colorBoton(cat)}"${g.listo ? '' : ' disabled'}${cat === SIN_NOTA ? ' class="sin"' : ''}>${cat === SIN_NOTA ? 'SIN<br>NOTA' : t}</button>`).join('')}</div><div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
+        der = `<p class="formacion-cuenta calificar-quien"><b>${esc(g.base.jugadores[k]?.nombre ?? '')}</b> <span>${Math.min(k + 1, n)}/${n}</span></p><div class="calificar-notas espera">${NOTAS.map((t, cat) => `<button data-accion="nota" data-cat="${cat}" style="--club:${colorBoton(cat)}"${g.listo ? '' : ' disabled'}${cat === SIN_NOTA ? ' class="sin"' : ''}>${cat === SIN_NOTA ? 'SIN<br>NOTA' : t}</button>`).join('')}</div>${medio}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
     }
     document.getElementById('der').innerHTML = der;
 }
@@ -659,6 +675,7 @@ function guardarLaRonda(g) {
         const toque = seg(x.hora);
         return { k: x.k, cat: x.cat, toque, momento: toque - ADELANTO, movido: false };
     }), true);
+    a.aciertos = aciertos;
     const completo = aciertos.length === base.jugadores.length;
     const fin = completo ? Math.round(finCompleto(base, aciertos) * 1000) / 1000 : seg(a.fin);
     const eventos = (p?.eventos ?? []).map((e) => ({ ...e }));
@@ -696,7 +713,7 @@ function prepararPista(g) {
 
 // ---------- Cargar un video ya grabado ----------
 // La pantalla de js/cargar-video.js, con los jugadores en orden: en cada uno se toca la nota que dijo el hincha (1 a 9, 0
-// para el 10, O para el 11 y S sin nota). Con A se marca cuándo entra (en el primero, cuándo arranca la presentación);
+// para el 10, O para el 11 y S sin nota; la coma le pone el medio punto a la última). Con A se marca cuándo entra (en el primero, cuándo arranca la presentación);
 // sin marcarlo, entra solo.
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'O', 'S'];
 async function cargarVideo(app, ed) {
@@ -715,6 +732,8 @@ async function cargarVideo(app, ed) {
         queAparece: 'el jugador',
         botones: NOTAS.map((t, cat) => ({ cat: String(cat), texto: t, color: colorBoton(cat), letra: '#0A0F0C', tecla: TECLAS[cat] })),
         clase: 'fv-notas',
+        // «Y medio»: a la última nota que se marcó.
+        medio: { texto: 'Y MEDIO', tecla: ',', de: (tipo) => (conMedio(Number(tipo)) === null ? null : String(conMedio(Number(tipo)))), boton: (tipo) => (valorDe(Number(tipo)) === null ? null : { texto: textoDeNota(Number(tipo)), color: colorBoton(Number(tipo)) }) },
         termina: true,
         tablero: { ancho: 1920, alto: 1080 },
         textos: {

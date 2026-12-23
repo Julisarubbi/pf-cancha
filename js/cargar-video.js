@@ -21,6 +21,9 @@
 //   queAparece: 'la carrera',            lo que aparece de cada uno (null: sin APARECE; el que sigue sale con la
 //                                        respuesta anterior, como en ¿Se va o se queda?)
 //   botones: [{ cat, texto, color, tecla, letra }],   letra: el color del texto (opcional; de entrada, blanco)
+//   medio: { texto, tecla, de(cat), boton(cat) }  un botón que le cambia algo a la última marca (el medio punto de
+//                                        «Calificá»): de(cat) da su nueva cat (null: a esa no se puede) y boton(cat), cómo
+//                                        se ve (opcional).
 //   clase                                la clase de la caja de los botones, si van de otra manera (opcional)
 //   elegir: { texto(j), detalle(j), color(j) }  en vez de uno por uno en orden: un botón por cada uno, y se toca el que
 //                                        nombró el hincha, en cualquier orden y los que sean (Los últimos 7
@@ -67,7 +70,7 @@ const CUADRO_V = 1 / 60;
 const PEGADA = 0.15; // con `libre`, lo menos entre dos marcas
 const VENTANAS_V = [2, 4, 8, 16, 32, 64];
 const PESADO_V = 1.5e9;
-const botonDe = (cat) => fv?.motor.botones.find((b) => b.cat === cat) ?? { color: '#888', texto: '' };
+const botonDe = (cat) => fv?.motor.botones.find((b) => b.cat === cat) ?? fv?.motor.medio?.boton(cat) ?? { color: '#888', texto: '' };
 const iconoPlayV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 const iconoPausaV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
@@ -121,7 +124,7 @@ function ponerBorradorV(b) {
     fv.carteles = fv.motor.cartel && Array.isArray(b.carteles) ? fv.motor.cartel.limpiar(b.carteles) : [];
     // Las marcas de antes de que el juego tuviera su propio panel, si el motor las sabe leer (`libre.deAntes`).
     const suyas = libre?.deAntes ? b.marcas.map((m) => (m.tipo === 'libre' ? m : { ...m, k: 0, tipo: 'libre', d: libre.deAntes(m) })) : b.marcas;
-    const bien = suyas.filter((m) => Number.isFinite(m.momento) && (libre ? m.tipo === 'libre' && m.d && libre.sirve(m) : fv.motor.botones.some((x) => x.cat === m.tipo)));
+    const bien = suyas.filter((m) => Number.isFinite(m.momento) && (libre ? m.tipo === 'libre' && m.d && libre.sirve(m) : fv.motor.botones.some((x) => x.cat === m.tipo) || fv.motor.medio?.boton(m.tipo)));
     if (libre) fv.marcas = bien.map(({ nombre, ...m }) => m).sort((x, y) => x.momento - y.momento);
     else fv.marcas = bien.map(({ nombre, ...m }) => (fv.motor.elegir ? { ...m, k: fv.lista.findIndex((j) => j.nombre === nombre) } : m)).filter((m, i) => m.k >= 0 && m.k < n && (fv.motor.elegir || m.k === i));
     fv.aparece = Object.fromEntries(Object.entries(b.aparece ?? {}).filter(([k, t]) => Number(k) < n && Number.isFinite(t)));
@@ -314,6 +317,14 @@ function marcarV(tipo) {
     if (t < minimo) return avisarV(`La respuesta tiene que ir después de que aparece ${fv.motor.queAparece} y de la respuesta anterior.`);
     fv.marcas.push({ k, tipo, momento: t });
     tocoV(`[data-cat="${tipo}"]`);
+    pintarMarcasV();
+}
+// Con `medio`: se lo pone a la última marca, o se lo saca.
+function medioV() {
+    const ultima = fv.marcas.at(-1), nueva = ultima ? fv.motor.medio?.de(ultima.tipo) : null;
+    if (nueva === null || nueva === undefined) return;
+    ultima.tipo = nueva;
+    tocoV('#fv-medio');
     pintarMarcasV();
 }
 // Con `elegir`: el hincha nombró al k (en cualquier orden). Va después de la marca anterior, como las demás.
@@ -552,6 +563,9 @@ function teclasVideo(e) {
     } else if ((k === 'p' || k === 'P') && fv.motor.presentacion) {
         e.preventDefault();
         arrancaPresentacionV();
+    } else if (k === fv.motor.medio?.tecla) {
+        e.preventDefault();
+        medioV();
     } else if ((k === 't' || k === 'T') && fv.motor.termina) {
         e.preventDefault();
         terminaV();
@@ -863,6 +877,12 @@ function pintarMarcasV() {
     if (ap) ap.disabled = k >= n || !fv.video;
     const te = document.getElementById('fv-termina');
     if (te) te.disabled = !fv.video;
+    const me = document.getElementById('fv-medio');
+    if (me) {
+        const u = fv.marcas.at(-1), a = u ? fv.motor.medio.de(u.tipo) : null;
+        me.disabled = !fv.video || a === null;
+        me.querySelector('span').textContent = a === null ? fv.motor.medio.texto : `${botonDe(u.tipo).texto} → ${botonDe(a).texto}`;
+    }
     for (const b of document.querySelectorAll('[data-momento]')) {
         b.disabled = !fv.video;
         b.classList.toggle('puesto', Number.isFinite(fv.momentos?.[b.dataset.momento]?.t));
@@ -1049,7 +1069,8 @@ function pintarPantallaVideo() {
         ${M.libre ? '<div id="fv-libre"></div>' : M.elegir
             ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
             : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
-        ${M.momentos?.length || M.cartel || M.termina ? `<div class="fv-momentos">
+        ${M.momentos?.length || M.cartel || M.termina || M.medio ? `<div class="fv-momentos">
+          ${M.medio ? `<button class="ronda-chico cat-aparece" data-accion="medio" id="fv-medio"><span>${esc(M.medio.texto)}</span> <kbd>${M.medio.tecla}</kbd></button>` : ''}
           ${(M.momentos ?? []).map((x) => `<button class="ronda-chico cat-aparece" data-momento="${x.id}" title="${esc(x.que ?? '')}">${esc(x.texto)} <kbd>${x.tecla}</kbd></button>`).join('')}
           ${M.cartel ? `<button class="ronda-chico cat-aparece" data-accion="cartel" id="fv-cartel" title="${esc(M.cartel.que ?? '')}"><i></i><span>${esc(M.cartel.texto.sale)}</span> <kbd>${M.cartel.tecla}</kbd></button>` : ''}
           ${M.termina ? '<button class="ronda-chico cat-aparece" data-accion="termina" id="fv-termina">TERMINÓ <kbd>T</kbd></button>' : ''}
@@ -1148,6 +1169,7 @@ function pintarPantallaVideo() {
         else if (accion === 'ver') return cambiarSoloSonido();
         else if (accion === 'aparece') apareceV();
         else if (accion === 'termina') terminaV();
+        else if (accion === 'medio') medioV();
         else if (accion === 'cartel') cartelV();
         else if (accion === 'deshacer') deshacerV();
         else if (accion === 'cambiar') {

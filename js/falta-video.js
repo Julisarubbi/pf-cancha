@@ -17,6 +17,7 @@
 // aciertos: [{ k, tipo: 'si' | 'no' | 'tiempo', momento }].
 
 import { cargarImagen } from './limpio.js';
+import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
@@ -359,7 +360,8 @@ function signo(c, cx, cy, q) {
 // (hasta el borde del tablero): la fila mide 121 (escudo 98, aire 4, años 17 y su contorno); la placa termina en
 // TY + 217 y el tablero en TY + 370, así que arranca en TY + 233 (antes, TY + 228: quedaba 11 arriba y 21 abajo).
 const FILA_Y = 233, FLECHA = 16;
-function escudos(c, t, cc, desde, resp, comienzos = null) {
+// `entrada`: { comienzos: [cuándo entra cada uno], dura } (ver js/ritmo.js); sin ella, los tiempos de antes.
+function escudos(c, t, cc, desde, resp, entrada = null) {
     const n = cc.esc.length;
     const anchoFila = n * 104 + (n - 1) * 30;
     let x = TX + TW / 2 - anchoFila / 2;
@@ -370,10 +372,10 @@ function escudos(c, t, cc, desde, resp, comienzos = null) {
     const sube = c.measureText('2001').actualBoundingBoxAscent || 12.4;
     cc.esc.forEach((e, j) => {
         const pw = 104 + (j < n - 1 ? 30 : 0);
-        const p = avance(t, comienzos?.[j] ?? desde + 0.1 + j * 0.12, 0.35);
+        const p = entrada ? avanza(t, entrada.comienzos[j], entrada.dura) : avance(t, desde + 0.1 + j * 0.12, 0.35);
         if (p > 0) {
             c.save();
-            c.globalAlpha *= p;
+            c.globalAlpha *= entrada ? Math.min(1, 1.5 * p) : p;
             const cx = x + pw / 2, cy = y + 62;
             c.translate(cx, cy + 14 * (1 - p));
             const s = 0.7 + 0.3 * p;
@@ -745,12 +747,18 @@ function pasaBarrido(x, y, dura = TRANSICIONES.barrido.dura) {
     }
     return ((a + b) / 2) * dura;
 }
-function comienzosBarrido(r, i, n) {
-    const anchoFila = n * 104 + (n - 1) * 30;
-    const x0 = TX + TW / 2 - anchoFila / 2, y = TY + FILA_Y + 49;
-    return Array.from({ length: n }, (_, j) => pasosDe(r)[i] + pasaBarrido(x0 + j * 134 + 8, y));
-}
 const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? TRANSICIONES[transicionDe(r)].entra : 0);
+// El ritmo de la transferencia, en ¿Qué equipo falta? y en ¿Quién es? (PF, 22/12/2026): el cambio de tablero y la fila de
+// escudos se acomodan al tiempo que haya hasta la respuesta. En el barrido, cada escudo entra cuando la franja le pasa
+// por encima.
+const ritmoFila = (r, i, tipo) => cambioA(ritmoDe(r, i, pasosDe(r)), tipo);
+function entradaDeFila(r, i, n) {
+    const tipo = i > 0 ? transicionDe(r) : 'corte', p = pasosDe(r), k = ritmoDe(r, i, p);
+    if (tipo !== 'barrido') return filaDeEscudos(k, n, p[i], tipo === 'corte');
+    const anchoFila = n * 104 + (n - 1) * 30, { dura } = cambioA(k, tipo);
+    const x0 = TX + TW / 2 - anchoFila / 2, y = TY + FILA_Y + 49;
+    return { comienzos: Array.from({ length: n }, (_, j) => p[i] + pasaBarrido(x0 + j * 134 + 8, y, dura)), dura: 0.2 * Math.min(1, k) };
+}
 
 // Una carrera entera, sobre el fondo ya pintado.
 function tarjeta(c, t, r, k, i, marcas) {
@@ -763,8 +771,7 @@ function tarjeta(c, t, r, k, i, marcas) {
         ? { bg: '#0b0b0b', txt: '#ffffff', sombra: k.acento, texto: 'DEJALO EN LOS COMENTARIOS', tam: 24, icono: true, anim: true, desde: resp.momento }
         : { bg: k.placa, txt: k.placaTxt, sombra: k.placaSombra, texto: cc.placa, tam: cc.placa.length > 16 ? 28 : cc.placa.length > 12 ? 31 : 34, icono: false, anim: false };
     placa(c, t, z);
-    // En el barrido, cada escudo entra cuando la franja le pasa por encima (de izquierda a derecha).
-    escudos(c, t, cc, desde, resp, transicionDe(r) === 'barrido' && i > 0 ? comienzosBarrido(r, i, cc.esc.length) : null);
+    escudos(c, t, cc, desde, resp, entradaDeFila(r, i, cc.esc.length));
     if (resp?.tipo === 'si') sello(c, t, '¡ACERTÓ!', '#19e065', resp.momento);
     else if (resp?.tipo === 'tiempo') sello(c, t, '¡TIEMPO!', '#ffb020', resp.momento);
     if (r.seg && !resp && t >= desde) reloj(c, Math.max(0, r.seg - Math.floor(t - pasosDe(r)[i])), r.seg, k.acento);
@@ -810,7 +817,7 @@ export const dibujarFalta = (c, t, r, marcas = r.aciertos) => dibujarTablero(c, 
 // Lo de este motor: cada carrera (tarjeta) y el resultado (final). Los otros juegos de ediciones («Adivinar el jugador
 // por su carrera», «Adivinar la transferencia») dibujan con lo mismo (fondo, marco, transiciones, placa, reloj) pero
 // con sus propias piezas: dibujarTablero(c, t, r, marcas, { tarjeta, final }), en js/quien-video.js y js/pase-video.js.
-const FALTA = { tarjeta: (...a) => tarjeta(...a), final: (...a) => final(...a) };
+const FALTA = { ritmo: ritmoFila, tarjeta: (...a) => tarjeta(...a), final: (...a) => final(...a) };
 // Los colores de la carrera j: los propios del jugador, si tiene, o los de la edición (k).
 const kDe = (r, j, k) => (r.carreras[j]?.estilo ? estiloDe(deCarrera(r, r.carreras[j])) : k);
 // El fondo ya pintado de la carrera j (con j < 0, el del resultado) en el segundo t: si acertó y tiene fondo del ACERTÓ,
@@ -936,6 +943,6 @@ export function dibujarTablero(c, t, r, marcas, piezas) {
 export const piezas = {
     W, H, EX, EY, TX, TY, TW, TH, FILA_Y,
     avance, easeOut, rebote, bezier, conEspacio, anchoTexto, inclinado, textoCentrado, placa, sello, reloj, corto,
-    escudos, cajaFoto, entraDesde, finalCon, pasaBarrido, transicionDe,
+    escudos, entradaDeFila, ritmoFila, cajaFoto, entraDesde, finalCon, pasaBarrido, transicionDe,
     imagenDe: (src) => imagenes.get(src)?.im ?? null
 };

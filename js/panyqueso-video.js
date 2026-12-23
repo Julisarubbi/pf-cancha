@@ -534,7 +534,10 @@ function escena(c, t, r, marcas) {
         const aterriza = d && Number.isFinite(d.e) ? d.e + SIGUE : Infinity;
         if (k < n && t >= aterriza) {
             ficha(c, p.x, p.y, p.r, jug(k, d.cat), eq(d.cat), { tam: p.tam, py: p.py, brillo: 1 - av(t, aterriza, 0.5), dt: esDT(k) });
-        } else ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k) });
+        } else if (!esDT(k)) ficha(c, p.x, p.y, p.r * 0.8, null, null);
+        // El lugar del DT aparece recién cuando le toca, después de los once (PF, 22/12/2026, como en el 11 ideal); si se
+        // terminó sin elegirlo, se va.
+        else if (d) ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: true, alfa: av(t, d.t, 0.3) * (Number.isFinite(d.e) ? 1 : 1 - av(t, fin, 0.35)) });
     }
     // La cancha un poco más oscura mientras pasan los grandes del centro.
     const t0 = D[0]?.t ?? Infinity;

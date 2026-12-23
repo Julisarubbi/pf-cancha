@@ -29,7 +29,7 @@ import { topClubes, topListas, topJugar, topCorregir, topElegir, topVideo, salir
 import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } from './campeones.js';
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
-import { htmlInicio, pantallaClub, pantallaEditar, FORMATOS_EDITAR } from './inicio.js';
+import { htmlInicio, pantallaClub, pantallaEditar, anotarUsado, FORMATOS_EDITAR } from './inicio.js';
 import { transferenciasClub } from './transferencias-club.js';
 import { acomodarGiro, medidas } from './pantalla.js';
 import { mostrarMarca } from './marca.js';
@@ -507,6 +507,7 @@ function ir() {
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
     avisarVersionNueva();
+    anotarUsado(partes);
     window.scrollTo(0, 0);
     if (partes[0] === 'campeones') {
         salirDelJuego();

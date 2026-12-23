@@ -111,7 +111,6 @@ a { color: inherit; }
 /* El menú con portadas (js/inicio.js, PF, 21/12/2026): la miniatura del juego, el título y las etiquetas, sin la
    descripción; en el celular, de a dos por fila. */
 .inicio-cuerpo .juegos:has(.con-portada) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.bloque-argentino .juego-tarjeta.con-portada:only-child { grid-column: 1 / -1; }
 .juego-tarjeta.con-portada { padding: 0; gap: 0; overflow: hidden; min-height: 0 !important; }
 .juego-portada { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; background: #0f2117; border-bottom: 1px solid var(--borde); }
 .con-portada .juego-cabeza { align-items: flex-start; gap: 8px; padding: 10px 12px 0; }
@@ -129,7 +128,6 @@ a { color: inherit; }
 .juegos-club .con-portada .juego-pie { padding-bottom: 9px; }
 @media (min-width: 1024px) and (pointer: fine) {
     .inicio-cuerpo .juegos-formatos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .bloque-argentino .juego-tarjeta.con-portada:only-child { grid-column: auto; }
     .con-portada .juego-cabeza { padding: 12px 14px 0; align-items: center; }
     .con-portada .juego-cabeza h2 { font-size: 22px; }
     .con-portada .juego-ir { display: flex; width: 28px; height: 28px; }
@@ -1298,8 +1296,7 @@ button.pres-escudo { cursor: pointer; }
 .cat-tonos-fila label { display: flex; align-items: center; gap: 8px; }
 .cat-titulo .cat-tonos-fila input[type='color'] { width: 44px; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
 
-/* En la compu: el inicio a lo ancho (arriba los clubes en una fila; abajo los formatos de Punto Fútbol, que es lo que
-   más se usa ahí; al final, fútbol argentino y la edición, uno al lado del otro); las listas de rondas y pistas, más
+/* En la compu: el inicio a lo ancho (cada bloque en su fila); las listas de rondas y pistas, más
    anchas; la barra de abajo del paso 1, del ancho de la página, con los botones a la derecha. En el celular queda todo
    como estaba (los bloques no cambian nada ahí). */
 .inicio-cuerpo, .inicio-bloque { display: contents; }
@@ -1318,12 +1315,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .inicio .paso { margin-top: 34px; }
     .inicio .titulo { font-size: 68px; }
     .inicio .bajada { max-width: 640px; font-size: 17px; }
-    .inicio-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'clubes clubes' 'formatos formatos' 'argentino edicion'; gap: 8px 24px; align-items: start; }
+    .inicio-cuerpo { display: flex; flex-direction: column; gap: 8px; }
     .inicio-bloque { display: flex; flex-direction: column; }
-    .bloque-clubes { grid-area: clubes; }
-    .bloque-formatos { grid-area: formatos; }
-    .bloque-argentino { grid-area: argentino; }
-    .bloque-edicion { grid-area: edicion; }
     .inicio-clubes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .inicio-club { align-items: center; text-align: center; padding: 18px 10px 20px; }
     .inicio-club .inicio-escudo { width: 72px; height: 72px; }
@@ -1338,7 +1331,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
     .juegos-formatos .juego-pie { margin-top: auto; flex-wrap: wrap; }
     .juegos-formatos .juego-pie small { margin-left: auto; }
     .juego-tarjeta .etiquetas span { white-space: nowrap; }
-    .bloque-edicion .enlace-pistas:first-of-type { margin-top: 0; }
     .pagina:has(.lista-pistas) { max-width: 820px; padding-top: 36px; }
     .pagina:has(.club-cabeza) { max-width: 1100px; padding: 36px 40px 48px; }
     .pagina:has(.club-cabeza) .juegos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -1968,7 +1960,15 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 /* Taller de gráficas (#/taller, js/taller.js): la biblioteca, subir fotos, ajustar en el círculo y guardar los PNG. */
 .inicio-puertas { display: grid; gap: 10px; margin: 18px 0 6px; }
 .inicio-puertas .inicio-editar { margin: 0; max-width: none; }
-@media (min-width: 960px) { .inicio-puertas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1100px; margin-top: 24px; } }
+@media (min-width: 960px) { .inicio-puertas { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; } }
+/* En el celular, las tres puertas en una fila: el ícono y el nombre, así los juegos quedan a mano. */
+@media (max-width: 599px) {
+    .inicio-puertas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .inicio-puertas .inicio-editar { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 14px 6px 12px; text-align: center; }
+    .inicio-puertas .inicio-editar-texto { flex: none; }
+    .inicio-puertas .inicio-editar-texto b { font-size: 17px; line-height: 1.1; }
+    .inicio-puertas .inicio-editar small, .inicio-puertas .inicio-editar > svg { display: none; }
+}
 .taller > .boton, .taller > label.boton, .taller > a.boton { flex: none; }
 .taller-subir { margin-top: 4px; }
 .taller-filtros { display: flex; gap: 8px; margin-top: 16px; }
@@ -2124,13 +2124,10 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .taller-ajustar .taller-grilla-tanda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* El inicio en la compu, con las portadas (PF, 21/12/2026: «no me gustó cómo quedó a la derecha lo de para la
-   edición»): fútbol argentino y la edición, cada uno en su fila; la tarjeta de los campeones, del ancho de las de
-   arriba, y los cuatro de la edición, uno al lado del otro. La página de cada club, con las portadas arriba. */
+/* El inicio en la compu, con las portadas: lo de la edición, en su fila (PF, 21/12/2026: «no me gustó cómo quedó a la
+   derecha»), uno al lado del otro. La página de cada club, con las portadas arriba. */
 @media (min-width: 1024px) and (pointer: fine) {
-    .inicio-cuerpo { grid-template-areas: 'clubes clubes' 'formatos formatos' 'argentino argentino' 'edicion edicion'; }
-    .bloque-argentino .juegos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .bloque-edicion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+    .bloque-edicion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
     .bloque-edicion > .rotulo { grid-column: 1 / -1; }
     .bloque-edicion .enlace-pistas { margin: 0; }
     .juegos-club .juego-tarjeta.con-portada { display: flex; flex-direction: column; min-height: 0; }
@@ -2347,6 +2344,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .calificar-notas button { min-width: 0; padding: 0; border: 0; border-radius: 12px; background: var(--club); color: #0a0f0c; font: 26px/1 Anton, Impact, sans-serif; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); cursor: pointer; touch-action: manipulation; }
 .calificar-notas button.sin { font: 800 11px/1.15 'Plus Jakarta Sans', system-ui, sans-serif; }
 .calificar-notas button:active { transform: scale(0.95); }
+.calificar-medio { flex: none; height: 34px; padding: 0; border: 1px solid var(--borde); border-radius: 10px; background: #1b2a21; color: #fff; font: 17px/1 Anton, Impact, sans-serif; letter-spacing: 0.3px; cursor: pointer; touch-action: manipulation; }
+.calificar-medio:disabled { opacity: 0.35; }
+.calificar-medio.puesto { background: #fff; border-color: #fff; color: #0a0f0c; }
+.ronda-gana-cuales .ronda-medio { grid-column: 1 / -1; }
+.ronda-opciones.ronda-final-mas { grid-template-columns: 1fr; margin-top: 6px; }
 .calificar-notas button { transition: opacity 0.15s; }
 .calificar-notas.espera button { opacity: 0.35; cursor: default; }
 .cat-botones.cat-botones-dos.fv-notas { grid-template-columns: repeat(4, minmax(0, 1fr)); }

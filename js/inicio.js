@@ -1,8 +1,7 @@
-// El inicio, por club, como MapaFut: se elige el club y ahí aparecen sus juegos. Abajo, lo que no es de un club
-// (Fútbol argentino: Los últimos 7 campeones), los formatos de Punto Fútbol (Grande, Mediano, Chico) y lo de la
-// edición (Rondas guardadas y Pistas de efectos).
-// Arriba de todo, la puerta de «Editar un video» (#/editar): los formatos, para un video que ya está grabado. Al lado, la
-// del taller de gráficas (#/taller, js/taller.js).
+// El inicio (ordenado de nuevo el 22/12/2026, a pedido de PF). Arriba de todo, tres puertas: «Editar un video» (#/editar:
+// los formatos, para un video que ya está grabado), las rondas guardadas y el taller de gráficas. Después, los últimos
+// juegos que se usaron; los clubes, como en MapaFut (se elige uno y ahí aparecen sus juegos); los que no son de un club,
+// agrupados por lo que hace el hincha (GRUPOS); y lo de la edición.
 // Rutas: #/ (inicio) · #/club/<club> (los juegos de ese club) · #/editar (los formatos, para editar) ·
 // #/editar/<formato> (su paso 1, en modo edición). Las de cada juego no cambian: #/svsq/<club>, #/carrera/<club>,
 // #/top/<club>.
@@ -17,6 +16,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const pelicula = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>';
 const grafica = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.4 3.4-3.6 5.8-3.6s4.5 1.2 5.8 3.6"/></svg>';
+const rondasGuardadas = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h7M4 18h7"/><path d="M15 12.5v7l5.5-3.5z" fill="currentColor"/></svg>';
 const seguir = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 // Los clubes, en este orden, con su escudo y sus colores. Los escudos van en img/inicio/ (300 × 300), aparte de
@@ -80,12 +80,96 @@ const franjasDe = (c) => c.franjas.map((f) => `<span style="background:${f}"></s
 // El escudo en su círculo.
 const escudo = (c, clase) => `<span class="${clase}"><img src="${c.escudo}" alt=""></span>`;
 
-// En la página del club, cada juego con su portada armada con los datos de ese club (img/portadas/<juego>-<club>.webp).
-const tarjetaJuego = (j, slug) => `<a class="juego-tarjeta con-portada" href="${j.href(slug)}">
-  ${portada(`${j.id}-${slug}`)}
-  <span class="juego-cabeza"><h2>${esc(j.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
-  <span class="juego-pie"><span class="etiquetas">${j.etiquetas.map(([t, c]) => `<span style="background:${c}">${esc(t)}</span>`).join('')}</span></span>
+// ---------- Los juegos que no son de un club ----------
+// Agrupados por lo que hace el hincha. Cada uno: la dirección, la portada (img/portadas/), el título y sus etiquetas
+// ([texto, fondo, letra?]). Un juego nuevo se suma acá, en su grupo.
+const SI = [['ACERTÓ', 'var(--queda)'], ['NO SUPO', 'var(--va)']];
+const GRUPOS = [
+    {
+        id: 'adivinar', titulo: 'Adivinar',
+        juegos: [
+            ['#/falta', 'que-equipo-falta', '¿Qué equipo falta?', SI],
+            ['#/quien', 'quien', '¿Quién es? Por su carrera', SI],
+            ['#/pase', 'pase', 'Adivinar la transferencia', SI],
+            ['#/juntos', 'juntos', '¿Dónde jugaron juntos?', SI],
+            ['#/formacion', 'formacion', 'Adivina la formación', [['LO DIJO', 'var(--queda)'], ['NO LO DIJO', '#5A6075']]],
+            ['#/campeones', 'campeones', 'Los últimos 7 campeones', [['7 CASILLEROS', '#75aadb', '#0a0f0c']]]
+        ]
+    },
+    {
+        id: 'elegir', titulo: 'Elegir y comparar',
+        juegos: [
+            ['#/categorias/clubes', 'grande-mediano-chico', 'Grande, Mediano, Chico', [['GRANDE', '#DA291C'], ['MEDIANO', '#C9B800'], ['CHICO', '#007A33']]],
+            ['#/categorias/jugadores', 'leyenda-idolo-crack', 'Leyenda, Ídolo, Crack', [['LEYENDA', '#1C3FAA'], ['ÍDOLO', '#5A6B7D'], ['CRACK', '#1C3FAA']]],
+            ['#/duelos', 'duelos', 'Mano a mano', [['IZQUIERDA', '#6CB4EE', '#0a0f0c'], ['DERECHA', '#FFB020', '#0a0f0c']]],
+            ['#/calificar', 'calificar', 'Calificá del 1 al 10', [['1 A 3', '#FF6B77', '#0a0f0c'], ['4 A 6', '#FFD23F', '#0a0f0c'], ['7 A 10', '#19E065', '#0a0f0c']]],
+            ['#/escala', 'mas-grande-o-mas-chico', 'Más grande o más chico', [['MÁS CHICO', '#007A33'], ['IGUAL', '#F4E400', '#0a0f0c'], ['MÁS GRANDE', '#007A33']]],
+            ['#/escala/mejor', 'mejor-o-peor', 'Mejor o peor', [['PEOR', '#C8102E'], ['IGUAL', '#FFFFFF', '#0a0f0c'], ['MEJOR', '#C8102E']]],
+            ['#/piramide', 'piramide', 'Pirámide', [['SÍ', '#19E065', '#0a0f0c'], ['NO', '#FF4757']]],
+            ['#/grilla', 'grilla', 'Grilla: ¿te hubiese gustado?', [['SÍ', '#19e065', '#0a0f0c'], ['NO', '#ff4757']]]
+        ]
+    },
+    {
+        id: 'equipo', titulo: 'Armar el equipo',
+        juegos: [
+            ['#/ideal', 'ideal', '11 ideal', [['LO DIJO', 'var(--queda)']]],
+            ['#/panyqueso', 'panyqueso', 'Pan y queso', [['EQUIPO 1', '#6CB4EE', '#0a0f0c'], ['EQUIPO 2', '#E63946']]],
+            ['#/grilla/pais', 'grilla-pais', 'Grilla: el mejor, por país', [['RESPONDIÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#8a96a0']]],
+            ['#/grilla/equipo', 'grilla-equipo', 'Grilla: el mejor, por equipo', [['RESPONDIÓ', '#19e065', '#0a0f0c'], ['NO SABE', '#8a96a0']]]
+        ]
+    },
+    {
+        id: 'votos', titulo: 'Contar votos',
+        juegos: [
+            ['#/censo', 'censo', 'Censo de hinchas', [['PARA EDITAR', '#E8112D', '#fff']]],
+            ['#/versus', 'versus', 'Versus', [['PARA EDITAR', '#E8112D', '#fff']]]
+        ]
+    }
+];
+// La portada de un juego en el menú (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho
+// texto»): una miniatura del juego, de img/portadas/ (las arma scripts/armar-portadas.mjs con el dibujo de cada juego).
+const portada = (nombre) => `<img class="juego-portada" src="img/portadas/${nombre}.webp" alt="" width="720" height="360" loading="lazy" decoding="async">`;
+const htmlEtiquetas = (lista) => `<span class="etiquetas">${lista.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span>`;
+// Las tarjetas del menú: la portada, el título y las etiquetas, sin la descripción.
+const tarjeta = (href, imagen, titulo, etiquetas) => `<a class="juego-tarjeta con-portada" href="${href}">
+  ${portada(imagen)}
+  <span class="juego-cabeza"><h2>${esc(titulo)}</h2><span class="juego-ir">${seguir}</span></span>
+  <span class="juego-pie">${htmlEtiquetas(etiquetas)}</span>
 </a>`;
+// En la página del club, cada juego con su portada armada con los datos de ese club (img/portadas/<juego>-<club>.webp).
+const tarjetaJuego = (j, slug) => tarjeta(j.href(slug), `${j.id}-${slug}`, j.titulo, j.etiquetas);
+
+// ---------- Lo último que se usó ----------
+// Las direcciones de los últimos juegos abiertos, el más nuevo primero ('#/ideal', '#/top/azul-y-oro'…). Es de cada
+// equipo: no se suma con el respaldo.
+const USADOS = 'pfc:inicio:usados', CUANTOS_USADOS = 4;
+const leerUsados = () => {
+    try {
+        const v = JSON.parse(localStorage.getItem(USADOS));
+        return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+    } catch {
+        return [];
+    }
+};
+// La tarjeta de una dirección, o '' si no es la de un juego. Un juego de un club dice de cuál es.
+function tarjetaDe(href) {
+    for (const g of GRUPOS) for (const j of g.juegos) if (j[0] === href) return tarjeta(...j);
+    const [, id, slug] = href.split('/');
+    const j = JUEGOS.find((x) => x.id === id), c = CLUBES.find((x) => x.slug === slug);
+    return j && c && j.hay(slug) ? tarjeta(href, `${id}-${slug}`, j.titulo, [[c.nombre.toUpperCase(), '#24352a', '#fff']]) : '';
+}
+// Al abrir una pantalla (ir(), en js/app.js): si es de un juego, queda primero. `partes`, las de la dirección.
+export function anotarUsado(partes) {
+    const deClub = JUEGOS.some((j) => j.id === partes[0]);
+    const candidatas = deClub ? [`#/${partes.slice(0, 2).join('/')}`] : [`#/${partes.slice(0, 2).join('/')}`, `#/${partes[0]}`];
+    const href = candidatas.find((h) => tarjetaDe(h));
+    if (!href) return;
+    try {
+        localStorage.setItem(USADOS, JSON.stringify([href, ...leerUsados().filter((x) => x !== href)].slice(0, CUANTOS_USADOS)));
+    } catch {
+        /* sin lugar: no pasa nada */
+    }
+}
 
 export function htmlInicio() {
     const clubes = CLUBES.filter((c) => juegosDe(c.slug).length).map((c) => {
@@ -96,117 +180,28 @@ export function htmlInicio() {
   <span class="inicio-franja">${franjasDe(c)}</span>
 </a>`;
     }).join('');
+    const usados = leerUsados().map(tarjetaDe).filter(Boolean);
+    const puerta = (href, icono, titulo, texto) => `<a class="inicio-editar" href="${href}"><span class="inicio-editar-icono">${icono}</span><span class="inicio-editar-texto"><b>${titulo}</b><small>${texto}</small></span>${seguir}</a>`;
+    const bloque = (id, titulo, html) => `<div class="inicio-bloque" id="inicio-${id}"><h2 class="rotulo">${esc(titulo)}</h2>${html}</div>`;
     return `
 <section class="pagina inicio">
   <div class="arriba"><p class="marca">PF CANCHA</p></div>
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
-  <p class="bajada">Elegí el club y después el juego. Los juegos de MapaFut, listos para grabar con un hincha.</p>
   <div class="recordar-respaldo" id="recordar-respaldo" hidden></div>
   <div class="inicio-puertas">
-  <a class="inicio-editar" href="#/editar"><span class="inicio-editar-icono">${pelicula}</span><span class="inicio-editar-texto"><b>Editar un video</b><small>¿Ya lo grabaste? Elegís el formato, cargás el video y marcás todo mirándolo.</small></span>${seguir}</a>
-  <a class="inicio-editar" href="#/taller"><span class="inicio-editar-icono">${grafica}</span><span class="inicio-editar-texto"><b>Taller de gráficas</b><small>Subís la foto del jugador, la acomodás en el círculo con la bandera y sale el PNG como el de Canva.</small></span>${seguir}</a>
+    ${puerta('#/editar', pelicula, 'Editar un video', '¿Ya lo grabaste? Lo cargás y marcás todo mirándolo.')}
+    ${puerta('#/rondas', rondasGuardadas, 'Rondas guardadas', 'Ajustás cada respuesta y armás el video.')}
+    ${puerta('#/taller', grafica, 'Taller de gráficas', 'La foto del jugador, en su círculo con la bandera.')}
   </div>
-  <div class="inicio-cuerpo"><div class="inicio-bloque bloque-clubes">
-  <h2 class="rotulo">Clubes</h2>
-  <div class="inicio-clubes">${clubes}</div>
-  </div><div class="inicio-bloque bloque-argentino">
-  <h2 class="rotulo">Fútbol argentino</h2>
-  <div class="juegos">
-    <a class="juego-tarjeta con-portada" href="#/campeones">
-      ${portada('campeones')}
-      <span class="juego-cabeza"><h2>Los últimos 7 campeones</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#75aadb">CON EL CELULAR ACOSTADO</span></span></span>
-    </a>
-  </div>
-  </div><div class="inicio-bloque bloque-formatos">
-  <h2 class="rotulo">Formatos de Punto Fútbol</h2>
-  <div class="juegos juegos-formatos">
-    <a class="juego-tarjeta con-portada" href="#/categorias/clubes">
-      ${portada('grande-mediano-chico')}
-      <span class="juego-cabeza"><h2>Grande, Mediano, Chico</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#DA291C">GRANDE</span><span style="background:#C9B800">MEDIANO</span><span style="background:#007A33">CHICO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/categorias/jugadores">
-      ${portada('leyenda-idolo-crack')}
-      <span class="juego-cabeza"><h2>Leyenda, Ídolo, Crack</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#1C3FAA">LEYENDA</span><span style="background:#5A6B7D">ÍDOLO</span><span style="background:#1C3FAA">CRACK</span></span></span>
-    </a>
-    ${tarjetaFormato('grilla', '#/grilla', 'grilla')}
-    ${tarjetaFormato('grilla-pais', '#/grilla/pais', 'grilla-pais')}
-    ${tarjetaFormato('grilla-equipo', '#/grilla/equipo', 'grilla-equipo')}
-    <a class="juego-tarjeta con-portada" href="#/escala">
-      ${portada('mas-grande-o-mas-chico')}
-      <span class="juego-cabeza"><h2>Más grande o más chico</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#007A33">MÁS CHICO</span><span style="background:#F4E400;color:#0a0f0c">IGUAL</span><span style="background:#007A33">MÁS GRANDE</span></span></span>
-    </a>
-    ${tarjetaFormato('escala-mejor', '#/escala/mejor', 'mejor-o-peor')}
-    <a class="juego-tarjeta con-portada" href="#/falta">
-      ${portada('que-equipo-falta')}
-      <span class="juego-cabeza"><h2>¿Qué equipo falta?</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/quien">
-      ${portada('quien')}
-      <span class="juego-cabeza"><h2>¿Quién es? Por su carrera</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/pase">
-      ${portada('pase')}
-      <span class="juego-cabeza"><h2>Adivinar la transferencia</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/formacion">
-      ${portada('formacion')}
-      <span class="juego-cabeza"><h2>Adivina la formación</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span><span style="background:#5A6075">NO LO DIJO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/panyqueso">
-      ${portada('panyqueso')}
-      <span class="juego-cabeza"><h2>Pan y queso</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">EQUIPO 1</span><span style="background:#E63946">EQUIPO 2</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/ideal">
-      ${portada('ideal')}
-      <span class="juego-cabeza"><h2>11 ideal</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">LO DIJO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/duelos">
-      ${portada('duelos')}
-      <span class="juego-cabeza"><h2>Mano a mano</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#6CB4EE;color:#0a0f0c">IZQUIERDA</span><span style="background:#FFB020;color:#0a0f0c">DERECHA</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/calificar">
-      ${portada('calificar')}
-      <span class="juego-cabeza"><h2>Calificá del 1 al 10</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#FF6B77;color:#0a0f0c">1 A 3</span><span style="background:#FFD23F;color:#0a0f0c">4 A 6</span><span style="background:#19E065;color:#0a0f0c">7 A 10</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/censo">
-      ${portada('censo')}
-      <span class="juego-cabeza"><h2>Censo de hinchas</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#E8112D;color:#fff">PARA EDITAR</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/versus">
-      ${portada('versus')}
-      <span class="juego-cabeza"><h2>Versus</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#E8112D;color:#fff">PARA EDITAR</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/juntos">
-      ${portada('juntos')}
-      <span class="juego-cabeza"><h2>¿Dónde jugaron juntos?</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:var(--queda)">ACERTÓ</span><span style="background:var(--va)">NO SUPO</span></span></span>
-    </a>
-    <a class="juego-tarjeta con-portada" href="#/piramide">
-      ${portada('piramide')}
-      <span class="juego-cabeza"><h2>Pirámide</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas"><span style="background:#19E065;color:#0a0f0c">SÍ</span><span style="background:#FF4757">NO</span></span></span>
-    </a>
-  </div>
-  </div><div class="inicio-bloque bloque-edicion">
+  <div class="inicio-cuerpo">
+  ${usados.length ? bloque('usados', 'Lo último que usaste', `<div class="juegos juegos-formatos">${usados.join('')}</div>`) : ''}
+  ${bloque('clubes', 'Clubes', `<div class="inicio-clubes">${clubes}</div>`)}
+  ${GRUPOS.map((g) => bloque(g.id, g.titulo, `<div class="juegos juegos-formatos">${g.juegos.map((j) => tarjeta(...j)).join('')}</div>`)).join('\n  ')}
+  <div class="inicio-bloque bloque-edicion">
   <h2 class="rotulo">Para la edición</h2>
-  <a class="enlace-pistas" href="#/rondas"><span><b>Rondas guardadas</b><small>Marcá cada respuesta y armá el video limpio</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
-  <a class="enlace-pistas" href="#/respaldo"><span><b>Respaldo</b><small>Todo PF Cancha en un archivo, para iCloud Drive</small></span>${seguir}</a>
+  <a class="enlace-pistas" href="#/respaldo"><span><b>Respaldo</b><small>Para guardar todo o pasarlo de la compu al celular</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/papelera"><span><b>Papelera</b><small>Lo que borraste, por 30 días: lo podés recuperar</small></span>${seguir}</a>
   </div></div>
   <p class="nota" id="sin-senal"></p>
@@ -347,26 +342,12 @@ export const FORMATOS_EDITAR = [
     }
 ];
 
-// La tarjeta de un formato (los de «Editar un video»), para el inicio: cada formato tiene la suya.
-// La portada de un juego en el menú (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho
-// texto»): una miniatura del juego, de img/portadas/ (las arma scripts/armar-portadas.mjs con el dibujo de cada juego).
-const portada = (nombre) => `<img class="juego-portada" src="img/portadas/${nombre}.webp" alt="" width="720" height="360" loading="lazy" decoding="async">`;
-// Las tarjetas del menú: la portada, el título y las etiquetas, sin la descripción.
-function tarjetaFormato(id, href, nombrePortada) {
-    const f = FORMATOS_EDITAR.find((x) => x.id === id);
-    return `<a class="juego-tarjeta con-portada" href="${href}">
-      ${portada(nombrePortada)}
-      <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
-      <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span></span>
-    </a>`;
-}
-
 export function pantallaEditar(app) {
     app.onclick = null;
     const tarjetas = FORMATOS_EDITAR.map((f) => `<a class="juego-tarjeta" href="${f.href ?? `#/editar/${f.id}`}">
   <span class="juego-cabeza"><h2>${esc(f.titulo)}</h2><span class="juego-ir">${seguir}</span></span>
   <p>${esc(f.desc)}</p>
-  <span class="juego-pie"><span class="etiquetas">${f.etiquetas.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span><small>${esc(f.dato)}</small></span>
+  <span class="juego-pie">${htmlEtiquetas(f.etiquetas)}<small>${esc(f.dato)}</small></span>
 </a>`).join('');
     app.innerHTML = `
 <section class="pagina inicio editar">

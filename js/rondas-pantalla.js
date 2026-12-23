@@ -785,6 +785,7 @@ function tocar(e) {
     if (flechaQue && juegoDe(m.ronda).flechas) return tocarFlechas(flechaQue, e.target.closest('[data-flecha-de]')?.dataset.flechaDe);
     const final = e.target.closest('[data-final]')?.dataset.final;
     if (final && juegoDe(m.ronda).final) return tocarFinal(final);
+    if (e.target.closest('[data-final-mas]') && juegoDe(m.ronda).final?.mas) return tocarFinal(null);
     if (e.target.closest('[data-traer-aspecto]') && juegoDe(m.ronda).aspecto) return traerAspecto();
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
@@ -810,6 +811,7 @@ function tocar(e) {
         }
         return dibujarTodo();
     }
+    if (e.target.closest('[data-medio]')) return ponerMedio();
     if (opcion !== undefined || presentacion !== undefined) {
         if (m.modo === 'marcar') return;
         return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
@@ -1012,7 +1014,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'consigna', 'cierra', 'banco', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'consigna', 'cierra', 'banco', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
     'equipos', 'duelos', 'items', 'titulo', 'partido', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
@@ -1315,6 +1317,10 @@ function teclas(e) {
     if (/^[0-9]$/.test(e.key) && juegoDe(m.ronda).opciones) {
         e.preventDefault();
         return elegirOpcion((Number(e.key) || 10) - 1); // el 0, la décima (la nota 10, en «Calificá del 1 al 10»)
+    }
+    if (e.key === ',' && juegoDe(m.ronda).medio) {
+        e.preventDefault();
+        return ponerMedio();
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -1775,7 +1781,7 @@ function pintarDetalle() {
     let html = '';
     const opciones = juego.opciones?.(r, a) ?? [];
     if (opciones.length) {
-        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${a.cat === k ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}</div></div>`;
+        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${a.cat === k || (juego.medio?.tiene(a.cat) && Math.floor(a.cat) === k) ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}${juego.medio?.de(a.cat) !== null && juego.medio ? `<button class="ronda-opcion ronda-medio${juego.medio.tiene(a.cat) ? ' activo' : ''}" data-medio style="--club:${opciones[Math.floor(a.cat)].color}"><kbd>,</kbd>${esc(juego.medio.texto(a.cat))}</button>` : ''}</div></div>`;
     }
     const fila = (rotulo, valor, botones, clase = '') => `<div class="ronda-momento ${clase}"><span>${esc(rotulo)}</span><b>${valor}</b><div>${botones}</div></div>`;
     const filas = [{ t: a.momento, html: fila(juego.rotuloMarca?.(r, a) ?? 'Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
@@ -1839,7 +1845,8 @@ ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data
         // Cómo queda al final («Calificá del 1 al 10»: ordenados o como salieron).
         const F = juego.final, ya = F.de(r);
         html += `<details class="ronda-caja" data-caja="final"${abierta('final')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
-<div class="ronda-opciones">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>
+<div class="ronda-opciones">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>${F.mas ? `
+<div class="ronda-opciones ronda-final-mas"><button class="ronda-opcion${F.mas.de(r) ? ' activo' : ''}" data-final-mas aria-pressed="${F.mas.de(r)}">${esc(F.mas.texto)}</button></div>` : ''}
 </details>`;
     }
     if (juego.encuadre) {
@@ -2179,7 +2186,8 @@ async function traerAspecto() {
 // «Al final», de «Calificá del 1 al 10»: cambia cómo queda y se va a verlo.
 async function tocarFinal(que) {
     const r = m.ronda, yo = m;
-    await vestirRonda(juegoDe(r).final.cambio(que));
+    const F = juegoDe(r).final;
+    await vestirRonda(que === null ? F.mas.cambio(!F.mas.de(r)) : F.cambio(que));
     if (m !== yo) return;
     m.t = Math.max(0, duracionDeRonda(r) - 0.6);
     dibujarTodo();
@@ -2259,8 +2267,16 @@ function elegirOpcion(k) {
     const a = m.ronda.aciertos[m.sel];
     const opciones = juegoDe(m.ronda).opciones?.(m.ronda, a);
     if (!a || !opciones || k < 0 || k >= opciones.length || a.cat === k) return;
+    ponerCat(a, k);
+}
+// El medio punto (los juegos con `medio`: «Calificá del 1 al 10»): se lo pone a la nota elegida, o se lo saca.
+function ponerMedio() {
+    const a = m.ronda.aciertos[m.sel], cat = a && m.modo !== 'marcar' ? juegoDe(m.ronda).medio?.de(a.cat) : null;
+    if (Number.isFinite(cat)) ponerCat(a, cat);
+}
+function ponerCat(a, cat) {
     parar();
-    a.cat = k;
+    a.cat = cat;
     a.movido = true;
     guardarMarcas();
     pintarAciertos();

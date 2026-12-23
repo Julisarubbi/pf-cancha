@@ -60,20 +60,14 @@ export function selloYReloj(c, t, r, k, i, resp, desde, pasos) {
 }
 
 // ---------- Las piezas de este motor ----------
-// Cuándo entra cada escudo en el barrido: cuando la franja le pasa por encima (como en falta).
-function comienzos(r, i, n, pasos) {
-    const anchoFila = n * 104 + (n - 1) * 30;
-    const x0 = P.TX + P.TW / 2 - anchoFila / 2, y = P.TY + P.FILA_Y + 49;
-    return Array.from({ length: n }, (_, j) => pasos[i] + P.pasaBarrido(x0 + j * 134 + 8, y));
-}
 function tarjeta(c, t, r, k, i, marcas, pasos) {
     const cc = r.carreras[i];
     const desde = P.entraDesde(r, i);
     const resp = marcas.find((a) => a.k === i && t >= a.momento);
     figuraOculta(c, cc, t, resp);
     placaOculta(c, t, cc, k, resp);
-    // La carrera entera a la vista (sin escudo tapado), con los escudos entrando de a uno.
-    P.escudos(c, t, { ...cc, falta: null }, desde, resp, P.transicionDe(r) === 'barrido' && i > 0 ? comienzos(r, i, cc.esc.length, pasos) : null);
+    // La carrera entera a la vista (sin escudo tapado), con los escudos entrando de a uno, al ritmo del tiempo que haya.
+    P.escudos(c, t, { ...cc, falta: null }, desde, resp, P.entradaDeFila(r, i, cc.esc.length));
     selloYReloj(c, t, r, k, i, resp, desde, pasos);
 }
 // En el resultado, cada tarjeta: los escudos y el nombre si lo sacó; si no, «?» (que lo dejen en los comentarios).
@@ -90,6 +84,7 @@ function minis(c, cc, si, cx, y, mini) {
     }
 }
 const QUIEN = {
+    ritmo: P.ritmoFila,
     tarjeta: (c, t, r, k, i, marcas) => tarjeta(c, t, r, k, i, marcas, pasosDe(r)),
     final: (c, t, r, k, marcas) => P.finalCon(c, t, r, k, marcas, { minis, texto: (cc, si) => (si ? P.corto(cc.placa) : '?') })
 };

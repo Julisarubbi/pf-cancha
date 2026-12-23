@@ -10,10 +10,12 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 
 ## Juegos
 
-El inicio va por club, como MapaFut: Racing, Boca, River, San Lorenzo, Independiente, la Selección y Central, cada
-uno con su escudo (la Selección, con el de la AFA), en `img/inicio/`. Al tocar uno aparecen sus juegos
-(`#/club/<club>`). Abajo están los que no son de un club (Fútbol argentino: Los últimos 7 campeones) y lo de la
-edición.
+El inicio (`js/inicio.js`, ordenado de nuevo el 22/12/2026 a pedido de PF) tiene arriba tres puertas: «Editar un video»,
+«Rondas guardadas» y «Taller de gráficas». Después, **Lo último que usaste**: los cuatro juegos que se abrieron por
+última vez en ese equipo (`pfc:inicio:usados`, lo anota `anotarUsado`; uno de un club dice de cuál). Los **clubes**, como en
+MapaFut, cada uno con su escudo en `img/inicio/` (la Selección, con el de la AFA): al tocar uno aparecen sus juegos
+(`#/club/<club>`). Los que no son de un club, agrupados por lo que hace el hincha (`GRUPOS`): **Adivinar**, **Elegir y
+comparar**, **Armar el equipo** y **Contar votos**; un juego nuevo se suma en su grupo. Y al final, lo de la edición.
 
 **Las portadas del menú** (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho texto»): cada
 tarjeta de juego lleva arriba una miniatura del juego y abajo solo el título y las etiquetas, sin la descripción; en el
@@ -25,9 +27,8 @@ lienzo del juego) están en `scripts/portadas/recortes.json`; con `--enteros` de
 `/tmp/portadas-enteros/`. Un juego nuevo suma su portada ahí y en `js/inicio.js` (`portada('<nombre>')`).
 En la página de cada club, cada juego tiene la suya con los datos de ese club (`<juego>-<club>.webp`: «¿Se va o se
 queda?» con su plantel, la carrera con su estadio y sus primeras carreras, la transferencia con su venta más cara y el
-top con su lista); en el celular van una por fila, con la portada a la izquierda. En la compu, «Fútbol argentino» y
-«Para la edición» van cada uno en su fila: la tarjeta de los campeones del ancho de las demás y los cuatro de la
-edición, uno al lado del otro.
+top con su lista); en el celular van una por fila, con la portada a la izquierda. En la compu, los de «Para la
+edición» van uno al lado del otro.
 
 **Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
@@ -193,8 +194,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   año. La velocidad se acomoda sola al tiempo que haya entre que aparece y la respuesta (PF, 22/12/2026: «va a depender
   mucho de cuánto tiempo tengamos»): se ve completo cuando pasó el 40 % de ese tiempo, o sea a los 0,8 s si hay 2 segundos
   o más, a los 0,4 si hay 1 y a los 0,2 si hay medio; sin respuesta todavía (en la cancha), a los 0,4. Se maneja con la
-  raya «aparece»: más atrás, más tranquila. Son sus propios tiempos (`CASCADA` y `ritmoDe`, en `js/pase-video.js`); los
-  demás juegos siguen con los de siempre. En la cancha se ve el mismo
+  raya «aparece»: más atrás, más tranquila. La cascada es suya (`CASCADA`, en `js/pase-video.js`); las cuentas del tiempo
+  están en `js/ritmo.js`, y desde el 22/12/2026 (PF) las usan también «¿Quién es?», «¿Qué equipo falta?» y «¿De quién es
+  esta carrera?», cada uno con su fila de escudos: entran de izquierda a derecha y el último termina a la mitad del
+  tiempo que haya hasta la respuesta (al segundo, si hay 2 o más; antes, siempre 0,9 s). En la cancha se ve el mismo
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
   **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
   MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
@@ -264,7 +267,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   círculo (`recortada`): se ajustan a partir de él. La papelera se lleva las dos. El dibujo, en `js/panyqueso-video.js` (lo aprobado en las maquetas): desde el
   primer cuadro, la cancha, el cartel del partido y el primer par; la presentación pasa de a dos, sin nombres, y
   termina con los arqueros, que son el primer duelo; en cada duelo aparecen los nombres y el VS, el otro se pone gris
-  y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. En la cancha (1920 × 1080) y el
+  y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. El lugar del DT aparece
+  recién cuando le toca, después de los once (PF, 22/12/2026). En la cancha (1920 × 1080) y el
   video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `panyqueso`) lleva
   los equipos, los duelos con sus fotos, `presenta`, `entra` y `fin`; cada marca es `{ k, cat }`: el duelo y el equipo
   que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2). Con DT (chip «Con DT» en la
@@ -344,6 +348,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `placa`, `pasan`, `presentacion`, `ordenar`, `filas`, `desde` y `cierra` (cuándo va a su lugar el último); cada marca es
   `{ k, cat }`: el jugador y la nota (0 a 10 para 1 a 11; 11, sin nota), con `aparece` si se eligió cuándo entra. En
   Rondas, «Ajustes › Al final» cambia si se ordenan y trae lo que se cambió en la edición, sin tocar las notas.
+  **Los medios puntos** (PF, 22/12/2026; «siete y medio»): «Y MEDIO» se lo pone a la última nota, y con otro toque se lo
+  saca; en la cancha, también después de la última; al cargar un video y en Rondas, con la coma. En la marca es medio más
+  (`cat: 6.5` es un 7,5; del 1,5 al 10,5: `conMedio`). **El promedio**: con «Al final, el promedio arriba» (en la edición o
+  en Rondas, `r.promedio`; de entrada, no), sale arriba de la grilla cuando ya quedaron ordenados.
 - **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
   cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
   completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,
@@ -1025,7 +1033,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   entero, llega desde la derecha hasta el centro en 0,4 s, cruzándose desde los 0,08 s, así nunca queda el fondo
   solo; sus escudos entran de a uno), «corte», «barrido» (cada escudo de la nueva entra cuando le pasa por encima una
   franja inclinada
-  del color del marco) o «fundido». Un motor puede traer sus propios tiempos (`piezas.ritmo`; hoy, la transferencia). La
+  del color del marco) o «fundido». Un motor puede traer sus propios tiempos (`piezas.ritmo`; hoy, falta, ¿Quién es? y la transferencia: `js/ritmo.js`). La
   placa que cambia con la respuesta (el nombre o «DEJALO EN LOS COMENTARIOS») ya está entera en el cuadro de la
   respuesta (PF, 22/12/2026: antes arrancaba transparente cuando la otra ya no estaba, y en ese cuadro no había ninguna;
   igual en `js/carrera-video.js`, con la foto). Cuándo aparece cada jugador (salvo el primero) se corre en Rondas con la raya

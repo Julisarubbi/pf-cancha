@@ -11,6 +11,7 @@
 
 import { prepararFalta, dibujarTablero, pasosDe, cajaDeFoto, tonosDe, deCarrera, piezas as P } from './falta-video.js';
 import { figuraOculta, placaOculta, selloYReloj } from './quien-video.js';
+import { ritmoDe, cambioA, avanza } from './ritmo.js';
 
 export const prepararPase = (r) => prepararFalta(r);
 
@@ -43,26 +44,9 @@ const CX = P.TX + P.TW / 2;
 // Con «sale», el tablero nuevo (la silueta y la placa) llega desde la derecha mientras el anterior se va; con «fundido»,
 // el anterior se apaga encima; con «corte» y en el primero de todos, el escudo entra enseguida; con «barrido», cada
 // pieza entra cuando la franja le pasa por encima.
+// Las cuentas de cuánto tiempo hay y del cambio de tablero, en js/ritmo.js.
 const CASCADA = { de: 0.05, flecha: 0.13, vuela: 0.2, a: 0.28, anio: 0.36, cae: 0.14, escudo: 0.2 }; // con 1 segundo
-const RITMO = { min: 0.3, max: 2 };
-const frena = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : 1 - (1 - x) ** 3); // arranca rápido y se acomoda de a poco
-const avanza = (t, desde, dura) => (t < desde ? 0 : dura > 0 ? frena((t - desde) / dura) : 1);
-// Cuántas veces más lento (o más rápido) que con 1 segundo entra el pase i: son los segundos que hay hasta su respuesta
-// (o hasta que aparece el que sigue, si no contestó).
-function ritmoDe(r, i) {
-    const p = pasosDe(r);
-    const hay = (r.aciertos?.find((a) => a.k === i)?.momento ?? p[i + 1]) - p[i];
-    return Number.isFinite(hay) ? Math.max(RITMO.min, Math.min(RITMO.max, hay)) : 1;
-}
-// Los tiempos de cada transición (ver TRANSICIONES en js/falta-video.js). El cambio de tablero no se apura más que con 1
-// segundo: ya son 0,12 s.
-function ritmo(r, i, tipo) {
-    const k = ritmoDe(r, i), q = Math.max(1, k);
-    if (tipo === 'sale') return { dura: 0.12 * q, entra: 0.03 * q, llega: 0.27 * q, aclara: 0.12 * q, curva: frena };
-    if (tipo === 'barrido') return { dura: Math.max(0.2, Math.min(0.5, 0.32 * k)), entra: 0.1 };
-    if (tipo === 'fundido') return { dura: 0.2 * q, entra: 0 };
-    return { dura: 0, entra: 0 };
-}
+const ritmo = (r, i, tipo) => cambioA(ritmoDe(r, i, pasosDe(r)), tipo);
 const entraDesde = (r, i) => pasosDe(r)[i] + (i > 0 ? ritmo(r, i, P.transicionDe(r)).entra : 0);
 
 // El monto como va escrito: «LIBRE», o el número con sus puntos y el signo que haya puesto PF («€45.000.000»).
@@ -224,7 +208,7 @@ function fila(c, t, cc, e, col) {
 // Cuándo entra cada pieza del pase i (de, flecha, a, anio) y cuánto tarda (escudo, vuela, cae): ver «El ritmo».
 function comienzos(r, i) {
     const tipo = i > 0 ? P.transicionDe(r) : 'corte';
-    const k = ritmoDe(r, i), C = CASCADA;
+    const k = ritmoDe(r, i, pasosDe(r)), C = CASCADA;
     if (tipo === 'barrido') {
         // La flecha la destapa la franja, que la cruza de izquierda a derecha.
         const { dura } = ritmo(r, i, tipo), q = Math.min(1, k);

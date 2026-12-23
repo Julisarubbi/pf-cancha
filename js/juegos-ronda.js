@@ -1116,10 +1116,11 @@ const calificar = {
     // El pop cuando aparece la nota y un woosh cada vez que entra alguien (y al ordenarse).
     eventos: (r) => [...(r.eventos ?? []).filter((e) => e.tipo !== 'pop'), ...CAL.eventosCalificar(r)].sort((a, b) => a.t - b.t),
     mini: (r, a) => ({ src: r.jugadores?.[a.k]?.foto }),
-    etiqueta: (r, a) => ({ corto: String(r.jugadores?.[a.k]?.nombre || '?').toUpperCase(), detalle: CAL.valorDe(a.cat) === null ? 'SIN NOTA' : `UN ${CAL.valorDe(a.cat)}`, color: CAL.colorBoton(a.cat), frase: 'aparece la nota' }),
+    etiqueta: (r, a) => ({ corto: String(r.jugadores?.[a.k]?.nombre || '?').toUpperCase(), detalle: CAL.valorDe(a.cat) === null ? 'SIN NOTA' : `UN ${CAL.textoDeNota(a.cat)}`, color: CAL.colorBoton(a.cat), frase: 'aparece la nota' }),
     rotuloOpciones: 'Nota',
     opcionesCortas: true, // son doce y cortas: de a cuatro, también en el celular
     opciones: () => CAL.NOTAS.map((texto, cat) => ({ texto, color: CAL.colorBoton(cat) })),
+    medio: { de: CAL.conMedio, tiene: CAL.tieneMedio, texto: (cat) => `${CAL.textoDeNota(Math.floor(cat))} y medio` },
     resumen: (r) => CAL.resumenDeNotas(r.aciertos, (r.jugadores ?? []).length),
     limites: (r, a) => CAL.limitesNota(r, r.aciertos.indexOf(a)),
     inicio: (r) => Math.max(0, CAL.tiempos(r).desde - 0.5),
@@ -1137,7 +1138,8 @@ const calificar = {
         titulo: 'Al final',
         lista: [{ id: 'orden', texto: 'De mayor a menor' }, { id: 'salida', texto: 'Como salieron' }],
         de: (r) => (r.ordenar === false ? 'salida' : 'orden'),
-        cambio: (id) => ({ ordenar: id === 'orden' })
+        cambio: (id) => ({ ordenar: id === 'orden' }),
+        mas: { texto: 'El promedio, arriba de la grilla', de: (r) => r.promedio === true, cambio: (si) => ({ promedio: si }) }
     },
     extras: [
         {
