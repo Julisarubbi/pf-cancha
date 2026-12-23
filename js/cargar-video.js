@@ -943,7 +943,7 @@ async function guardarVideoYAjustar() {
     const r = rondaDelVideo({ cerrada: true });
     const { pasos, aciertos } = tiemposDelVideo(); // los de la pantalla: cada motor arma su ronda a su manera
     const { frecuencia, muestras } = fv.audio;
-    const desde = Math.max(0, Math.floor(Math.min(pasos[0], aciertos[0].momento) - MARGEN_AUDIO));
+    const desde = Math.max(0, Math.floor(Math.min(pasos[0], aciertos[0].momento, Number.isFinite(r.entra) ? r.entra : Infinity) - MARGEN_AUDIO));
     const final = Number.isFinite(fv.termina) ? fv.termina : aciertos.at(-1).momento + AL_FINAL; // el mismo `final` que le llega al motor
     const hasta = Math.min(muestras.length / frecuencia, Math.max(final, fv.motor.cartel?.fin(r) ?? 0) + 4);
     const audio = comprimirAudio({ muestras: muestras.subarray(Math.round(desde * frecuencia), Math.round(hasta * frecuencia)), frecuencia, desde });

@@ -39,7 +39,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -497,8 +497,8 @@ const panyqueso = {
 };
 
 // 11 ideal (PF, 21/12/2026): cada marca es un puesto que nombró (a.k, el lugar), en el orden de la cámara; en su
-// momento aparece el jugador y la cámara pasa al siguiente. «Aparece» (r.entra): cuándo sale la cancha entera, antes
-// del zoom al arquero. «Termina» (r.fin): si no los dijo a todos, ahí se aleja la cámara.
+// momento aparece el jugador y la cámara pasa al siguiente. «Arranca» (r.entra): cuándo sale la cancha entera, antes
+// del zoom al arquero («Se acerca», r.zoom). «Termina» (r.fin): si no los dijo a todos, ahí se aleja la cámara.
 const APARECE_IDEAL = {
     que: 'cancha',
     campo: 'entra',
@@ -509,6 +509,22 @@ const APARECE_IDEAL = {
     limites: (r) => [0, Math.max(0, (r.aciertos[0]?.momento ?? Infinity) - ENTRA_IDEAL - ZOOM_IDEAL - MIN_IDEAL)],
     elegido: () => true,
     aca: 'Que arranque en el cursor'
+};
+// «Se acerca» (r.zoom; PF, 23/12/2026): cuándo la cámara deja la cancha entera y va al primero.
+const ZOOM_DEL_IDEAL = {
+    que: 'zoom',
+    campo: 'zoom',
+    rotulo: 'Se acerca',
+    tiene: (r, k) => k === 0,
+    tiempo: (r) => tiemposIdeal(r)[0]?.sale,
+    limites: (r) => {
+        const min = (r.entra ?? 0) + ENTRA_IDEAL;
+        return [min, Math.max(min, (r.aciertos[0]?.momento ?? Infinity) - ZOOM_IDEAL - MIN_IDEAL)];
+    },
+    elegido: (r) => Number.isFinite(r.zoom),
+    solo: (r) => (r.zoomLibre ? 'sola, justo antes del primero' : 'sola, apenas arranca'),
+    aca: 'Que se acerque en el cursor',
+    volver: 'Que vaya sola'
 };
 const ideal = {
     titulo: '11 ideal',
@@ -541,7 +557,7 @@ const ideal = {
         return [min, sigue ? Math.max(min, sigue.momento - QUEDA_IDEAL - PASA_IDEAL - MIN_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
-    extras: [APARECE_IDEAL, TERMINA],
+    extras: [APARECE_IDEAL, ZOOM_DEL_IDEAL, TERMINA],
     aspecto: { de: deOnce, trae: 'Trae el equipo con su color, la letra, lo que dice el cartel y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };

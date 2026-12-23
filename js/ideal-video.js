@@ -13,7 +13,8 @@
 // La ronda trae: formacion, conDT, titulo (lo que dice el cartel: «MI 11 IDEAL»), equipos [{ nombre, anio, tipo, img,
 // color, letra? }] (uno), duelos [{ a: { nombre, foto } }] (uno por lugar, en el orden de la formación; después el DT, si va,
 // y después los suplentes: `suplentes`, cuántos son), aciertos [{ k, momento }] (k: el lugar, en el orden en que los
-// dijo), entra (cuándo aparece la cancha) y fin (si terminó antes de decirlos todos).
+// dijo), entra (cuándo aparece la cancha), zoom (cuándo se acerca la cámara al primero, si se marcó), zoomLibre (las rondas
+// desde el 23/12/2026: la cancha queda entera hasta el zoom) y fin (si terminó antes de decirlos todos).
 
 import { MAGENTA } from './motor-magenta.js';
 import { PIEZAS, fichasDe, lugaresDe, formacionDe, LUGAR_DT } from './panyqueso-video.js';
@@ -50,19 +51,31 @@ export function esperaIdeal(r, dichos) {
 }
 
 // ---------- Los tiempos ----------
-// La cancha entera ENTRA; la cámara entra al primero en ZOOM. En cada puesto la cámara llega y se queda hasta que el
+// La cancha queda entera hasta que se marca el acercamiento (r.zoom; PF, 23/12/2026: «tiene que arrancar normal… yo digo
+// cuándo»); si no se marcó, la cámara sale sola, a tiempo para llegar AIRE antes de que diga al primero. Las rondas de antes
+// (sin zoomLibre) siguen como estaban: ENTRA después de aparecer. Al primero llega en ZOOM. En cada puesto la cámara llega y se queda hasta que el
 // hincha lo dice (al menos MIN después de llegar); el jugador aparece, se queda QUEDA y la cámara pasa al siguiente en
 // PASA. Después del último (o de TERMINAR) se aleja en ALEJA. Si nombra a uno que no se esperaba (un suplente), la cámara
 // sale para ahí justo a tiempo, y después sigue con el que esperaba.
 export const ENTRA = 0.8, ZOOM = 0.8, MIN = 0.3, QUEDA = 0.45, PASA = 0.6, ALEJA = 1;
+const AIRE = 0.5;
 const Z = 2.1;
 // Lo que hay que esperar en la cancha, desde el toque, para que la cámara vaya hasta uno que no se esperaba.
 export const VA_A_BUSCARLO = PASA + MIN;
 // Desde cuándo puede salir la cámara para el que sigue, y cuánto tarda en llegar.
-const saleDesde = (r, ultimo) => (ultimo === undefined ? { sale: (r.entra ?? 0) + ENTRA, viaje: ZOOM } : { sale: ultimo + QUEDA, viaje: PASA });
+const saleDesde = (r, ultimo, primero) => (ultimo === undefined ? { sale: saleElPrimero(r, primero), viaje: ZOOM } : { sale: ultimo + QUEDA, viaje: PASA });
+// Cuándo sale la cámara de la cancha entera, si al primero lo dice en `primero` (Infinity: todavía no dijo a nadie). Nunca
+// tan tarde que no llegue.
+function saleElPrimero(r, primero = Infinity) {
+    const piso = (r.entra ?? 0) + ENTRA, justo = primero - MIN - ZOOM;
+    if (Number.isFinite(r.zoom)) return Math.max(piso, Math.min(r.zoom, justo));
+    return r.zoomLibre ? Math.max(piso, justo - AIRE) : piso;
+}
 // Lo más temprano que puede aparecer el que sigue, con estas marcas ya puestas.
 export function minimoIdeal(r, antes) {
-    const { sale, viaje } = saleDesde(r, tiemposIdeal(r, antes).filter((x) => Number.isFinite(x.m)).at(-1)?.m);
+    const ultimo = tiemposIdeal(r, antes).filter((x) => Number.isFinite(x.m)).at(-1)?.m;
+    if (ultimo === undefined) return (r.entra ?? 0) + ENTRA + ZOOM + MIN; // el primero: la cámara sale cuando haga falta
+    const { sale, viaje } = saleDesde(r, ultimo);
     return sale + viaje + MIN;
 }
 // Por dónde va la cámara: [{ k, sale, viaje, llega, m }] (m = Infinity si todavía no lo dijo; `paso`: esperaba a ese y
@@ -72,10 +85,12 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
     const dichos = new Set();
     const out = [];
     let ultimo;
-    for (const a of [...(marcas ?? [])].sort((x, y) => x.momento - y.momento)) {
-        if (!todos.has(a.k) || dichos.has(a.k)) continue;
+    const enOrden = [...(marcas ?? [])].filter((a) => todos.has(a.k)).sort((x, y) => x.momento - y.momento);
+    const primero = enOrden[0]?.momento;
+    for (const a of enOrden) {
+        if (dichos.has(a.k)) continue;
         const espera = esperaIdeal(r, dichos);
-        const { sale, viaje } = saleDesde(r, ultimo);
+        const { sale, viaje } = saleDesde(r, ultimo, primero);
         const m = Math.max(a.momento, sale + viaje + MIN);
         if (espera === a.k) out.push({ k: a.k, sale, viaje, llega: sale + viaje, m });
         else {
@@ -141,7 +156,7 @@ function camara(t, K, T, aleja, chico) {
         return { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
     };
     let cam;
-    if (!T.length || t < T[0].sale) cam = C0;
+    if (!T.length || t < T[0].sale || aleja <= T[0].sale) cam = C0; // sin nadie dicho, puede terminar antes de acercarse
     else if (t >= aleja) cam = mezclar(foco(T.length - 1), C0, eio(av(t, aleja, ALEJA)));
     else {
         let i = T.length - 1;

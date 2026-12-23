@@ -283,8 +283,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   elija en «La letra» (`letra` en el equipo, en la edición y en la ronda; `letraDe`).
 - **11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
   `js/panyqueso.js`): un solo equipo, la formación, lo que dice el cartel (`titulo`, «MI 11 IDEAL» si queda vacío), un
-  jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha entra entera, la cámara hace
-  zoom al arquero y, cada vez que lo dice (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha y la
+  jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha arranca entera y se queda así
+  hasta que se marca el zoom (PF, 23/12/2026: ACERCAR en la cancha y al cargar un video, «Se acerca» en Rondas; `zoom` en la
+  ronda). Si no se marca, se acerca sola justo antes del primero. Al cargar un video, la cancha está desde el principio, o
+  desde «APARECE LA CANCHA». Las rondas de antes (sin `zoomLibre`) quedan como estaban. La cámara va al arquero y, cada vez que lo dice (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha y la
   cámara pasa al siguiente: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
   primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
   (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja

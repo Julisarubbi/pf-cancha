@@ -1713,6 +1713,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-duelo.uno { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 560px) { .pyq-duelo.uno .pyq-celda { flex-direction: row; } .pyq-duelo.uno .pyq-celda input { text-align: left; } }
 .pyq-equipos.uno { grid-template-columns: minmax(0, 1fr); }
+.pyq-acercar { flex: none; min-height: 52px; padding: 4px 8px; border: 2px solid #ffd34d; border-radius: 12px; background: #2a2410; color: #ffd34d; font: 19px/1.1 Anton, Impact, sans-serif; letter-spacing: 0.3px; cursor: pointer; }
+.pyq-acercar small { display: block; margin-top: 2px; font: 700 10px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; opacity: 0.85; }
 .pyq-elegir.pyq-dijo { flex: 2 1 0; }
 .pyq-elegir.pyq-dijo b { font-size: 24px; }
 .pyq-elegir.pyq-dijo small { font-size: 12px; }
