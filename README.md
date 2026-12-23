@@ -652,13 +652,18 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
 7. **El logo** (PF, 23/12/2026: «dejarlo seteado en una posición y no modificarla»): sin logo, el de Punto Fútbol o el de una
    marca. El de PF va como lo pone él en CapCut: el PNG entero, al 30 %, al medio, en Y 1500. El de una marca, en ese mismo
    lugar, sin su margen transparente y con su tamaño (de 50 a 160 %). Un PNG de 9:16 va a pantalla completa, para los legales.
-   Cada PNG se elige una sola vez y queda en el equipo, con las fotos (`logo:pf`, `logo:marca:<fecha>`); cuál va, en la ronda
-   (`camara.logo`, `camara.logoTam`), y en la próxima se ofrece el último (`pfc:camara:logo`).
+   El de Punto Fútbol viene con la app (`img/logo/punto-futbol.webp`, el PNG de PF sin perder nada): sale en el celular y en
+   cualquier equipo, y es el que va la primera vez. «Cambiar el PNG» pone otro en ese equipo. Los de las marcas se eligen una
+   sola vez y quedan en el equipo, con las fotos (`logo:pf`, `logo:marca:<fecha>`); cuál va, en la ronda (`camara.logo`,
+   `camara.logoTam`), y en la próxima se ofrece el último (`pfc:camara:logo`).
    - **La línea del logo** (PF, 23/12/2026: «una línea horizontal que arranque justamente donde termina el logo, y que me deje a
      mí moverla»): una guía verde, siempre a la vista, para que arriba de ella no vaya nada. No sale en el video. Sola, va
      abajo de lo que se ve del logo elegido; sin logo, abajo del de PF (o donde termina su lugar). Se arrastra en el video y
-     queda ahí para todas las rondas (`pfc:camara:linea`); el botón de al lado la vuelve abajo del logo. Si al soltar la
-     gráfica quedó más arriba, avisa.
+     queda ahí para todas las rondas (`pfc:camara:linea`); el botón de al lado la vuelve abajo del logo.
+   - **Los costados** (PF, 23/12/2026: «que también estén las líneas laterales de la plantilla… así podemos chequear que nada
+     sobrepase esos límites»): los márgenes de «Plantilla PORTADA.png», 143 de sus 3375 puntos de cada lado (46 de 1080). Fijas,
+     prendidas hasta que se apaguen (`pfc:camara:costados`). Con el video parado, la línea que pasa la gráfica o el texto se
+     pone roja (también la del logo), y al soltar la gráfica avisa. No salen en el video.
 8. **Los subtítulos del comienzo** (PF, 23/12/2026: «es lo último que me faltaría como para que quede 100% completo. Así ya no
    tengo que volver a CapCut»; `js/subtitulos.js`): la frase con la que arranca, «¿SE VA O | SE QUEDA | DE BOCA?», y después ninguno. Se
    escribe una vez (o se toca una ya usada en ese juego): se parte sola en líneas cortas (`partir`; con Enter, a mano) y se
@@ -675,9 +680,12 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
 10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
    peso si la cámara grabó con más.
 
-**Cómo está ordenada.** En la compu, a la derecha: la cámara, la gráfica, los subtítulos y el logo; lo que se usa menos va cerrado, con lo que
-tiene puesto a la vista («Más de la cámara», «Ubicar la gráfica», «El sonido», «Corrección de color», «El video que sale»). **En el
-celular** (PF, 23/12/2026, editando desde el iPhone: «es muy difícil entender todo… yo muevo un poco y ya se me mueve el
+**Cómo está ordenada. En la compu** (PF, 23/12/2026: «más grande la línea de tiempo… darle más espacio a lo que es la edición»,
+«está todo medio confuso, muy amontonado»): el video a la izquierda, de arriba a abajo; al lado, en todo el ancho, la línea de
+tiempo por carriles, como en CapCut (los segundos, la gráfica con sus respuestas, los subtítulos y el sonido; `carriles`), los
+mandos y las herramientas en una sola barra; abajo, lo que se ajusta, por solapas (Cámara, Gráfica, Logo, Texto y Más), cada
+una entera, sin bajar, también en una ventana de 1152 × 560. Tocar algo en el video o en la línea abre su solapa. ARMAR EL
+VIDEO, arriba a la derecha. **En el celular** (PF, 23/12/2026, editando desde el iPhone: «es muy difícil entender todo… yo muevo un poco y ya se me mueve el
 fotograma o la posición de la gráfica… que no esté todo tan abajo»), todo en una pantalla, como en CapCut: el video, la línea y,
 abajo, las solapas Cortar, Cámara, Gráfica, Logo, Texto y Más; ARMAR, arriba a la derecha. Nada se mueve sin querer: en el video, un
 toque reproduce o pausa, la cámara se arrastra solo en Cámara y la gráfica solo en Gráfica; en la línea el dedo recorre (con
@@ -695,7 +703,14 @@ la línea.
 cuadro con ella y sin ella (tres curvas, una por color; en ese cuadro se aparta de CapCut 0,3 niveles de 255 en promedio). Va
 solo sobre la cámara, no sobre la gráfica ni el logo. Con más de 20 se aplica de nuevo sobre lo corregido. La hace el chip
 gráfico (WebGL), y en la vista es la misma cuenta que en el terminado. Queda en la ronda (`camara.color`) y para la próxima
-(`pfc:camara:color`).
+(`pfc:camara:color`). CapCut hace la misma cuenta de día y de noche (comparado con un video de noche, 23/12/2026: la nuestra en 20
+se aparta menos de un nivel de la suya), así que no hay que medir cada video.
+
+**Más claro en la Mac.** La Mac muestra un `<video>` de cámara más claro que un lienzo con los mismos niveles (64 se ve como 74):
+al prender la corrección, que va en un lienzo, todo se oscurecía de golpe (PF, 23/12/2026: «sentí como que se oscurecía bastante…
+no quedaba como el de CapCut»). `comoEnLaMac` le da a esa vista el mismo aclarado; en el terminado no va. Y el terminado lleva la
+curva de luz de la cámara (`conCurvaDeCamara`, en `js/limpio.js`): el navegador anotaba «sRGB» y se veía más oscuro que el original,
+aunque los niveles eran los mismos. Con un video HDR o de pantalla queda como lo dice el navegador.
 
 El terminado del iPhone llevaba mal una etiqueta: decía que los colores iban de 0 a 255 y van de 16 a 235, y los programas que le
 creen mostraban el negro gris. `conSuRango` (en `js/limpio.js`) anota lo que dice el propio video.

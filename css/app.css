@@ -2587,8 +2587,14 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-raya i { position: absolute; left: 0; right: 0; top: -11px; height: 22px; pointer-events: auto; cursor: ns-resize; touch-action: none; }
 .cam-raya span { position: absolute; left: 8px; top: 0; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 0 0 8px 8px; background: var(--queda); color: var(--fondo); font-size: 11px; font-weight: 800; }
 .cam-raya button { position: absolute; right: 8px; top: 6px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.7); color: #fff; pointer-events: auto; cursor: pointer; }
-.cam-raya[hidden], .cam-raya button[hidden] { display: none; }
-.cam-caja.armando .cam-raya, .cam-caja:has(#cam-hecho) .cam-raya { display: none; }
+.cam-raya.pasa::before { background: #ff4d4d; }
+/* Los costados: los márgenes de la plantilla de las portadas, 143 de los 3375 puntos de ancho. */
+.cam-costados i { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 1; background: var(--queda); box-shadow: 0 0 0 1px rgba(0,0,0,0.3); pointer-events: none; }
+.cam-costados i:first-child { left: calc(100% * 143 / 3375 - 2px); }
+.cam-costados i:last-child { right: calc(100% * 143 / 3375 - 2px); }
+.cam-costados i.pasa { background: #ff4d4d; }
+.cam-costados[hidden], .cam-raya[hidden], .cam-raya button[hidden] { display: none; }
+.cam-caja.armando :is(.cam-raya, .cam-costados), .cam-caja:has(#cam-hecho) :is(.cam-raya, .cam-costados) { display: none; }
 .cam-raya-fila { align-items: center; }
 .cam-boton-guias { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.6); color: #fff; cursor: pointer; touch-action: manipulation; }
 .cam-boton-guias[aria-pressed="true"] { background: var(--queda); color: var(--fondo); }
@@ -2600,7 +2606,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-fija.entera.mandos, .cam-fija.entera:not(.anda) { cursor: default; }
 .cam-fija.entera .cam-caja { flex: none; width: min(100cqw, calc(100cqh * 9 / 16)); height: auto; max-width: none; border-radius: 0; }
 .cam-fija.entera .cam-caja canvas { cursor: inherit; }
-.cam-fija.entera :is(.cam-guias, .cam-raya, .cam-boton-guias) { display: none; }
+.cam-fija.entera :is(.cam-guias, .cam-raya, .cam-costados, .cam-boton-guias) { display: none; }
 .cam-fija.entera .cam-entera-mandos { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(560px, calc(100cqw - 24px)); padding: 8px 10px; border-radius: 16px; background: rgba(10,15,12,0.72); color: #fff; transform: translateX(-50%); transition: opacity 0.25s; }
 .cam-fija.entera.anda:not(.mandos) .cam-entera-mandos { opacity: 0; pointer-events: none; }
 .cam-entera-mandos button { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
@@ -2646,13 +2652,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-tres .apagado { opacity: 0.4; }
 .cam-marcas { padding: 4px 0; font-size: 14px; }
 .cam-guardados { color: var(--queda); }
-.cam-saltos .ronda-chico { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-.cam-saltos kbd { display: none; font: 700 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 5px; border: 1px solid var(--borde); border-radius: 4px; color: var(--suave); }
-@media (pointer: fine) { .cam-saltos kbd { display: inline-block; } }
 .cam-herramientas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cam-herramienta kbd { display: none; font: 700 10px/14px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 4px; border: 1px solid var(--borde); border-radius: 4px; color: var(--suave); }
 @media (pointer: fine) { .cam-herramienta kbd { display: inline-block; } }
 .cam-herramienta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.cam-dibujo { display: flex; align-items: center; justify-content: center; gap: 5px; }
 .cam-herramienta:hover { border-color: #75aadb; }
 .cam-herramienta:disabled { opacity: 0.35; cursor: default; border-color: var(--borde); }
 .cam-gancho { display: flex; align-items: center; gap: 8px; }
@@ -2705,6 +2709,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .cam-frases .chip { text-align: left; }
 .cam-sub-pie { line-height: 2; }
+@media (min-width: 960px) { .cam-sub-pie { line-height: 1.6; } }
 [data-pliega="texto"] > summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cam-chips .chip { min-height: 40px; padding: 0 14px; }
 .cam-elegir + .ronda-nota { margin-top: 14px; }
@@ -2714,18 +2719,34 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-pagina.hecho :is(.cam-linea, .cam-mandos, .cam-onda, .cam-cortes) { display: none; }
 /* En el celular, todo en una pantalla, como en CapCut: arriba el video, que ocupa lo que queda; la línea de tiempo; y abajo, al
    alcance del pulgar, las herramientas de la solapa elegida (PF, 23/12/2026: «que no esté todo tan abajo para elegir»). */
-.cam-solapas, .cam-celu, .cam-arriba-dato, .cam-arriba-armar { display: none; }
+.cam-celu { display: none; }
+.cam-hora { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cam-logo-lado { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cam-arriba-dato { font-size: 13px; font-weight: 600; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cam-arriba-armar { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--queda); color: var(--fondo); font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.cam-arriba-armar:hover { background: #3cf083; }
+.cam-arriba-armar:disabled { opacity: 0.4; cursor: default; }
+.ocupada .cam-arriba-armar { visibility: hidden; }
+/* El aviso de «Versión nueva» no tapa ARMAR. */
+.cam-pagina .arriba.con-version > .cam-arriba-armar { display: inline-flex; }
+.cam-pagina .arriba.con-version > .version-nueva span { display: none; }
+/* La solapa elegida: lo demás no está. */
+.cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-der > :not([data-en="camara"], .cam-falla),
+.cam-pagina[data-solapa="grafica"]:not(.ocupada) .cam-der > :not([data-en="grafica"], .cam-falla),
+.cam-pagina[data-solapa="logo"]:not(.ocupada) .cam-der > :not([data-en="logo"], .cam-falla),
+.cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der > :not([data-en="texto"], .cam-falla),
+.cam-pagina[data-solapa="mas"]:not(.ocupada) .cam-der > :not([data-en="mas"], .cam-falla) { display: none !important; }
+.cam-solapas button { display: flex; border: 0; background: none; color: var(--apagado); font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+.cam-solapas button[aria-selected="true"] { color: var(--queda); }
+.ocupada .cam-solapas { display: none; }
 @media (max-width: 959px) {
   .cam-compu { display: none !important; }
   .cam-celu { display: inline-flex; }
   .pagina.cam-pagina:not(.cam-antes) { height: 100vh; height: 100dvh; min-height: 0; max-width: 620px; gap: 0; overflow: hidden; overscroll-behavior: none; padding: calc(4px + env(safe-area-inset-top)) 12px env(safe-area-inset-bottom); }
   body[data-giro]:not([data-giro='']) .pagina.cam-pagina:not(.cam-antes) { height: var(--ancho-real, 100vw); min-height: 0; }
   .cam-pagina:not(.cam-antes) > .arriba { flex: none; min-height: 42px; gap: 10px; }
-  .cam-pagina:not(.cam-antes) > .arriba .marca, .cam-pagina:not(.cam-antes) .cam-cabeza { display: none; }
-  .cam-arriba-dato { display: block; flex: 1; min-width: 0; text-align: center; font-size: 13px; font-weight: 600; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .cam-arriba-armar { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--queda); color: var(--fondo); font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
-  .cam-arriba-armar:disabled { opacity: 0.4; }
-  .ocupada .cam-arriba-armar { visibility: hidden; }
+  .cam-pagina:not(.cam-antes) .cam-cabeza { display: none; }
+  .cam-arriba-dato { flex: 1; min-width: 0; text-align: center; }
   .cam-pagina:not(.cam-antes) .cam-cuerpo { flex: 1; min-height: 0; gap: 0; }
   .cam-fija { flex: 1 1 0; min-height: 120px; align-items: center; padding: 4px 0 2px; container-type: size; }
   .cam-caja { flex: none; width: min(100cqw, calc(100cqh * 9 / 16)); height: auto; }
@@ -2747,24 +2768,16 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   /* Las herramientas de cortar: una fila que se desliza. */
   .cam-cortes { flex: none; flex-direction: row; gap: 6px; margin: 8px -12px 0; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .cam-cortes::-webkit-scrollbar { display: none; }
-  .cam-cortes :is(.cam-saltos, .cam-parte:not(.cam-gancho), .cam-nota-bordes) { display: none; }
-  .cam-cortes .cam-herramientas, .cam-cortes .cam-tres { flex: none; display: flex; gap: 6px; }
+  .cam-cortes .cam-herramientas { flex: none; display: flex; gap: 6px; }
   .cam-cortes .cam-herramienta { flex: none; width: 70px; min-height: 60px; font-size: 11.5px; }
-  .cam-cortes [data-cam="deshacer"], .cam-cortes [data-cam="rehacer"] { display: none; }
-  .cam-cortes .cam-tres .ronda-chico { flex: none; min-height: 60px; padding: 0 12px; border-radius: 12px; font-size: 12.5px; }
+  .cam-cortes .cam-herramienta:nth-child(n + 8) { width: 78px; }
   .cam-cortes .cam-gancho { flex: none; white-space: nowrap; }
-  /* La solapa elegida: lo demás no está. */
   .cam-pagina:not([data-solapa="cortar"]) .cam-cortes, .ocupada .cam-cortes { display: none; }
   .cam-pagina[data-solapa="cortar"]:not(.ocupada) .cam-der { display: none; }
-  .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-der > :not([data-en="camara"]),
-  .cam-pagina[data-solapa="grafica"]:not(.ocupada) .cam-der > :not([data-en="grafica"]),
-  .cam-pagina[data-solapa="logo"]:not(.ocupada) .cam-der > :not([data-en="logo"]),
-  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der > :not([data-en="texto"]),
-  .cam-pagina[data-solapa="mas"]:not(.ocupada) .cam-der > :not([data-en="mas"]) { display: none; }
   .cam-der { flex: none; max-height: 38cqh; max-height: min(290px, 38vh); overflow-y: auto; gap: 8px; margin-top: 8px; padding-bottom: 8px; overscroll-behavior: contain; }
   .cam-der > * { flex: none; }
   .cam-der .cam-bloque:not(.cam-pliega) { padding: 10px 12px; }
-  .cam-der .cam-bloque > .ronda-rotulo, .cam-titulo .ronda-rotulo { display: none; }
+  .cam-der .cam-bloque > .ronda-rotulo, .cam-titulo .ronda-rotulo, .cam-logo-lado > .ronda-rotulo { display: none; }
   /* La cámara, apretada: los encuadres y qué pedazo es, en el mismo renglón. */
   /* Para acomodarla hace falta ver el video grande: la línea va más baja y lo que se usa menos queda más abajo. */
   .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-onda { height: 58px; }
@@ -2789,11 +2802,8 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   .cam-lineas::-webkit-scrollbar { display: none; }
   .cam-lineas .chip { flex: none; }
   .cam-solapas { display: grid; grid-template-columns: repeat(6, 1fr); flex: none; margin: 0 -6px; border-top: 1px solid var(--borde); }
-  .cam-solapas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; padding: 0; border: 0; background: none; color: var(--apagado); font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
-  .cam-solapas button[aria-selected="true"] { color: var(--queda); }
-  .ocupada .cam-solapas { display: none; }
+  .cam-solapas button { flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; padding: 0; }
   .ocupada .cam-der { max-height: none; }
-  .cam-pagina:not(.cam-antes) .cam-armar { display: none; }
   .cam-boton-guias { width: 34px; height: 34px; }
   .cam-a-marcas { display: flex; align-items: center; min-height: 46px; box-sizing: border-box; padding: 8px 12px; color: var(--texto); font-size: 14px; font-weight: 700; text-decoration: none; }
 }
@@ -2843,21 +2853,106 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   .pagina.fv-pagina { padding-bottom: 40px; }
 }
 @media (min-width: 960px) {
-  /* En la compu: el video grande a la izquierda, la línea de tiempo con los cortes en el medio y lo demás a la derecha. Entra
-     entero también en una ventana baja. */
-  .pagina.cam-pagina { max-width: 1560px; height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; overflow: hidden; padding: 10px 24px 14px; }
+  .pagina.cam-pagina { max-width: 1760px; height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; overflow: hidden; padding: 10px 24px 14px; }
   .cam-pagina > .arriba, .cam-cabeza { flex: none; }
-  .cam-cabeza { display: flex; align-items: baseline; gap: 14px; }
+  .cam-cabeza { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
   .cam-cabeza .ronda-datos { margin: 0; }
-  .cam-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(320px, 380px); gap: 24px; }
-  .cam-fija { position: static; padding: 0; background: none; align-items: flex-start; min-height: 0; }
-  .cam-caja { height: auto; width: min(calc((100dvh - 116px) * 9 / 16), 34vw); }
-  .cam-tiempo { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
+  /* En la compu (PF, 23/12/2026): el video a la izquierda, de arriba a abajo; al lado, todo el ancho para la línea de tiempo con
+     sus herramientas, y abajo de ella, lo que se ajusta, por solapas. Entra entero también en una ventana de 1152 × 560. */
+  .pagina.cam-pagina:not(.cam-antes) { display: grid; grid-template-columns: auto 104px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 8px 12px; padding: 5px 24px 10px; }
+  .cam-pagina:not(.cam-antes) :is(.cam-cuerpo, .cam-izq) { display: contents; }
+  .cam-pagina:not(.cam-antes) > .arriba { grid-column: 1 / -1; gap: 18px; min-height: 38px; }
+  .cam-pagina:not(.cam-antes) .cam-cabeza { flex: 1 1 0; overflow: hidden; white-space: nowrap; }
+  .cam-pagina:not(.cam-antes) .cam-cabeza h1 { flex: none; font-size: 16px; }
+  .cam-pagina:not(.cam-antes) .cam-cabeza .ronda-datos { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cam-pagina:not(.cam-antes) .cam-marcas { flex: none; padding: 0; }
+  .cam-arriba-dato { flex: none; }
+  .cam-arriba-dato b { color: var(--texto); }
+  .cam-arriba-armar { padding: 0 20px; }
+  .cam-fija { grid-area: 2 / 1 / 4 / 2; position: static; padding: 0 8px 0 0; background: none; align-items: flex-start; min-height: 0; }
+  .cam-caja { height: auto; width: min(calc((100dvh - 61px) * 9 / 16), 30vw); }
+  .cam-tiempo { grid-area: 2 / 2 / 3 / 4; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .cam-tiempo > * { flex: none; }
-  .cam-der { min-height: 0; overflow-y: auto; padding-right: 8px; }
-  .cam-der > * { flex: none; }
-  .cam-herramienta { min-height: 52px; }
-  .cam-armar { position: sticky; bottom: 0; z-index: 2; padding-top: 6px; background: var(--fondo); }
-  .cam-pagina.hecho .cam-cuerpo { grid-template-columns: auto minmax(320px, 460px); }
+  .cam-linea { height: 24px; border-radius: 8px; }
+  .cam-verde { top: 7px !important; bottom: 7px !important; }
+  .cam-marca { top: 4px !important; bottom: 4px !important; }
+  .cam-onda { height: clamp(134px, calc(134px + (100dvh - 560px) / 2), 310px); }
+  .cam-avisito { margin-top: -8px; }
+  .cam-mandos .ronda-redondo { width: 38px; height: 38px; }
+  .cam-mandos .ronda-redondo.grande { width: 44px; height: 44px; margin: 0 6px; }
+  .cam-mandos .ronda-redondo:disabled { opacity: 0.3; cursor: default; }
+  .cam-mandos .ronda-reloj { font-size: 14px; }
+  .cam-mandos .ronda-reloj b { font-size: 19px; }
+  .cam-hora .ronda-chico { min-height: 32px; padding: 0 12px; font-size: 12px; }
+  .cam-lupa { align-items: center; }
+  .cam-lupa .ronda-redondo + .ronda-chico { margin-left: 8px; }
+  .cam-lupa .ronda-chico { width: 36px; min-height: 34px; border-color: transparent; background: #0d1410; }
+  .cam-hora .ronda-chico { border-color: transparent; background: #0d1410; }
+  .cam-mandos .ronda-chico:hover { background: #18261d; }
+  .cam-cortes { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  /* Una sola barra, sin un marco por botón: cortar, los atributos y las puntas, separados por una raya. */
+  .cam-cortes .cam-herramientas { flex: 1 1 100%; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0; padding: 2px; border-radius: 12px; background: #0d1410; }
+  .cam-cortes .cam-herramienta { position: relative; min-height: 42px; padding: 3px 2px; gap: 2px; border: 0; border-radius: 9px; background: none; font-weight: 600; white-space: nowrap; }
+  .cam-cortes .cam-herramienta:hover:not(:disabled) { background: #18261d; }
+  .cam-cortes .cam-herramienta:active:not(:disabled) { background: #1f3326; }
+  .cam-cortes .cam-herramienta:is([data-cam="copiar"], [data-cam="empieza"])::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 1px; background: var(--borde); }
+  .cam-cortes .cam-herramienta svg { width: 18px; height: 18px; }
+  .cam-cortes .cam-herramienta kbd { border: 0; padding: 0; opacity: 0.75; }
+  .cam-cortes .cam-gancho { flex: 1 0 100%; }
+  .cam-solapas { grid-area: 3 / 2 / 4 / 3; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
+  .cam-solapas button { align-items: center; gap: 9px; flex: 0 1 40px; min-height: 32px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+  .cam-solapas button.cam-celu { display: none; }
+  .cam-solapas button svg { flex: none; width: 18px; height: 18px; }
+  .cam-solapas button:hover { color: var(--texto); }
+  .cam-solapas button[aria-selected="true"] { background: #14301f; color: var(--queda); }
+  .cam-der { grid-area: 3 / 3 / 4 / 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; gap: 10px; min-height: 0; overflow-y: auto; }
+  .cam-pagina[data-solapa="mas"] .cam-der { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cam-pagina[data-solapa="grafica"] .cam-der { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .cam-der > .cam-falla { grid-column: 1 / -1; margin: 0; }
+  .cam-der .cam-bloque { padding: 10px 12px; gap: 6px; }
+  .cam-der .cam-bloque .cam-adentro { padding: 0; gap: 6px; }
+  .cam-der .ronda-nota { margin: 0; }
+  .cam-der .cam-barra { grid-template-columns: 104px 1fr; }
+  .cam-der .cam-barra input { height: 28px; }
+  .cam-der .chip { min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .cam-der .cam-titulo { flex-wrap: wrap; gap: 0 10px; min-height: 20px; }
+  .cam-der .cam-titulo .ronda-rotulo { white-space: nowrap; }
+  .cam-der :is([data-pliega="texto"], [data-pliega="efectos"], [data-pliega="color"], [data-pliega="camara"]) [data-dato] { display: none; } /* ya se ve al lado o en sus barras */
+  .cam-der .ronda-chico.ancho { min-height: 38px; }
+  .cam-der .ronda-texto { padding: 3px 0; }
+  #cam-pedazo { gap: 4px; }
+  /* La cámara: los encuadres y qué pedazo es, en el mismo renglón. */
+  #cam-pedazo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  #cam-pedazo > * { grid-column: 1 / -1; }
+  #cam-pedazo > .cam-chips { grid-area: 1 / 1; }
+  #cam-pedazo > .cam-titulo { grid-area: 1 / 2; justify-content: flex-end; text-align: right; }
+  #cam-pedazo > .cam-titulo .ronda-rotulo { display: none; }
+  #cam-pedazo .cam-mover { grid-template-columns: 104px 1fr; margin: 0; }
+  #cam-pedazo :is(.cam-mover, .cam-claves) .ronda-chico { min-height: 36px; }
+  .cam-claves + .ronda-nota { margin-top: 3px; }
+  #cam-mas .cam-adentro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #cam-mas .cam-llega { grid-column: 1 / -1; flex-wrap: nowrap; font-size: 13px; }
+  #cam-mas .cam-llega .cam-chips { flex: none; }
+  #cam-mas .cam-opcion { padding: 7px 10px; }
+  #cam-mas .cam-opcion b { font-size: 13px; }
+  #cam-mas .cam-opcion small { font-size: 11.5px; line-height: 1.25; }
+  @media (max-height: 679px) { #cam-mas .cam-opcion small { display: none; } } /* queda en el cartelito */
+  /* Los subtítulos: a la izquierda, la frase y sus líneas; a la derecha, cómo se ven. */
+  .cam-der [data-pliega="texto"] { grid-column: 1 / -1; }
+  .cam-der [data-pliega="texto"] > .cam-adentro { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 10fr); gap: 6px 22px; align-items: start; }
+  #cam-texto-abajo { display: contents; }
+  .cam-frase { grid-area: 1 / 1; min-height: 0; padding: 7px 12px; border-radius: 10px; }
+  #cam-texto-abajo > :is(.cam-lineas, .cam-frases) { grid-area: 2 / 1; }
+  #cam-texto-abajo > .cam-tres { grid-area: 3 / 1; }
+  #cam-texto-abajo > .cam-barra { grid-column: 2; }
+  #cam-texto-abajo > .ronda-nota { grid-column: 2; }
+  .cam-der .cam-lineas { gap: 5px; }
+  .cam-der .cam-lineas .chip { min-height: 34px; padding: 0 9px; gap: 5px; align-items: center; font-size: 12.5px; }
+  .cam-der .cam-tres .ronda-chico, .cam-der .cam-cuatro .ronda-chico { min-height: 38px; }
+  #cam-bloque-logo { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; }
+  .cam-pagina[data-solapa="mas"] .cam-barra { grid-template-columns: 98px 1fr; gap: 8px; }
+  .cam-pagina.ocupada:not(.cam-antes) .cam-der { grid-area: 3 / 2 / 4 / 4; display: flex; flex-direction: column; align-items: stretch; max-width: 460px; }
+  .cam-pagina.hecho:not(.cam-antes) .cam-der { grid-row: 2 / 4; }
+  .cam-pagina.ocupada .cam-cortes { display: none; }
   .cam-pagina.hecho .cam-tiempo { display: none; }
 }

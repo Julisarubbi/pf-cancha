@@ -10,8 +10,8 @@
 
 import { tipo, cajas, hija, buscarNombre, configAac } from './audio-mp4.js';
 import { leerAudioDeArchivo } from './rondas.js';
-import { configAAC, mantenerDespierto, conSuRango } from './limpio.js';
-import { correctorDeLienzo } from './color-camara.js';
+import { configAAC, mantenerDespierto, conSuRango, conCurvaDeCamara } from './limpio.js';
+import { correctorDeLienzo, comoEnLaMac } from './color-camara.js';
 
 const PEDAZO = 4 << 20;
 
@@ -48,7 +48,7 @@ function configVideo(v, stsd) {
     if (!entrada) return null;
     const dentro = cajas(v, entrada.ini + 78, entrada.fin);
     const caja = (n) => dentro.find((c) => c.tipo === n);
-    const con = (codec, c, hdr) => ({ hdr, config: { codec, description: new Uint8Array(v.buffer.slice(v.byteOffset + c.ini, v.byteOffset + c.fin)) } });
+    const con = (codec, c, hdr) => ({ hdr, srgb: Boolean(colr) && v.getUint16(colr.ini + 6) === 13, config: { codec, description: new Uint8Array(v.buffer.slice(v.byteOffset + c.ini, v.byteOffset + c.fin)) } });
     const avc = caja('avcC'), hevc = caja('hvcC');
     // HDR: la curva de los colores es PQ (16) o HLG (18, la del iPhone).
     const colr = dentro.find((c) => c.tipo === 'colr' && ['nclx', 'nclc'].includes(tipo(v, c.ini)));
@@ -116,7 +116,7 @@ function tabla(v, trak, escala, escalaPeli) {
     }
     return { n, lugar, largo, dts, t, dura, clave };
 }
-// Abre el video: { archivo, video: { config, tabla, giro, cps, bps (cuánto pesa cada segundo, en bits), hdr } | null, sonido: { cfg, tabla } | null, dura }. null si no es
+// Abre el video: { archivo, video: { config, tabla, giro, cps, bps (cuánto pesa cada segundo, en bits), hdr, srgb } | null, sonido: { cfg, tabla } | null, dura }. null si no es
 // un .mov o .mp4 que se pueda leer así (queda el <video>).
 export async function abrirCamara(archivo) {
     let pos = 0, v = null;
@@ -515,6 +515,34 @@ export const MOTIVO = { NO_PUEDE: 'NO_PUEDE', CANCELADO: 'CANCELADO' };
 const falla = (codigo, texto) => Object.assign(new Error(texto), { codigo });
 const respirar = () => new Promise((ok) => setTimeout(ok, 0));
 
+// ¿El navegador pasó los niveles de la cámara al lienzo tal cual? Se compara la luz del cuadro con la del lienzo: si alguno los
+// convierte a los de la pantalla (quedan más claros, como en `comoEnLaMac`), ya no van con la curva de la cámara.
+async function quedaronIguales(imagen) {
+    let f = null;
+    try {
+        f = new VideoFrame(imagen, { timestamp: 0 });
+        if (!['NV12', 'I420'].includes(f.format)) return true;
+        const { width: w, height: h } = f.visibleRect, datos = new Uint8Array(f.allocationSize()), [{ offset, stride }] = await f.copyTo(datos), completo = f.colorSpace?.fullRange;
+        let n = 0, igual = 0, claro = 0, hay = 0;
+        for (let y = 4; y < h; y += 9) for (let x = 4; x < w; x += 9, n++) {
+            const v = datos[offset + y * stride + x], l = completo ? v : Math.max(0, Math.min(255, ((v - 16) * 255) / 219));
+            igual += l;
+            claro += comoEnLaMac(l);
+        }
+        const N = 96, c = Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true });
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(f, 0, 0, N, N);
+        const d = c.getImageData(0, 0, N, N).data;
+        for (let i = 0; i < d.length; i += 4) hay += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        hay /= N * N;
+        return Math.abs(hay - igual / n) <= Math.abs(hay - claro / n);
+    } catch {
+        return true;
+    } finally {
+        f?.close();
+    }
+}
+
 // Arma el video terminado con los pedazos `partes` ([{ desde, hasta }], en segundos de la cámara), uno atrás del otro, en
 // ancho × alto.
 //   escala(t, i): cómo se ve la cámara en el segundo t del pedazo i ({ z, x, y }).
@@ -593,7 +621,8 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 await enc.flush();
                 enc.close();
             }
-            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, conSuRango(meta)), error: mal });
+            let suCurva = false; // el terminado se muestra con la curva de luz de la cámara
+            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta)), error: mal });
             enc.configure(config);
             const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
             const c = lienzo.getContext('2d', { alpha: false });
@@ -602,6 +631,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
             const usar = async (imagen, t, desde, va, i) => {
                 if (error) throw error;
                 if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
+                if (!k) suCurva = !camara?.video?.hdr && !camara?.video?.srgb && (await quedaronIguales(imagen));
                 dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0, escala(t, i));
                 corregir?.(c, color);
                 dibujar(c, t, i);

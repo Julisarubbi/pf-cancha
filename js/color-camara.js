@@ -18,13 +18,21 @@ const suma = (canal, v) => {
     const [a, b] = [CORRIGE[canal][i], CORRIGE[canal][i + 1]];
     return a + ((b - a) * (v - SABE[i])) / (SABE[i + 1] - SABE[i]);
 };
-// En qué se convierte cada nivel con esa intensidad (0 a 100): 256 colores RGBA.
-export function curvaDeColor(intensidad) {
+// La Mac muestra un <video> de cámara más claro que un lienzo con los mismos niveles: lo toma con una curva de 1,961 y el lienzo
+// es sRGB (medido en una captura de PF, 23/12/2026: 64 se ve como 74 y 128 como 140). En la vista, la corrección va en un lienzo
+// encima del video: sin esto, al prenderla todo se oscurecía de golpe. Es solo para mirar; en el terminado no va.
+export const comoEnLaMac = (v) => {
+    const l = (v / 255) ** 1.961;
+    return 255 * (l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055);
+};
+export const enMac = () => /Mac/.test(navigator.platform ?? '') && !(navigator.maxTouchPoints > 1);
+// En qué se convierte cada nivel con esa intensidad (0 a 100): 256 colores RGBA. `mac`: como lo muestra la Mac.
+export function curvaDeColor(intensidad, mac = false) {
     const out = new Uint8Array(1024);
     for (let v = 0; v < 256; v++) for (let canal = 0; canal < 3; canal++) {
         let x = v;
         for (let falta = Math.max(0, intensidad) / COMO_CAPCUT; falta > 1e-6; falta -= 1) x = Math.max(0, Math.min(255, x + suma(canal, x) * Math.min(1, falta)));
-        out[4 * v + canal] = Math.round(x);
+        out[4 * v + canal] = Math.round(mac ? comoEnLaMac(x) : x);
     }
     for (let v = 0; v < 256; v++) out[4 * v + 3] = 255;
     return out;
@@ -32,7 +40,7 @@ export function curvaDeColor(intensidad) {
 
 // Quien la aplica, sobre su propio lienzo: aplicar(imagen, ancho, alto, intensidad) deja ahí la imagen corregida, y false si no
 // pudo. Lo hace el chip gráfico (WebGL); si el equipo no deja, la cuenta se hace a mano, más lenta.
-export function correctorDeColor(lienzo) {
+export function correctorDeColor(lienzo, mac = false) {
     let gl = null, curva = null, de = -1, u = null;
     const armar = () => {
         gl = lienzo.getContext('webgl', { alpha: false, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: true });
@@ -70,7 +78,7 @@ export function correctorDeColor(lienzo) {
         lienzo,
         aplicar(imagen, ancho, alto, intensidad) {
             if (lienzo.width !== ancho || lienzo.height !== alto) Object.assign(lienzo, { width: ancho, height: alto });
-            if (de !== intensidad) curva = curvaDeColor(intensidad);
+            if (de !== intensidad) curva = curvaDeColor(intensidad, mac);
             if (gl) {
                 if (gl.isContextLost()) return false;
                 if (de !== intensidad) {

@@ -147,7 +147,7 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
             // CORTAR EL VIDEO: guarda y va directo a cortar, con el video ya elegido y la gráfica puesta.
             await p.click('#cat-cortar');
             await p.waitForFunction(() => /^#\/rondas\/.+\/camara$/.test(location.hash), null, { timeout: 15000 });
-            await p.waitForSelector('.cam-armar [data-cam="armar"]:not([disabled])', { timeout: 30000 });
+            await p.waitForSelector('#cam-arriba-armar:not([disabled])', { timeout: 30000 });
             await p.evaluate(() => { document.getElementById('cam-video').currentTime = 9.6; });
             await p.waitForTimeout(700);
             if (!(await dibujado(p, '#cam-grafica'))) throw new Error('al cortar el video no se ve la gráfica');

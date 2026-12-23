@@ -392,59 +392,87 @@ export function conSuRango(meta) {
     const { primaries, transfer, matrix } = cfg.colorSpace;
     return rangoCompleto(cfg.description) ? meta : { ...meta, decoderConfig: { codec: cfg.codec, codedWidth: cfg.codedWidth, codedHeight: cfg.codedHeight, displayAspectWidth: cfg.displayAspectWidth, displayAspectHeight: cfg.displayAspectHeight, description: cfg.description, colorSpace: { primaries, transfer, matrix, fullRange: false } } };
 }
-// Lee el SPS de adentro de la caja avcC (H.264) hasta el dato del rango: si no está, es el de siempre.
+// Con qué curva de luz se muestra. Lo que grabó la cámara dice «bt709» y el navegador, como sale de un lienzo, anota «sRGB»: los
+// colores guardados son los mismos, pero en la Mac y en el iPhone el terminado se ve más oscuro que el original (y que el mismo
+// video hecho en CapCut; PF, 23/12/2026: «quedaba más oscuro todavía»). Deja anotada la de la cámara, en los dos lugares.
+export function conCurvaDeCamara(meta) {
+    const cfg = meta?.decoderConfig;
+    if (!cfg?.colorSpace || !cfg.description || cfg.colorSpace.transfer === 'bt709') return meta;
+    const { primaries, matrix, fullRange } = cfg.colorSpace, caja = new Uint8Array(cfg.description.buffer ?? cfg.description, cfg.description.byteOffset ?? 0, cfg.description.byteLength).slice();
+    let sps = null;
+    try {
+        sps = leerSPS(caja);
+    } catch {
+        return meta; // no se entiende: queda como lo dijo el navegador
+    }
+    // El dato son 8 bits y pasa a valer 1. Va entre otros dos que valen 1, así que no arma ninguna de las marcas del H.264.
+    if (sps.curva !== null) for (let k = 0; k < 8; k++) {
+        const p = sps.curva + k, i = sps.lugar[p >> 3], m = 1 << (7 - (p & 7));
+        caja[i] = k === 7 ? caja[i] | m : caja[i] & ~m;
+    }
+    return { ...meta, decoderConfig: { codec: cfg.codec, codedWidth: cfg.codedWidth, codedHeight: cfg.codedHeight, displayAspectWidth: cfg.displayAspectWidth, displayAspectHeight: cfg.displayAspectHeight, description: caja, colorSpace: { primaries, transfer: 'bt709', matrix, fullRange } } };
+}
 function rangoCompleto(description) {
     try {
-        const caja = new Uint8Array(description.buffer ?? description, description.byteOffset ?? 0, description.byteLength), largo = (caja[6] << 8) | caja[7], d = [];
-        for (let i = 8, ceros = 0; i < 8 + largo; i++) {
-            if (ceros >= 2 && caja[i] === 3) ceros = 0; // ese 3 separa, no es un dato
-            else {
-                d.push(caja[i]);
-                ceros = caja[i] ? 0 : ceros + 1;
-            }
-        }
-        let p = 8;
-        const bit = () => (d[p >> 3] >> (7 - (p++ & 7))) & 1, bits = (n) => Array.from({ length: n }, bit).reduce((s, b) => s * 2 + b, 0);
-        const ue = () => {
-            let k = 0;
-            while (!bit()) if (++k > 32) throw new Error('no es un SPS');
-            return 2 ** k - 1 + bits(k);
-        };
-        const perfil = bits(8);
-        bits(16);
-        ue();
-        if ([100, 110, 122, 244, 44].includes(perfil)) {
-            if (ue() === 3) bit();
-            ue();
-            ue();
-            bit();
-            if (bit()) return true; // con matrices propias: ningún equipo las usa; se deja como lo dijo el navegador
-        }
-        ue();
-        const orden = ue();
-        if (orden === 0) ue();
-        else if (orden === 1) {
-            bit();
-            ue();
-            ue();
-            for (let n = ue(); n > 0; n--) ue();
-        }
-        ue();
-        bit();
-        ue();
-        ue();
-        if (!bit()) bit();
-        bit();
-        if (bit()) for (let k = 0; k < 4; k++) ue();
-        if (!bit()) return false; // no trae la parte de los colores
-        if (bit() && bits(8) === 255) bits(32);
-        if (bit()) bit();
-        if (!bit()) return false;
-        bits(3);
-        return bit() === 1;
+        return leerSPS(new Uint8Array(description.buffer ?? description, description.byteOffset ?? 0, description.byteLength)).completo;
     } catch {
         return true;
     }
+}
+// Lee el SPS de adentro de la caja avcC (H.264) hasta los colores: { completo (el rango; si no está, es el de siempre), curva (en qué
+// bit está la curva de luz, o null), lugar (en qué byte de la caja está cada byte leído) }.
+function leerSPS(caja) {
+    const largo = (caja[6] << 8) | caja[7], d = [], lugar = [];
+    for (let i = 8, ceros = 0; i < 8 + largo; i++) {
+        if (ceros >= 2 && caja[i] === 3) ceros = 0; // ese 3 separa, no es un dato
+        else {
+            d.push(caja[i]);
+            lugar.push(i);
+            ceros = caja[i] ? 0 : ceros + 1;
+        }
+    }
+    let p = 8;
+    const bit = () => (d[p >> 3] >> (7 - (p++ & 7))) & 1, bits = (n) => Array.from({ length: n }, bit).reduce((s, b) => s * 2 + b, 0);
+    const ue = () => {
+        let k = 0;
+        while (!bit()) if (++k > 32) throw new Error('no es un SPS');
+        return 2 ** k - 1 + bits(k);
+    };
+    const perfil = bits(8);
+    bits(16);
+    ue();
+    if ([100, 110, 122, 244, 44].includes(perfil)) {
+        if (ue() === 3) bit();
+        ue();
+        ue();
+        bit();
+        if (bit()) return { completo: true, curva: null, lugar }; // con matrices propias: ningún equipo las usa; se deja como lo dijo el navegador
+    }
+    ue();
+    const orden = ue();
+    if (orden === 0) ue();
+    else if (orden === 1) {
+        bit();
+        ue();
+        ue();
+        for (let n = ue(); n > 0; n--) ue();
+    }
+    ue();
+    bit();
+    ue();
+    ue();
+    if (!bit()) bit();
+    bit();
+    if (bit()) for (let k = 0; k < 4; k++) ue();
+    if (!bit()) return { completo: false, curva: null, lugar }; // no trae la parte de los colores
+    if (bit() && bits(8) === 255) bits(32);
+    if (bit()) bit();
+    if (!bit()) return { completo: false, curva: null, lugar };
+    bits(3);
+    const completo = bit() === 1;
+    if (!bit()) return { completo, curva: null, lugar };
+    bits(8);
+    return { completo, curva: p, lugar };
 }
 
 async function armarCuadroPorCuadro({ lienzo, dibujar, duracion, audio, nombre, alAvanzar }) {
