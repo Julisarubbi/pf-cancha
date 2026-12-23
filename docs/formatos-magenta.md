@@ -68,7 +68,10 @@ probado en CapCut (pruebas 1 a 5).
 - **Tamaño y altura** (`escala`, `posY`): se ajustan en PF Cancha con los números de CapCut, y en CapCut la gráfica va
   en 100 % y 0. Achicada en CapCut, los escudos entran cortados (el borde del video queda adentro de la pantalla).
 
-## Los tiempos (en cuadros, a 60 por segundo)
+## Los tiempos (en cuadros del video, 30 o 60 por segundo)
+
+Desde el 23/12/2026 (PF) los cuadros son los del video de la cámara (`js/cuadros.js`): a 60, lo de abajo tal cual; a 30, cada cosa
+dura el doble, salvo que no entre antes de la respuesta. Las rondas de antes van a 60.
 
 - **Presentación:** cada escudo entra desde el borde derecho, queda **10 cuadros** quieto en el centro y sale por el
   borde izquierdo; cada movimiento dura **20 cuadros** (curva que arranca suave, acelera y frena). El primero arranca

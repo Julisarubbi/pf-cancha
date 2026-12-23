@@ -22,7 +22,8 @@
 import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion, bloque } from './motor-magenta.js';
 import { tiempos, cuantosPasan, presentacionQuePasa } from './categorias-video.js';
 import { placaDe, luminancia } from './placas.js';
-import { conSuNombre } from './grafica-nombre.js';
+import { conSuNombre, pintarVolando, EN_EL_MEDIO } from './grafica-nombre.js';
+import { ritmoDe } from './cuadros.js';
 
 export { tiempos, cuantosPasan, presentacionQuePasa };
 export { minimoRespuesta, maximoRespuesta, limitesAparece, apareceDe, limitesPresentacion, inicioVideo } from './categorias-video.js';
@@ -330,13 +331,13 @@ const ENTRA = 13; // cuadros: el rival entra seco, de derecha a izquierda (como 
 const lado = (cat) => (cat === 0 ? 'der' : cat === 2 ? 'izq' : 'igu');
 // Cómo está la barra en el segundo t: con los que ya llegaron (A) y con los que vienen volando (B), y entre una y otra.
 function barraEn(t, r, marcas) {
-    const f = t * 60;
+    const f = t * 60, dura = T.aFila * ritmoDe(r);
     const todos = { izq: [], der: [], igu: [] }, quietos = { izq: [], der: [], igu: [] };
     const vuelan = [];
     r.items.forEach((_, k) => {
         const a = marcas[k];
         if (!a || t < a.momento) return;
-        const q = frena(tramo(f, a.momento * 60, a.momento * 60 + T.aFila));
+        const q = frena(tramo(f, a.momento * 60, a.momento * 60 + dura));
         todos[lado(a.cat)].push(k);
         if (q < 1) vuelan.push({ k, q });
         else quietos[lado(a.cat)].push(k);
@@ -382,7 +383,9 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
         dibujarAdentro(c, S, g.im, p.x, p.y, p.d * g.k);
     }
     const medio = gr(r.propio, 'centro');
-    dibujarAdentro(c, S, medio.im, L.cb, L.by, L.rb * 1.5 * medio.k, medio.k === 1);
+    // Un escudo deja aire alrededor; una gráfica con su nombre llena el círculo: queda un borde blanco parejo (PF, 23/12/2026: con
+    // más aire, el nombre se salía por los costados y parecía corrida).
+    dibujarAdentro(c, S, medio.im, L.cb, L.by, L.rb * (medio.k === 1 ? 1.5 : 2 * EN_EL_MEDIO) * medio.k, medio.k === 1);
     // El rival de turno, abajo de la barra: entra de derecha a izquierda y espera la respuesta.
     const ti = tiempos(r);
     const yc = debajo(L);
@@ -391,7 +394,7 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
         if (a && t >= a.momento) return;
         if (!Number.isFinite(ti.entra[k]) || t < ti.entra[k]) return;
         const f = (t - ti.entra[k]) * 60;
-        const p = k === 0 ? suave(tramo(f, 0, T.mover)) : frena(tramo(f, 0, ENTRA));
+        const p = k === 0 ? suave(tramo(f, 0, T.mover * ti.ritmos[k])) : frena(tramo(f, 0, ENTRA * ti.ritmos[k]));
         const g = gr(it, 'grande');
         dibujarSuelto(c, S, g.im, E.derecha + (CX - E.derecha) * p, yc, GR * g.k, p >= 1);
     });
@@ -400,18 +403,11 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
         const p = B.pos.get(v.k);
         if (!p) continue;
         const y0 = debajo(A), g = gr(r.items[v.k], 'grande'), x = mezcla(CX, p.x, v.q), y = mezcla(y0, p.y, v.q), d = mezcla(GR, p.d, v.q);
-        dibujarSuelto(c, S, g.im, x, y, d * g.k, false);
-        if (g.k !== 1) {
-            // Su nombre va creciendo hasta el tamaño que tiene en la barra.
-            const b = gr(r.items[v.k], 'barra');
-            c.save();
-            c.globalAlpha *= suave(v.q);
-            dibujarSuelto(c, S, b.im, x, y, d * b.k, false);
-            c.restore();
-        }
+        if (g.k === 1) dibujarSuelto(c, S, g.im, x, y, d, false);
+        else pintarVolando(c, imagen(r.items[v.k].src), r.items[v.k], x * S, y * S, (d * S) / 2, v.q);
     }
     // La presentación: pasan por donde va el rival.
-    const f0 = (t - ti.desde) * 60;
+    const f0 = ((t - ti.desde) * 60) / ti.pres;
     presentacionQuePasa(r).forEach((src, k) => {
         const px = xPresentacion(k, f0, E);
         if (px === null || t < ti.desde) return;
@@ -440,13 +436,13 @@ export function eventosEscala(r) {
     const mas = Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0));
     const ev = [];
     presentacionQuePasa(r).forEach((_, k) => {
-        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + PRES + mas) });
+        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg(((T.mover + T.quieto) * k - (T.mover + 5) + PRES) * ti.pres + mas) });
     });
-    ti.entra.forEach((t, k) => Number.isFinite(t) && ev.push({ tipo: 'otra', t: t + seg((k === 0 ? PRES : JUEGO) + mas) }));
+    ti.entra.forEach((t, k) => Number.isFinite(t) && ev.push({ tipo: 'otra', t: t + seg((k === 0 ? PRES : JUEGO) * ti.ritmos[k] + mas) }));
     r.aciertos.forEach((a) => ev.push({ tipo: 'pop', t: a.momento }));
     return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
 }
 export function duracionEscala(r) {
     const ultimo = Math.max(0, ...r.aciertos.map((a) => a.momento));
-    return Math.round((ultimo + seg(T.aFila) + 2.5) * 10) / 10;
+    return Math.round((ultimo + seg(T.aFila) * ritmoDe(r) + 2.5) * 10) / 10;
 }

@@ -17,6 +17,7 @@ import {
     MAGENTA, ANCHO, ALTO, T, seg, PLACA, GRANDE, CX, CY, tramo, suave, frena,
     cargarFuente, cargarEscudos, imagen, filaPos, dibujarPlaca, dibujarEscudo, bordesSuaves, xPresentacion, entraPrimero
 } from './motor-magenta.js';
+import { ritmoDe, ritmoQueEntra } from './cuadros.js';
 
 const VISTA_Y_AIRE = PLACA.y - 760; // la vista previa muestra la placa y 120 de aire arriba
 export const VISTA = { ancho: ANCHO, alto: 1100 };
@@ -46,6 +47,7 @@ export const tamPalabras = (r) => (Number.isFinite(r.tamPalabras) ? r.tamPalabra
 // ---------- Los tiempos de la ronda (en segundos) ----------
 // Cuánto tarda en llegar al centro el primer club con n escudos en la presentación.
 const llegaCon = (n) => seg(Math.max(0, entraPrimero(n)) + T.mover);
+const CERCA = 0.3; // con el video a 30: lo más cerca de la respuesta que puede llegar el primero antes de que la presentación se apure
 export const ESPERA = 1; // el primer club queda en el centro 1 s antes de que el hincha conteste (si hay tiempo)
 
 // Cuántos de los escudos elegidos pasan: los que entren entre que arranca la presentación y que el primer club tiene
@@ -68,30 +70,40 @@ export function cuantosPasan(r) {
 export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
 
 // Cuándo arranca la presentación, cuándo entra y cuándo llega al centro cada item.
+// Con el video a 30 cuadros (ritmo 2, js/cuadros.js) todo dura el doble, salvo que no entre: `pres` es a qué ritmo va la
+// presentación (con el primero, que entra al final) y `ritmos`, cada uno de los que siguen. Los límites de las marcas son siempre
+// los de 60: nada se deja de poder marcar.
 export function tiempos(r) {
-    const n = cuantosPasan(r);
+    const n = cuantosPasan(r), ritmo = ritmoDe(r);
     const primero = Math.max(0, entraPrimero(n));
     const llegaPrimero = seg(primero + T.mover);
-    const m0 = r.aciertos[0]?.momento ?? llegaPrimero + ESPERA;
-    const desde = r.desde ?? Math.max(0, m0 - ESPERA - llegaPrimero);
-    const entra = [], llega = [];
+    const m0 = r.aciertos[0]?.momento ?? (r.desde ?? 0) + llegaPrimero * ritmo + ESPERA;
+    let pres = ritmoQueEntra(ritmo, llegaPrimero, r.desde == null ? m0 - ESPERA : m0 - CERCA - r.desde);
+    // Si se marcó cuándo aparece el primero (r.primero), la presentación llena ese lugar.
+    if (r.desde != null && Number.isFinite(r.primero) && primero) pres = Math.min(pres, ritmoQueEntra(ritmo, seg(primero), r.primero - r.desde));
+    const desde = r.desde ?? Math.max(0, m0 - ESPERA - llegaPrimero * pres);
+    const entra = [], llega = [], ritmos = [];
     r.items.forEach((_, k) => {
         if (k === 0) {
-            entra.push(desde + seg(primero));
-            llega.push(desde + llegaPrimero);
+            ritmos.push(pres);
+            entra.push(desde + seg(primero) * pres);
+            llega.push(desde + llegaPrimero * pres);
         } else {
-            const anterior = r.aciertos[k - 1]?.momento ?? llega[k - 1] + 1;
+            const anterior = r.aciertos[k - 1]?.momento ?? llega[k - 1] + 1, este = r.aciertos[k]?.momento ?? Infinity;
             const elegido = r.aciertos[k]?.aparece ?? r.aparece?.[k]; // r.aparece: los que todavía no tienen respuesta (pantalla del video)
-            entra.push(Number.isFinite(elegido) ? Math.max(anterior + seg(T.aFila), elegido) : anterior + seg(T.aFila + T.quieto));
-            llega.push(entra[k] + seg(T.entraJuego));
+            const solo = ritmoQueEntra(ritmo, seg(T.aFila + T.quieto + T.entraJuego), este - 0.05 - anterior); // la espera y la entrada, juntas
+            entra.push(Number.isFinite(elegido) ? Math.max(anterior + seg(T.aFila), elegido) : anterior + seg(T.aFila + T.quieto) * solo);
+            ritmos.push(Number.isFinite(elegido) ? ritmoQueEntra(ritmo, seg(T.entraJuego), este - 0.05 - entra[k]) : solo);
+            llega.push(entra[k] + seg(T.entraJuego) * ritmos[k]);
         }
     });
-    return { desde, n, entra, llega };
+    return { desde, n, entra, llega, ritmo, pres, ritmos };
 }
+const a60 = (r) => (ritmoDe(r) === 1 ? r : { ...r, cuadros: 60 });
 
 // Lo más temprano que puede ir cada respuesta: cuando su escudo ya llegó al centro.
 export function minimoRespuesta(r, k) {
-    const t = tiempos(r);
+    const t = tiempos(a60(r));
     return (t.llega[k] ?? 0) + 0.05;
 }
 
@@ -169,7 +181,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true, 
         if (t < ti.entra[k]) return;
         // En el centro: entra (el primero en 20 cuadros, los demás en 30) y espera quieto, siempre del mismo tamaño
         // (con un zoom, al cortar silencios en CapCut el escudo saltaba de tamaño en cada corte).
-        const dura = k === 0 ? T.mover : T.entraJuego;
+        const dura = (k === 0 ? T.mover : T.entraJuego) * ti.ritmos[k];
         const p = tramo(fr(t), fr(ti.entra[k]), fr(ti.entra[k]) + dura);
         const x = E.derecha + (CX - E.derecha) * suave(p);
         encima.push(() => dibujarEscudo(c, S, imagen(it.src), x, CY, GRANDE));
@@ -178,7 +190,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true, 
         const n = lista.length;
         if (!n) return;
         const nuevo = lista[n - 1];
-        const b = tramo(fr(t), fr(nuevo.a.momento), fr(nuevo.a.momento) + T.aFila);
+        const b = tramo(fr(t), fr(nuevo.a.momento), fr(nuevo.a.momento) + T.aFila * ti.ritmo);
         lista.forEach((e, i) => {
             const p = filaPos(fila, i, n);
             if (e === nuevo && b < 1) {
@@ -198,7 +210,7 @@ export function dibujarCategorias(c, t, r, marcas = r.aciertos, { fondo = true, 
     });
     encima.forEach((d) => d());
     // La presentación, encima de todo.
-    const f0 = fr(t - ti.desde);
+    const f0 = fr(t - ti.desde) / ti.pres;
     presentacionQuePasa(r).forEach((src, k) => {
         const x = xPresentacion(k, f0, E);
         if (x !== null && t >= ti.desde) dibujarEscudo(c, S, imagen(src), x, CY, GRANDE);
@@ -228,16 +240,16 @@ export function eventosCategorias(r) {
     const ev = [];
     const mas = Math.max(WOOSH.min, Math.min(WOOSH.max, Number(r.woosh) || 0));
     presentacionQuePasa(r).forEach((_, k) => {
-        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg((T.mover + T.quieto) * k - (T.mover + 5) + ASOMA_PRESENTACION + mas) });
+        if (k > 0) ev.push({ tipo: 'otra', t: ti.desde + seg(((T.mover + T.quieto) * k - (T.mover + 5) + ASOMA_PRESENTACION) * ti.pres + mas) });
     });
-    ti.entra.forEach((t, k) => ev.push({ tipo: 'otra', t: t + seg((k === 0 ? ASOMA_PRESENTACION : ASOMA_JUEGO) + mas) }));
+    ti.entra.forEach((t, k) => ev.push({ tipo: 'otra', t: t + seg((k === 0 ? ASOMA_PRESENTACION : ASOMA_JUEGO) * ti.ritmos[k] + mas) }));
     r.aciertos.forEach((a) => ev.push({ tipo: 'pop', t: a.momento }));
     return ev.filter((e) => e.t >= 0).sort((a, b) => a.t - b.t);
 }
 
 export function duracionCategorias(r) {
     const ultimo = Math.max(0, ...r.aciertos.map((a) => a.momento));
-    return Math.round((ultimo + seg(T.aFila) + 1.5) * 10) / 10;
+    return Math.round((ultimo + seg(T.aFila) * ritmoDe(r) + 1.5) * 10) / 10;
 }
 
 export { PLACA };

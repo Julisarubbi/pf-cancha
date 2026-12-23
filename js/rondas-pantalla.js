@@ -23,6 +23,7 @@ import { esEscalon as esEscalonPiramide } from './piramide-video.js';
 const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { FONDOS, conFondoEnBloques, elegirFondo } from './motor-magenta.js';
+import { cuadrosDeRonda } from './cuadros.js';
 import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, borrarPista } from './sonidos.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1030,7 +1031,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'cuadros', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
     'equipos', 'duelos', 'items', 'titulo', 'partido', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
@@ -1945,6 +1946,8 @@ ${aMano ? '<button class="ronda-texto" data-campo-cero="tonos">Volver a los de l
 // jugadores, por su id, y sin lista elegida pasan los que el juego pone solo).
 const itemsDePres = (juego, r) => juego.presentacion.items?.(r) ?? (r.items ?? []).map((it) => ({ src: it.src, img: it.src, nombre: it.nombre }));
 const listaDePres = (juego, r) => juego.presentacion.lista?.(r) ?? r.presentacion ?? [];
+// En qué cuadros se cuentan los tiempos de la gráfica: los del video de la cámara, o a mano (js/cuadros.js).
+const htmlCuadros = (juego, r) => (juego.cuadros ? `<div class="ronda-fila pres-cuadros"><span class="ronda-etq">Tiempos a</span>${[[30, 'Como CapCut con un video a 30: cada gráfica de la presentación dura un segundo, si entran todas'], [60, 'Como CapCut con un video a 60: cada gráfica de la presentación dura medio segundo']].map(([n, que]) => `<button class="ronda-chico${cuadrosDeRonda(r) === n ? ' activo' : ''}" data-pres="c${n}" aria-pressed="${cuadrosDeRonda(r) === n}" title="${que}">${n} cuadros</button>`).join('')}</div>` : '');
 function pintarPresentacion() {
     const caja = document.getElementById('ronda-pres');
     if (!caja || !m) return;
@@ -1977,6 +1980,7 @@ function pintarPresentacion() {
     <button class="ronda-chico" data-pres="sumar"${libres.length ? '' : ' disabled'}>+ Sumar uno</button>
   </div>
   ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar:</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo${cara}" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${esc(it.img)}" alt=""></button>`).join('')}</div></div>` : ''}
+  ${htmlCuadros(juego, r)}
 </section>` : `<p class="ronda-explica">${explica ? esc(explica.con(quedan)) : todos ? 'Pasan rápido antes de arrancar, con la grilla atrás.' : `Pasan rápido antes de arrancar. Al final queda ${esc(primero?.nombre ?? 'el primero')}.`} Tocá una cara para moverla.</p>
   <div class="pres-fila pres-orden${juego.presentacion.pares ? ' pares' : ''}">${lista.map((src, k) => `<span class="pres-escudo${cara}${k < pasan ? '' : ' fuera'}${m.presElegido === k ? ' elegido' : ''}" data-pres-elegir="${k}" draggable="true" title="${esc(nombreDe(src))}${k < pasan ? '' : ': no entra en el tiempo'} · tocalo para moverlo (o arrastralo)"><img src="${esc(imgDe(src))}" alt=""><button class="pres-quitar" data-pres-quitar="${k}" aria-label="Sacar ${esc(nombreDe(src))}">×</button></span>`).join('')}${quedan.map((q) => `<span class="pres-escudo primero${cara}" title="${esc(q.nombre)}: entra último y se queda"><img src="${esc(q.img ?? q.src)}" alt=""><small>queda</small></span>`).join('')}</div>
   ${m.presElegido != null && lista[m.presElegido] ? `<div class="ronda-botones pres-mover"><span>${esc(nombreDe(lista[m.presElegido]))}:</span><button class="ronda-chico" data-pres="antes"${m.presElegido > 0 ? '' : ' disabled'}>◀ Antes</button><button class="ronda-chico" data-pres="despues"${m.presElegido < lista.length - 1 ? '' : ' disabled'}>Después ▶</button><button class="ronda-chico" data-pres="primero"${m.presElegido > 0 ? '' : ' disabled'}>Primero</button></div>` : ''}
@@ -1989,6 +1993,7 @@ function pintarPresentacion() {
   </div>
   ${m.sumandoPres && libres.length ? `<div class="pres-elegir"><span>Tocá el que querés sumar (va al final):</span><div class="pres-fila">${libres.map((it) => `<button class="pres-escudo${cara}" data-pres-sumar="${esc(it.src)}" title="${esc(it.nombre)}"><img src="${esc(it.img)}" alt=""></button>`).join('')}</div></div>` : ''}
   <div class="ronda-fila pres-empieza"><label class="ronda-etq" for="campo-desde">Empieza</label><input class="ronda-campo" id="campo-desde" type="number" step="0.1" min="0" value="${Math.round(desde * 10) / 10}" data-campo="desde"><span class="ronda-unidad">s · dura ${seg(Math.max(0, llega - desde))}</span><button class="ronda-chico" data-pres="cursor" title="Que empiece donde está el cursor amarillo">Poner acá</button></div>
+  ${htmlCuadros(juego, r)}
   <label class="pres-sola"><input type="checkbox" data-campo="sola"${sola ? ' checked' : ''}> Ubicarla sola, justo antes de la primera respuesta</label>
 </section>`}`;
     arrastrarPresentacion(caja);
@@ -2039,6 +2044,16 @@ function tocarPresentacion(que, k, src, hasta) {
     }
     if (que === 'cursor') return ponerCampo('desde', m.t);
     parar();
+    if (que === 'c30' || que === 'c60') {
+        r.cuadros = Number(que.slice(1));
+        m.video = null;
+        m.efectos = null;
+        pintarSalida();
+        cambiarRonda(m.id, { cuadros: r.cuadros }).catch(() => {});
+        anotar();
+        pintarExtra();
+        return dibujarTodo();
+    }
     const lista = [...listaDePres(juego, r)];
     const items = itemsDePres(juego, r);
     const puedenPasar = juego.presentacion.todos || juego.presentacion.primero ? items : items.slice(1);

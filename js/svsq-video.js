@@ -12,6 +12,7 @@
 
 import { estiloDe } from './estilos.js';
 import { cargarImagen } from './limpio.js';
+import { ritmoDe, ritmoQueEntra } from './cuadros.js';
 
 const W = 390, H = 316;
 const E = 1080 / W; // 2,769 (875 / 316 también)
@@ -228,30 +229,35 @@ function presentacion(r) {
         while (n > 0 && desde + llegaCon(n) > hasta) n--;
         return n;
     };
-    if (Number.isFinite(r.desde)) return { desde: r.desde, n: entran(r.desde, m0 - ESPERA) };
-    const n = Number.isFinite(m0) ? entran(0, m0 - ESPERA) : total;
-    return { desde: Number.isFinite(m0) ? Math.max(0, m0 - ESPERA - llegaCon(n)) : 0, n };
+    // Con el video a 30 cuadros (js/cuadros.js) va al doble de lento, salvo que no entre.
+    const ritmo = ritmoDe(r);
+    if (Number.isFinite(r.desde)) {
+        const n = entran(r.desde, m0 - ESPERA);
+        return { desde: r.desde, n, pres: ritmoQueEntra(ritmo, llegaCon(n), m0 - 0.3 - r.desde) };
+    }
+    const n = Number.isFinite(m0) ? entran(0, m0 - ESPERA) : total, pres = ritmoQueEntra(ritmo, llegaCon(n), m0 - ESPERA);
+    return { desde: Number.isFinite(m0) ? Math.max(0, m0 - ESPERA - llegaCon(n) * pres) : 0, n, pres };
 }
 // Por elección: cuándo entra su jugador, cuándo llega al centro, el momento de verdad (m: nunca antes de que llegue) y
 // cuándo aterriza su cara en la fila.
 export function tiemposSvsq(r, marcas = r.aciertos) {
-    const { desde, n } = presentacion(r);
+    const { desde, n, pres } = presentacion(r), ENTRA_EN = ENTRA * ritmoDe(r);
     const out = [];
     marcas.forEach((a, i) => {
         let entra, llega;
         if (i === 0) {
-            entra = desde + seg(Math.max(0, entraPrimero(n)));
-            llega = entra + seg(MOVER);
+            entra = desde + seg(Math.max(0, entraPrimero(n))) * pres;
+            llega = entra + seg(MOVER) * pres;
         } else if (Number.isFinite(a.aparece)) {
             // Elegido en Rondas (PF, 21/12/2026: «poder elegir cuándo entraría cada jugador»): si entra más tarde, mientras
             // tanto se ve la tabla entera.
             const m = out[i - 1].m;
             entra = Math.max(m + 0.15, a.aparece);
-            const dura = Math.max(0.3, Math.min(ENTRA, a.momento - entra - 0.05));
+            const dura = Math.max(0.3, Math.min(ENTRA_EN, a.momento - entra - 0.05));
             llega = entra + dura;
         } else {
             const m = out[i - 1].m;
-            const dura = Math.max(0.3, Math.min(ENTRA, a.momento - m - 0.25));
+            const dura = Math.max(0.3, Math.min(ENTRA_EN, a.momento - m - 0.25));
             entra = Math.max(m + 0.15, Math.min(m + ANTES_ENTRA, a.momento - 0.05 - dura));
             llega = entra + dura;
         }
@@ -578,7 +584,7 @@ export function dibujarSvsq(c, t, r, marcas = r.aciertos, { fondo = true, recort
     }
     // La presentación: caras grandes, sin nombre, de derecha a izquierda.
     const P = presentacionSvsq({ ...r, aciertos: marcas });
-    const fr = (t - P.desde) * CPS;
+    const fr = ((t - P.desde) * CPS) / P.pres;
     if (t >= P.desde) {
         P.ids.forEach((id, i) => {
             const x = xPresentacion(i, fr);
@@ -624,7 +630,7 @@ export function eventosSvsq(r) {
     const T = tiemposSvsq(r);
     const ev = [];
     P.ids.forEach((_, i) => {
-        if (i > 0) ev.push({ tipo: 'otra', t: P.desde + seg((MOVER + QUIETO) * i - (MOVER + 5) + 6) });
+        if (i > 0) ev.push({ tipo: 'otra', t: P.desde + seg((MOVER + QUIETO) * i - (MOVER + 5) + 6) * P.pres });
     });
     T.forEach((x) => ev.push({ tipo: 'otra', t: x.entra + seg(6) }, { tipo: 'pop', t: x.m }));
     return ev;

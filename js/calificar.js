@@ -725,6 +725,7 @@ async function cargarVideo(app, ed) {
     const conPresentacion = listaPresentacion(base).length > 0;
     return abrirCargarVideo(app, {
         juego: 'calificar',
+        cuadros: true, // sus tiempos, en cuadros del video (js/cuadros.js)
         rotulo: ROTULO,
         volver: { texto: ed.nombre, hash: `#/calificar/${ed.id}` },
         lista: base.jugadores.map((j) => ({ nombre: j.nombre, foto: j.foto })),

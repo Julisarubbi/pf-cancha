@@ -45,7 +45,8 @@ taller»; `js/armar-grafica.js`, `#/escala/mejor/grafica/<cuál>`): la foto en s
 acomoda con lo mismo del 11 ideal), el aro con el color del equipo, que sale solo del nombre («Racing 2001»), y el nombre abajo, en
 una placa como la del Mano a mano. El nombre se pone y se saca: en cada una, en todos los rivales o en la ronda (`placa`, sus
 colores; sin `placa`, la gráfica va tal cual). Un PNG ya hecho (un círculo sin fondo) entra como está. También se pueden subir
-varias juntas o escribir los nombres. La placa termina justo donde termina el círculo y, en la barra, va más grande en
+varias juntas o escribir los nombres. En el círculo del medio, la gráfica llena el círculo blanco con un borde parejo y el nombre queda adentro (PF,
+23/12/2026); al viajar a la barra, el nombre es uno solo que va cambiando de tamaño. La placa termina justo donde termina el círculo y, en la barra, va más grande en
 proporción y con una línea blanca, para que se lea (`js/grafica-nombre.js`). La foto entera queda en `entera:escala:<id>`. El
 escudo de donde salen los colores (el que dice el nombre, o el club o la bandera que se elija: `de`) está a la vista (PF,
 23/12/2026: «que me aparezca el escudo del club… si yo puedo tomar los colores de ese escudo»): se toca uno de sus colores, o
@@ -770,6 +771,15 @@ tiempo: la onda de todo el video y la de cerca, con el cursor en el medio, los c
 ← y → van de a un cuadro. El woosh suena cuando ya se ve un tercio de cada escudo, y en la pantalla de marcar se corre
 de a cuadros (`woosh` en la ronda). Cuándo aparece cada escudo queda en su respuesta (`aparece`) y en la pantalla de
 marcar se corre arrastrando la raya punteada o con «Que aparezca acá».
+**A 30 o a 60 cuadros** (PF, 23/12/2026: «si el video está grabado a 30 FPS, como que tenga una configuración a 30 FPS. Si el video
+está grabado a 60 FPS, tenga una configuración a 60 FPS»; `js/cuadros.js`): los tiempos de las gráficas (20 cuadros para moverse y 10
+quieta) se cuentan en cuadros del video, como en CapCut. A 60, cada una de la presentación dura medio segundo; a 30, uno entero, y
+lo mismo la entrada de cada una y el viaje a su lugar. Se detecta al cargar el video (acá, en «Cargar video» y al cortar), queda en
+`cuadros` y se cambia a mano en la ronda («Tiempos a», en Presentación) y al cortar (en Gráfica, que dice a cuánto está el video si es
+distinto). Pasan las mismas gráficas que a 60: si a 30 no entran antes de la primera respuesta, se apuran lo justo, y nunca más que
+a 60. Una ronda sin `cuadros` (las de antes) va a 60. Lo tienen Grande, Mediano, Chico; Más grande o más chico y Mejor o peor; la
+grilla; Calificá; y ¿Se va o se queda? (`cuadros: true` en `js/juegos-ronda.js`). El reloj, las rayitas y las flechas ← → de las dos
+pantallas de cargar el video también van en los cuadros del video.
 GUARDAR Y AJUSTAR la guarda como ronda, con el audio del video desde 6 s antes de la presentación hasta 6 s después de
 la última respuesta (el video no se guarda), y la abre en la pantalla de marcar. Ahí, además, «Va en» cambia la
 categoría de la respuesta elegida (también con 1, 2 y 3) y se corre el comienzo de la presentación. Una respuesta no
@@ -1244,7 +1254,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
-  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/grafica-nombre.js` y `js/armar-grafica.js`: las gráficas en círculo de Mejor o peor, cómo se dibujan y la pantalla para armarlas. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  gráficas. `js/cuadros.js`: a cuántos cuadros está el video y a qué ritmo va la gráfica. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/grafica-nombre.js` y `js/armar-grafica.js`: las gráficas en círculo de Mejor o peor, cómo se dibujan y la pantalla para armarlas. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y

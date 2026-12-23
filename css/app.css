@@ -2495,7 +2495,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .censo-barra { height: 10px; border-radius: 5px; background: var(--fondo); overflow: hidden; }
 .censo-barra i { display: block; height: 100%; background: var(--queda); }
 .censo-velocidad { display: flex; gap: 4px; }
-.censo-marcar .ronda-chico.activo { border-color: var(--queda); color: var(--queda); }
+.pres-cuadros .ronda-chico.activo, .censo-marcar .ronda-chico.activo { border-color: var(--queda); color: var(--queda); }
 #censo-votar.apagado { opacity: 0.35; pointer-events: none; }
 .censo-marcar .cat-ahora > img, .censo-marcar .cat-ahora > .censo-cruz { width: 48px; height: 48px; }
 .censo-marcar .cat-ahora.espera { border-color: var(--queda); background: rgba(25, 224, 101, 0.1); }

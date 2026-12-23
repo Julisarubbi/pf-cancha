@@ -12,11 +12,13 @@ export const ARO = 0.07; // el grueso del aro, en radios
 const FUENTE = "Anton, Impact, 'Arial Narrow', sans-serif";
 // En radios del círculo: la letra y lo más ancha que puede ser la placa. `marco`: cuánto más que el círculo mide la imagen,
 // para que entre todo. `filo`: en la barra, una línea blanca alrededor: el rojo de River (o el del medio)
-// sobre una barra roja se perdía.
+// sobre una barra roja se perdía. `baja`: la del medio va adentro de un círculo blanco apenas más grande (EN_EL_MEDIO) y su placa
+// termina apenas antes de donde termina ese círculo.
+export const EN_EL_MEDIO = 0.89;
 const MODOS = {
     grande: { letra: 0.2, ancho: 2.12, marco: 1.14, radio: 460 }, // el rival de turno, como en el Mano a mano
     barra: { letra: 0.4, ancho: 2.4, marco: 1.26, radio: 200, filo: 0.045 }, // ya en la barra
-    centro: { letra: 0.42, ancho: 2.9, marco: 1.62, radio: 220, filo: 0.045 } // la del medio
+    centro: { letra: 0.36, ancho: 2.5, marco: 1.42, radio: 250, filo: 0.04, baja: 0.03 } // la del medio
 };
 // La foto adentro de su aro. `foto`: un cuadrado con lo que va en el círculo (null: sin foto).
 export function pintarCirculo(c, x, y, R, foto, aro) {
@@ -43,7 +45,7 @@ export function pintarCirculo(c, x, y, R, foto, aro) {
 }
 // La placa inclinada con el nombre, con su sombra de color. Termina justo donde termina el círculo, abajo (PF, 23/12/2026).
 export function pintarPlaca(c, x, y, R, nombre, placa, modo = 'grande') {
-    const texto = String(nombre ?? '').trim().toUpperCase(), M = MODOS[modo];
+    const texto = String(nombre ?? '').trim().toUpperCase(), M = MODOS[modo] ?? modo;
     if (!texto || !placa) return;
     c.save();
     let tam = R * M.letra;
@@ -62,7 +64,7 @@ export function pintarPlaca(c, x, y, R, nombre, placa, modo = 'grande') {
     w = Math.max(R * 1.15, w + costados());
     const h = tam * 1.3, d = Math.tan(Math.PI / 18) * (h / 2), s = Math.max(R * 0.022, tam * 0.1);
     const filo = R * (M.filo ?? 0);
-    c.translate(x, y + R + filo - Math.max(s, filo) - h / 2);
+    c.translate(x, y + R * (1 + (M.baja ?? 0)) + filo - Math.max(s, filo) - h / 2);
     const para = (corre, color, linea = 0) => {
         c.fillStyle = color;
         c.beginPath();
@@ -86,6 +88,23 @@ export function pintarPlaca(c, x, y, R, nombre, placa, modo = 'grande') {
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     c.fillText(texto, tam * 0.025, c.measureText('H').actualBoundingBoxAscent / 2);
+    c.restore();
+}
+
+// Yendo de abajo a la barra: el círculo de radio R con un solo nombre, que crece de a poco hasta el tamaño que tiene allá (`q`, de
+// 0 a 1). Con las dos imágenes encimadas el nombre se veía doble (PF, 23/12/2026).
+export function pintarVolando(c, im, { nombre, placa }, x, y, R, q) {
+    if (!im) return;
+    const M = Object.fromEntries(['letra', 'ancho', 'filo'].map((k) => [k, (MODOS.grande[k] ?? 0) + ((MODOS.barra[k] ?? 0) - (MODOS.grande[k] ?? 0)) * q]));
+    c.save();
+    c.fillStyle = '#FFFFFF';
+    c.beginPath();
+    c.arc(x, y, R * (1 + M.filo) - (q ? 0 : 1), 0, Math.PI * 2);
+    c.fill();
+    const k = (2 * R) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(im, x - w / 2, y - h / 2, w, h);
+    pintarPlaca(c, x, y, R, nombre, placa, M);
     c.restore();
 }
 

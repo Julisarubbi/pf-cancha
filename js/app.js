@@ -193,6 +193,7 @@ function svsqVideo(slug) {
     const estilo = estiloDe(slug, club);
     return abrirCargarVideo(app, {
         juego: 'svsq',
+        cuadros: true, // sus tiempos, en cuadros del video (js/cuadros.js)
         rotulo: '¿SE VA O SE QUEDA?',
         volver: { texto: estilo.corto, hash: `#/svsq/${slug}` },
         lista,

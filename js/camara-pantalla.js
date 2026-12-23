@@ -18,6 +18,7 @@ import { duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta
 import { sincronizar } from './sincronizar.js';
 import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
 import * as CO from './camara-cortes.js';
+import { cuadrosDe, cuadrosDeRonda } from './cuadros.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado, recuerdaVideos, enCompu } from './elegir-video.js';
 import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
@@ -269,6 +270,8 @@ async function elegir(archivo) {
     }
     if (s !== yo || s.archivo !== archivo) return;
     if (s.camara?.video) s.cuadros = Float64Array.from(s.camara.video.tabla.t).sort();
+    // Una ronda de la cancha que nunca se cortó: recién acá se sabe a cuántos cuadros va el video (js/cuadros.js).
+    if (s.juego.cuadros && s.camara?.video && !s.ronda.cuadros && s.ronda.origen !== 'video' && !antes) s.ronda.cuadros = cuadrosDe(s.camara.video.cps);
     pintarPanel();
     if (!sigue) return ubicar({ parte: true });
     const sonido = await sonidoParaSincronizar(archivo, s.camara).catch(() => null);
@@ -703,6 +706,7 @@ ${urge ? ubicar : ''}
   <p class="ronda-rotulo">La gráfica</p>
   <label class="cam-barra"><span>Tamaño <b id="cam-tam">${b.tam} %</b></span><input type="range" data-barra="tam" min="${b.tamMin}" max="${b.tamMax}" step="1" value="${b.tam}"></label>
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="alto" min="${b.altoMin}" max="${b.altoMax}" step="1" value="${b.alto}"></label>
+  ${s.juego.cuadros ? `<div class="cam-barra"><span>Tiempos a</span><div class="cam-chips" role="radiogroup" aria-label="Los cuadros en que se cuentan los tiempos de la gráfica" title="Lo que tarda en aparecer cada gráfica, como en CapCut: a 30 cuadros, el doble que a 60. Se pone solo, según el video">${[30, 60].map((n) => `<button class="chip${cuadrosDeRonda(s.ronda) === n ? ' activo' : ''}" role="radio" aria-checked="${cuadrosDeRonda(s.ronda) === n}" data-cps="${n}">${n} cuadros</button>`).join('')}</div></div>${s.camara?.video && cuadrosDe(s.camara.video.cps) !== cuadrosDeRonda(s.ronda) ? `<p class="ronda-nota">Tu video está a ${cuadrosDe(s.camara.video.cps)} cuadros.</p>` : ''}` : ''}
 </div>
 ${desplegable('texto', 'Subtítulos del comienzo', datoTexto(), htmlTexto(), chica())}
 <div class="cam-bloque" id="cam-bloque-logo" data-en="logo">${htmlLogo()}</div>
@@ -871,9 +875,9 @@ function comoEs() {
 function rondaCortada(gancho = false) {
     const m = (s.cortada ??= {}), { ronda: r, juego, tramos, corre } = s;
     if (gancho || !tramos) return comoEs();
-    if (m.tramos !== tramos || m.corre !== corre || m.de !== r.aciertos || m.lista !== s.preparada) {
+    if (m.tramos !== tramos || m.corre !== corre || m.de !== r.aciertos || m.lista !== s.preparada || m.cuadros !== r.cuadros) {
         const H = CO.huecosDe(tramos), otra = H.length ? rondaEnOtroTiempo(r, (t) => CO.sinHuecos(H, t + corre) - corre) : null;
-        Object.assign(m, { tramos, corre, de: r.aciertos, lista: s.preparada, X: otra && { r: otra, seg: (t) => CO.sinHuecos(H, t) - corre, inicio: inicioDe(otra), previa: juego.previa?.(otra) ?? 0, fin: duracionDeRonda(otra) } });
+        Object.assign(m, { tramos, corre, de: r.aciertos, lista: s.preparada, cuadros: r.cuadros, X: otra && { r: otra, seg: (t) => CO.sinHuecos(H, t) - corre, inicio: inicioDe(otra), previa: juego.previa?.(otra) ?? 0, fin: duracionDeRonda(otra) } });
     }
     if (!m.X) return comoEs();
     Object.assign(m.X.r, { escala: r.escala, posY: r.posY }); // estas se mueven acá
@@ -2050,7 +2054,7 @@ function encuadrar(enc) {
 const loQueVa = () => [...(s.gancho ? [{ desde: s.gancho.desde, hasta: s.gancho.hasta }] : []), ...CO.loQueSale(s.tramos)];
 
 // ---------- Deshacer ----------
-const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, lugar: s.lugar, sub: s.sub, frase: s.frase });
+const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, lugar: s.lugar, sub: s.sub, frase: s.frase });
 // Antes de cada cambio. Lo mismo seguido (una barra que se arrastra) cuenta como un solo cambio.
 function anotar(que) {
     const ahora = performance.now();
@@ -2078,9 +2082,9 @@ function rehacer() {
     volverAFoto(f);
 }
 function volverAFoto(f) {
-    const { tramos, gancho, corre, como, escala, posY, lugar, sub, frase } = JSON.parse(f);
+    const { tramos, gancho, corre, como, escala, posY, cuadros, lugar, sub, frase } = JSON.parse(f);
     Object.assign(s, { tramos, gancho, corre, como, lugar, sub, frase });
-    Object.assign(s.ronda, { escala, posY });
+    Object.assign(s.ronda, { escala, posY, cuadros });
     if (!enElGancho()) irA(s.t); // si ese momento ya no sale, a donde se pegó
     cambio();
 }
@@ -2167,7 +2171,7 @@ function guardar() {
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
     r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...(s.sub ? { subtitulos: { ...s.sub, frase: s.frase } } : {}), ...(lugar ?? {}) };
-    cambiarRonda(s.id, { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}) }).catch(() => {});
+    cambiarRonda(s.id, { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}) }).catch(() => {});
     if (juego.encuadre) return recordarEncuadre(r);
     try {
         const todos = JSON.parse(localStorage.getItem(CLAVE_TABLERO) ?? '{}');
@@ -2241,7 +2245,7 @@ function tocarClave(que) {
 
 function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
-    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-sub], [data-frase]');
+    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-sub], [data-frase], [data-cps]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -2265,6 +2269,11 @@ function tocar(e) {
         return probarEfecto();
     }
     if (d.color !== undefined) return cambiarColor(Number(d.color));
+    if (d.cps) {
+        anotar(`cps${performance.now()}`);
+        s.ronda.cuadros = Number(d.cps);
+        return cambio();
+    }
     if (d.calidad) {
         s.calidad = d.calidad;
         return pintarPanel();

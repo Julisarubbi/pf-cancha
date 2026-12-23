@@ -25,6 +25,7 @@
 // aciertos: [{ i, cat, toque, momento, movido, aparece?, vuelve?, otro?, otro2?, otro3? }].
 
 import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion } from './motor-magenta.js';
+import { ritmoDe, ritmoQueEntra } from './cuadros.js';
 import { fotoConNombre } from './foto-nombre.js';
 
 export const VISTA = { ancho: ANCHO, alto: 1100 };
@@ -128,18 +129,23 @@ export function otrosDe(r, a) {
 }
 const ultimoDe = (r, a) => Math.max(a.momento, ...otrosDe(r, a));
 
+// Con el video a 30 cuadros (js/cuadros.js), crecer, volver y la presentación duran el doble, salvo que no entre. Los límites de las
+// marcas son siempre los de 60.
 export function tiempos(r) {
-    const A = r.aciertos, n = r.items.length;
+    const A = r.aciertos, n = r.items.length, ritmo30 = ritmoDe(r);
     const elegidoAparece = (k) => (fin(A[k]?.aparece) ? A[k].aparece : fin(r.aparece?.[k]) ? r.aparece[k] : null);
     const entra = [], llega = [], vuelve = [], fuera = [];
+    // El primero que crece solo, a 30 cuadros: crecer y la presentación comparten el lugar que hay, así pasan los mismos que a 60.
+    const pasan60 = ritmo30 > 1 ? tiempos(a60(r)).n : 0;
+    const crece0 = ritmo30 > 1 && A[0] ? ritmoQueEntra(ritmo30, largoPres(pasan60) + seg(CRECE), A[0].momento - ESPERA - 0.1 - (r.desde ?? 0)) : 1;
     for (let k = 0; k < n; k++) {
         const a = A[k], el = elegidoAparece(k);
         // Sin respuesta, no crece (salvo en la pantalla del video, que trae r.aparece: el que va ahora sí).
         if (!a && !r.aparece) entra.push(Infinity);
-        else if (k === 0) entra.push(el ?? (a ? Math.max(0, a.momento - ESPERA - seg(CRECE)) : Infinity));
+        else if (k === 0) entra.push(el ?? (a ? Math.max(0, a.momento - ESPERA - seg(CRECE) * crece0) : Infinity));
         else if (!fin(fuera[k - 1])) entra.push(Infinity);
         else entra.push(el !== null ? Math.max(el, fuera[k - 1] + 0.02) : fuera[k - 1] + HUECO);
-        llega.push(entra[k] + seg(CRECE));
+        llega.push(entra[k] + seg(CRECE) * ritmoQueEntra(ritmo30, seg(CRECE), (a?.momento ?? Infinity) - 0.05 - entra[k]));
         // Cuándo vuelve: el elegido, o 1 s después de la respuesta (menos, si el siguiente no llega a crecer antes de su
         // respuesta).
         let v = Infinity;
@@ -155,7 +161,10 @@ export function tiempos(r) {
             }
         }
         vuelve.push(v);
-        fuera.push(v + seg(VUELVE));
+        // Hasta cuándo puede tardar en volver: que el que sigue llegue a crecer.
+        const sigue = A[k + 1], ap = elegidoAparece(k + 1);
+        const hay = ap !== null ? ap - 0.02 - v : sigue ? sigue.momento - 0.05 - seg(CRECE) - HUECO - v : Infinity;
+        fuera.push(v + seg(VUELVE) * ritmoQueEntra(ritmo30, seg(VUELVE), hay));
     }
     // La presentación: termina 0,1 s antes de que crezca el primero.
     const total = r.presentacion?.length ?? 0;
@@ -163,13 +172,15 @@ export function tiempos(r) {
     // Con el arranque marcado, pasan TODOS los elegidos, a su ritmo de siempre, aunque los últimos sigan pasando mientras
     // crece el primero (PF, 15/12/2026: «que no me saque ninguno»; «no tiene que acelerarse»). Sin arranque marcado
     // (van solos), arrancan lo antes que haga falta para terminar antes de que crezca el primero.
-    let m = total, desde;
-    const ritmo = 1;
+    let m = total, desde, ritmo;
     if (r.desde != null) {
         desde = r.desde;
+        ritmo = ritmoQueEntra(ritmo30, largoPres(m), hasta - desde);
     } else {
-        while (m > 0 && largoPres(m) > hasta) m--;
-        desde = fin(hasta) ? Math.max(0, hasta - largoPres(m)) : 0;
+        if (ritmo30 > 1) m = pasan60;
+        else while (m > 0 && largoPres(m) > hasta) m--;
+        ritmo = m ? ritmoQueEntra(ritmo30, largoPres(m), hasta) : 1;
+        desde = fin(hasta) ? Math.max(0, hasta - largoPres(m) * ritmo) : 0;
     }
     return { desde, n: m, ritmo, entra, llega, vuelve, fuera };
 }
@@ -177,8 +188,9 @@ export const cuantosPasan = (r) => tiempos(r).n;
 export const presentacionQuePasa = (r) => (r.presentacion ?? []).slice(0, cuantosPasan(r));
 
 // Lo más temprano que puede ir cada respuesta: cuando su gráfica ya llegó al centro.
+const a60 = (r) => (ritmoDe(r) === 1 ? r : { ...r, cuadros: 60 });
 export function minimoRespuesta(r, k) {
-    const l = tiempos(r).llega[k];
+    const l = tiempos(a60(r)).llega[k];
     return fin(l) ? l + 0.05 : 0;
 }
 // Lo más tarde: que vuelva (como mínimo 0,25 s después) antes de lo elegido, y que el que sigue llegue a crecer antes de
@@ -221,7 +233,7 @@ export function limitesOtro(r, k, j = 0) {
 }
 // Entre qué segundos puede arrancar la presentación: que pase al menos uno antes de que crezca el primero.
 export function limitesPresentacion(r) {
-    const e = tiempos(r).entra[0];
+    const e = tiempos(a60(r)).entra[0];
     return [0, fin(e) ? Math.max(0, e - 0.1 - largoPres(1)) : Infinity];
 }
 // El video limpio arranca un segundo antes de la presentación, en un cuadro justo.

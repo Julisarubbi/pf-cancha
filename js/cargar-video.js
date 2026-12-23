@@ -65,12 +65,13 @@ import { guardarRonda, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchiv
 import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
+import { cuadrosDeRonda, cuadrosDelArchivo } from './cuadros.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 let fv = null;
 const DESPUES_DE_RESPUESTA = 1.5, ANTES_DE_RESPUESTA = 4, AL_FINAL = 3, MARGEN_AUDIO = 2;
-const CUADRO_V = 1 / 60;
+const CUADRO_V = () => 1 / cuadrosDeRonda(fv); // un cuadro del video: 30 o 60 por segundo (js/cuadros.js)
 const PEGADA = 0.15; // con `libre`, lo menos entre dos marcas
 const VENTANAS_V = [2, 4, 8, 16, 32, 64];
 const PESADO_V = 1.5e9;
@@ -79,8 +80,8 @@ const iconoPlayV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="curren
 const iconoPausaV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 export const tc = (t) => {
-    const f = Math.max(0, Math.round(t * 60));
-    return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+    const C = cuadrosDeRonda(fv), f = Math.max(0, Math.round(t * C));
+    return `${String(Math.floor(f / (60 * C))).padStart(2, '0')}:${String(Math.floor(f / C) % 60).padStart(2, '0')}:${String(f % C).padStart(2, '0')}`;
 };
 // Sin los minutos mientras no hacen falta: «04:30» es a los 4 segundos y 30 cuadros; al minuto, «01:04:30».
 const tcCorto = (t) => tc(t).replace(/^00:/, '');
@@ -130,7 +131,7 @@ const lasMarcas = (b) => resumenDe(JSON.stringify([b.marcas.map(({ nombre, ...m 
 // ¿Ya están en una ronda, tal como están?
 const guardadaV = (b) => Boolean(b?.ronda) && b.ronda.marcas === lasMarcas(b);
 // Lo de la ronda que se cambia en Rondas o al cortar, y no toca las marcas.
-const DE_LA_RONDA = ['id', 'fecha', 'nombre', 'camara', 'escala', 'posY', 'video'];
+const DE_LA_RONDA = ['id', 'fecha', 'nombre', 'camara', 'escala', 'posY', 'video', 'cuadros'];
 const huellaDe = (r) => resumenDe(JSON.stringify(Object.entries(r).filter(([k, x]) => !DE_LA_RONDA.includes(k) && k !== 'peso' && x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))));
 // La pantalla donde se marcó esta ronda, si sus marcas siguen ahí; y volver a ella con todo puesto (js/camara-pantalla.js).
 export const dondeSeMarco = (id) => leerBorradores().find((b) => b.ronda?.id === id)?.clave ?? null;
@@ -169,7 +170,7 @@ function salirDelVideo() {
     if (!fv) return;
     if (fv.archivo) {
         guardarBorradorV();
-        enMano = { clave: fv.clave, archivo: fv.archivo, audio: fv.audio, picos: fv.picos, guardada: Boolean(fv.guardada) };
+        enMano = { clave: fv.clave, archivo: fv.archivo, audio: fv.audio, picos: fv.picos, cuadros: fv.cuadros, guardada: Boolean(fv.guardada) };
     }
     cancelAnimationFrame(fv.cuadro);
     clearTimeout(fv.dormido);
@@ -245,7 +246,9 @@ function rondaDelVideo({ cerrada = false } = {}) {
     const ultimo = aciertos.at(-1)?.momento;
     const final = Number.isFinite(fv.termina) ? fv.termina : cerrada || (!fv.motor.libre && aciertos.length === fv.lista.length) ? (ultimo ?? 0) + AL_FINAL : 1e9;
     // `marcados`: los APARECE que se tocaron (los demás pasos son los que pone la pantalla sola).
-    return fv.motor.ronda({ n, pasos: pasos.slice(0, n), aciertos, final, marcados: { ...fv.aparece }, presentacion: fv.presentacion ?? null, momentos: Object.fromEntries(Object.entries(fv.momentos ?? {}).map(([id, x]) => [id, x.t])), carteles: (fv.carteles ?? []).map(({ desde, hasta }) => ({ desde, hasta })) });
+    const r = fv.motor.ronda({ n, pasos: pasos.slice(0, n), aciertos, final, marcados: { ...fv.aparece }, presentacion: fv.presentacion ?? null, momentos: Object.fromEntries(Object.entries(fv.momentos ?? {}).map(([id, x]) => [id, x.t])), carteles: (fv.carteles ?? []).map(({ desde, hasta }) => ({ desde, hasta })) });
+    // Los tiempos, en cuadros del video. Una ronda de antes que se corrige sigue como estaba.
+    return fv.motor.cuadros && fv.cuadros && !(fv.ronda && !fv.ronda.cuadros) ? { ...r, cuadros: fv.ronda?.cuadros ?? fv.cuadros } : r;
 }
 // ---------- La presentación (PF, 21/12/2026: «marcar cuándo arranca, y sacar o agregar una dupla acá mismo») ----------
 // Los ids en orden, de a dos. Los que ya no pueden pasar (por ejemplo, porque ahora están en el primer duelo) se van.
@@ -618,7 +621,7 @@ function teclasVideo(e) {
         alternarV();
     } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
         e.preventDefault();
-        saltarV((e.shiftKey ? 1 : CUADRO_V) * (k === 'ArrowLeft' ? -1 : 1));
+        saltarV((e.shiftKey ? 1 : CUADRO_V()) * (k === 'ArrowLeft' ? -1 : 1));
     } else if (k === 'ArrowUp' || k === 'ArrowDown') {
         e.preventDefault();
         aLaMarcaV(k === 'ArrowUp' ? -1 : 1);
@@ -766,12 +769,12 @@ function dibujarCercaV(t) {
     x.fillStyle = '#060a08';
     if (t0 < 0) x.fillRect(0, 0, enX(0), h);
     if (t1 > duracionV()) x.fillRect(enX(duracionV()), 0, w - enX(duracionV()), h);
-    const pxCuadro = w / (V * 60);
+    const C = cuadrosDeRonda(fv), pxCuadro = w / (V * C);
     x.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
     x.textBaseline = 'top';
     if (pxCuadro >= 3) {
         x.fillStyle = 'rgba(255,255,255,0.07)';
-        for (let f = Math.ceil(Math.max(0, t0) * 60); f <= t1 * 60; f++) if (f % 60) x.fillRect(Math.round(enX(f / 60)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
+        for (let f = Math.ceil(Math.max(0, t0) * C); f <= t1 * C; f++) if (f % C) x.fillRect(Math.round(enX(f / C)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
     }
     const cada = V <= 8 ? 1 : V <= 32 ? 5 : 10;
     for (let s2 = Math.ceil(Math.max(0, t0) / cada) * cada; s2 <= t1; s2 += cada) {
@@ -979,14 +982,20 @@ async function elegirVideo(archivo, { nuevo = false, previo = null, sigue = fals
         if (!confirm(`Tenías ${cuantasV(queda)} de «${queda.archivo}». ¿Este es el mismo video?\n\nAceptar: seguís con esas marcas.\nCancelar: empezás de cero.`)) queda = null;
     }
     if (fv.url) URL.revokeObjectURL(fv.url);
-    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, momentos: {}, carteles: [], audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false, ronda: null, cortes: [] });
+    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, momentos: {}, carteles: [], audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false, ronda: null, cortes: [], cuadros: previo?.cuadros ?? null });
     if (queda) ponerBorradorV(queda);
     else borrarBorradorV(fv.clave);
     if (previo?.audio) Object.assign(fv, { audio: previo.audio, picos: previo.picos, leyendo: false });
     anotarV();
     pintarPantallaVideo();
-    if (previo?.audio) return;
     const yo = fv;
+    if (!fv.cuadros) cuadrosDelArchivo(archivo).then((c) => {
+        if (fv !== yo || yo.archivo !== archivo || !c) return;
+        yo.cuadros = c;
+        yo.lineaDibujada = yo.tableroDibujado = '';
+        pintarMarcasV();
+    });
+    if (previo?.audio) return;
     try {
         const audio = await leerAudioDeArchivo(archivo);
         if (fv !== yo) return;
@@ -1025,6 +1034,8 @@ async function guardarVideoYAjustar({ cortar = false } = {}) {
         for (const k of esLaMisma ? DE_LA_RONDA : ['escala', 'posY']) if (antes[k] !== undefined) ronda[k] = antes[k];
         if (antes.camara?.peso === fv.archivo.size) ronda.camara = antes.camara;
         else delete ronda.camara;
+        if (antes.cuadros) ronda.cuadros = antes.cuadros;
+        else delete ronda.cuadros; // una de antes sigue a 60
         if (huella !== fv.ronda.huella) ronda.video = false; // cambió algo: el video hay que armarlo de nuevo
     }
     const boton = document.getElementById('fv-guardar');
@@ -1040,7 +1051,7 @@ async function guardarVideoYAjustar({ cortar = false } = {}) {
     }
     recordarCamara(ronda.id, fv.archivo); // para ponerle la gráfica encima sin volver a elegirlo
     // Ya es una ronda. Las marcas quedan acá, por si hay que volver a corregirlas.
-    fv.ronda = { id: ronda.id, nombre: ronda.nombre, huella, marcas: lasMarcas(fv) };
+    fv.ronda = { id: ronda.id, nombre: ronda.nombre, huella, marcas: lasMarcas(fv), ...(ronda.cuadros ? { cuadros: ronda.cuadros } : {}) };
     guardarBorradorV();
     fv.guardada = true;
     salirDelVideo();
@@ -1162,9 +1173,9 @@ function pintarPantallaVideo() {
     <div class="cat-linea">
       <div class="cat-transporte">
         <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
-        <button class="ronda-chico" data-saltar="-${CUADRO_V}" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
+        <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
         <button class="ronda-chico fuerte" data-accion="play" id="fv-play">${iconoPlayV}Reproducir</button>
-        <button class="ronda-chico" data-saltar="${CUADRO_V}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="fv-reloj">00:00:00</span>
         ${fv.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="fv-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
@@ -1280,7 +1291,7 @@ function pintarPantallaVideo() {
         }
         if (cat) marcarV(cat);
         else if (elige !== undefined) elegirV(Number(elige));
-        else if (salto) saltarV(Number(salto));
+        else if (salto) saltarV(salto.endsWith('c') ? (salto[0] === '-' ? -1 : 1) * CUADRO_V() : Number(salto));
         else if (zoom) acercarV(Number(zoom));
         else if (ir !== undefined) irAV(Number(ir));
         else if (accion === 'play') alternarV();

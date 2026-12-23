@@ -18,6 +18,7 @@
 // terminó). `vivo`: se está jugando en la cancha.
 
 import { cargarFuente, MAGENTA, ANCHO, ALTO, T, seg, CX, GRANDE, FUERA_D, FUERA_I, tramo, suave, xPresentacion, entraPrimero } from './motor-magenta.js';
+import { ritmoDe, ritmoQueEntra } from './cuadros.js';
 
 // La coma de los medios puntos sale de la de los títulos (la de los números trae solo los dígitos).
 const NUMEROS = '"Montserrat Numeros", "Montserrat Titulos", Montserrat, "Plus Jakarta Sans", sans-serif';
@@ -149,6 +150,8 @@ export function listaPresentacion(r) {
 }
 // Cuánto pasa desde que arranca hasta que empieza a entrar el primero, con m que pasan.
 const largoPres = (m) => (m ? seg(entraPrimero(m)) : 0);
+// Con el video a 30 cuadros (js/cuadros.js), pasar y entrar duran el doble, salvo que no entre antes de la nota. Los límites de las
+// marcas son siempre los de 60.
 // Cuándo pasa todo. Por jugador que se ve, en orden: entra (empieza a entrar), llega (está en el centro), m (la nota), va
 // (arranca a su lugar) y puesto. Lo que no pasa, Infinity. Mientras se juega o se marca, después del último con nota
 // viene uno más: el que está en el centro esperando la suya.
@@ -160,29 +163,32 @@ export function tiempos(r, marcas = r.aciertos) {
     const van = [...conNota];
     if (sigue < n && (!cerrada || r.vivo)) van.push(A.find((a) => a.k === sigue) ?? { k: sigue, momento: Infinity });
     const lista = listaPresentacion(r);
-    const m0 = conNota[0]?.momento;
-    let pasan = lista.length, desde;
+    const m0 = conNota[0]?.momento, ritmo = ritmoDe(r);
+    let pasan = lista.length, desde, pres = ritmo;
     if (r.desde != null) {
         desde = r.desde;
         // Con el arranque elegido, pasan los que entran antes de la primera nota.
         if (finito(m0)) while (pasan > 0 && desde + largoPres(pasan) + CRUZA + ELIGE_MIN > m0 + 0.002) pasan--;
+        if (finito(m0)) pres = ritmoQueEntra(ritmo, largoPres(pasan) + CRUZA, m0 - 0.3 - desde);
     } else {
         const hasta = finito(m0) ? m0 - ESPERA - CRUZA : Infinity;
         if (finito(hasta)) while (pasan > 0 && largoPres(pasan) > hasta) pasan--;
-        desde = finito(hasta) ? Math.max(0, hasta - largoPres(pasan)) : 0;
+        if (finito(m0)) pres = ritmoQueEntra(ritmo, largoPres(pasan) + CRUZA, m0 - ESPERA);
+        desde = finito(hasta) ? Math.max(0, m0 - ESPERA - CRUZA * pres - largoPres(pasan) * pres) : 0;
     }
     const J = [];
     for (const a of van) {
         const antes = J.at(-1), m = finito(a.momento) ? a.momento : Infinity;
-        let entra = desde + largoPres(pasan);
+        let entra = desde + largoPres(pasan) * pres, cruza = CRUZA * pres;
         if (antes) {
             entra = finito(a.aparece) ? a.aparece : antes.m + MIRA + DEJA;
-            if (finito(m)) entra = Math.min(entra, m - CRUZA - ELIGE_MIN);
+            if (finito(m)) entra = Math.min(entra, m - (finito(a.aparece) ? CRUZA : Math.min(CRUZA * ritmo, Math.max(CRUZA, m - antes.m - QUEDA_MIN - DEJA - ELIGE_MIN))) - ELIGE_MIN);
             entra = Math.max(entra, antes.m + QUEDA_MIN + DEJA);
+            cruza = CRUZA * ritmoQueEntra(ritmo, CRUZA, m - ELIGE_MIN - entra);
             antes.va = entra - DEJA;
         }
         if (cerrada && !finito(m) && entra >= r.fin) break; // terminó antes de que entre
-        J.push({ k: a.k, cat: a.cat ?? null, entra, llega: entra + CRUZA, m, va: Infinity });
+        J.push({ k: a.k, cat: a.cat ?? null, entra, llega: entra + cruza, m, va: Infinity });
     }
     // El último con nota: 1,2 s después, o cuando se eligió.
     const ultimo = J.filter((x) => finito(x.m)).at(-1), espera = J.find((x) => !finito(x.m));
@@ -193,7 +199,7 @@ export function tiempos(r, marcas = r.aciertos) {
         orden = Math.max(ultimo.va + VA + ANTES_DE_ORDENAR, espera ? r.fin + CRUZA + 0.2 : 0);
     }
     for (const x of J) x.puesto = x.va + VA;
-    return { desde, pasan, lista: lista.slice(0, pasan), J, orden, cerrada };
+    return { desde, pasan, lista: lista.slice(0, pasan), J, orden, cerrada, pres };
 }
 // El promedio, arriba de la grilla final, si la edición lo pide: sale cuando ya quedaron acomodados.
 const conPromedio = (r, X) => (r.promedio === true && finito(X.orden) ? promedioDe(X.J.filter((x) => finito(x.m))) : null);
@@ -240,7 +246,7 @@ export function conMomentos(r, marcas, vivo = false) {
 // Los sonidos: un woosh por cada uno que entra (y al ordenarse) y el pop con cada nota.
 export function eventosCalificar(r) {
     const X = tiempos(r), ev = [];
-    for (let i = 1; i < X.pasan; i++) ev.push({ tipo: 'otra', t: X.desde + seg(30 * i - 25) + 0.05 });
+    for (let i = 1; i < X.pasan; i++) ev.push({ tipo: 'otra', t: X.desde + seg(30 * i - 25) * X.pres + 0.05 });
     for (const x of X.J) {
         if (finito(x.entra)) ev.push({ tipo: 'otra', t: x.entra + 0.05 });
         if (finito(x.m)) ev.push({ tipo: 'pop', t: x.m });
@@ -351,7 +357,7 @@ function escena(c, t, r, marcas, { derecha = FUERA_D, izquierda = FUERA_I } = {}
     // La presentación, con la consigna arriba hasta que entra el primero.
     const entra0 = X.J[0]?.entra ?? Infinity;
     X.lista.forEach((id, i) => {
-        const x = t < X.desde ? null : xPresentacion(i, (t - X.desde) * 60, { derecha, izquierda });
+        const x = t < X.desde ? null : xPresentacion(i, ((t - X.desde) * 60) / X.pres, { derecha, izquierda });
         if (x !== null) circulo(c, porId.get(id), x, Y, GRANDE);
     });
     const renglones = (Array.isArray(r.consigna) ? r.consigna : []).map((s) => String(s).trim().toUpperCase()).filter(Boolean);

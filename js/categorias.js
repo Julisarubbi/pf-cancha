@@ -15,6 +15,7 @@ import { BANDERAS } from './banderas.js';
 import { elegirColoresDe, paletaDe, htmlTomarColores, prepararTomarColores } from './colores-de.js';
 import { PALABRAS, paisesConPlaca, placaDe, luminancia } from './placas.js';
 import { T, seg, entraPrimero, RENOMBRADOS } from './motor-magenta.js';
+import { ritmoDe, cuadrosDeRonda, cuadrosDelArchivo } from './cuadros.js';
 import { dibujarCategorias, prepararCategorias, ENCUADRE, tiempos, minimoRespuesta, maximoRespuesta, limitesPresentacion, cuantosPasan, ESPERA } from './categorias-video.js';
 import { guardarRonda, comprimirAudio, guardarFoto, borrarFoto, fotosQueEmpiezan, moverFoto, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
@@ -1413,6 +1414,7 @@ function ronda() {
         items: s.juego.map(itemDe),
         presentacion: s.presentacion.map((n) => src(n)),
         desde: v?.desde ?? null,
+        ...(M().sinPresentacion ? {} : { ...(v?.cuadros ? { cuadros: v.cuadros } : {}), ...(Number.isFinite(v?.primero) && v.desde != null ? { primero: v.primero } : {}) }), // js/cuadros.js
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
         aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)).map((a, k) => (k === 0 && M().achica && Number.isFinite(v?.achica) ? { ...a, achica: v.achica } : a)),
@@ -1461,6 +1463,13 @@ async function empezarVideo(archivo) {
     const r = ronda();
     M().preparar(r).then(() => v && (v.dibujado = '')).catch(() => {});
     const yo = v;
+    // A cuántos cuadros está grabado: los tiempos de la gráfica se cuentan en esos (js/cuadros.js).
+    cuadrosDelArchivo(archivo).then((c) => {
+        if (v !== yo || !c) return;
+        v.cuadros = c;
+        v.dibujado = v.lineaDibujada = '';
+        pintarMarcas();
+    });
     try {
         const audio = await leerAudio(archivo);
         if (v !== yo) return;
@@ -1483,12 +1492,12 @@ const leerAudio = (archivo) => leerAudioDeArchivo(archivo);
 // A la izquierda el video con la gráfica encima; a la derecha los tres pasos; abajo, de punta a punta, la línea de
 // tiempo como en CapCut: la onda de todo el video (arriba) y la de cerca (abajo), con el cursor en el medio, las marcas
 // (cuándo arranca la presentación y cada respuesta) y los cuadros. Las marcas se arrastran; ← y → van de a un cuadro.
-const CUADRO = 1 / 60;
+const CUADRO = () => 1 / cuadrosDeRonda(v); // los del video
 const VENTANAS = [2, 4, 8, 16, 32, 64];
 const AZUL = '#75aadb';
 const tc = (t) => {
-    const f = Math.max(0, Math.round(t * 60));
-    return `${String(Math.floor(f / 3600)).padStart(2, '0')}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+    const C = cuadrosDeRonda(v), f = Math.max(0, Math.round(t * C));
+    return `${String(Math.floor(f / (60 * C))).padStart(2, '0')}:${String(Math.floor(f / C) % 60).padStart(2, '0')}:${String(f % C).padStart(2, '0')}`;
 };
 // Sin los minutos mientras no hacen falta: «04:30» es a los 4 segundos y 30 cuadros; al minuto, «01:04:30».
 const tcCorto = (t) => tc(t).replace(/^00:/, '');
@@ -1567,9 +1576,9 @@ function pintarVideo() {
     <div class="cat-linea">
       <div class="cat-transporte">
         <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
-        <button class="ronda-chico" data-saltar="-${CUADRO}" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
+        <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
         <button class="ronda-chico fuerte" data-accion="play" id="cat-play">${iconoPlay}Reproducir</button>
-        <button class="ronda-chico" data-saltar="${CUADRO}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="cat-reloj">00:00:00</span>
         ${v.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="cat-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
@@ -1855,12 +1864,12 @@ function dibujarCerca(t) {
     if (t0 < 0) x.fillRect(0, 0, enX(0), h);
     if (t1 > duracion()) x.fillRect(enX(duracion()), 0, w - enX(duracion()), h);
     // Cuadros (si se ven separados) y segundos.
-    const pxCuadro = w / (W * 60);
+    const C = cuadrosDeRonda(v), pxCuadro = w / (W * C);
     x.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
     x.textBaseline = 'top';
     if (pxCuadro >= 3) {
         x.fillStyle = 'rgba(255,255,255,0.07)';
-        for (let f = Math.ceil(Math.max(0, t0) * 60); f <= t1 * 60; f++) if (f % 60) x.fillRect(Math.round(enX(f / 60)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
+        for (let f = Math.ceil(Math.max(0, t0) * C); f <= t1 * C; f++) if (f % C) x.fillRect(Math.round(enX(f / C)), h - (f % 10 ? 5 : 10), 1, f % 10 ? 5 : 10);
     }
     const cada = W <= 8 ? 1 : W <= 32 ? 5 : 10;
     for (let s2 = Math.ceil(Math.max(0, t0) / cada) * cada; s2 <= t1; s2 += cada) {
@@ -2257,7 +2266,8 @@ function apareceAhora() {
     if (k >= r.items.length) return;
     const t = ahora();
     if (k === 0 && !M().primeroPasa) {
-        v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length)))) * 60) / 60;
+        v.desde = Math.round(Math.max(0, t - seg(Math.max(0, entraPrimero(r.presentacion.length))) * ritmoDe(r)) * 60) / 60;
+        v.primero = t;
     } else {
         const [min] = limitesApareceVideo(r, k);
         const pasaban = pasanAhora(r);
@@ -2346,7 +2356,7 @@ function tocarVideoAdentro(e) {
         return pintarElegir();
     }
     if (cat !== undefined) marcar(Number(cat));
-    else if (salto) saltar(Number(salto));
+    else if (salto) saltar(salto.endsWith('c') ? (salto[0] === '-' ? -1 : 1) * CUADRO() : Number(salto));
     else if (zoom) acercar(Number(zoom));
     else if (pool) {
         // Prendido (pasa): se saca. Apagado (no pasa, porque no entra en el tiempo o porque no estaba): pasa, y si no
@@ -2399,7 +2409,7 @@ function tocarVideoAdentro(e) {
 
 // Deshacer y rehacer (⌘Z y ⌘⇧Z; en Windows, Ctrl): las marcas, las apariciones, el arranque de la presentación y quiénes
 // pasan. Cada cambio queda anotado (hasta 200).
-const fotoDelVideo = () => JSON.stringify({ marcas: v.marcas, aparece: v.aparece, desde: v.desde, presentacion: s.presentacion });
+const fotoDelVideo = () => JSON.stringify({ marcas: v.marcas, aparece: v.aparece, desde: v.desde, primero: v.primero, presentacion: s.presentacion });
 function anotar() {
     if (!v) return;
     const f = fotoDelVideo();
@@ -2418,7 +2428,7 @@ function volverA(paso) {
     if (!v?.historia || paso < 0 || paso >= v.historia.length) return;
     v.paso = paso;
     const e = JSON.parse(v.historia[paso]);
-    Object.assign(v, { marcas: e.marcas, aparece: e.aparece, desde: e.desde });
+    Object.assign(v, { marcas: e.marcas, aparece: e.aparece, desde: e.desde, primero: e.primero });
     s.presentacion = e.presentacion;
     guardar();
     v.dibujado = '';
@@ -2467,7 +2477,7 @@ function teclasDelVideo(e) {
         alternar();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        saltar((e.shiftKey ? 1 : CUADRO) * (e.key === 'ArrowLeft' ? -1 : 1));
+        saltar((e.shiftKey ? 1 : CUADRO()) * (e.key === 'ArrowLeft' ? -1 : 1));
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         aLaMarca(e.key === 'ArrowUp' ? -1 : 1);

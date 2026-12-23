@@ -24,6 +24,7 @@
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
 //   frase?(r) → lo que se suele decir al comienzo, para ofrecerlo en los subtítulos (js/camara-pantalla.js),
+//   cuadros?: true (sus tiempos se cuentan en cuadros del video, 30 o 60: r.cuadros, js/cuadros.js),
 //   aspecto: { de(r) → lo que cambia (o null si la edición no está), trae, datos? } («Traer lo que cambié en la edición»,
 //   para una ronda ya grabada; PF, 22/12/2026: en todos los juegos. Con `datos`, el juego no tiene ediciones y trae lo que
 //   cambió en la app). Uno nuevo lo trae también }
@@ -899,6 +900,7 @@ const svsq = {
     salida: SALIDA_SVSQ,
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
+    cuadros: true,
     encuadre: ENCUADRE_SVSQ,
     preparar: (r) => prepararSvsq(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarSvsq(c, t, r, marcas, opciones),
@@ -976,6 +978,7 @@ const categorias = {
         return palabrasDe(r).map((texto, k) => ({ texto, color: (placa.botones ?? placa.franjas)[k] ?? '#888' }));
     },
     presentacion: { desde: (r) => tiempos(r).desde, llega: (r) => tiempos(r).llega[0] ?? tiempos(r).desde, limites: (r) => limitesPresentacion(r), pasan: (r) => [cuantosPasan(r), r.presentacion?.length ?? 0] },
+    cuadros: true,
     woosh: WOOSH,
     encuadre: ENCUADRE,
     fotos: (r) => r.tipo === 'jugadores', // Leyenda, Ídolo, Crack: la foto de cada jugador se pone o se cambia acá
@@ -1037,6 +1040,7 @@ const grilla = {
     inicio: (r) => GR.inicioVideo(r),
     opciones: (r) => GR.botonesDe(r).map((texto, k) => ({ texto, color: GR.coloresDe(r)[k] })),
     presentacion: { todos: true, desde: (r) => GR.tiempos(r).desde, llega: (r) => (Number.isFinite(GR.tiempos(r).entra[0]) ? GR.tiempos(r).entra[0] : GR.tiempos(r).desde), limites: (r) => GR.limitesPresentacion(r), pasan: (r) => [GR.cuantosPasan(r), r.presentacion?.length ?? 0] },
+    cuadros: true,
     woosh: GR.WOOSH,
     encuadre: GR.ENCUADRE,
     filas: true,
@@ -1124,6 +1128,7 @@ const escala = {
     inicio: (r) => ES.inicioVideo(r),
     opciones: (r) => ES.palabrasDe(r).map((texto, k) => ({ texto, color: ES.coloresDe(r)[k] })),
     presentacion: { desde: (r) => ES.tiempos(r).desde, llega: (r) => ES.tiempos(r).llega[0] ?? ES.tiempos(r).desde, limites: (r) => ES.limitesPresentacion(r), pasan: (r) => [ES.cuantosPasan(r), r.presentacion?.length ?? 0] },
+    cuadros: true,
     woosh: ES.WOOSH,
     encuadre: ES.ENCUADRE,
     tonos: (r) => ES.tonosDe(r), // los colores de la barra y del círculo, que se cambian en Ajustes
@@ -1215,6 +1220,7 @@ const calificar = {
     salida: CAL.SALIDA_CALIFICAR,
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
+    cuadros: true,
     encuadre: CAL.ENCUADRE_CALIFICAR,
     preparar: (r) => CAL.prepararCalificar(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => CAL.dibujarCalificarVideo(c, t, r, marcas, opciones),
@@ -1312,7 +1318,7 @@ export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;
 // la gráfica toda armada. ¿Por qué no tiene esa transición?»): la misma ronda, con cada momento pasado por `pasar`. Así cada
 // juego arma sus transiciones enteras, como si se hubiera marcado sobre el video ya cortado. Con reloj en la pantalla (`seg`)
 // no: contaría de menos; esa va como se jugó (null).
-const TIEMPOS_RONDA = ['entra', 'zoom', 'desde', 'banco', 'achica', 'cierra', 'final', 'fin'];
+const TIEMPOS_RONDA = ['entra', 'zoom', 'desde', 'primero', 'banco', 'achica', 'cierra', 'final', 'fin'];
 const TIEMPOS_MARCA = ['momento', 'toque', 'aparece', 'vuelve', 'pide', 'pasa', 'repaso', 'achica'];
 export function rondaEnOtroTiempo(r, pasar) {
     if (r.seg > 0) return null;
