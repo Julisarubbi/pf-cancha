@@ -2470,9 +2470,21 @@ body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
 body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-index: 4; padding-top: 6px; }
 .cam-caja video, .cam-caja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cam-caja #cam-video { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
-.cam-caja.fuera #cam-video { opacity: 0.3; }
-.cam-aviso { display: none; position: absolute; left: 0; right: 0; top: 12px; margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #ffd34d; pointer-events: none; }
-.cam-caja.fuera .cam-aviso { display: block; }
+.cam-caja #cam-logo { pointer-events: none; }
+/* Las guías: solo en la vista, no salen en el video. La del centro aparece sola al centrar la cámara. */
+.cam-guias, .cam-guias i { position: absolute; pointer-events: none; }
+.cam-guias { inset: 0; }
+.cam-guias i { opacity: 0; transition: opacity 0.12s; }
+.cam-guias .v { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff4fd8; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+.cam-guias .h { top: 50%; left: 0; right: 0; height: 2px; margin-top: -1px; background: #ff4fd8; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+.cam-guias .t { left: 33.333%; right: 33.333%; top: 0; bottom: 0; border: solid rgba(255,255,255,0.75); border-width: 0 1px; }
+.cam-guias .t::after { content: ''; position: absolute; left: -100%; right: -100%; top: 33.333%; bottom: 33.333%; border: solid rgba(255,255,255,0.75); border-width: 1px 0; }
+.cam-guias.puestas .t { opacity: 0.8; }
+.cam-guias.puestas .v, .cam-guias.puestas .h { opacity: 0.45; }
+.cam-guias.en-v .v, .cam-guias.en-h .h { opacity: 1; }
+.cam-boton-guias { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.6); color: #fff; cursor: pointer; touch-action: manipulation; }
+.cam-boton-guias[aria-pressed="true"] { background: var(--queda); color: var(--fondo); }
+.cam-caja.armando .cam-boton-guias, .cam-caja:has(#cam-hecho) .cam-boton-guias { display: none; }
 .cam-caja #cam-hecho { object-fit: contain; background: #000; z-index: 2; }
 .cam-caja canvas { touch-action: none; cursor: grab; }
 .cam-caja canvas:active { cursor: grabbing; }
@@ -2491,6 +2503,20 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-lupa { display: flex; gap: 6px; justify-self: end; }
 .cam-lupa .ronda-chico { width: 38px; min-height: 38px; padding: 0; font-size: 18px; }
 .cam-cortes { display: flex; flex-direction: column; gap: 8px; }
+.cam-avisito { margin: 0; height: 0; overflow: visible; text-align: center; font-size: 13px; font-weight: 700; color: var(--queda); opacity: 0; transform: translateY(-6px); transition: opacity 0.15s; pointer-events: none; }
+.cam-avisito.va { opacity: 1; }
+.cam-claves { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px; }
+.cam-claves .ronda-chico { min-height: 40px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.cam-claves .ronda-chico:disabled { opacity: 0.35; cursor: default; }
+.cam-claves + .ronda-nota { margin-top: 8px; }
+.cam-clave svg { color: #ffd34d; }
+.cam-clave.puesta { border-color: #ffd34d; }
+.cam-clave kbd { display: none; }
+@media (pointer: fine) { .cam-clave kbd { display: inline-block; } }
+.cam-sube { display: inline-flex; align-items: center; cursor: pointer; border-style: dashed; }
+.cam-tres .apagado { opacity: 0.4; }
+.cam-marcas { padding: 4px 0; font-size: 14px; }
+.cam-guardados { color: var(--queda); }
 @media (max-width: 959px) {
   .cam-mandos .ronda-play { gap: 0; }
   .cam-mandos .ronda-reloj small { display: none; }
@@ -2528,7 +2554,6 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cam-chips .chip { min-height: 40px; padding: 0 14px; }
 .cam-elegir + .ronda-nota { margin-top: 14px; }
-@media (min-width: 1500px) { .cam-herramientas { grid-template-columns: repeat(6, 1fr); } }
 .cam-otro { display: inline-block; align-self: flex-start; }
 .cam-listo { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--queda); }
 .cam-en-linea { padding: 0; font-size: inherit; text-decoration: underline; }

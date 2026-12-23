@@ -585,24 +585,39 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    (`js/sincronizar.js`). Si no está segura no inventa: avisa y se ubica a mano, de a un cuadro, de a medio segundo o con
    «Acá dice la primera respuesta».
 3. **Se corta** (PF, 23/12/2026: «sigo sin poder agrandar la escala, cortar, dividir»), como en CapCut: **Dividir** donde está
-   el cursor (⌘B), **Borrar a la izquierda** (Q) y **a la derecha** (W) en ese pedazo, **Sacar** el pedazo que sobra (no se
-   borra: con **Poner** vuelve), **Juntar** dos, **Empieza acá** y **Termina acá**. La línea de cerca muestra el sonido de la cámara; los cortes se arrastran y van siempre entre dos cuadros. La
-   gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
+   el cursor (⌘B), **Borrar a la izquierda** (Q) y **a la derecha** (W) en ese pedazo, **Borrar** el pedazo entero (⌫),
+   **Juntar** dos, **Empieza acá** y **Termina acá**. Lo borrado desaparece de la línea de tiempo y lo que sigue se pega (PF,
+   23/12/2026: «que directamente se corte y se una con lo otro»): la línea, el reloj y las flechas van en segundos del
+   terminado, con el gancho adelante (`pistaDe` en `js/camara-cortes.js`). Donde hay algo borrado la manija es amarilla:
+   estirándola se recupera, y **Poner todo** trae todo de nuevo. La línea de cerca muestra el sonido de la cámara; los cortes
+   se arrastran y van siempre entre dos cuadros. La gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
    con solo la parte de la ronda. Todo se puede deshacer.
 4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
    la gráfica. Dos encuadres, **Abierto** y **Cerca** (como los arma PF: 119 y 184 %), cada uno con lo último que se acomodó, y
-   «Turnar abierto y cerca», que los alterna en todos los pedazos.
+   «Turnar abierto y cerca», que los alterna en todos los pedazos. Al arrastrar, el centro atrae y aparece la línea que lo
+   marca; el botón de la grilla, arriba del video, deja a la vista el centro y los tercios (`pfc:camara:guias`). Las guías no
+   salen en el video.
+   - **Fotogramas clave** (PF, 23/12/2026: «si el invitado se llega a mover mucho…»): se pone uno (K), se adelanta y se
+     acomoda la cámara, que suma otro solo. Entre uno y otro va sola, pasando por todos sin frenar en cada uno (`valorEn`). En
+     la línea son los rombos: se arrastran. Dividir un pedazo no cambia el movimiento.
+   - **Copiar y pegar atributos** (⌘⇧C y ⌘⇧V, como en CapCut): la escala, dónde está la cámara y los fotogramas de un pedazo
+     se le ponen a otro. Lo copiado queda (`pfc:camara:atributos`): sirve también en otro video.
 5. **El gancho**: un pedazo que sale al principio y también en su lugar.
 6. **Se acomoda la gráfica**: se arrastra en el video, o con las barras de tamaño y altura (lo que se arrastra es lo que haya
    abajo del dedo: la gráfica o la cámara). En los formatos con fondo magenta o transparente son la escala y la altura de la
    ronda (las de Ajustes). Los tableros (falta, carrera, campeones, tops…) van en un cuadro, abajo, y se acuerda del último
    lugar (`pfc:camara:tablero`). Los efectos van mezclados con el sonido de la cámara: normales, más bajos o sin efectos.
-7. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
+7. **El logo** (PF, 23/12/2026: «dejarlo seteado en una posición y no modificarla»): sin logo, el de Punto Fútbol o el de una
+   marca. El de PF va como lo pone él en CapCut: el PNG entero, al 30 %, al medio, en Y 1500. El de una marca, en ese mismo
+   lugar, sin su margen transparente y con su tamaño (de 50 a 160 %). Un PNG de 9:16 va a pantalla completa, para los legales.
+   Cada PNG se elige una sola vez y queda en el equipo, con las fotos (`logo:pf`, `logo:marca:<fecha>`); cuál va, en la ronda
+   (`camara.logo`, `camara.logoTam`), y en la próxima se ofrece el último (`pfc:camara:logo`).
+8. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
    peso si la cámara grabó con más.
 
 Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a punta; `fuera`, los que no salen; `z`, `x`, `y`,
-la escala; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que
-usa PF: ⌘B (o S) divide, Q borra a la izquierda, W a la derecha, ⌫ saca, ⌘Z deshace; y Espacio, ← →, 1 y 2 los encuadres, + y −
+la escala; `claves`, los fotogramas; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que
+usa PF: ⌘B (o S) divide, Q borra a la izquierda, W a la derecha, ⌫ borra el pedazo, ⌘⇧C y ⌘⇧V copia y pega atributos, ⌘Z deshace y ⌘⇧Z rehace; y K, un fotograma clave, Espacio, ← →, 1 y 2 los encuadres, + y −
 la línea.
 
 El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .mp4 y, de a pedazos, lo que hace falta. Cada

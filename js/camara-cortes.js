@@ -1,9 +1,13 @@
 // Los cortes del video de la cámara (PF, 23/12/2026: «sigo sin poder agrandar la escala, cortar, dividir»). Solo las cuentas:
 // la pantalla está en js/camara-pantalla.js y el que arma el video, en js/camara.js.
 //
-// El video se parte en pedazos seguidos, sin huecos: [{ desde, hasta, fuera?, z?, x?, y?, suave? }], en segundos de la cámara.
-//   fuera: ese pedazo no sale (no se borra: se puede volver a poner).
+// El video se parte en pedazos seguidos, sin huecos: [{ desde, hasta, fuera?, z?, x?, y?, claves?, suave? }], en segundos de
+// la cámara.
+//   fuera: ese pedazo no sale. No se borra (se recupera estirando el borde del de al lado, o con «Todo»), pero en la línea de
+//     tiempo no está: lo que sigue se pega (ver «La pista»).
 //   z: la escala de la cámara (1, entera). x, y: cuánto se corre, en partes del ancho y del alto del cuadro.
+//   claves: los fotogramas clave, [{ t, z, x, y }], en segundos de la cámara: entre uno y otro la cámara va sola. Con claves, z,
+//     x e y no cuentan. Al dividir quedan todas en las dos partes, así el movimiento no cambia por cortar.
 //   enc: con qué encuadre se puso ('abierto' o 'cerca'), para mostrarlo.
 //   suave: llega a esa escala de a poco, desde la del pedazo anterior; si no, de golpe.
 // Ninguna de estas funciones cambia la lista que recibe: devuelven otra (o la misma, si no había nada para hacer).
@@ -17,7 +21,8 @@ export const SUAVE = 0.6; // segundos que tarda en llegar, si es de a poco
 export const ENCUADRES = { abierto: { z: 1, x: 0, y: 0 }, cerca: { z: 1.8, x: 0, y: 0 } };
 export const turnar = (tramos, encuadres) => {
     let n = 0;
-    return tramos.map((x) => (x.fuera ? x : { ...x, ...encuadres[n % 2 ? 'cerca' : 'abierto'], enc: n++ % 2 ? 'cerca' : 'abierto' }));
+    // El que tiene fotogramas clave se queda como está: ya se acomodó a mano.
+    return tramos.map((x) => (x.fuera ? x : x.claves ? (n++, x) : { ...x, ...encuadres[n % 2 ? 'cerca' : 'abierto'], enc: n++ % 2 ? 'cerca' : 'abierto' }));
 };
 
 export const entero = (dura) => [{ desde: 0, hasta: dura }];
@@ -35,9 +40,25 @@ export function enRegla(tramos, dura) {
         if (numero(x.y, 0)) p.y = x.y;
         if (x.enc in ENCUADRES) p.enc = x.enc;
         if (x.suave) p.suave = true;
+        const K = clavesEnRegla(x.claves);
+        if (K) p.claves = K;
         return p;
     });
-    return out.some((x) => !x.fuera) ? out : entero(dura);
+    return out.some((x) => !x.fuera) ? unirSacados(out) : entero(dura);
+}
+const clavesEnRegla = (lista) => {
+    const K = (Array.isArray(lista) ? lista : []).filter((k) => [k?.t, k?.z, k?.x, k?.y].every(Number.isFinite)).map(({ t, z, x, y }) => ({ t, z: Math.max(ESCALA.min, Math.min(ESCALA.max, z)), x, y })).sort((a, b) => a.t - b.t).filter((k, i, L) => !i || k.t - L[i - 1].t > 1e-3);
+    return K.length ? K : null;
+};
+// Dos pedazos sacados seguidos son uno solo.
+export function unirSacados(tramos) {
+    if (!tramos.some((x, i) => i && x.fuera && tramos[i - 1].fuera)) return tramos;
+    const out = [];
+    for (const x of tramos) {
+        if (x.fuera && out.at(-1)?.fuera) out[out.length - 1] = { ...out.at(-1), hasta: x.hasta };
+        else out.push(x);
+    }
+    return out;
 }
 // El que se ve en el segundo t (en el corte justo, el que empieza ahí).
 export function cualEs(tramos, t) {
@@ -60,8 +81,13 @@ export const volverAPoner = (tramos, i) => cambiar(tramos, i, { fuera: undefined
 // Saca la división de adelante del pedazo i: queda uno solo, como era el anterior.
 export function juntar(tramos, i) {
     if (!i || !tramos[i]) return tramos;
-    const junto = { ...tramos[i - 1], hasta: tramos[i].hasta };
-    if (!tramos[i].fuera) delete junto.fuera; // si uno de los dos sale, sale todo: no se pierde nada sin querer
+    const a = tramos[i - 1], b = tramos[i], junto = { ...a, hasta: b.hasta };
+    if (!b.fuera) delete junto.fuera; // si uno de los dos sale, sale todo: no se pierde nada sin querer
+    // Con fotogramas clave en alguno, cada parte sigue con los suyos (si no tenía, queda quieta como estaba).
+    if (a.claves || b.claves) {
+        const quieta = (p, t) => ({ t, z: p.z ?? 1, x: p.x ?? 0, y: p.y ?? 0 });
+        junto.claves = clavesEnRegla([...(a.claves?.filter((k) => k.t < b.desde - 1e-3) ?? [quieta(a, a.hasta - 0.02)]), ...(b.claves?.filter((k) => k.t >= b.desde - 1e-3) ?? [quieta(b, b.desde)])]) ?? undefined;
+    }
     return [...tramos.slice(0, i - 1), junto, ...tramos.slice(i + 1)];
 }
 // «Empieza acá» y «Termina acá»: lo de antes (o lo de después) queda afuera.
@@ -88,6 +114,19 @@ export function moverCorte(tramos, i, t) {
     const v = Math.max(tramos[i - 1].desde + MINIMO, Math.min(tramos[i].hasta - MINIMO, t));
     return tramos.map((x, k) => (k === i - 1 ? { ...x, hasta: v } : k === i ? { ...x, desde: v } : x));
 }
+// Corre el borde de un pedazo que sale (`lado`: 'desde' o 'hasta'), como en CapCut: para adentro saca, y para afuera
+// recupera lo que se había sacado ahí, hasta donde empieza el otro.
+export function correrBorde(tramos, i, lado, t) {
+    const p = tramos[i], izq = lado === 'desde', k = izq ? i - 1 : i + 1, v = tramos[k];
+    if (!p || p.fuera) return tramos;
+    const libre = v?.fuera ? (izq ? v.desde : v.hasta) : p[lado]; // hasta dónde se puede recuperar
+    const b = izq ? Math.max(libre, Math.min(p.hasta - MINIMO, t)) : Math.min(libre, Math.max(p.desde + MINIMO, t));
+    if (Math.abs(b - p[lado]) < 1e-6) return tramos;
+    const nuevo = { ...p, [lado]: b }, sacado = izq ? { desde: libre, hasta: b, fuera: true } : { desde: b, hasta: libre, fuera: true };
+    const out = tramos.flatMap((x, j) => (j === k && v.fuera ? [] : j !== i ? [x] : sacado.hasta - sacado.desde < 1e-3 ? [nuevo] : izq ? [sacado, nuevo] : [nuevo, sacado]));
+    // Si lo recuperó entero, los dos vecinos se tocan justo.
+    return out;
+}
 // Lo que sale, sin contar las divisiones que no cortan nada: [{ desde, hasta }].
 export function loQueSale(tramos) {
     const out = [];
@@ -110,6 +149,103 @@ export function enElTerminado(partes, t) {
     return out;
 }
 
+// ---------- La pista ----------
+// La línea de tiempo: lo que sale, uno pegado al otro (PF, 23/12/2026: «que directamente se corte y se una con lo otro»), con el
+// gancho adelante. [{ i, desde, hasta, va }]: cuál es (-1, el gancho), qué parte de la cámara y en qué segundo del terminado
+// empieza.
+export function pistaDe(tramos, gancho = null) {
+    let va = 0;
+    const out = [];
+    const sumar = (i, { desde, hasta }) => {
+        out.push({ i, desde, hasta, va });
+        va += hasta - desde;
+    };
+    if (gancho) sumar(-1, gancho);
+    tramos.forEach((x, i) => !x.fuera && sumar(i, x));
+    return out;
+}
+export const duraPista = (pista) => pista.at(-1).va + pista.at(-1).hasta - pista.at(-1).desde;
+// En qué segundo de la pista está el segundo t de la cámara (en el gancho o en lo demás). Lo sacado cae donde se pegó.
+export function enPista(pista, t, gancho = false) {
+    const suyos = pista.filter((x) => (x.i < 0) === gancho);
+    if (!suyos.length) return 0;
+    const p = suyos.findLast((x) => t >= x.desde - 1e-4) ?? suyos[0];
+    return p.va + Math.max(0, Math.min(p.hasta - p.desde, t - p.desde));
+}
+// Y al revés: { t, gancho, k }, con k el lugar en la pista.
+export function dePista(pista, u) {
+    let k = pista.length - 1;
+    while (k > 0 && u < pista[k].va - 1e-4) k--;
+    const p = pista[k];
+    return { k, gancho: p.i < 0, t: p.desde + Math.max(0, Math.min(p.hasta - p.desde, u - p.va)) };
+}
+
+// ---------- Los fotogramas clave ----------
+// (PF, 23/12/2026: «si el invitado se llega a mover mucho, es necesario hacer un par de movimientos con la cámara».) La
+// cámara pasa por todos sin frenar en cada uno, y arranca y termina de a poco.
+export const CERCA_DE_CLAVE = 0.008; // medio cuadro, a 60 por segundo
+export const claveEn = (p, t, cerca = CERCA_DE_CLAVE) => (p.claves ?? []).findIndex((k) => Math.abs(k.t - t) < cerca);
+export function ponerClave(p, t, { z, x, y }) {
+    const i = claveEn(p, t), k = { t: i < 0 ? t : p.claves[i].t, z, x, y };
+    return { ...p, claves: [...(p.claves ?? []).filter((_, j) => j !== i), k].sort((a, b) => a.t - b.t) };
+}
+export function sacarClave(p, i) {
+    const claves = p.claves.filter((_, j) => j !== i);
+    if (claves.length) return { ...p, claves };
+    const { z, x, y } = p.claves[i]; // la última: queda quieta ahí
+    return { ...p, claves: undefined, z, x, y };
+}
+export function moverClave(p, i, t) {
+    const L = p.claves, v = Math.max((L[i - 1]?.t ?? -Infinity) + 0.02, Math.min((L[i + 1]?.t ?? Infinity) - 0.02, t));
+    return { ...p, claves: L.map((k, j) => (j === i ? { ...k, t: v } : k)) };
+}
+// ¿Sus fotogramas cuentan en este pedazo? Hay alguno adentro, o quedó en el medio de dos. Los que quedaron todos de un mismo
+// lado, afuera, no lo mueven: es como si no estuvieran.
+export function conClaves(p) {
+    const L = p.claves;
+    return Boolean(L?.length) && (L.some((k) => k.t >= p.desde - 1e-3 && k.t < p.hasta) || (L[0].t < p.desde && L.at(-1).t >= p.hasta));
+}
+// El mismo, sin los fotogramas: quieto, como se ve en el segundo t.
+export function quieto(p, t = p.desde) {
+    const { z, x, y } = valorEn(p, t);
+    return { ...p, claves: undefined, z, x, y };
+}
+// { z, x, y } del pedazo en el segundo t, sin encajar.
+export function valorEn(p, t) {
+    const L = p.claves;
+    if (!L?.length) return { z: p.z ?? 1, x: p.x ?? 0, y: p.y ?? 0 };
+    if (t <= L[0].t) return L[0];
+    if (t >= L.at(-1).t) return L.at(-1);
+    let i = 0;
+    while (t >= L[i + 1].t) i++;
+    const h = L[i + 1].t - L[i].t, q = (t - L[i].t) / h, q2 = q * q, q3 = q2 * q;
+    // Una curva que pasa por todos los puntos sin pasarse de ninguno (Fritsch y Carlson), quieta en las puntas.
+    const eje = (e) => {
+        const sube = (j) => (L[j + 1][e] - L[j][e]) / (L[j + 1].t - L[j].t);
+        const pendiente = (j) => {
+            if (!j || j === L.length - 1) return 0;
+            const a = sube(j - 1), b = sube(j);
+            if (a * b <= 0) return 0;
+            const ha = L[j].t - L[j - 1].t, hb = L[j + 1].t - L[j].t, w1 = 2 * hb + ha, w2 = hb + 2 * ha;
+            return (w1 + w2) / (w1 / a + w2 / b);
+        };
+        return (2 * q3 - 3 * q2 + 1) * L[i][e] + (q3 - 2 * q2 + q) * h * pendiente(i) + (3 * q2 - 2 * q3) * L[i + 1][e] + (q3 - q2) * h * pendiente(i + 1);
+    };
+    return { z: eje('z'), x: eje('x'), y: eje('y') };
+}
+// ---------- Copiar y pegar atributos ----------
+// Cómo se ve la cámara en un pedazo, para ponérsela a otro (o a otro video): los fotogramas clave van contados desde el
+// comienzo del pedazo.
+export const copiarAtributos = (q) => {
+    const p = q.claves && !conClaves(q) ? quieto(q) : q;
+    return { z: p.z ?? 1, x: p.x ?? 0, y: p.y ?? 0, ...(p.enc ? { enc: p.enc } : {}), ...(p.claves ? { claves: p.claves.map((k) => ({ ...k, t: k.t - p.desde })) } : {}) };
+};
+export function pegarAtributos(p, a) {
+    const claves = clavesEnRegla(a?.claves)?.map((k) => ({ ...k, t: k.t + p.desde }));
+    const nuevo = { ...p, z: numero(a?.z, 1), x: numero(a?.x, 0), y: numero(a?.y, 0), enc: a?.enc in ENCUADRES ? a.enc : undefined, claves: claves ?? undefined };
+    return claves && !conClaves(nuevo) ? quieto(nuevo) : nuevo; // más corto que el copiado: no llega a ninguno
+}
+
 // ---------- La escala ----------
 // Lo que se puede correr sin que se vea el borde. `sobra`: cuánto más ancha y más alta que el cuadro es la imagen, con la
 // escala en 1 (una cámara acostada sobra mucho a los costados).
@@ -124,12 +260,12 @@ export function encajar({ z = 1, x = 0, y = 0 }, sobra) {
 const suavizar = (q) => (q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2);
 // Cómo se ve la cámara en el segundo t: { z, x, y }.
 export function escalaEn(tramos, t, sobra) {
-    const i = cualEs(tramos, t), p = tramos[i], va = encajar(p, sobra);
+    const i = cualEs(tramos, t), p = tramos[i], va = encajar(valorEn(p, t), sobra);
     if (!p.suave) return va;
     let j = i - 1;
     while (j >= 0 && tramos[j].fuera) j--; // el anterior de los que salen
     const q = (t - p.desde) / Math.min(SUAVE, p.hasta - p.desde);
     if (j < 0 || q >= 1) return va;
-    const de = encajar(tramos[j], sobra), k = suavizar(Math.max(0, q));
+    const de = encajar(valorEn(tramos[j], tramos[j].hasta), sobra), k = suavizar(Math.max(0, q));
     return encajar({ z: de.z + (va.z - de.z) * k, x: de.x + (va.x - de.x) * k, y: de.y + (va.y - de.y) * k }, sobra);
 }
