@@ -16,6 +16,7 @@ import { duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta
 import { sincronizar } from './sincronizar.js';
 import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
 import * as CO from './camara-cortes.js';
+import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
 import { modoParaSonar } from './limpio.js';
 
@@ -96,8 +97,9 @@ export async function pantallaCamara(app, id) {
     for (const tipo of new Set(eventosDelVideo(ronda).map((e) => e.tipo))) muestrasDeSonido(tipo).then((x) => (yo.sonidos[tipo] = x)).catch(() => {});
 }
 
-const cabeza = () => `<div class="arriba"><a class="volver" href="#/rondas/${encodeURIComponent(s.id)}">${flecha} La ronda</a><p class="marca">PF CANCHA</p></div>
-  <div class="cam-cabeza"><h1>Con el video de la cámara</h1><p class="ronda-datos">${esc(s.ronda.nombre || 'Hincha')} · ${esc(tituloDe(s.ronda))}</p></div>`;
+// «Corregir las marcas»: la pantalla donde se marcó, con el video y las marcas puestas; al volver, los cortes siguen.
+const cabeza = (marcas = dondeSeMarco(s.id)) => `<div class="arriba"><a class="volver" href="#/rondas/${encodeURIComponent(s.id)}">${flecha} La ronda</a><p class="marca">PF CANCHA</p></div>
+  <div class="cam-cabeza"><h1>Con el video de la cámara</h1><p class="ronda-datos">${esc(s.ronda.nombre || 'Hincha')} · ${esc(tituloDe(s.ronda))}</p>${marcas ? `<a class="ronda-texto cam-marcas" href="${esc(marcas)}" data-marcas>Corregir las marcas</a>` : ''}</div>`;
 const elegidor = (texto, clase) => `<label class="${clase}">${texto}<input type="file" id="cam-archivo" accept="video/*" hidden></label>`;
 
 // ---------- Elegir el video ----------
@@ -105,10 +107,11 @@ function pintarElegir(error = '') {
     const r = s.ronda;
     const otro = error ? null : ultimaCamara(); // varios hinchas en un mismo video
     const mismo = r.camara?.archivo || (r.origen === 'video' ? r.archivo : '');
+    const cortes = (r.camara?.tramos ?? []).length > 1, quedan = cortes ? CO.cuantosSalen(r.camara.tramos) : 0;
     s.app.innerHTML = `<section class="pagina">
   ${cabeza()}
   <p class="nota">Elegí el video que grabó la cámara en esta ronda y mirá la gráfica ya puesta encima. Se ubica sola con el sonido, y sale el video terminado, sin pasar por CapCut.</p>
-  ${mismo ? `<p class="nota">Es el video <b>${esc(mismo)}</b>.</p>` : ''}
+  ${mismo ? `<p class="nota">Es el video <b>${esc(mismo)}</b>.${cortes ? ` <b class="cam-guardados">Tus cortes están guardados</b> (${quedan === 1 ? 'sale 1 pedazo' : `salen ${quedan} pedazos`}): elegí el mismo video y seguís donde estabas.` : ''}</p>` : ''}
   ${error ? `<p class="ronda-nota rojo">${esc(error)}</p>` : ''}
   ${otro ? `<button class="boton cam-elegir" id="cam-mismo">Usar «${esc(otro.name)}»<small>El último que elegiste, si es el mismo</small></button>` : ''}
   ${elegidor(otro ? 'Elegir otro video' : 'Elegir el video de la cámara', `boton cam-elegir${otro ? ' gris' : ''}`)}
@@ -900,6 +903,7 @@ function cortar(que) {
 }
 
 function tocar(e) {
+    if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
     const b = e.target.closest('[data-cam], [data-corre], [data-cuadro], [data-efectos], [data-calidad], [data-lupa], [data-suave], [data-encuadre]');
     if (!b || !s?.dura) return;
     const d = b.dataset;

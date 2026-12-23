@@ -264,21 +264,45 @@ function camara(t, K, T, repasos, aleja, chico) {
         return t < aleja ? en(i, t) : mezcla(en(i, aleja), lejos, eio(av(t, aleja, ALEJA)));
     };
     const cam = adentro(pasando((x) => x.foco(), C0, mezclar));
-    // Cuánto se ve cada uno: entero o nada, según cómo queda en la parada (ver quedaBien).
-    const seVe = (k) => pasando((x) => (x.k === k || quedaBien(adentro(x.foco()), K[k]) ? 1 : 0), 1, (de, a1, q) => de + (a1 - de) * q);
+    // Cómo se ve cada uno (PF, 23/12/2026: «que estén detrás del borde blanco siempre… cuando ya estén los 11 en cámara se van a
+    // ver bien»). Mientras la cámara viaja, el borde blanco lo tapa, como una ventana; lo poco que toca la línea cuando ya
+    // entró (su nombre) sale por arriba del borde recién al final. Nunca cortado en el aire. Devuelve { adentro, afuera }:
+    // cuánto se ve lo que cae en la cancha y lo que se sale.
+    const seVe = (k) => {
+        const en1 = (x) => {
+            const ahi = adentro(x.foco()), como = x.k === k || x.ks?.includes(k) ? 'encima' : comoQueda(ahi, K[k]);
+            return { e: como === 'encima' ? 1 : 0, n: como === 'no' ? 1 : 0, m: como === 'encima' ? falta(ahi, K[k]) : 0 };
+        };
+        const v = pasando(en1, { e: 1, n: 0, m: falta(C0, K[k]) }, (a, b, q) => ({ e: a.e + (b.e - a.e) * q, n: a.n + (b.n - a.n) * q, m: a.m + (b.m - a.m) * q }));
+        const ve = suave(Math.min(1, (1 - v.n) * 2));
+        return { adentro: ve, afuera: ve * suave(av(v.e, 0.5, 0.4)) * (1 - suave(av(falta(cam, K[k]), v.m + 0.03, 0.09))) };
+    };
     return { cam, seVe };
 }
-// Con la cámara ahí, ¿este queda bien? Al que se cortaría arriba o abajo (solo la cabeza, o sin su nombre), o por la mitad en
-// un costado, no se lo ve (PF, 23/12/2026: «que no aparezca ni siquiera la parte superior» de Muslera, con el zoom en los
-// delanteros). Con la cancha casi entera, todos.
+const suave = (q) => q * q * (3 - 2 * q);
+// Con la cámara ahí, ¿cómo queda este? «encima»: entra entero (o apenas toca el borde, y va por arriba). «detras»: el borde le
+// tapa una parte. «no»: se cortaría arriba o abajo (solo la cabeza, o sin su nombre) o por la mitad, y no se lo ve (PF,
+// 23/12/2026: «que no aparezca ni siquiera la parte superior» de Muslera, con el zoom en los delanteros).
+const MARCO = { x0: 4, x1: 1076 }; // lo que se ve del video, a lo ancho
 function cuantoEntra(cam, p) {
     const x = C0.x + (p.x - cam.x) * cam.z, y = C0.y + (p.y - cam.y) * cam.z, q = p.r * cam.z, medio = arribaMedio + (E.Wb / 2 - arribaMedio) * lim((y - E.yt) / (E.yb - E.yt), 0, 1);
-    return { alto: (Math.min(y + q * 1.12, E.yb) - Math.max(y - q, E.yt)) / (q * 2.12), ancho: (Math.min(x + q, E.cx + medio) - Math.max(x - q, E.cx - medio)) / (q * 2) };
+    return {
+        alto: (Math.min(y + q * 1.12, E.yb) - Math.max(y - q, E.yt)) / (q * 2.12),
+        ancho: (Math.min(x + q, E.cx + medio) - Math.max(x - q, E.cx - medio)) / (q * 2),
+        arriba: Math.max(0, E.yt - (y - q)) / (q * 2.12),
+        enCuadro: x - q * 1.25 >= MARCO.x0 && x + q * 1.25 <= MARCO.x1,
+    };
 }
-function quedaBien(cam, p) {
-    if (cam.z < 1.03) return true;
+// Lo que le falta para entrar entero: 0, está adentro; 1, está todo afuera.
+const falta = (cam, p) => {
     const { alto, ancho } = cuantoEntra(cam, p);
-    return alto >= 0.85 && ancho >= 0.5;
+    return 1 - Math.max(0, Math.min(alto, ancho));
+};
+function comoQueda(cam, p) {
+    if (cam.z < 1.03) return 'encima';
+    const { alto, ancho, arriba, enCuadro } = cuantoEntra(cam, p);
+    if (alto < 0.85 || ancho < 0.5) return 'no';
+    return ancho >= 0.95 && arriba <= 0.02 && enCuadro ? 'encima' : 'detras';
 }
 
 // ---------- El cartel: la insignia, «MI 11 IDEAL» y el equipo, con la raya de su color ----------
@@ -342,6 +366,17 @@ function encabezado(c, r) {
 }
 
 // ---------- La escena ----------
+// La forma de la cancha hasta la mitad de adentro del borde blanco: lo que se sale de ahí lo tapa el borde o va por arriba.
+const BORDE = 8;
+const DENTRO = (() => {
+    const b = BORDE / 2, y0 = E.yt + b, y1 = E.yb - b, q = (y) => (y - E.yt) / (E.yb - E.yt), medio = (y) => arribaMedio + (E.Wb / 2 - arribaMedio) * q(y);
+    const lado = b * Math.hypot(1, (E.Wb / 2 - arribaMedio) / (E.yb - E.yt)); // el borde está inclinado
+    return [[E.cx - medio(y0) + lado, y0], [E.cx + medio(y0) - lado, y0], [E.cx + medio(y1) - lado, y1], [E.cx - medio(y1) + lado, y1]];
+})();
+function quadDe(c, puntos) {
+    puntos.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+}
 const atras = (q) => 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2);
 function escena(c, t, r, marcas) {
     const entra = r.entra ?? 0;
@@ -377,23 +412,14 @@ function escena(c, t, r, marcas) {
     conCamara();
     cancha(c);
     c.restore();
-    // El borde blanco, siempre abajo de las fichas.
-    const borde = (alfa) => {
-        if (alfa <= 0) return;
+    const borde = () => {
         c.save();
-        c.globalAlpha = alfa;
         c.strokeStyle = '#FFFFFF';
-        c.lineWidth = 8;
+        c.lineWidth = BORDE;
         quad(c, -1, 0, 1, 1);
         c.stroke();
         c.restore();
     };
-    borde(1);
-    // Las fichas, adentro de la cancha mientras la cámara está cerca; con la cancha entera (la cámara lejos), se pueden
-    // salir un poco por abajo y por los costados, así no se cortan los nombres de los de atrás ni el DT.
-    // Apenas se acerca se cortan en la línea; si el arquero entra casi entero, abajo queda un poquito para su nombre.
-    const suelto = Math.max(0, 1 - (cam.z - 1) / 0.15);
-    const abajo = Math.max(0.2 * suelto, 0.03 * av(cuantoEntra(cam, once[0]).alto, 0.88, 0.05));
     // El lugar del DT, todavía vacío: aparece cuando la cámara sale para ahí y, si terminó sin nombrarlo, se va.
     const saleDT = (k) => T.find((x) => x.k === k)?.sale ?? Infinity;
     // En un repaso, los de esa parte laten uno atrás del otro y los demás quedan más apagados.
@@ -405,23 +431,48 @@ function escena(c, t, r, marcas) {
         return i < 0 ? 0 : Math.sin(Math.PI * av(t, rep.sale + rep.viaje * 0.6 + i * 0.13, 0.5));
     };
     const apaga = (k, cuanto) => (deLejos > 0 && !rep.ks.includes(k) ? 1 - cuanto * deLejos : 1);
-    c.save();
-    quad(c, -1 - 0.12 * suelto, -abajo, 1 + 0.12 * suelto, 1);
-    c.clip();
-    conCamara();
+    // Cada uno, con lo que se ve de él (ver seVe): lo de adentro de la cancha va abajo del borde blanco y, lo que se sale, por arriba.
+    const fichas = [];
     for (let k = 0; k < Math.min(K.length, (r.duelos ?? []).length); k++) {
         const p = K[k];
         const m = dicho.get(k);
         if (m === undefined || t < m) {
             if (esSup(k)) continue; // un suplente no se ve hasta que lo nombra
-            ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k), alfa: esDT(k) ? av(t, saleDT(k), 0.3) * (1 - av(t, aleja, 0.3)) : apaga(k, 0.65) * seVe(k) });
+            const ve = esDT(k) ? av(t, saleDT(k), 0.3) * (1 - av(t, aleja, 0.3)) : apaga(k, 0.65);
+            fichas.push({ ...seVe(k), dibujar: (q) => ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k), alfa: ve * q }) });
             continue;
         }
         // Lo dijo: aparece con un salto, brilla y sale su nombre.
-        const q = av(t, m, 0.45);
-        const l = late(k), s = (0.55 + 0.45 * atras(q)) * (1 + 0.08 * l);
-        ficha(c, p.x, p.y, p.r * s, r.duelos[k]?.a, eq, { tam: p.tam, py: p.y + p.r * s * 0.86, brillo: Math.max(1 - av(t, m, 0.9), l * 0.8), alfa: apaga(k, 0.45) * seVe(k), nombreAlfa: av(t, m + 0.15, 0.3), dt: esDT(k), sup: esSup(k), tope: p.tope });
+        const q0 = av(t, m, 0.45);
+        const l = late(k), s = (0.55 + 0.45 * atras(q0)) * (1 + 0.08 * l);
+        fichas.push({ ...seVe(k), dibujar: (q) => ficha(c, p.x, p.y, p.r * s, r.duelos[k]?.a, eq, { tam: p.tam, py: p.y + p.r * s * 0.86, brillo: Math.max(1 - av(t, m, 0.9), l * 0.8), alfa: apaga(k, 0.45) * q, nombreAlfa: av(t, m + 0.15, 0.3), dt: esDT(k), sup: esSup(k), tope: p.tope }) });
     }
+    const enteras = fichas.filter((x) => x.afuera > 0.001 && x.adentro - x.afuera < 0.001);
+    const partidas = fichas.filter((x) => x.adentro - x.afuera >= 0.001);
+    if (partidas.length) {
+        c.save();
+        quad(c, -1, 0, 1, 1);
+        c.clip();
+        conCamara();
+        for (const x of partidas) x.dibujar(x.adentro);
+        c.restore();
+    }
+    borde();
+    const saliendo = partidas.filter((x) => x.afuera > 0.001);
+    if (saliendo.length) {
+        // Lo que se sale, desde el borde para afuera.
+        c.save();
+        c.beginPath();
+        c.rect(-3000, -3000, 7000, 7000);
+        quadDe(c, DENTRO);
+        c.clip('evenodd');
+        conCamara();
+        for (const x of saliendo) x.dibujar(x.afuera);
+        c.restore();
+    }
+    c.save();
+    conCamara();
+    for (const x of enteras) x.dibujar(x.adentro);
     c.restore();
     encabezado(c, r);
 }

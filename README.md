@@ -158,15 +158,18 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   «Cargar video» (PF, 18/12/2026; `#/falta/<edición>/video`, al lado de «A jugar» y desde «Editar un video»): para un
   video ya grabado, sin la cancha. Es la misma estructura que la pantalla del video de los otros formatos
   (`.cat-marcar`): el video, la barra para moverse (de a un cuadro, ±5 s), la onda de todo el video y la de cerca con
-  las marcas que se arrastran, y a la derecha el tablero y los pasos. Se marca, jugador por jugador, cuándo aparece su
+  las marcas que se arrastran, y a la derecha el tablero y los pasos (en la compu el tablero queda quieto y bajan solo los pasos). Se marca, jugador por jugador, cuándo aparece su
   carrera (A, opcional) y qué contestó (1 acertó, 2 no sabe; ⌫ deshace, ⌘Z y ⌘⇧Z deshacen y rehacen). Si no se marca
   «Aparece», la carrera sale sola (la primera, 4 s antes de su respuesta; las demás, 1,5 s después de la respuesta
   anterior). Al guardar queda como ronda con el audio del video (`origen: 'video'`, tiempos del video, sin reloj) y se
   abre en la pantalla de marcar. La pantalla es `js/cargar-video.js`, compartida: la usan también carrera, ¿Se va o
   se queda?, los campeones y el top (ver «Cargar video en todos los juegos»). Las marcas
   no se pierden al salir: quedan en `pfc:cargar-video:borradores` (las últimas 12 pantallas, por su dirección) y, si no
-  se recargó la página, el mismo video vuelve solo; si se recargó, se elige de nuevo y siguen. Al guardar la ronda se
-  borran. Al arrastrar la línea se pide un salto por vez, y si el reproductor del navegador se cae se arma de nuevo en el
+  se recargó la página, el mismo video vuelve solo; si se recargó, se elige de nuevo y siguen. Al guardar la
+  ronda quedan también, con a qué ronda fueron (`ronda`): «Corregir las marcas», en la pantalla de cortar, vuelve acá con
+  todo puesto, y al guardar otra vez se corrige esa misma ronda, con sus cortes, su nombre y su tamaño (lo que se sacó se ve
+  rayado en la línea). Si a la ronda se le tocó algo más en Rondas, no se pisa: va a una nueva, con los cortes. Con otro
+  video se arranca de cero, y con el mismo pregunta (puede ser otro hincha). Al arrastrar la línea se pide un salto por vez, y si el reproductor del navegador se cae se arma de nuevo en el
   mismo momento (a la tercera seguida, sigue con el sonido). En «Mano a mano», además, se cambia ahí mismo al que va («Cambiar»: uno de los que faltan o uno de la
   biblioteca del taller) y se arma la presentación: cuándo arranca (P), las duplas y quién va en cada una. Las de `banderas-h/` son las banderas rectangulares de PF (las originales, en 6000 × 3375,
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
@@ -296,7 +299,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   R), se corre en Rondas («Repaso», `repaso` en la marca) y se apagan los que salen solos en Ajustes (`repasos: false`). Si
   los nombra tan seguido que la cámara no llega (menos de 1,35 s entre uno y otro), no va de a uno: muestra la línea entera y
   cada uno aparece justo cuando lo dice (PF, 23/12/2026; `ks` en `tiemposIdeal`). Al que quedaría cortado a menos de la mitad
-  no se lo ve. El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
+  no se lo ve. Mientras la cámara viaja, todos van por detrás del borde blanco, como por una ventana (PF, 23/12/2026: «que
+  estén detrás del borde blanco siempre»); lo poco que toca la línea cuando ya entraron (un nombre) sale por arriba recién al
+  final (`seVe` en `camara`): nunca cortados en el aire. El orden: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el lateral derecho
   primero) y el DT al final (`ordenIdeal`). El lugar del DT no se ve hasta que ya están todos y la cámara va para ahí
   (PF, 22/12/2026); si se termina sin nombrarlo, se va. Sin el nombre del puesto en el zoom (PF). Al terminar, la cámara se aleja
   y queda el once. El dibujo, en `js/ideal-video.js`, con las piezas de `js/panyqueso-video.js`. Se guarda en

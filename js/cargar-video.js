@@ -60,7 +60,7 @@
 // }
 
 import { abrirHoja, cerrarHoja } from './ajustes.js';
-import { guardarRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
+import { guardarRonda, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
 
@@ -91,9 +91,14 @@ export const claroV = (hex) => {
 // orden, vuelva y ya esté el mismo video con las anotaciones que tenía puestas»). Quedan en pfc:cargar-video:borradores,
 // por la dirección de la pantalla, con el nombre y el peso del archivo. El video no se guarda (pesa cientos de megas):
 // mientras no se recarga la página vuelve solo; si se recargó, se elige de nuevo el mismo y siguen las marcas.
+// Las que ya se guardaron quedan igual (PF, 23/12/2026: «si yo elijo el mismo video, me va a aparecer sin los cortes. ¿Cómo
+// sería en ese caso?»), con `ronda`: { id, nombre, huella, marcas }. Si se siguen y se vuelve a guardar, se corrige esa misma
+// ronda, con sus cortes, su nombre y su tamaño; si en Rondas se le corrigió algo más (su huella ya no es la misma), no se
+// pisa: va a una nueva, que se lleva los cortes.
 const CLAVE_BORRADORES = 'pfc:cargar-video:borradores';
 export const MAX_BORRADORES = 12;
-let enMano = null; // el último video abierto: { clave, archivo, audio, picos }
+let enMano = null; // el último video abierto: { clave, archivo, audio, picos, guardada? }
+let seguir = null; // la pantalla a la que se vuelve desde los cortes, con sus marcas puestas
 function leerBorradores() {
     try {
         const v = JSON.parse(localStorage.getItem(CLAVE_BORRADORES));
@@ -104,18 +109,35 @@ function leerBorradores() {
 }
 function escribirBorradores(lista) {
     try {
-        localStorage.setItem(CLAVE_BORRADORES, JSON.stringify(lista.sort((a, b) => b.fecha - a.fecha).slice(0, MAX_BORRADORES)));
+        // Primero las que no se guardaron: de las otras ya está la ronda.
+        const orden = lista.sort((a, b) => Number(guardadaV(a)) - Number(guardadaV(b)) || b.fecha - a.fecha);
+        localStorage.setItem(CLAVE_BORRADORES, JSON.stringify(orden.slice(0, MAX_BORRADORES)));
     } catch {
         /* sin lugar: quedan mientras no se cierre la pantalla */
     }
 }
 const borradorDeV = (clave) => leerBorradores().find((b) => b.clave === clave && (b.marcas.length || b.presentacion || b.carteles?.length || Object.keys(b.aparece ?? {}).length || Object.keys(b.momentos ?? {}).length || Number.isFinite(b.termina))) ?? null;
 const borrarBorradorV = (clave) => escribirBorradores(leerBorradores().filter((b) => b.clave !== clave));
+// Un número corto que cambia si cambia el texto.
+const resumenDe = (texto) => {
+    let h = 5381;
+    for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0;
+    return `${texto.length}-${h.toString(36)}`;
+};
+const lasMarcas = (b) => resumenDe(JSON.stringify([b.marcas.map(({ nombre, ...m }) => m), b.aparece ?? {}, b.termina ?? null, b.momentos ?? {}, b.carteles ?? [], b.presentacion ?? null]));
+// ¿Ya están en una ronda, tal como están?
+const guardadaV = (b) => Boolean(b?.ronda) && b.ronda.marcas === lasMarcas(b);
+// Lo de la ronda que se cambia en Rondas o al cortar, y no toca las marcas.
+const DE_LA_RONDA = ['id', 'fecha', 'nombre', 'camara', 'escala', 'posY', 'video'];
+const huellaDe = (r) => resumenDe(JSON.stringify(Object.entries(r).filter(([k, x]) => !DE_LA_RONDA.includes(k) && k !== 'peso' && x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))));
+// La pantalla donde se marcó esta ronda, si sus marcas siguen ahí; y volver a ella con todo puesto (js/camara-pantalla.js).
+export const dondeSeMarco = (id) => leerBorradores().find((b) => b.ronda?.id === id)?.clave ?? null;
+export const seguirMarcando = (clave) => (seguir = clave);
 function guardarBorradorV() {
     if (!fv?.archivo || fv.guardada) return;
     const { clave, archivo, aparece, termina, terminaN, orden, momentos, carteles } = fv;
     const marcas = fv.marcas.map((m) => ({ ...m, nombre: fv.lista[m.k]?.nombre ?? '' }));
-    escribirBorradores([...leerBorradores().filter((b) => b.clave !== clave), { clave, archivo: archivo.name, peso: archivo.size, marcas, aparece, termina: termina ?? null, terminaN: terminaN ?? 0, orden: orden ?? 0, momentos: momentos ?? {}, carteles: carteles ?? [], presentacion: fv.presentacion ?? null, t: ahoraV(), fecha: Date.now() }]);
+    escribirBorradores([...leerBorradores().filter((b) => b.clave !== clave), { clave, archivo: archivo.name, peso: archivo.size, marcas, aparece, termina: termina ?? null, terminaN: terminaN ?? 0, orden: orden ?? 0, momentos: momentos ?? {}, carteles: carteles ?? [], presentacion: fv.presentacion ?? null, ...(fv.ronda ? { ronda: fv.ronda } : {}), t: ahoraV(), fecha: Date.now() }]);
 }
 // Pone las marcas guardadas. De a uno en orden, van por el lugar (si cambió quién va en ese lugar, el momento y lo que
 // contestó siguen siendo esos); con `elegir`, cada marca es de quien se nombró, así que se busca por su nombre.
@@ -130,13 +152,22 @@ function ponerBorradorV(b) {
     if (libre) fv.marcas = bien.map(({ nombre, ...m }) => m).sort((x, y) => x.momento - y.momento);
     else fv.marcas = bien.map(({ nombre, ...m }) => (fv.motor.elegir ? { ...m, k: fv.lista.findIndex((j) => j.nombre === nombre) } : m)).filter((m, i) => m.k >= 0 && m.k < n && (fv.motor.elegir || m.k === i));
     fv.aparece = Object.fromEntries(Object.entries(b.aparece ?? {}).filter(([k, t]) => Number(k) < n && Number.isFinite(t)));
-    Object.assign(fv, { termina: Number.isFinite(b.termina) ? b.termina : null, terminaN: b.terminaN ?? 0, orden: b.orden ?? 0, presentacion: Array.isArray(b.presentacion) ? b.presentacion.filter((x) => typeof x === 'string') : null, volverA: Number(b.t) || 0 });
+    Object.assign(fv, { termina: Number.isFinite(b.termina) ? b.termina : null, terminaN: b.terminaN ?? 0, orden: b.orden ?? 0, presentacion: Array.isArray(b.presentacion) ? b.presentacion.filter((x) => typeof x === 'string') : null, volverA: Number(b.t) || 0, ronda: b.ronda ?? null });
+    leerCortesV();
+}
+// Lo que se sacó al cortar el video, para verlo rayado en la línea de tiempo.
+async function leerCortesV() {
+    const yo = fv, r = yo.ronda ? await leerRonda(yo.ronda.id).catch(() => null) : null;
+    if (fv !== yo || !yo.archivo || r?.camara?.peso !== yo.archivo.size) return;
+    yo.cortes = (r.camara.tramos ?? []).filter((x) => x.fuera).map(({ desde, hasta }) => ({ desde, hasta }));
+    yo.lineaDibujada = '';
+    pintarEstadoV();
 }
 function salirDelVideo() {
     if (!fv) return;
     if (fv.archivo) {
         guardarBorradorV();
-        enMano = fv.guardada ? null : { clave: fv.clave, archivo: fv.archivo, audio: fv.audio, picos: fv.picos };
+        enMano = { clave: fv.clave, archivo: fv.archivo, audio: fv.audio, picos: fv.picos, guardada: Boolean(fv.guardada) };
     }
     cancelAnimationFrame(fv.cuadro);
     clearTimeout(fv.dormido);
@@ -672,6 +703,28 @@ function franjasV(x, enX, w, h, raya) {
         x.restore();
     }
 }
+// Lo que se sacó al cortar: oscuro y rayado, para saber qué parte no sale.
+function cortesV(x, enX, w, h) {
+    for (const { desde, hasta } of fv.cortes ?? []) {
+        const a = Math.max(0, enX(desde)), b = Math.min(w, enX(hasta));
+        if (b - a < 1) continue;
+        x.save();
+        x.beginPath();
+        x.rect(a, 0, b - a, h);
+        x.clip();
+        x.fillStyle = 'rgba(6,10,8,0.72)';
+        x.fillRect(a, 0, b - a, h);
+        x.strokeStyle = 'rgba(255,255,255,0.14)';
+        x.lineWidth = 1;
+        x.beginPath();
+        for (let q = a - h; q < b; q += 8) {
+            x.moveTo(q, h);
+            x.lineTo(q + h, 0);
+        }
+        x.stroke();
+        x.restore();
+    }
+}
 function dibujarLejosV(t) {
     const l = lienzoV('fv-lejos');
     if (!l) return;
@@ -682,6 +735,7 @@ function dibujarLejosV(t) {
     x.fillRect(0, 0, w, h);
     barrasV(x, fv.picos?.lejos, 0, D, w, h, '#3d5a48');
     const enX = (s2) => (s2 / D) * w;
+    cortesV(x, enX, w, h);
     franjasV(x, enX, w, h, 3);
     x.fillStyle = 'rgba(117,170,219,0.16)';
     x.fillRect(enX(t - fv.ventana / 2), 0, enX(fv.ventana), h);
@@ -725,6 +779,7 @@ function dibujarCercaV(t) {
         if (s2 < 60 || (w / V) * cada > 52 || s2 % (2 * cada) === 0) x.fillText(tcCorto(s2), Math.round(enX(s2)) + 3, 3); // con los minutos, en el celular no entran todos
     }
     barrasV(x, fv.picos?.cerca, t0, t1, w, h, '#5d8f6e');
+    cortesV(x, enX, w, h);
     franjasV(x, enX, w, h, 4);
     x.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
     for (const mk of marcasDeLineaV()) {
@@ -852,6 +907,7 @@ function pintarEstadoV() {
         : fv.errorVideo ? '<span class="rojo">Este navegador no puede mostrar este video. Probá en Safari, o con una copia en H.264 (por ejemplo, exportada desde CapCut).</span>'
         : fv.error ? `<span class="rojo">${esc(fv.error)}</span>`
         : fv.leyendo ? `Leyendo el audio del video… (${pesoTexto(fv.archivo.size)}${fv.archivo.size > PESADO_V ? '; es pesado, puede tardar o no llegar' : ''}). Mientras, ya podés buscar dónde arranca.`
+        : fv.cortes?.length ? 'Tus cortes están guardados: lo rayado en la línea es lo que sacaste, y no sale en el video.'
         : '';
     caja.innerHTML = t;
     caja.hidden = !t;
@@ -896,8 +952,10 @@ function pintarMarcasV() {
         g.disabled = !k || !fv.audio;
         g.textContent = k && k < n && !fv.motor.elegir && !fv.motor.libre ? `GUARDAR ${k === 1 ? 'EL PRIMERO' : `LOS ${k}`} Y AJUSTAR` : 'GUARDAR Y AJUSTAR';
     }
-    const co = document.getElementById('fv-cortar');
-    if (co) co.disabled = !k || !fv.audio;
+    for (const id of ['fv-cortar', 'fv-guardar-arriba']) {
+        const b = document.getElementById(id);
+        if (b) b.disabled = !k || !fv.audio;
+    }
     pintarPresentacionV();
     fv.tableroDibujado = '';
 }
@@ -905,16 +963,21 @@ function pintarPlayV() {
     const b = document.getElementById('fv-play');
     if (b && fv?.video) b.innerHTML = fv.video.paused ? `${iconoPlayV}Reproducir` : `${iconoPausaV}Pausa`;
 }
-// `nuevo`: sin mirar las marcas que habían quedado. `previo`: el que estaba abierto, con su audio ya leído.
-async function elegirVideo(archivo, { nuevo = false, previo = null } = {}) {
+// `nuevo`: sin mirar las marcas que habían quedado. `previo`: el que estaba abierto, con su audio ya leído. `sigue`: con las
+// marcas que ya se habían guardado.
+async function elegirVideo(archivo, { nuevo = false, previo = null, sigue = false } = {}) {
     if (!archivo || !fv) return;
     let queda = nuevo ? null : borradorDeV(fv.clave);
-    if (queda && (queda.archivo !== archivo.name || queda.peso !== archivo.size)) {
+    if (queda && !sigue && guardadaV(queda)) {
+        // Ya están en su ronda: otro video es otro hincha. Con el mismo, puede ser cualquiera de las dos cosas.
+        const mismo = queda.peso === archivo.size;
+        if (!mismo || !confirm(`Con este video ya guardaste «${queda.ronda.nombre}» (${cuantasV(queda)}). ¿Seguís con esas marcas?\n\nAceptar: seguís, con sus cortes.\nCancelar: empezás de cero (por ejemplo, con otro hincha).`)) queda = null;
+    } else if (queda && (queda.archivo !== archivo.name || queda.peso !== archivo.size)) {
         // En el iPhone el mismo video puede llegar con otro nombre.
         if (!confirm(`Tenías ${cuantasV(queda)} de «${queda.archivo}». ¿Este es el mismo video?\n\nAceptar: seguís con esas marcas.\nCancelar: empezás de cero.`)) queda = null;
     }
     if (fv.url) URL.revokeObjectURL(fv.url);
-    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, momentos: {}, carteles: [], audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false });
+    Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, momentos: {}, carteles: [], audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false, ronda: null, cortes: [] });
     if (queda) ponerBorradorV(queda);
     else borrarBorradorV(fv.clave);
     if (previo?.audio) Object.assign(fv, { audio: previo.audio, picos: previo.picos, leyendo: false });
@@ -953,6 +1016,15 @@ async function guardarVideoYAjustar({ cortar = false } = {}) {
     const audio = comprimirAudio({ muestras: muestras.subarray(Math.round(desde * frecuencia), Math.round(hasta * frecuencia)), frecuencia, desde });
     const fecha = Date.now();
     const ronda = { ...r, id: `${fv.motor.juego}-${fecha}`, juego: fv.motor.juego, fecha, pista: null, nombre: await nombreNuevo(fecha), origen: 'video', archivo: fv.archivo.name, fin: r.fin ?? final + 4, eventos: [], video: false, ...(fv.motor.guardar?.(r) ?? {}) };
+    // Si estas marcas ya eran de una ronda, es esa misma, corregida (ver «Lo que queda»).
+    const huella = huellaDe(ronda), antes = fv.ronda ? await leerRonda(fv.ronda.id).catch(() => null) : null;
+    if (antes) {
+        const esLaMisma = !antes.borrada && huellaDe(antes) === fv.ronda.huella;
+        for (const k of esLaMisma ? DE_LA_RONDA : ['escala', 'posY']) if (antes[k] !== undefined) ronda[k] = antes[k];
+        if (antes.camara?.peso === fv.archivo.size) ronda.camara = antes.camara;
+        else delete ronda.camara;
+        if (huella !== fv.ronda.huella) ronda.video = false; // cambió algo: el video hay que armarlo de nuevo
+    }
     const boton = document.getElementById('fv-guardar');
     if (boton) {
         boton.disabled = true;
@@ -965,8 +1037,10 @@ async function guardarVideoYAjustar({ cortar = false } = {}) {
         return avisarV('No se pudo guardar la ronda en este navegador (¿falta lugar?).');
     }
     recordarCamara(ronda.id, fv.archivo); // para ponerle la gráfica encima sin volver a elegirlo
-    fv.guardada = true; // ya es una ronda: lo de esta pantalla no hace falta
-    borrarBorradorV(fv.clave);
+    // Ya es una ronda. Las marcas quedan acá, por si hay que volver a corregirlas.
+    fv.ronda = { id: ronda.id, nombre: ronda.nombre, huella, marcas: lasMarcas(fv) };
+    guardarBorradorV();
+    fv.guardada = true;
     salirDelVideo();
     location.hash = `#/rondas/${encodeURIComponent(ronda.id)}${cortar ? '/camara' : ''}`;
 }
@@ -1015,15 +1089,18 @@ function pintarPantallaVideo() {
     fv.dormido = null;
     if (!fv.url) {
         // Antes de elegir el video: qué va a pasar y el botón (y, si quedaron marcas de antes, cuáles).
-        const queda = borradorDeV(fv.clave);
+        const queda = borradorDeV(fv.clave), hecha = guardadaV(queda), aMano = hecha && enMano?.clave === fv.clave;
         app.innerHTML = `
 <section class="pagina falta-pagina fv-pagina">
   <div class="arriba"><a class="volver" href="${M.volver.hash}">${flecha} ${esc(M.volver.texto)}</a><p class="paso" style="margin:0">${esc(M.rotulo)} · CARGAR VIDEO</p></div>
   <h1 class="titulo" style="margin-top: 14px">Cargá el video</h1>
   <p class="bajada">${esc(M.textos.bajada)}</p>
+  ${hecha ? `<div class="fv-queda"><p><b>Ya guardaste «${esc(queda.ronda.nombre)}»</b> con «${esc(queda.archivo)}» (${cuantasV(queda)}). Si querés corregir algo, seguís donde estabas y los cortes del video no se pierden.</p>${aMano
+      ? '<button type="button" class="ronda-chico" data-seguir>Seguir con esas marcas</button>'
+      : '<label class="ronda-chico">Elegir ese video y seguir<input type="file" id="fv-sigue" accept="video/*,audio/*" hidden></label>'}</div>` : ''}
   <ol class="fv-orden">${fv.lista.map((j, i) => { const cara = (M.caraLista ?? M.cara)(j); return `<li><span class="turno">${i + 1}</span>${cara ? `<img src="${cara}" alt="">` : '<i></i>'}<b>${esc(j.nombre)}</b></li>`; }).join('')}</ol>
-  ${queda ? `<div class="fv-queda"><p><b>Quedaron ${cuantasV(queda)}</b> de «${esc(queda.archivo)}». Elegí el mismo video y seguís donde estabas.</p><button type="button" class="ronda-texto" data-de-cero>Borrarlas y empezar de cero</button></div>` : ''}
-  <label class="boton fv-elegir">${queda ? 'Elegir el mismo video' : 'Elegir el video'}<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
+  ${queda && !hecha ? `<div class="fv-queda"><p><b>Quedaron ${cuantasV(queda)}</b> de «${esc(queda.archivo)}». Elegí el mismo video y seguís donde estabas.</p><button type="button" class="ronda-texto" data-de-cero>Borrarlas y empezar de cero</button></div>` : ''}
+  <label class="boton fv-elegir">${hecha ? 'Cargar otro video' : queda ? 'Elegir el mismo video' : 'Elegir el video'}<input type="file" id="fv-archivo" accept="video/*,audio/*" hidden></label>
   <p class="nota">${esc(M.textos.nota)} Si el video es muy pesado (por ejemplo, 4K largo), mejor una copia en 720p o solo su audio.</p>
 </section>`;
         document.getElementById('fv-archivo').onchange = (e) => {
@@ -1031,7 +1108,10 @@ function pintarPantallaVideo() {
             e.target.value = '';
             if (archivo) elegirVideo(archivo);
         };
+        const sigue = document.getElementById('fv-sigue');
+        if (sigue) sigue.onchange = () => sigue.files[0] && elegirVideo(sigue.files[0], { sigue: true });
         app.onclick = (e) => {
+            if (e.target.closest('[data-seguir]')) return elegirVideo(enMano.archivo, { previo: enMano, sigue: true });
             if (!e.target.closest('[data-de-cero]') || !confirm('¿Borrar esas marcas?')) return;
             borrarBorradorV(fv.clave);
             pintarPantallaVideo();
@@ -1057,6 +1137,7 @@ function pintarPantallaVideo() {
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="fv-reloj">00:00:00</span>
         ${fv.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="fv-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
+        <button class="ronda-chico guardar-video" data-accion="guardar" id="fv-guardar-arriba" title="Se abre la ronda, para ajustar y armar el video">GUARDAR Y AJUSTAR</button>
         <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
       <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
@@ -1067,8 +1148,9 @@ function pintarPantallaVideo() {
       <p class="ronda-nota" id="fv-estado"></p>
       <div class="cat-seccion fv-s-tablero">
         <h2>Así va quedando</h2>
-        <canvas class="fv-tablero" id="fv-tablero" width="${M.tablero.ancho}" height="${M.tablero.alto}" style="aspect-ratio: ${M.tablero.ancho} / ${M.tablero.alto}" aria-label="El tablero, como va quedando en este momento del video"></canvas>
+        <canvas class="fv-tablero" id="fv-tablero" width="${M.tablero.ancho}" height="${M.tablero.alto}" style="aspect-ratio: ${M.tablero.ancho} / ${M.tablero.alto}; --forma: ${M.tablero.ancho / M.tablero.alto}" aria-label="El tablero, como va quedando en este momento del video"></canvas>
       </div>
+      <div class="fv-pasos">
       <div class="cat-seccion fv-s-marcar">
         <h2><span>1</span>${esc(M.textos.paso1)}</h2>
         <div class="cat-ahora" id="fv-ahora"></div>
@@ -1093,6 +1175,7 @@ function pintarPantallaVideo() {
         <h2><span>2</span>Guardá y armá el video</h2>
         <button class="boton" data-accion="guardar" id="fv-guardar">GUARDAR Y AJUSTAR</button>
         <p class="ronda-nota">Se abre la ronda: si algo quedó corrido lo corregís ahí, ponés las fotos que falten y tocás ARMAR VIDEO.</p>
+      </div>
       </div>
     </div>
   </div>
@@ -1225,7 +1308,9 @@ export async function abrirCargarVideo(app, motor) {
     app.onchange = app.oninput = app.onfocusin = app.onpointerdown = null;
     fv = { app, motor, clave: location.hash, lista: motor.lista, marcas: [], aparece: {}, url: '', video: null, audio: null, picos: null, leyendo: false, error: '', aviso: '', ventana: 8, listoTablero: false, cuadro: 0, lineaDibujada: '', tableroDibujado: '', historia: null, paso: 0 };
     addEventListener('keydown', teclasVideo);
-    if (enMano?.clave === fv.clave) elegirVideo(enMano.archivo, { previo: enMano });
+    const vuelve = seguir === fv.clave;
+    seguir = null;
+    if (enMano?.clave === fv.clave && (vuelve || !enMano.guardada)) elegirVideo(enMano.archivo, { previo: enMano, sigue: true });
     else pintarPantallaVideo();
     const yo = fv;
     await motor.preparar(rondaDelVideo()).catch(() => {});

@@ -339,15 +339,33 @@ function ficha(c, x, y, r, jug, eq, { tam, py, gris = 0, alfa = 1, brillo = 0, n
     c.save();
     c.globalAlpha *= alfa;
     const aro = eq ? colorDe(eq) : 'rgba(255,255,255,.3)';
-    c.save();
-    c.shadowColor = brillo ? `rgba(255,255,255,${0.9 * brillo})` : 'rgba(0,0,0,.45)';
-    c.shadowBlur = brillo ? 46 * brillo : r * 0.3;
-    c.shadowOffsetY = brillo ? 0 : r * 0.1;
-    c.beginPath();
-    c.arc(x, y, r * 1.08, 0, Math.PI * 2);
-    c.fillStyle = aro;
-    c.fill();
-    c.restore();
+    // La sombra está siempre y el brillo va aparte, encima, y se apaga: antes el brillo iba en lugar de la sombra, y cuando
+    // terminaba la sombra aparecía de golpe (PF, 23/12/2026).
+    const disco = (color, borroso, baja) => {
+        c.save();
+        c.shadowColor = color;
+        c.shadowBlur = borroso;
+        c.shadowOffsetY = baja;
+        c.beginPath();
+        c.arc(x, y, r * 1.08, 0, Math.PI * 2);
+        c.fillStyle = aro;
+        c.fill();
+        c.restore();
+    };
+    // Solo lo que hace la sombra, sin el disco: el disco se dibuja lejos, afuera del lienzo, y su sombra cae acá.
+    const soloSombra = (...cual) => {
+        const m = c.getTransform(), lejos = c.canvas.width * 2 + 4000;
+        c.save();
+        c.setTransform(m.a, m.b, m.c, m.d, m.e - lejos, m.f);
+        c.shadowOffsetX = lejos;
+        disco(...cual);
+        c.restore();
+    };
+    if (brillo > 0) {
+        soloSombra('rgba(0,0,0,.45)', r * 0.3, r * 0.1);
+        soloSombra(`rgba(255,255,255,${0.9 * brillo})`, 46 * brillo, 0);
+        disco('rgba(0,0,0,0)', 0, 0);
+    } else disco('rgba(0,0,0,.45)', r * 0.3, r * 0.1);
     c.save();
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);

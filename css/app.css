@@ -1866,28 +1866,33 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 @media (min-width: 960px) {
     .fv-marcar .cat-cuerpo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 28px; }
 }
-/* En una ventana ancha, el tablero al lado de los botones: entra todo sin bajar. */
+/* En la compu, «Así va quedando» queda quieto, lo más grande que entra, y solo bajan los pasos, a su derecha (PF,
+   23/12/2026: «cuando deslizo para abajo se me desliza también la parte de así va quedando… se puede mantener siempre
+   firme»). GUARDAR Y AJUSTAR también está arriba de la línea de tiempo, al lado de CORTAR EL VIDEO: siempre a la vista. */
+.fv-pasos { display: contents; }
+.guardar-video { display: none; }
 @media (min-width: 1400px) and (pointer: fine) {
     .pagina.fv-marcar { max-width: 1840px; }
-    .pagina.fv-marcar .cat-cuerpo { grid-template-columns: minmax(300px, 1fr) minmax(0, 1080px); }
 }
 @media (min-width: 1100px) and (pointer: fine) {
-    .fv-marcar .cat-der { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; }
+    .censo-marcar .cat-der { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; }
+    .fv-marcar:not(.censo-marcar) .cat-der { --alto: max(320px, calc(100dvh - 330px)); display: grid; grid-template-columns: minmax(0, 1fr) clamp(370px, 42%, 500px); grid-template-rows: auto minmax(0, 1fr); gap: 10px 14px; height: var(--alto); max-height: none; overflow: hidden; padding-right: 0; }
     .fv-marcar .cat-der > #fv-estado { grid-column: 1 / -1; }
-    .fv-s-tablero { grid-area: 2 / 1; }
-    .fv-s-marcar { grid-area: 2 / 2 / span 2; }
-    .fv-s-pres { grid-area: 3 / 1 / span 2; }
-    .fv-s-guardar { grid-area: 4 / 2; }
-    .fv-marcar .fv-tablero { max-width: 400px; margin: 0 auto; }
+    .fv-s-tablero { grid-area: 2 / 1; align-self: start; min-height: 0; max-height: 100%; }
+    .fv-marcar .fv-tablero { flex: 0 1 auto; min-height: 0; width: min(100%, calc((var(--alto) - 64px) * var(--forma, 1.7778))); max-width: none; margin: 0 auto; }
+    .fv-pasos { grid-area: 2 / 2; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
+    .fv-pasos > * { flex: none; }
+    .guardar-video { display: inline-flex; align-items: center; padding: 0 14px; border-color: var(--queda); background: var(--queda); color: var(--fondo); font-weight: 800; white-space: nowrap; }
+    .guardar-video:disabled { opacity: 0.4; cursor: default; }
+    .guardar-video + .cat-zoom { margin-left: 0; }
 }
-/* Los que tienen muchos para tocar (`ancha`: la formación): el panel de marcar, más ancho que el tablero, y el guardar
-   debajo del tablero. */
+/* Los que tienen muchos para tocar (`ancha`: la formación): el panel de marcar, más ancho que el tablero. */
 @media (min-width: 1100px) {
-    .fv-ancha .cat-der, .fv-marcar.fv-ancha .cat-der { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-rows: auto auto 1fr; align-items: start; }
+    .fv-ancha .cat-der, .fv-marcar.fv-ancha:not(.censo-marcar) .cat-der { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
     .fv-ancha .cat-der > #fv-estado { grid-column: 1 / -1; }
     .fv-ancha .fv-s-tablero { grid-area: 2 / 1; }
-    .fv-ancha .fv-s-guardar { grid-area: 3 / 1; }
-    .fv-ancha .fv-s-marcar { grid-area: 2 / 2 / span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fv-ancha .fv-pasos { grid-area: 2 / 2; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .fv-ancha .fv-s-marcar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fv-ancha .fv-s-marcar > * { grid-column: 1 / -1; }
     .fv-ancha .fv-momentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
     .fv-ancha .fv-momentos > * { grid-column: auto !important; min-height: 44px !important; font-size: 13px; }
