@@ -1697,6 +1697,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-sacar:hover { color: #ff4757; }
 .pyq-mas-suplente { margin: 10px 0 4px; }
 .pyq-marcar { flex-wrap: wrap; }
+.pyq-marcar .cat-bloque-nota { grid-column: 1 / -1; }
 .cat-botones.pyq-camaras { grid-template-columns: 1fr 1fr; margin-top: 8px; }
 .pyq-camara { --club: #2a2410; flex: 1 1 0; min-width: 0; min-height: 60px; gap: 2px; border: 2px solid #ffd34d; color: #ffd34d; font-size: 18px; }
 .pyq-camara small { font-size: 13px; }
