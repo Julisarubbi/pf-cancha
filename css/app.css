@@ -2481,12 +2481,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-cuerpo, .cam-izq, .cam-der { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cam-izq, .cam-tiempo { display: contents; }
 .cam-fija { display: flex; justify-content: center; padding-bottom: 4px; background: var(--fondo); }
-@media (min-height: 700px) { .cam-fija { position: sticky; top: 0; z-index: 4; padding-top: 6px; } }
 .cam-caja { position: relative; height: min(52vh, 620px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
-body[data-giro]:not([data-giro='']) .cam-caja { height: 52vw; }
-body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-index: 4; padding-top: 6px; }
 .cam-caja video, .cam-caja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cam-caja #cam-video { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
+.cam-caja { isolation: isolate; }
+.cam-caja .cam-atras { z-index: -1; }
+.cam-caja :is(#cam-video, #cam-video-b) { inset: auto; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
 .cam-caja #cam-logo { pointer-events: none; }
 /* Las guías: solo en la vista, no salen en el video. La del centro aparece sola al centrar la cámara. */
 .cam-guias, .cam-guias i { position: absolute; pointer-events: none; }
@@ -2512,6 +2511,22 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-boton-guias { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: rgba(10,15,12,0.6); color: #fff; cursor: pointer; touch-action: manipulation; }
 .cam-boton-guias[aria-pressed="true"] { background: var(--queda); color: var(--fondo); }
 .cam-caja.armando .cam-boton-guias, .cam-caja:has(#cam-hecho) .cam-boton-guias { display: none; }
+.cam-ampliar { top: auto; bottom: 8px; }
+/* La pantalla completa: el video como sale. Mide con su propia caja, así también anda con el celular girado. */
+.cam-entera-mandos { display: none; }
+.cam-fija.entera { position: fixed; inset: 0; z-index: 60; margin: 0; padding: 0; align-items: center; justify-content: center; background: #000; container-type: size; cursor: none; }
+.cam-fija.entera.mandos, .cam-fija.entera:not(.anda) { cursor: default; }
+.cam-fija.entera .cam-caja { flex: none; width: min(100cqw, calc(100cqh * 9 / 16)); height: auto; max-width: none; border-radius: 0; }
+.cam-fija.entera .cam-caja canvas { cursor: inherit; }
+.cam-fija.entera :is(.cam-guias, .cam-raya, .cam-boton-guias) { display: none; }
+.cam-fija.entera .cam-entera-mandos { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(560px, calc(100cqw - 24px)); padding: 8px 10px; border-radius: 16px; background: rgba(10,15,12,0.72); color: #fff; transform: translateX(-50%); transition: opacity 0.25s; }
+.cam-fija.entera.anda:not(.mandos) .cam-entera-mandos { opacity: 0; pointer-events: none; }
+.cam-entera-mandos button { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+.cam-entera-mandos button:hover { background: rgba(255,255,255,0.14); }
+.cam-entera-mandos span { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cam-entera-linea { flex: 1; min-width: 40px; height: 28px; display: flex; align-items: center; cursor: pointer; touch-action: none; position: relative; }
+.cam-entera-linea::before { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.3); }
+.cam-entera-linea i { position: relative; height: 4px; border-radius: 2px; background: var(--queda); pointer-events: none; }
 .cam-caja #cam-hecho { object-fit: contain; background: #000; z-index: 2; }
 .cam-caja canvas { touch-action: none; cursor: grab; }
 .cam-caja canvas:active { cursor: grabbing; }
@@ -2544,12 +2559,6 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-tres .apagado { opacity: 0.4; }
 .cam-marcas { padding: 4px 0; font-size: 14px; }
 .cam-guardados { color: var(--queda); }
-@media (max-width: 959px) {
-  .cam-mandos .ronda-play { gap: 0; }
-  .cam-mandos .ronda-reloj small { display: none; }
-  .cam-mandos .ronda-redondo:not(.grande) { width: 38px; }
-  .cam-lupa .ronda-chico { width: 34px; }
-}
 .cam-saltos .ronda-chico { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .cam-saltos kbd { display: none; font: 700 11px/16px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 0 5px; border: 1px solid var(--borde); border-radius: 4px; color: var(--suave); }
 @media (pointer: fine) { .cam-saltos kbd { display: inline-block; } }
@@ -2568,10 +2577,28 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-estado { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--texto); }
 .cam-estado.bien { color: var(--queda); }
 .cam-estado.mal { color: #ffd34d; }
-.cam-mano summary { cursor: pointer; padding: 6px 0; font-size: 14px; font-weight: 700; color: var(--suave); }
-.cam-mano[open] { display: flex; flex-direction: column; gap: 8px; }
-.cam-mano > * + * { margin-top: 8px; }
-.cam-mano .ancho { width: 100%; }
+/* Lo que se usa menos, cerrado: el título y, al lado, lo que tiene puesto. */
+.cam-pliega { padding: 0; }
+.cam-pliega summary, .cam-solo { display: flex; align-items: center; gap: 10px; min-height: 46px; box-sizing: border-box; margin: 0; padding: 8px 12px; font-size: 14px; }
+.cam-pliega summary { cursor: pointer; list-style: none; }
+.cam-pliega summary::-webkit-details-marker { display: none; }
+.cam-pliega summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 2px; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
+.cam-pliega[open] summary::after { transform: translateY(4px) rotate(-135deg); }
+.cam-pliega :is(summary, .cam-solo) b { flex: none; font-weight: 700; }
+.cam-pliega :is(summary, .cam-solo) small { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; line-height: 1.3; color: var(--apagado); }
+.cam-pliega small .cam-estado { font-size: 12.5px; }
+.cam-adentro { display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px; }
+.cam-adentro .ancho { width: 100%; }
+#cam-mas:empty { display: none; }
+.cam-opcion { display: flex; flex-direction: column; gap: 2px; width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.cam-opcion b { font-size: 14px; }
+.cam-opcion small { font-size: 12.5px; line-height: 1.3; color: var(--apagado); }
+.cam-opcion:hover:not(:disabled) { border-color: #75aadb; }
+.cam-opcion:disabled { opacity: 0.45; cursor: default; }
+.cam-llega { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 14px; color: var(--suave); }
+.cam-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; }
+.cam-titulo small { font-size: 12.5px; }
+.cam-bloque > .ronda-nota:empty { display: none; }
 .cam-cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cam-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cam-tres.dos { grid-template-columns: repeat(2, 1fr); }
@@ -2588,6 +2615,78 @@ body[data-giro]:not([data-giro='']) .cam-fija { position: sticky; top: 0; z-inde
 .cam-listo { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--queda); }
 .cam-en-linea { padding: 0; font-size: inherit; text-decoration: underline; }
 .cam-pagina.hecho :is(.cam-linea, .cam-mandos, .cam-onda, .cam-cortes) { display: none; }
+/* En el celular, todo en una pantalla, como en CapCut: arriba el video, que ocupa lo que queda; la línea de tiempo; y abajo, al
+   alcance del pulgar, las herramientas de la solapa elegida (PF, 23/12/2026: «que no esté todo tan abajo para elegir»). */
+.cam-solapas, .cam-celu, .cam-arriba-dato, .cam-arriba-armar { display: none; }
+@media (max-width: 959px) {
+  .cam-compu { display: none !important; }
+  .cam-celu { display: inline-flex; }
+  .pagina.cam-pagina:not(.cam-antes) { height: 100vh; height: 100dvh; min-height: 0; max-width: 620px; gap: 0; overflow: hidden; overscroll-behavior: none; padding: calc(4px + env(safe-area-inset-top)) 12px env(safe-area-inset-bottom); }
+  body[data-giro]:not([data-giro='']) .pagina.cam-pagina:not(.cam-antes) { height: var(--ancho-real, 100vw); min-height: 0; }
+  .cam-pagina:not(.cam-antes) > .arriba { flex: none; min-height: 42px; gap: 10px; }
+  .cam-pagina:not(.cam-antes) > .arriba .marca, .cam-pagina:not(.cam-antes) .cam-cabeza { display: none; }
+  .cam-arriba-dato { display: block; flex: 1; min-width: 0; text-align: center; font-size: 13px; font-weight: 600; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .cam-arriba-armar { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--queda); color: var(--fondo); font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+  .cam-arriba-armar:disabled { opacity: 0.4; }
+  .ocupada .cam-arriba-armar { visibility: hidden; }
+  .cam-pagina:not(.cam-antes) .cam-cuerpo { flex: 1; min-height: 0; gap: 0; }
+  .cam-fija { flex: 1 1 0; min-height: 120px; align-items: center; padding: 4px 0 2px; container-type: size; }
+  .cam-caja { flex: none; width: min(100cqw, calc(100cqh * 9 / 16)); height: auto; }
+  .cam-mandos { order: 1; flex: none; grid-template-columns: 1fr auto 1fr; gap: 4px; padding: 2px 0; }
+  .cam-linea { order: 2; flex: none; height: 26px; border-radius: 8px; }
+  .cam-verde { top: 8px !important; bottom: 8px !important; }
+  .cam-marca { top: 5px !important; bottom: 5px !important; }
+  .cam-onda { order: 3; flex: none; height: 84px; margin-top: 6px; }
+  .cam-avisito { order: 0; z-index: 2; }
+  .cam-cortes { order: 4; }
+  .cam-der { order: 5; }
+  .cam-mandos .ronda-play { gap: 2px; }
+  .cam-mandos .ronda-reloj small { display: none; }
+  .cam-mandos .ronda-redondo { width: 36px; height: 40px; border-radius: 12px; }
+  .cam-mandos .ronda-redondo.grande { width: 48px; height: 48px; margin: 0 2px; border-radius: 50%; }
+  .cam-mandos .ronda-redondo:disabled { opacity: 0.3; }
+  .cam-mandos .ronda-redondo svg { width: 20px; height: 20px; }
+  .cam-lupa { gap: 0; }
+  /* Las herramientas de cortar: una fila que se desliza. */
+  .cam-cortes { flex: none; flex-direction: row; gap: 6px; margin: 8px -12px 0; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cam-cortes::-webkit-scrollbar { display: none; }
+  .cam-cortes :is(.cam-saltos, .cam-parte:not(.cam-gancho), .cam-nota-bordes) { display: none; }
+  .cam-cortes .cam-herramientas, .cam-cortes .cam-tres { flex: none; display: flex; gap: 6px; }
+  .cam-cortes .cam-herramienta { flex: none; width: 70px; min-height: 60px; font-size: 11.5px; }
+  .cam-cortes [data-cam="deshacer"], .cam-cortes [data-cam="rehacer"] { display: none; }
+  .cam-cortes .cam-tres .ronda-chico { flex: none; min-height: 60px; padding: 0 12px; border-radius: 12px; font-size: 12.5px; }
+  .cam-cortes .cam-gancho { flex: none; white-space: nowrap; }
+  /* La solapa elegida: lo demás no está. */
+  .cam-pagina:not([data-solapa="cortar"]) .cam-cortes, .ocupada .cam-cortes { display: none; }
+  .cam-pagina[data-solapa="cortar"]:not(.ocupada) .cam-der { display: none; }
+  .cam-pagina[data-solapa="camara"]:not(.ocupada) .cam-der > :not([data-en="camara"]),
+  .cam-pagina[data-solapa="grafica"]:not(.ocupada) .cam-der > :not([data-en="grafica"]),
+  .cam-pagina[data-solapa="logo"]:not(.ocupada) .cam-der > :not([data-en="logo"]),
+  .cam-pagina[data-solapa="mas"]:not(.ocupada) .cam-der > :not([data-en="mas"]) { display: none; }
+  .cam-der { flex: none; max-height: 38cqh; max-height: min(290px, 38vh); overflow-y: auto; gap: 8px; margin-top: 8px; padding-bottom: 8px; overscroll-behavior: contain; }
+  .cam-der > * { flex: none; }
+  .cam-der .cam-bloque:not(.cam-pliega) { padding: 10px 12px; }
+  .cam-der .cam-bloque > .ronda-rotulo, .cam-titulo .ronda-rotulo { display: none; }
+  /* La cámara, apretada: los encuadres y qué pedazo es, en el mismo renglón. */
+  .cam-pagina[data-solapa="camara"] #cam-pedazo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+  #cam-pedazo > * { grid-column: 1 / -1; }
+  #cam-pedazo > .cam-chips { grid-area: 1 / 1; }
+  #cam-pedazo > .cam-titulo { grid-area: 1 / 2; justify-content: flex-end; text-align: right; }
+  #cam-pedazo .chip { min-height: 38px; }
+  #cam-pedazo .cam-barra { grid-template-columns: 100px 1fr; }
+  .cam-der .cam-pliega summary, .cam-der .cam-solo { min-height: 42px; }
+  /* La línea del logo se corre solo en su solapa: en las otras queda la raya. Las guías, donde se acomoda algo. */
+  .cam-pagina:not([data-solapa="logo"]) .cam-raya :is(i, span, button) { display: none; }
+  .cam-pagina:is([data-solapa="cortar"], [data-solapa="mas"]) .cam-boton-guias:not(.cam-ampliar) { display: none; }
+  .cam-solapas { display: grid; grid-template-columns: repeat(5, 1fr); flex: none; margin: 0 -6px; border-top: 1px solid var(--borde); }
+  .cam-solapas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; padding: 0; border: 0; background: none; color: var(--apagado); font: 700 11px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+  .cam-solapas button[aria-selected="true"] { color: var(--queda); }
+  .ocupada .cam-solapas { display: none; }
+  .ocupada .cam-der { max-height: none; }
+  .cam-pagina:not(.cam-antes) .cam-armar { display: none; }
+  .cam-boton-guias { width: 34px; height: 34px; }
+  .cam-a-marcas { display: flex; align-items: center; min-height: 46px; box-sizing: border-box; padding: 8px 12px; color: var(--texto); font-size: 14px; font-weight: 700; text-decoration: none; }
+}
 /* Elegir el video (js/elegir-video.js), en todas las pantallas. En la compu (PF, 23/12/2026), el marco parado con la gráfica
    donde va a ir, y a su derecha lo que hay que hacer. En el celular acostado, sin el marco. */
 .ev-cuerpo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

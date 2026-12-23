@@ -137,6 +137,13 @@ export function loQueSale(tramos) {
     }
     return out;
 }
+// Lo sacado entre dos pedazos que salen (no lo de las puntas): [{ desde, dura }]. Y el segundo t de la cámara sin contar lo
+// sacado antes: así la gráfica va en el tiempo del terminado, y un corte no le come una transición.
+export function huecosDe(tramos) {
+    const L = loQueSale(tramos);
+    return L.slice(1).map((p, i) => ({ desde: L[i].hasta, dura: p.desde - L[i].hasta })).filter((h) => h.dura > 1e-4);
+}
+export const sinHuecos = (huecos, t) => huecos.reduce((u, h) => u - Math.max(0, Math.min(h.dura, t - h.desde)), t);
 export const cuantoDura = (partes) => partes.reduce((s, x) => s + x.hasta - x.desde, 0);
 // En qué segundos del terminado cae el segundo t de la cámara: ninguno si ese pedazo no sale, dos si también es el gancho.
 export function enElTerminado(partes, t) {

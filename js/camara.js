@@ -498,7 +498,7 @@ const respirar = () => new Promise((ok) => setTimeout(ok, 0));
 // Arma el video terminado con los pedazos `partes` ([{ desde, hasta }], en segundos de la cámara), uno atrás del otro, en
 // ancho × alto.
 //   escala(t, i): cómo se ve la cámara en el segundo t del pedazo i ({ z, x, y }).
-//   dibujar(ctx, t): pone la gráfica encima, en el segundo t de la cámara (la cámara ya está dibujada).
+//   dibujar(ctx, t, i): pone la gráfica encima, en el segundo t de la cámara del pedazo i (la cámara ya está dibujada).
 //   efectos: { muestras, frecuencia, t } (t, en qué segundo del terminado arrancan) o null.
 //   cortar(): true para cancelarlo. otroCamino: ir de a un cuadro con el <video>, aunque se pueda directo.
 // Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo }.
@@ -580,7 +580,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 if (error) throw error;
                 if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
                 dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0, escala(t, i));
-                dibujar(c, t);
+                dibujar(c, t, i);
                 const ts = k ? Math.max(ultimo + 1, Math.round((va + t - desde) * 1e6)) : 0;
                 const cuadro = new VideoFrame(lienzo, { timestamp: ts, duration: Math.round(1e6 / cps) });
                 const clave = corte || ts - ultimaClave >= 2e6; // en cada corte cambia toda la imagen

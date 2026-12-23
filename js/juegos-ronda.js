@@ -5,6 +5,7 @@
 // Cada juego: { titulo, ancho, alto, preparar(r), dibujar(c, t, r, marcas), duracion(r), eventos(r),
 //   etiqueta(r, a) → { corto, detalle, color, frase }, resumen(r), limites(r, k) → [desde, hasta], fotos?,
 //   inicio?(r) (el segundo de la ronda en que arranca el video limpio; si no está, el 0),
+//   previa?(r) (cuántos segundos antes de ese inicio ya se dibuja algo, sobre la cámara),
 //   salida? ({ ancho, alto } del video con fondo magenta), magenta?, transparente? ({ ancho, alto }: también sale sin
 //   fondo, con cada cuadro en PNG; dibujar recibe { fondo: false }),
 //   mini?(r, a) → { src, escudo?, contra?, a? } (la carita de la respuesta en Rondas; contra y a: a quién le ganó),
@@ -41,7 +42,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, presentacionIdeal, eventosPresentacion as eventosPresentacionIdeal, PRESENTA_MIN as PRESENTA_MIN_IDEAL, SEGUIDOS as SEGUIDOS_IDEAL, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, presentacionIdeal, eventosPresentacion as eventosPresentacionIdeal, PRESENTA_MIN as PRESENTA_MIN_IDEAL, PREVIA as PREVIA_IDEAL, SEGUIDOS as SEGUIDOS_IDEAL, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -619,6 +620,7 @@ const ideal = {
         return [min, sigue ? Math.max(min, sigue.momento - SEGUIDOS_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
+    previa: (r) => (presentacionIdeal(r) && r.entra >= PREVIA_IDEAL ? PREVIA_IDEAL : 0), // el título, entrando (solo sobre la cámara)
     // Las rondas de antes también la pueden tener (y ahí la cancha queda entera hasta el zoom).
     entrada: {
         titulo: 'La presentación',
@@ -1297,3 +1299,25 @@ export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
 export const conoceJuego = (r) => Object.hasOwn(JUEGOS, r?.juego ?? '') || (r?.juego === undefined && Array.isArray(r?.items));
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;
+
+// ---------- La ronda en otro tiempo ----------
+// Al cortar el video de la cámara, la gráfica va en el tiempo del terminado (PF, 23/12/2026: «cuando aparece Tabárez ya aparece
+// la gráfica toda armada. ¿Por qué no tiene esa transición?»): la misma ronda, con cada momento pasado por `pasar`. Así cada
+// juego arma sus transiciones enteras, como si se hubiera marcado sobre el video ya cortado. Con reloj en la pantalla (`seg`)
+// no: contaría de menos; esa va como se jugó (null).
+const TIEMPOS_RONDA = ['entra', 'zoom', 'desde', 'banco', 'achica', 'cierra', 'final', 'fin'];
+const TIEMPOS_MARCA = ['momento', 'toque', 'aparece', 'vuelve', 'pide', 'pasa', 'repaso', 'achica'];
+export function rondaEnOtroTiempo(r, pasar) {
+    if (r.seg > 0) return null;
+    const con = (o, campos) => {
+        const n = { ...o };
+        for (const k of campos) if (Number.isFinite(n[k])) n[k] = pasar(n[k]);
+        return n;
+    };
+    const n = con(r, TIEMPOS_RONDA);
+    n.aciertos = (r.aciertos ?? []).map((a) => con(a, TIEMPOS_MARCA));
+    if (Array.isArray(r.pasos)) n.pasos = r.pasos.map((t) => (Number.isFinite(t) ? pasar(t) : t));
+    if (Array.isArray(r.eventos)) n.eventos = r.eventos.map((e) => con(e, ['t']));
+    if (Array.isArray(r.carteles)) n.carteles = r.carteles.map((x) => con(x, ['desde', 'hasta']));
+    return n;
+}

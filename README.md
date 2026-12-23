@@ -290,8 +290,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   hasta que se marca el zoom (PF, 23/12/2026: ACERCAR en la cancha y al cargar un video, «Se acerca» en Rondas; `zoom` en la
   ronda). Si no se marca, se acerca sola justo antes del primero. Al cargar un video, la cancha está desde el principio, o
   desde «APARECE LA CANCHA». Las rondas de antes (sin `zoomLibre`) quedan como estaban. Arranca con **la presentación**, «Se
-  arma la cancha» (PF, 23/12/2026, que la eligió entre dos): el título en grande sube hasta ser el cartel, la cancha se
-  levanta desde abajo y aparecen los once lugares (`presentacion`, en `js/ideal-video.js`), con dos woosh y un pop bajito por
+  arma la cancha» (PF, 23/12/2026, que la eligió entre dos): arranca con el título en grande ya puesto, que sube hasta ser el cartel (si no
+  arranca con el video, entra en el tercio de segundo de antes), la cancha se
+  levanta desde abajo y aparecen los once lugares (`presentacion`, en `js/ideal-video.js`), con un woosh y un pop bajito por
   lugar. Dura 2,6 segundos; si al primero lo nombra enseguida va más rápido (hasta 1,5), y con menos no entra y arranca con la
   cancha: las respuestas no se corren. Se prende o se apaga en la edición (`presenta`, prendida si no dice nada), y en cada
   ronda en Ajustes, «La presentación», o en Respuestas, al lado de «Arranca» (`presenta: 'cancha'`; las de antes no la tienen y se les puede poner). La cámara va al arquero y, cuando lo dice
@@ -601,7 +602,11 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    terminado, con el gancho adelante (`pistaDe` en `js/camara-cortes.js`). Donde hay algo borrado la manija es amarilla:
    estirándola se recupera, y **Poner todo** trae todo de nuevo. **↑ y ↓** van al corte anterior y al siguiente, y al principio y
    al final (con botones, para el celular). La línea de cerca muestra el sonido de la cámara; los cortes
-   se arrastran y van siempre entre dos cuadros. La gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
+   se arrastran y van siempre entre dos cuadros. La gráfica y los efectos siguen al corte solos y van en el tiempo del
+   terminado (`rondaEnOtroTiempo`, en `js/juegos-ronda.js`; PF, 23/12/2026: «aparece Tabárez y ya aparece la gráfica toda armada,
+   ¿por qué no tiene esa transición?»): lo que se borra entre dos pedazos se le saca también a cada marca, y cada juego arma sus
+   transiciones enteras, como si se hubiera marcado sobre el video ya cortado. En Rondas no hace falta corregir nada, y la ronda
+   no cambia. Con reloj en la pantalla va como se jugó. Un video de más de 3 minutos ya viene
    con solo la parte de la ronda. Todo se puede deshacer.
 4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
    la gráfica. Dos encuadres, **Abierto** y **Cerca** (como los arma PF: 119 y 184 %), cada uno con lo último que se acomodó, y
@@ -628,8 +633,21 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
      abajo de lo que se ve del logo elegido; sin logo, abajo del de PF (o donde termina su lugar). Se arrastra en el video y
      queda ahí para todas las rondas (`pfc:camara:linea`); el botón de al lado la vuelve abajo del logo. Si al soltar la
      gráfica quedó más arriba, avisa.
-8. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
+8. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
+   video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
+9. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
    peso si la cámara grabó con más.
+
+**Cómo está ordenada.** En la compu, a la derecha: la cámara, la gráfica y el logo; lo que se usa menos va cerrado, con lo que
+tiene puesto a la vista («Más de la cámara», «Ubicar la gráfica», «Los efectos de sonido», «El video que sale»). **En el
+celular** (PF, 23/12/2026, editando desde el iPhone: «es muy difícil entender todo… yo muevo un poco y ya se me mueve el
+fotograma o la posición de la gráfica… que no esté todo tan abajo»), todo en una pantalla, como en CapCut: el video, la línea y,
+abajo, las solapas Cortar, Cámara, Gráfica, Logo y Más; ARMAR, arriba a la derecha. Nada se mueve sin querer: en el video, un
+toque reproduce o pausa, la cámara se arrastra solo en Cámara y la gráfica solo en Gráfica; en la línea el dedo recorre (con
+envión, y dos dedos acercan o alejan) y nunca agarra un corte ni un fotograma. Para estirar un pedazo, primero se lo toca y le
+aparecen las manijas; tocar un rombo lleva a ese fotograma.
+
+Otra copia del mismo video (más liviana, por WhatsApp) se reconoce por lo que dura, y los cortes quedan.
 
 Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a punta; `fuera`, los que no salen; `z`, `x`, `y`,
 la escala; `claves`, los fotogramas; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que

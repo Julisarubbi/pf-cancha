@@ -376,14 +376,17 @@ function encabezado(c, r) {
 }
 
 // ---------- La presentación ----------
-// «Se arma la cancha» (PF, 23/12/2026, que la eligió entre dos: «la opción B me gustó mucho»). En grande, encima de la
-// grabación, entra la bandera dando una vuelta, se abre la placa con el título y baja la del equipo. Después todo eso sube y
-// se achica hasta ser el cartel de siempre, la cancha se levanta desde abajo y los once lugares aparecen de a uno, desde el
+// «Se arma la cancha» (PF, 23/12/2026, que la eligió entre dos: «la opción B me gustó mucho»). Arranca con el título en
+// grande ya puesto, quieto (PF, 23/12/2026: «que arranque con algo ya estático ahí y en base a eso se va desglosando»): así el
+// primer cuadro del video ya dice qué es. Después sube y se achica hasta ser el cartel de siempre, la cancha se levanta desde abajo y los once lugares aparecen de a uno, desde el
 // arquero. Termina exactamente como está la cancha entera, vacía: de ahí sigue la cámara.
 // Es de la ronda (r.presenta) y arranca con ella (r.entra). Dura PRESENTA; si la cámara sale antes para el primero, va más
 // rápido, y si no llega ni a PRESENTA_MIN no hay tiempo de verla: arranca con la cancha, como siempre. Las respuestas no se
 // corren por la presentación.
-const TITULO = { bandera: 0.42, placa: [0.12, 0.3], equipo: [0.34, 0.28], sube: 1.05, viaja: 0.5 };
+// Si no arranca con el video sino más adelante, el título entra en los PREVIA segundos de antes (la bandera dando una vuelta,
+// la placa que se abre y la del equipo que baja): al llegar a r.entra ya está entero.
+export const PREVIA = 0.35;
+const TITULO = { bandera: 0.42, placa: [0.12, 0.3], equipo: [0.34, 0.28], listo: 0.62, sube: 1.05, viaja: 0.5 };
 const ARMA = { cancha: 1.13, dura: 0.55, lugar: 1.52, entre: 0.075 };
 // Cuánto dura en esta ronda: { dura, ritmo } (ritmo: 1, normal; menos, más rápido), o null si no va.
 export function presentacionIdeal(r, marcas = r.aciertos) {
@@ -391,14 +394,13 @@ export function presentacionIdeal(r, marcas = r.aciertos) {
     const hay = (tiemposIdeal(r, marcas)[0]?.sale ?? Infinity) - (r.entra ?? 0), dura = Math.min(PRESENTA, hay);
     return dura < PRESENTA_MIN - 0.002 ? null : { dura, ritmo: dura / PRESENTA };
 }
-// Los sonidos: un woosh con el título y otro cuando sube, y un pop bajito con la placa y con cada lugar.
+// Los sonidos: un woosh cuando sube el título (y otro cuando entra, si no arranca con el video) y un pop bajito con cada lugar.
 export function eventosPresentacion(r, marcas = r.aciertos) {
     const p = presentacionIdeal(r, marcas);
     if (!p) return [];
     const n = formacionDe(r).lugares.length, en = (t) => (r.entra ?? 0) + t * p.ritmo;
     return [
-        { tipo: 'otra', t: en(0.02), vol: 0.7 },
-        { tipo: 'pop', t: en(0.3), vol: 0.8 },
+        ...((r.entra ?? 0) >= PREVIA ? [{ tipo: 'otra', t: r.entra - PREVIA, vol: 0.7 }] : []),
         { tipo: 'otra', t: en(TITULO.sube), vol: 0.7 },
         ...Array.from({ length: n }, (_, i) => ({ tipo: 'pop', t: en(ARMA.lugar + i * ARMA.entre), vol: 0.45 }))
     ];
@@ -472,6 +474,7 @@ function tituloGrande(c, r, t, va) {
         c.restore();
     }
 }
+// t: los segundos desde r.entra, a ritmo normal; antes de 0, el título entrando.
 function presentacion(c, t, r) {
     const once = fichasDe(r), n = formacionDe(r).lugares.length;
     const sube = av(t, ARMA.cancha, ARMA.dura), va = eio(av(t, TITULO.sube, TITULO.viaja));
@@ -507,7 +510,7 @@ function presentacion(c, t, r) {
         }
         ficha(c, x, y, R, null, null, {});
     });
-    if (va < 1) tituloGrande(c, r, t, va);
+    if (va < 1) tituloGrande(c, r, t < 0 ? TITULO.listo * (1 + t / PREVIA) : Math.max(t, TITULO.listo), va);
     else encabezado(c, r);
 }
 
@@ -544,9 +547,8 @@ function bordeBlanco(c) {
     c.restore();
 }
 function escena(c, t, r, marcas) {
-    const entra = r.entra ?? 0;
-    if (t < entra) return;
-    const pres = presentacionIdeal(r, marcas);
+    const entra = r.entra ?? 0, pres = t < entra - PREVIA ? null : presentacionIdeal(r, marcas);
+    if (t < entra) return pres && entra >= PREVIA ? presentacion(c, t - entra, r) : undefined;
     if (pres && t < entra + pres.dura) return presentacion(c, (t - entra) / pres.ritmo, r);
     const once = fichasDe(r);
     const banco = fichasSuplentes(r);
