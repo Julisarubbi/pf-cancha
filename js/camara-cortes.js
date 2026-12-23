@@ -75,6 +75,13 @@ export function terminarEn(tramos, t) {
     if (T.length === 1) return T;
     return T.map((x, k) => (k >= i ? { ...x, fuera: true } : k === i - 1 ? { ...x, fuera: undefined } : x));
 }
+// «Borrar a la izquierda» y «Borrar a la derecha», como en CapCut (Q y W): del pedazo donde está el cursor, lo de un lado.
+export function borrarLado(tramos, t, derecha) {
+    const T = dividir(tramos, t);
+    if (T === tramos) return tramos; // en la punta del pedazo no hay nada para borrar
+    const i = cualEs(T, t);
+    return T[i].fuera ? tramos : cambiar(T, derecha ? i : i - 1, { fuera: true });
+}
 // Corre la división que está adelante del pedazo i.
 export function moverCorte(tramos, i, t) {
     if (!i || !tramos[i]) return tramos;

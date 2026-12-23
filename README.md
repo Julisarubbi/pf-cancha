@@ -574,14 +574,14 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
 
 1. **Se elige el video.** No se guarda en PF Cancha (pesa mucho y ya está en Fotos): otro día se elige de nuevo y queda todo
    donde estaba, porque eso sí se guarda, en la ronda (`camara`: `archivo`, `peso`, `corre`, los cortes, `efectos`, y `k`
-   e `y` en los tableros). Si la ronda se acaba de marcar en «Cargar video», ya viene elegido; y si hay varios hinchas en el
-   mismo video, en la ronda que sigue se ofrece el último que se eligió.
+   e `y` en los tableros). Si la ronda se acaba de marcar en «Cargar video», ya viene elegido (**CORTAR EL VIDEO**,
+   al lado de los botones de reproducir, guarda las marcas y entra directo acá); y si hay varios hinchas en el mismo video, en la ronda que sigue se ofrece el último que se eligió.
 2. **Se ubica sola** comparando el sonido de la ronda con el de la cámara, como «Sincronizar» de CapCut
    (`js/sincronizar.js`). Si no está segura no inventa: avisa y se ubica a mano, de a un cuadro, de a medio segundo o con
    «Acá dice la primera respuesta».
 3. **Se corta** (PF, 23/12/2026: «sigo sin poder agrandar la escala, cortar, dividir»), como en CapCut: **Dividir** donde está
-   el cursor, **Sacar** el pedazo que sobra (no se borra: con **Poner** vuelve), **Juntar** dos, **Empieza acá** y **Termina
-   acá**. La línea de cerca muestra el sonido de la cámara; los cortes se arrastran y van siempre entre dos cuadros. La
+   el cursor (⌘B), **Borrar a la izquierda** (Q) y **a la derecha** (W) en ese pedazo, **Sacar** el pedazo que sobra (no se
+   borra: con **Poner** vuelve), **Juntar** dos, **Empieza acá** y **Termina acá**. La línea de cerca muestra el sonido de la cámara; los cortes se arrastran y van siempre entre dos cuadros. La
    gráfica y los efectos siguen al corte solos, porque van con el segundo de la cámara. Un video de más de 3 minutos ya viene
    con solo la parte de la ronda. Todo se puede deshacer.
 4. **La escala de la cámara, en cada pedazo**: del 100 al 300 %, corrida para donde se quiera, de golpe o de a poco, sin tocar
@@ -596,8 +596,9 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    peso si la cámara grabó con más.
 
 Los cortes se guardan en la ronda (`camara.tramos`, pedazos seguidos de punta a punta; `fuera`, los que no salen; `z`, `x`, `y`,
-la escala; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado: Espacio, ← →, S divide, ⌫ saca, 1 y 2
-los encuadres, + y − la línea, ⌘Z deshace.
+la escala; y `camara.gancho`). Las cuentas, sin pantalla, en `js/camara-cortes.js`. Teclado, con los atajos de CapCut que
+usa PF: ⌘B (o S) divide, Q borra a la izquierda, W a la derecha, ⌫ saca, ⌘Z deshace; y Espacio, ← →, 1 y 2 los encuadres, + y −
+la línea.
 
 El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .mp4 y, de a pedazos, lo que hace falta. Cada
 cuadro lo abre WebCodecs y lleva la gráfica de su segundo exacto. Si el equipo no puede con ese formato así, va de a un cuadro

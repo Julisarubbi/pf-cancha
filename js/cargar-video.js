@@ -896,6 +896,8 @@ function pintarMarcasV() {
         g.disabled = !k || !fv.audio;
         g.textContent = k && k < n && !fv.motor.elegir && !fv.motor.libre ? `GUARDAR ${k === 1 ? 'EL PRIMERO' : `LOS ${k}`} Y AJUSTAR` : 'GUARDAR Y AJUSTAR';
     }
+    const co = document.getElementById('fv-cortar');
+    if (co) co.disabled = !k || !fv.audio;
     pintarPresentacionV();
     fv.tableroDibujado = '';
 }
@@ -938,7 +940,8 @@ async function elegirVideo(archivo, { nuevo = false, previo = null } = {}) {
     pintarMarcasV();
 }
 const cuantasV = (b) => `${b.marcas.length} ${b.marcas.length === 1 ? 'marca' : 'marcas'}`;
-async function guardarVideoYAjustar() {
+// `cortar`: en vez de a la ronda, va directo a cortar el video con la gráfica puesta (js/camara-pantalla.js).
+async function guardarVideoYAjustar({ cortar = false } = {}) {
     if (!fv?.audio || !fv.marcas.length) return;
     fv.video?.pause();
     const r = rondaDelVideo({ cerrada: true });
@@ -965,7 +968,7 @@ async function guardarVideoYAjustar() {
     fv.guardada = true; // ya es una ronda: lo de esta pantalla no hace falta
     borrarBorradorV(fv.clave);
     salirDelVideo();
-    location.hash = `#/rondas/${encodeURIComponent(ronda.id)}`;
+    location.hash = `#/rondas/${encodeURIComponent(ronda.id)}${cortar ? '/camara' : ''}`;
 }
 // «Solo el sonido» (PF, 21/12/2026: un .mov del iPhone en HDR iba a los saltos, unos 14 cuadros por segundo): sin el
 // video, suena el audio ya leído para la onda con js/reproductor-sonido.js (el <audio> del iPhone no salta bien de a un
@@ -1053,6 +1056,7 @@ function pintarPantallaVideo() {
         <button class="ronda-chico" data-saltar="${CUADRO_V}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="fv-reloj">00:00:00</span>
+        ${fv.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="fv-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
         <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
       <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
@@ -1179,6 +1183,7 @@ function pintarPantallaVideo() {
             fv.video?.pause();
             return M.cambiar(fv.marcas.length);
         } else if (accion === 'guardar') return guardarVideoYAjustar();
+        else if (accion === 'cortar') return guardarVideoYAjustar({ cortar: true });
         else return;
         anotarV();
     };

@@ -1480,6 +1480,7 @@ function pintarVideo() {
         <button class="ronda-chico" data-saltar="${CUADRO}" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="cat-reloj">00:00:00</span>
+        ${v.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="cat-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
         <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
       <canvas class="cat-lejos" id="cat-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
@@ -2041,6 +2042,8 @@ function pintarMarcas() {
         g.disabled = !k || !v.audio;
         g.textContent = k && k < n ? `GUARDAR ${k === 1 ? 'EL PRIMERO' : `LOS ${k}`} Y AJUSTAR` : 'GUARDAR Y AJUSTAR';
     }
+    const co = document.getElementById('cat-cortar');
+    if (co) co.disabled = !k || !v.audio;
     const gr = document.getElementById('cat-grafica');
     if (gr) gr.textContent = v.grafica ? 'Ocultar gráfica' : 'Ver gráfica';
     const escala = Math.round(v.encuadre.escala * 100), posY = Math.round(v.encuadre.posY);
@@ -2299,6 +2302,7 @@ function tocarVideoAdentro(e) {
         v.grafica = !v.grafica;
         pintarMarcas();
     } else if (accion === 'guardar') guardarYAjustar();
+    else if (accion === 'cortar') guardarYAjustar({ cortar: true });
 }
 
 // Deshacer y rehacer (⌘Z y ⌘⇧Z; en Windows, Ctrl): las marcas, las apariciones, el arranque de la presentación y quiénes
@@ -2418,7 +2422,8 @@ function hacerLugarEnLaPresentacion(cuantos) {
 
 // Guarda la ronda con el audio del video (desde un rato antes de la presentación hasta un rato después de la última
 // respuesta) y la abre en la pantalla de marcar.
-async function guardarYAjustar() {
+// `cortar`: en vez de a la ronda, va directo a cortar el video con la gráfica puesta (js/camara-pantalla.js).
+async function guardarYAjustar({ cortar = false } = {}) {
     if (!v?.audio || !v.marcas.length) return;
     v.video?.pause();
     const completa = ronda();
@@ -2462,5 +2467,5 @@ async function guardarYAjustar() {
     }
     recordarCamara(guardada.id, v.archivo); // para ponerle la gráfica encima sin volver a elegirlo
     salirDeCategorias();
-    location.hash = `#/rondas/${encodeURIComponent(guardada.id)}`;
+    location.hash = `#/rondas/${encodeURIComponent(guardada.id)}${cortar ? '/camara' : ''}`;
 }

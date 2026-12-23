@@ -26,6 +26,7 @@ const iconoPausa = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden=
 const iconoCuadro = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 const iconoIr = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3" height="14" rx="1" fill="currentColor"/><path d="M20 5v14L9 12z" fill="currentColor"/></svg>';
 const iconoTijera = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="3 3.5"/><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>';
+const iconoLado = (derecha) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${derecha ? '' : ' style="transform:scaleX(-1)"'}><path d="M8 4v16"/><path d="M12 8h8v8h-8z" stroke-dasharray="2.5 3"/></svg>`;
 const iconoSacar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></svg>';
 const iconoPoner = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const iconoJuntar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h7M7 8.5l3.5 3.5L7 15.5M21 12h-7M17 8.5L13.5 12l3.5 3.5"/></svg>';
@@ -257,6 +258,7 @@ function pintar() {
   <div class="cam-cuerpo">
     <div class="cam-izq">
       <div class="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><p class="cam-aviso">Este pedazo no sale</p></div></div>
+      <div class="cam-tiempo">
       <div class="cam-linea" id="cam-linea" role="slider" tabindex="0" aria-label="El momento del video" aria-valuemin="0"></div>
       <canvas class="cam-onda" id="cam-onda" aria-label="De cerca: arrastrá para moverte, o arrastrá un corte para correrlo"></canvas>
       <div class="ronda-mandos cam-mandos">
@@ -270,6 +272,7 @@ function pintar() {
         <div class="cam-lupa"><button class="ronda-chico" data-lupa="2" title="Alejar (−)" aria-label="Alejar">−</button><button class="ronda-chico" data-lupa="0.5" title="Acercar (+)" aria-label="Acercar">+</button></div>
       </div>
       <div class="cam-cortes" id="cam-cortes"></div>
+      </div>
     </div>
     <div class="cam-der" id="cam-panel"></div>
   </div>
@@ -411,8 +414,8 @@ ${grande() ? `<div class="cam-bloque">
   <p class="ronda-rotulo">Calidad</p>
   <div class="cam-chips" role="radiogroup" aria-label="Calidad">${[['4k', '4K, como la cámara'], ['1080', '1080, pesa menos']].map(([id, x]) => `<button class="chip${s.calidad === id ? ' activo' : ''}" role="radio" aria-checked="${s.calidad === id}" data-calidad="${id}">${x}</button>`).join('')}</div>
 </div>` : ''}
+<div class="cam-armar"><button class="boton" data-cam="armar"${conLugar ? '' : ' disabled'}>ARMAR EL VIDEO</button></div>
 <div class="cam-bloque">
-  <button class="boton" data-cam="armar"${conLugar ? '' : ' disabled'}>ARMAR EL VIDEO</button>
   ${s.error ? `<p class="ronda-nota rojo">${esc(s.error)}</p>` : `<p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '4K (2160 × 3840)' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara, unos ${pesoDe(peso)}.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>`}
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}
 </div>`;
@@ -424,8 +427,9 @@ function pintarCortes() {
     const caja = document.getElementById('cam-cortes');
     if (!caja || !s.tramos) return;
     const i = CO.cualEs(s.tramos, s.t), fuera = s.tramos[i].fuera, sale = CO.loQueSale(s.tramos), dura = CO.cuantoDura(loQueVa());
-    const b = (dato, icono, texto, si, titulo) => `<button class="cam-herramienta" data-cam="${dato}" title="${titulo}"${si ? '' : ' disabled'}>${icono}<span>${texto}</span></button>`;
-    caja.innerHTML = `<div class="cam-herramientas">${b('dividir', iconoTijera, 'Dividir', true, 'Corta donde está el cursor (S)')}${fuera ? b('poner', iconoPoner, 'Poner', true, 'Este pedazo vuelve a salir (⌫)') : b('sacar', iconoSacar, 'Sacar', CO.cuantosSalen(s.tramos) > 1, 'El pedazo donde está el cursor no sale (⌫)')}${b('juntar', iconoJuntar, 'Juntar', s.tramos.length > 1, 'Saca la división más cercana al cursor')}${b('deshacer', iconoDeshacer, 'Deshacer', s.pasos.length > 0, 'Deshacer (Cmd + Z)')}</div>
+    const b = (dato, icono, texto, tecla, si, titulo) => `<button class="cam-herramienta" data-cam="${dato}" title="${titulo}"${si ? '' : ' disabled'}>${icono}<span>${texto}${tecla ? ` <kbd>${tecla}</kbd>` : ''}</span></button>`;
+    // Los atajos son los de CapCut (PF, 23/12/2026): ⌘B, Q y W.
+    caja.innerHTML = `<div class="cam-herramientas">${b('dividir', iconoTijera, 'Dividir', '⌘B', true, 'Corta donde está el cursor')}${b('izquierda', iconoLado(false), 'Borrar izq.', 'Q', !fuera, 'Borra a la izquierda: del pedazo donde está el cursor, lo de antes')}${b('derecha', iconoLado(true), 'Borrar der.', 'W', !fuera, 'Borra a la derecha: del pedazo donde está el cursor, lo que sigue')}${fuera ? b('poner', iconoPoner, 'Poner', '⌫', true, 'Este pedazo vuelve a salir') : b('sacar', iconoSacar, 'Sacar', '⌫', CO.cuantosSalen(s.tramos) > 1, 'El pedazo donde está el cursor no sale')}${b('juntar', iconoJuntar, 'Juntar', '', s.tramos.length > 1, 'Saca la división más cercana al cursor')}${b('deshacer', iconoDeshacer, 'Deshacer', '⌘Z', s.pasos.length > 0, 'Deshacer')}</div>
 <div class="cam-tres">${boton('data-cam="empieza"', 'Empieza acá')}${boton('data-cam="termina"', 'Termina acá')}${boton('data-cam="entero"', 'Todo')}</div>
 <p class="cam-parte">Sale de <b>${minutos(dura)}</b>${sale.length > 1 ? `, en ${sale.length} partes seguidas` : ''} · la cámara dura ${minutos(s.dura)}</p>
 ${s.gancho ? `<p class="cam-parte cam-gancho"><i></i>Arranca con el gancho: ${minutos(s.gancho.hasta - s.gancho.desde)} <button class="ronda-texto" data-cam="sin-gancho">Sacarlo</button></p>` : ''}`;
@@ -884,12 +888,14 @@ function cortar(que) {
     const t = alCuadro(s.t), T = s.tramos, i = CO.cualEs(T, t);
     // La división más cercana al cursor.
     const cerca = T.slice(1).reduce((m, p, k) => (Math.abs(p.desde - t) < Math.abs((T[m]?.desde ?? Infinity) - t) ? k + 1 : m), 0);
-    const nueva = { dividir: () => CO.dividir(T, t), sacar: () => CO.sacar(T, i), poner: () => CO.volverAPoner(T, i), juntar: () => CO.juntar(T, cerca), empieza: () => CO.empezarEn(T, t), termina: () => CO.terminarEn(T, alCuadro(s.t + cuadro() * 1.01)), entero: () => T.map((x) => ({ ...x, fuera: undefined })) }[que]();
+    const nueva = { dividir: () => CO.dividir(T, t), izquierda: () => CO.borrarLado(T, t, false), derecha: () => CO.borrarLado(T, t, true), sacar: () => CO.sacar(T, i), poner: () => CO.volverAPoner(T, i), juntar: () => CO.juntar(T, cerca), empieza: () => CO.empezarEn(T, t), termina: () => CO.terminarEn(T, alCuadro(s.t + cuadro() * 1.01)), entero: () => T.map((x) => ({ ...x, fuera: undefined })) }[que]();
     if (nueva === T) return;
     anotar(`${que}${performance.now()}`);
     s.tramos = CO.enRegla(nueva, s.dura);
     // Después de sacar un pedazo, el cursor sigue en el que viene (o en el anterior, si era el último).
     if (que === 'sacar') irA((T.slice(i + 1).find((x) => !x.fuera) ?? T.slice(0, i).reverse().find((x) => !x.fuera)).desde + 0.001);
+    // Con lo de la derecha borrado, sigue en el próximo que sale (o en el último cuadro de este).
+    if (que === 'derecha') irA(s.tramos.find((x) => !x.fuera && x.desde > t - 1e-4)?.desde + 0.001 || t - cuadro() + 0.001);
     cambio();
 }
 
@@ -927,7 +933,7 @@ function tocar(e) {
     if (d.cam === 'primera') return irA(primera());
     if (d.cam === 'aca') return correr(s.t - (s.ronda.aciertos[0]?.momento ?? s.inicio) - s.corre);
     if (d.cam === 'ubicar') return void ubicar();
-    if (['dividir', 'sacar', 'poner', 'juntar', 'empieza', 'termina', 'entero'].includes(d.cam)) return s.hecho || s.armando ? undefined : cortar(d.cam);
+    if (['dividir', 'izquierda', 'derecha', 'sacar', 'poner', 'juntar', 'empieza', 'termina', 'entero'].includes(d.cam)) return s.hecho || s.armando ? undefined : cortar(d.cam);
     if (d.cam === 'deshacer') return deshacer();
     if (d.cam === 'escala-todos' || d.cam === 'escala-cero') {
         const i = CO.cualEs(s.tramos, s.t), { z, x, y, enc } = s.tramos[i], nada = { z: undefined, x: undefined, y: undefined, enc: undefined };
@@ -955,17 +961,19 @@ function tocar(e) {
 }
 function teclas(e) {
     if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], textarea')) return;
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') deshacer();
-    else if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const con = e.metaKey || e.ctrlKey, tecla = e.key.toLowerCase(), masOMenos = ['+', '=', '-', '_'].includes(e.key);
+    if (con && tecla === 'z') deshacer();
+    else if (con && tecla === 'b') cortar('dividir'); // con Mayús, lo mismo: acá se corta todo junto
+    else if (e.altKey || (con && !masOMenos)) return;
+    else if (tecla === 'q' || tecla === 'w') cortar(tecla === 'q' ? 'izquierda' : 'derecha');
     else if (e.code === 'Space') reproducir();
-    else if (e.key.toLowerCase() === 's') cortar('dividir');
+    else if (tecla === 's') cortar('dividir');
     else if (e.key === '1' || e.key === '2') encuadrar(e.key === '1' ? 'abierto' : 'cerca');
     else if (e.key === 'Backspace' || e.key === 'Delete') cortar(s.tramos[CO.cualEs(s.tramos, s.t)].fuera ? 'poner' : 'sacar');
-    else if (e.key === '+' || e.key === '=' || e.key === '-') {
-        s.ventana = entre(s.ventana * (e.key === '-' ? 2 : 0.5), 1, 64);
+    else if (masOMenos) {
+        s.ventana = entre(s.ventana * (e.key === '-' || e.key === '_' ? 2 : 0.5), 1, 64);
         dibujarOnda();
-    }
-    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.type !== 'range') {
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.type !== 'range') {
         s.video.pause();
         irA(s.t + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1) * cuadro() + 0.001);
     } else return;
