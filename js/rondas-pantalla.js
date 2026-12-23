@@ -513,13 +513,14 @@ ${r.items.map((it, k) => {
     if (r.juego === 'categorias' || r.juego === 'escala' || r.juego === 'piramide') {
         const graficas = r.juego === 'escala' || r.juego === 'piramide';
         caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">${graficas ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
+${r.estilo === 'mejor' ? `<div class="filtros ronda-nombres"><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? ' activo' : ''}" data-nombres-ronda="si">Con el nombre abajo</button><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? '' : ' activo'}" data-nombres-ronda="no">Sin nombre</button></div>` : ''}
 ${r.items.map((it, k) => (r.juego === 'piramide' && esEscalonPiramide(it) ? '' : `<div class="ronda-foto">
   <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
   <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
   <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (graficas ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
 </div>`)).join('')}
 ${r.juego === 'piramide' ? `<button class="ronda-chico" data-sumar-arriba>+ Sumar uno de arriba, en el cursor</button>` : ''}
-<p class="ronda-nota">${graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
+<p class="ronda-nota">${r.estilo === 'mejor' ? 'Una foto (se arma sola, con su aro) o tu PNG ya hecho. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
         return;
     }
     const mover = juegoDe(r).moverFoto;
@@ -667,6 +668,20 @@ async function ponerFotoJugador(k, foto) {
     dibujarTodo();
 }
 
+// «Mejor o peor»: ponerles o sacarles el nombre a todas las gráficas de la ronda.
+async function nombresAbajo(si) {
+    const r = m.ronda;
+    await (await import('./armar-grafica.js')).ponerNombresEnRonda(r, si);
+    if (m?.ronda !== r) return;
+    m.video = null;
+    m.efectos = null;
+    await cambiarRonda(m.id, { items: r.items, propio: r.propio, peso: undefined }).catch(() => {});
+    olvidarPasos();
+    await juegoDe(r).preparar(r);
+    pintarFotos();
+    pintarSalida();
+    dibujarTodo();
+}
 async function sumarArriba(foto, nombre) {
     const r = m.ronda;
     r.items.push({ id: `arriba-${Date.now().toString(36)}`, nombre, src: foto });
@@ -699,6 +714,16 @@ async function elegirFoto(e) {
         return;
     }
     try {
+        const r = m.ronda, k = m.fotoK, it = r.juego === 'escala' && r.estilo === 'mejor' ? r.items[k] : null;
+        if (it?.clave) {
+            // «Mejor o peor»: la foto se arma como en el paso 1, con su aro y el nombre abajo (js/armar-grafica.js).
+            const { guardarSubida } = await import('./armar-grafica.js'), suya = async () => (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave);
+            await guardarSubida(archivo, { nombre: it.nombre, ya: { ...((await suya()) ?? { clave: it.clave }), nombre: it.nombre, placa: it.placa, sinFoto: it.sinFoto } });
+            const x = await suya();
+            if (m?.ronda !== r) return;
+            it.placa = x.placa;
+            return await ponerFoto(k, x.foto);
+        }
         await ponerFoto(m.fotoK, await (juegoDe(m.ronda).achicarFoto ?? achicarFoto)(archivo));
     } catch (error) {
         m.error = error?.message || 'No se pudo poner esa foto.';
@@ -805,6 +830,8 @@ function tocar(e) {
         if (m.modo === 'marcar') return;
         return opcion !== undefined ? elegirOpcion(Number(opcion)) : moverPresentacion(presentacion);
     }
+    const nombres = e.target.closest('[data-nombres-ronda]')?.dataset.nombresRonda;
+    if (nombres) return void nombresAbajo(nombres === 'si');
     if (e.target.closest('[data-sumar-arriba]')) {
         // La pirámide: uno de arriba que no se subió antes; su marca va donde está el cursor y después se corre.
         if (m.ronda.aciertos.length < m.ronda.items.length) return alert('Primero marcá todos los escalones.');

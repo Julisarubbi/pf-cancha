@@ -101,9 +101,22 @@ function corregirAMano(c, ancho, alto, curva) {
     }
     c.putImageData(todo, 0, 0);
 }
+// ¿El chip hizo la cuenta? Se mira una vez, en chico: que lo corregido sea lo que da la curva (y no un cuadro negro, si el
+// equipo se quedó sin lugar).
+function salioBien(antes, despues, intensidad) {
+    const N = 24, chico = (im) => {
+        const x = Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true });
+        x.drawImage(im, 0, 0, N, N);
+        return x.getImageData(0, 0, N, N).data;
+    };
+    const a = chico(antes), d = chico(despues), curva = curvaDeColor(intensidad);
+    let suma = 0;
+    for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) suma += Math.abs(curva[4 * a[i + k] + k] - d[i + k]);
+    return suma / (N * N * 3) < 8;
+}
 // Para el video que se arma: corrige lo que ya está dibujado en el lienzo de `c`.
 export function correctorDeLienzo(ancho, alto) {
-    let con = null;
+    let con = null, mirado = false;
     try {
         con = correctorDeColor(typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto }));
     } catch {
@@ -112,6 +125,8 @@ export function correctorDeLienzo(ancho, alto) {
     return (c, intensidad) => {
         try {
             if (con?.aplicar(c.canvas, ancho, alto, intensidad)) {
+                if (!mirado && !salioBien(c.canvas, con.lienzo, intensidad)) throw new Error('el chip no hizo la cuenta');
+                mirado = true;
                 c.save();
                 c.setTransform(1, 0, 0, 1, 0, 0);
                 c.drawImage(con.lienzo, 0, 0);

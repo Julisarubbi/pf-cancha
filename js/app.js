@@ -31,6 +31,7 @@ import { campeonesInicio, campeonesJugar, campeonesVideo, salirDeCampeones } fro
 import { pantallaRondas, pantallaRonda, salirDeRonda } from './rondas-pantalla.js';
 import { pantallaCamara, salirDeCamara } from './camara-pantalla.js';
 import { pantallaCategorias, salirDeCategorias } from './categorias.js';
+import { pantallaArmarGrafica, salirDeArmarGrafica } from './armar-grafica.js';
 import { htmlInicio, pantallaClub, pantallaEditar, anotarUsado, FORMATOS_EDITAR } from './inicio.js';
 import { transferenciasClub } from './transferencias-club.js';
 import { acomodarGiro, medidas } from './pantalla.js';
@@ -337,6 +338,7 @@ function salirDelJuego() {
     salirDeRonda();
     salirDeCamara();
     salirDeCategorias();
+    salirDeArmarGrafica();
     if (!partida) return;
     partida = null;
     apagarSvsqSiSeFue();
@@ -545,6 +547,7 @@ function ir() {
         const formato = FORMATOS_EDITAR.find((f) => f.id === partes[1]);
         if (!formato) return pantallaEditar(app);
         if (formato.href) return (location.hash = formato.href); // falta y carrera tienen su propia pantalla
+        if (partes[1] === 'escala-mejor' && partes[2] === 'grafica') return pantallaArmarGrafica(app, { cual: decodeURIComponent(partes[3] ?? 'nueva'), volver: '#/editar/escala-mejor' });
         const tipo = partes[1].startsWith('grilla') ? 'grilla' : partes[1].startsWith('escala') || partes[1] === 'piramide' ? 'escala' : partes[1];
         const estilo = { grilla: 'gustado', 'grilla-pais': 'pais', 'grilla-equipo': 'equipo', escala: 'escudos', 'escala-mejor': 'mejor', piramide: 'piramide' }[partes[1]];
         return pantallaCategorias(app, tipo, { editar: true, ...(estilo ? { estilo } : {}) });
@@ -561,6 +564,8 @@ function ir() {
     }
     if (partes[0] === 'escala') {
         salirDelJuego();
+        // #/escala/mejor/grafica/<cuál>: armar o ajustar una gráfica de Mejor o peor (js/armar-grafica.js).
+        if (partes[1] === 'mejor' && partes[2] === 'grafica') return pantallaArmarGrafica(app, { cual: decodeURIComponent(partes[3] ?? 'nueva'), volver: '#/escala/mejor' });
         // #/escala: Más grande o más chico; #/escala/mejor: Mejor o peor (cada uno, un formato aparte).
         return pantallaCategorias(app, 'escala', { estilo: partes[1] === 'mejor' ? 'mejor' : 'escudos' }); // js/escala-video.js
     }

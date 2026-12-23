@@ -353,7 +353,7 @@ export function pintarMiniDelTaller(cv, id) {
     dibujar(cv, j, null, false);
     vistaDe(j).then((v) => cv.isConnected && dibujar(cv, j, v, false));
 }
-function circuloDe(img, A, lado) {
+function lienzoDe(img, A, lado) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = lado;
     const ctx = cv.getContext('2d');
@@ -362,8 +362,9 @@ function circuloDe(img, A, lado) {
     ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0);
-    return cv.toDataURL('image/webp', 0.9);
+    return cv;
 }
+const circuloDe = (img, A, lado) => lienzoDe(img, A, lado).toDataURL('image/webp', 0.9);
 export async function circuloDeArchivo(archivo, lado = 768) {
     const img = await cargarImagen(archivo);
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -409,6 +410,7 @@ export async function ajustableDe(blob, ya = null) {
 const conSuLuz = (f) => (f.luz ? (f.conLuz ??= fotoConLuz(f.img, f.luz)) : f.img);
 // El encuadre llevado a una imagen de otra medida (la entera guardada o la vista).
 const encuadreEn = (f, im) => mul(f.A, [f.w / (im.naturalWidth || im.width), 0, 0, f.h / (im.naturalHeight || im.height), 0, 0]);
+export const lienzoAjustado = (f, lado) => lienzoDe(conSuLuz(f), encuadreEn(f, conSuLuz(f)), lado); // sin comprimir, para seguir armando
 export const circuloAjustado = (f, lado = 768) => circuloDe(conSuLuz(f), encuadreEn(f, conSuLuz(f)), lado);
 
 // El ajuste, adentro de `caja`: la foto se arrastra (con dos dedos, o pellizcando el trackpad, se agranda y se gira), y

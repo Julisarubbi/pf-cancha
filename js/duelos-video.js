@@ -71,6 +71,7 @@ export async function prepararDuelos(r) {
 // aro de su gráfica, leído en la imagen (así anda igual con las del taller y con las subidas): el fondo es el que más
 // ocupa; la letra, otro color del aro si se lee bien encima (si no, blanco o negro), y la sombra, el que queda.
 const placasLeidas = new Map();
+const radios = new Map(); // de la misma lectura, dónde termina el círculo adentro de la imagen (ver ladoDe)
 const flechasLeidas = new Map(); // de la misma lectura, el dibujo de su flecha (ver flechaDeJugador)
 const luz = (c) => {
     const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
@@ -89,7 +90,7 @@ function placaDeGrafica(src) {
     const c = cv.getContext('2d', { willReadFrequently: true });
     c.drawImage(im, 0, 0, N, N);
     const px = c.getImageData(0, 0, N, N).data;
-    const grupos = [];
+    const grupos = [], hasta = [];
     for (let i = 0; i < 720; i++) {
         const cos = Math.cos((i / 360) * Math.PI), sen = Math.sin((i / 360) * Math.PI);
         const en = (radio) => (Math.floor(medio + radio * sen) * N + Math.floor(medio + radio * cos)) * 4;
@@ -97,6 +98,7 @@ function placaDeGrafica(src) {
         let radio = medio - 1;
         while (radio > medio * 0.6 && px[en(radio) + 3] < 200) radio--;
         if (radio <= medio * 0.6) continue;
+        hasta.push((radio + 1) / medio);
         const o = en(radio - 2.5);
         const color = [px[o], px[o + 1], px[o + 2]];
         const g = grupos.find((x) => Math.hypot(...x.suma.map((v, k) => v / x.n - color[k])) < 70);
@@ -107,6 +109,8 @@ function placaDeGrafica(src) {
             g.y += sen;
         } else grupos.push({ n: 1, suma: color, x: cos, y: sen });
     }
+    const borde = hasta.sort((a, b) => a - b)[hasta.length >> 1];
+    if (hasta.filter((x) => Math.abs(x - borde) < 0.02).length > 560) radios.set(src, borde);
     const total = grupos.reduce((s, g) => s + g.n, 0);
     const colores = grupos.filter((g) => g.n > total * 0.05).sort((a, b) => b.n - a.n).map((g) => {
         const m = g.suma.map((v) => v / g.n);
@@ -124,6 +128,11 @@ function placaDeGrafica(src) {
     });
     flechasLeidas.set(src, dibujoDeColores([...deFlecha.filter((c) => !c.gris), ...deFlecha.filter((c) => c.gris)]));
     return placa;
+}
+// La misma, para una gráfica de otro juego.
+export async function placaDeImagen(src) {
+    await cargar(src);
+    return placaDeGrafica(src);
 }
 // La placa con unos colores ([r, g, b], el principal primero): los del aro, o los de una bandera o un escudo.
 export function placaDeColores(colores) {
@@ -273,6 +282,13 @@ export function flechaDeJugador(r, j) {
     return suya ? flechaDe({ flecha: { ...FLECHA_NORMAL, ...suya, borde: comun.borde } }) : comun;
 }
 
+// Cuánto mide la imagen para que su círculo termine justo en R, y la placa con él (PF, 23/12/2026: «el final de la gráfica del
+// nombre tiene que terminar con el final del círculo»). Las del taller y las de Canva traen un margen (IMAGEN); un PNG
+// recortado al ras, no: ahí el círculo quedaba más grande y asomaba por abajo de la placa.
+function ladoDe(src) {
+    const borde = radios.get(src);
+    return borde && Math.abs(borde - 1 / IMAGEN) > 0.012 ? (2 * R) / borde : 2 * R * IMAGEN;
+}
 // Una gráfica: la imagen del taller (con su aro) y, si va, la placa con el nombre.
 function grafica(c, j, x, y, placa, { nombre = true } = {}) {
     const im = lista(j?.foto);
@@ -286,7 +302,7 @@ function grafica(c, j, x, y, placa, { nombre = true } = {}) {
     c.fill();
     c.restore();
     if (im) {
-        const lado = 2 * R * IMAGEN;
+        const lado = ladoDe(j.foto);
         c.drawImage(im, x - lado / 2, y - lado / 2, lado, lado);
     } else {
         c.save();

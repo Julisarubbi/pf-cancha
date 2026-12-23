@@ -40,6 +40,13 @@ elige cuál va en el círculo («En el círculo») y los rivales se tocan en ord
 (`palabras`): MEJOR a la derecha y PEOR a la izquierda, igual que MÁS GRANDE y MÁS CHICO. Los colores de la barra salen
 de la gráfica del círculo (el color con más presencia que no sea blanco ni gris) o se eligen a mano. Guarda lo suyo
 aparte, en `mejor` adentro de `pfc:escala`. En la cancha, `#/escala/mejor`; en «Editar un video», `#/editar/escala-mejor`.
+Las gráficas se arman ahí mismo (PF, 23/12/2026: «que yo las pueda ajustar y agregar desde acá y no necesariamente desde el
+taller»; `js/armar-grafica.js`, `#/escala/mejor/grafica/<cuál>`): la foto en su círculo (subida o de la biblioteca del taller, se
+acomoda con lo mismo del 11 ideal), el aro con el color del equipo, que sale solo del nombre («Racing 2001»), y el nombre abajo, en
+una placa como la del Mano a mano. El nombre se pone y se saca: en cada una, en todos los rivales o en la ronda (`placa`, sus
+colores; sin `placa`, la gráfica va tal cual). Un PNG ya hecho (un círculo sin fondo) entra como está. También se pueden subir
+varias juntas o escribir los nombres. La placa termina justo donde termina el círculo y, en la barra, va más grande en
+proporción y con una línea blanca, para que se lea (`js/grafica-nombre.js`). La foto entera queda en `entera:escala:<id>`.
 
 **Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
 50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias.js`, su
@@ -1197,7 +1204,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (tiempos, placa, escudos con bordes para la clave cromática). `js/placas.js`: los colores de cada país y las
   palabras. `js/categorias-video.js`: Grande, Mediano, Chico. `js/categorias.js`: Grande, Mediano, Chico desde el
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
-  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
+  gráficas. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/grafica-nombre.js` y `js/armar-grafica.js`: las gráficas en círculo de Mejor o peor, cómo se dibujan y la pantalla para armarlas. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y

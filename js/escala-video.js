@@ -22,6 +22,7 @@
 import { MAGENTA, ANCHO, ALTO, T, seg, CX, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves, xPresentacion, bloque } from './motor-magenta.js';
 import { tiempos, cuantosPasan, presentacionQuePasa } from './categorias-video.js';
 import { placaDe, luminancia } from './placas.js';
+import { conSuNombre } from './grafica-nombre.js';
 
 export { tiempos, cuantosPasan, presentacionQuePasa };
 export { minimoRespuesta, maximoRespuesta, limitesAparece, apareceDe, limitesPresentacion, inicioVideo } from './categorias-video.js';
@@ -322,6 +323,9 @@ export async function prepararEscala(r) {
 }
 
 // ---------- Dibujar ----------
+// «Mejor o peor», las armadas en PF Cancha (it.placa): con el nombre abajo, más grande en proporción cuando están chiquitas en
+// la barra (js/grafica-nombre.js). `k` agranda el lugar: la imagen trae aire alrededor del círculo. Las demás van tal cual.
+const gr = (it, modo) => conSuNombre(imagen(it?.src), it ?? {}, modo);
 const ENTRA = 13; // cuadros: el rival entra seco, de derecha a izquierda (como en los videos de PF)
 const lado = (cat) => (cat === 0 ? 'der' : cat === 2 ? 'izq' : 'igu');
 // Cómo está la barra en el segundo t: con los que ya llegaron (A) y con los que vienen volando (B), y entre una y otra.
@@ -373,8 +377,12 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
     dibujarPalabra(c, S, liso, palabras[2], L.x0 + 24, base, 'left');
     dibujarPalabra(c, S, liso, palabras[0], L.x1 - 24, base, 'right');
     const volando = new Set(vuelan.map((v) => v.k));
-    for (const [k, p] of L.pos) if (!volando.has(k)) dibujarAdentro(c, S, imagen(r.items[k]?.src), p.x, p.y, p.d);
-    dibujarAdentro(c, S, imagen(r.propio?.src), L.cb, L.by, L.rb * 1.5, true);
+    for (const [k, p] of L.pos) if (!volando.has(k)) {
+        const g = gr(r.items[k], 'barra');
+        dibujarAdentro(c, S, g.im, p.x, p.y, p.d * g.k);
+    }
+    const medio = gr(r.propio, 'centro');
+    dibujarAdentro(c, S, medio.im, L.cb, L.by, L.rb * 1.5 * medio.k, medio.k === 1);
     // El rival de turno, abajo de la barra: entra de derecha a izquierda y espera la respuesta.
     const ti = tiempos(r);
     const yc = debajo(L);
@@ -384,20 +392,31 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
         if (!Number.isFinite(ti.entra[k]) || t < ti.entra[k]) return;
         const f = (t - ti.entra[k]) * 60;
         const p = k === 0 ? suave(tramo(f, 0, T.mover)) : frena(tramo(f, 0, ENTRA));
-        dibujarSuelto(c, S, imagen(it.src), E.derecha + (CX - E.derecha) * p, yc, GR, p >= 1);
+        const g = gr(it, 'grande');
+        dibujarSuelto(c, S, g.im, E.derecha + (CX - E.derecha) * p, yc, GR * g.k, p >= 1);
     });
     // El que contestó: de abajo, grande, a su lugar en la barra.
     for (const v of vuelan) {
         const p = B.pos.get(v.k);
         if (!p) continue;
-        const y0 = debajo(A);
-        dibujarSuelto(c, S, imagen(r.items[v.k]?.src), mezcla(CX, p.x, v.q), mezcla(y0, p.y, v.q), mezcla(GR, p.d, v.q), false);
+        const y0 = debajo(A), g = gr(r.items[v.k], 'grande'), x = mezcla(CX, p.x, v.q), y = mezcla(y0, p.y, v.q), d = mezcla(GR, p.d, v.q);
+        dibujarSuelto(c, S, g.im, x, y, d * g.k, false);
+        if (g.k !== 1) {
+            // Su nombre va creciendo hasta el tamaño que tiene en la barra.
+            const b = gr(r.items[v.k], 'barra');
+            c.save();
+            c.globalAlpha *= suave(v.q);
+            dibujarSuelto(c, S, b.im, x, y, d * b.k, false);
+            c.restore();
+        }
     }
     // La presentación: pasan por donde va el rival.
     const f0 = (t - ti.desde) * 60;
     presentacionQuePasa(r).forEach((src, k) => {
         const px = xPresentacion(k, f0, E);
-        if (px !== null && t >= ti.desde) dibujarSuelto(c, S, imagen(src), px, yc, GR, true);
+        if (px === null || t < ti.desde) return;
+        const g = gr(r.items.find((it) => it.src === src) ?? { src }, 'grande');
+        dibujarSuelto(c, S, g.im, px, yc, GR * g.k, true);
     });
     c.restore();
     bordesSuaves(false);

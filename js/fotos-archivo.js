@@ -6,6 +6,8 @@
 // Lo que llega lo pudo armar cualquiera: antes de guardarlo se revisa campo por campo y se deja solo lo que tiene la
 // forma de una foto (un nombre, imágenes data:image/… y si es solo el nombre).
 
+import { aroLimpio } from './dibujos-aro.js';
+
 export const FORMATO_FOTOS = 'pf-cancha-fotos';
 const VERSION = 1;
 // Los formatos que suben fotos, con su nombre para los avisos.
@@ -20,6 +22,10 @@ export const DE_QUIEN = {
 const IMAGEN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const CAMPOS = ['foto', 'foto2', 'foto3', 'foto4', 'foto5'];
 const MAX = 500;
+// «Mejor o peor» (js/grafica-nombre.js): los colores de la placa con el nombre y el aro.
+const HEX = /^#[0-9a-f]{6}$/i;
+const placaBien = (p) => (p && ['fondo', 'letra', 'sombra'].every((k) => HEX.test(p[k] ?? '')) ? { placa: { fondo: p.fondo, letra: p.letra, sombra: p.sombra } } : {});
+const aroBien = (a) => (aroLimpio(a) ? { aro: aroLimpio(a) } : {});
 
 // ---------- Armar el archivo ----------
 // `lista`: [{ nombre, foto, foto2?, …, sinFoto? }], en el orden en que se subieron.
@@ -33,7 +39,7 @@ export function archivoDeFotos(prefijo, lista, nombre) {
             const una = { nombre: f.nombre };
             for (const c of CAMPOS) if (typeof f[c] === 'string' && f[c]) una[c] = f[c];
             if (f.sinFoto) una.sinFoto = true;
-            return una;
+            return Object.assign(una, placaBien(f.placa), aroBien(f.aro));
         })
     };
     return new File([JSON.stringify(datos)], nombre, { type: 'application/json' });
@@ -58,7 +64,7 @@ export function leerFotos(textoArchivo) {
         const una = { nombre };
         for (const c of CAMPOS) if (typeof f[c] === 'string' && IMAGEN.test(f[c])) una[c] = f[c];
         if (f.sinFoto === true) una.sinFoto = true;
-        fotos.push(una);
+        fotos.push(Object.assign(una, placaBien(f.placa), aroBien(f.aro)));
     }
     if (!fotos.length) throw new Error('Este archivo no tiene ninguna foto.');
     return { prefijo: datos.prefijo, fotos };
