@@ -39,7 +39,7 @@ import * as ARMA from './arma-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
-import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
+import { dibujarIdealVideo, VISTA_IDEAL, SALIDA_IDEAL, ENCUADRE_IDEAL, minimoIdeal, alejaIdeal, todosIdeal, tiemposIdeal, repasosIdeal, cierraParte, ENTRA as ENTRA_IDEAL, ZOOM as ZOOM_IDEAL, MIN as MIN_IDEAL, QUEDA as QUEDA_IDEAL, PASA as PASA_IDEAL, ALEJA as ALEJA_IDEAL } from './ideal-video.js';
 import { prepararSvsq, dibujarSvsq, SALIDA_SVSQ, ENCUADRE_SVSQ, tiemposSvsq, presentacionSvsq, eventosSvsq, puedenPasarSvsq, listaPresentacionSvsq, ESPERA as ESPERA_SVSQ, MINIMO as MINIMO_SVSQ } from './svsq-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import * as GR from './grilla-video.js';
@@ -526,6 +526,58 @@ const ZOOM_DEL_IDEAL = {
     aca: 'Que se acerque en el cursor',
     volver: 'Que vaya sola'
 };
+// «Pasa al que sigue» (a.pasa, en cada respuesta; PF, 23/12/2026): cuándo la cámara deja a ese jugador. En la última, con
+// todos dichos, es cuándo se aleja.
+const estanTodos = (r) => r.aciertos.length >= todosIdeal(r).length;
+const ultimaDelIdeal = (r, k) => k === r.aciertos.length - 1;
+const PASA_DEL_IDEAL = {
+    que: 'pasa',
+    rotulo: 'Pasa',
+    nota: 'al que sigue',
+    tiene: (r, k) => !ultimaDelIdeal(r, k) || !estanTodos(r),
+    // El viaje que sale después de que apareció este.
+    tiempo: (r, k) => {
+        const T = tiemposIdeal(r), i = T.findIndex((x) => x.k === r.aciertos[k]?.k && Number.isFinite(x.m));
+        return T[i + 1]?.sale;
+    },
+    limites: (r, k) => {
+        const min = r.aciertos[k].momento + QUEDA_IDEAL, sigue = r.aciertos[k + 1];
+        return [min, Math.max(min, sigue ? sigue.momento - PASA_IDEAL - MIN_IDEAL : Number.isFinite(r.fin) ? r.fin : Infinity)];
+    },
+    elegido: (r, k) => Number.isFinite(r.aciertos[k]?.pasa),
+    nada: 'se queda en él',
+    solo: () => 'sola, justo antes de que lo diga',
+    aca: 'Que pase en el cursor',
+    volver: 'Que pase sola'
+};
+// «Repaso» (a.repaso; PF, 23/12/2026): la cámara se abre y muestra cómo quedó esa parte. En el último de cada una (la defensa,
+// el mediocampo, la delantera), o donde se haya marcado.
+const REPASO_DEL_IDEAL = {
+    que: 'repaso',
+    rotulo: 'Repaso',
+    tiene: (r, k) => !(ultimaDelIdeal(r, k) && estanTodos(r)) && (Number.isFinite(r.aciertos[k]?.repaso) || cierraParte(r, new Set(r.aciertos.slice(0, k).map((a) => a.k)), r.aciertos[k]?.k)),
+    tiempo: (r, k) => repasosIdeal(r).find((x) => x.k === r.aciertos[k]?.k)?.sale ?? r.aciertos[k]?.repaso,
+    limites: (r, k) => {
+        const T = tiemposIdeal(r), i = T.findIndex((x) => x.k === r.aciertos[k]?.k && Number.isFinite(x.m)), min = r.aciertos[k].momento + QUEDA_IDEAL;
+        return [min, Math.max(min, Math.min(T[i + 1]?.sale ?? Infinity, alejaIdeal(r)) - 1)];
+    },
+    elegido: (r, k) => Number.isFinite(r.aciertos[k]?.repaso),
+    nada: 'no va: no hay tiempo o está apagado',
+    solo: () => 'solo, antes de pasar al otro',
+    aca: 'Que repase en el cursor',
+    volver: 'Que salga solo'
+};
+const SE_ALEJA_DEL_IDEAL = {
+    que: 'pasa',
+    rotulo: 'Se aleja',
+    tiene: (r, k) => ultimaDelIdeal(r, k) && estanTodos(r),
+    tiempo: (r) => alejaIdeal(r),
+    limites: (r, k) => [r.aciertos[k].momento + QUEDA_IDEAL, Infinity],
+    elegido: (r, k) => Number.isFinite(r.aciertos[k]?.pasa),
+    solo: () => 'sola, enseguida',
+    aca: 'Que se aleje en el cursor',
+    volver: 'Que se aleje sola'
+};
 const ideal = {
     titulo: '11 ideal',
     tituloDe: (r) => `11 ideal${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
@@ -557,7 +609,13 @@ const ideal = {
         return [min, sigue ? Math.max(min, sigue.momento - QUEDA_IDEAL - PASA_IDEAL - MIN_IDEAL) : Infinity];
     },
     inicio: (r) => r.entra ?? 0,
-    extras: [APARECE_IDEAL, ZOOM_DEL_IDEAL, TERMINA],
+    final: {
+        titulo: 'Los repasos',
+        lista: [{ id: 'si', texto: 'Con repasos' }, { id: 'no', texto: 'Solo los que marco' }],
+        de: (r) => (r.repasos === false ? 'no' : 'si'),
+        cambio: (id) => ({ repasos: id === 'si' })
+    },
+    extras: [APARECE_IDEAL, ZOOM_DEL_IDEAL, REPASO_DEL_IDEAL, PASA_DEL_IDEAL, SE_ALEJA_DEL_IDEAL, TERMINA],
     aspecto: { de: deOnce, trae: 'Trae el equipo con su color, la letra, lo que dice el cartel y, si la formación es la misma, los nombres y las fotos como están ahora en la edición. Las marcas no se tocan.' },
     fotos: false
 };

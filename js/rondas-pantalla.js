@@ -1014,7 +1014,7 @@ function apareceAca() {
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
 // Vuelven las marcas, quién ganó, la presentación, la flecha y los ajustes. No vuelven las fotos cambiadas: al cambiar
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
-const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
+const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
     'equipos', 'duelos', 'items', 'titulo', 'partido', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
@@ -1787,7 +1787,7 @@ function pintarDetalle() {
     const filas = [{ t: a.momento, html: fila(juego.rotuloMarca?.(r, a) ?? 'Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];
     for (const ex of extrasDe(juego)) {
         if (ex.tiene(r, m.sel)) {
-            const elegido = ex.elegido(r, m.sel), t = ex.tiempo(r, m.sel), sin = !elegido && ex.nada;
+            const elegido = ex.elegido(r, m.sel), t = ex.tiempo(r, m.sel), sin = !elegido && ex.nada && !(ex.solo && Number.isFinite(t)); // con las dos: `nada`, si todavía no tiene momento
             filas.push({
                 t: sin || !Number.isFinite(t) ? Infinity : t,
                 html: fila(ex.rotulo, sin ? `<small>${esc(ex.nada)}</small>` : `${seg(t)}${elegido || !ex.solo ? '' : `<small class="abajo">${esc(ex.solo(r, m.sel))}</small>`}${ex.nota ? `<small class="abajo">${esc(ex.nota)}</small>` : ''}`,

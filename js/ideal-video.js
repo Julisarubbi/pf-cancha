@@ -12,8 +12,9 @@
 //
 // La ronda trae: formacion, conDT, titulo (lo que dice el cartel: «MI 11 IDEAL»), equipos [{ nombre, anio, tipo, img,
 // color, letra? }] (uno), duelos [{ a: { nombre, foto } }] (uno por lugar, en el orden de la formación; después el DT, si va,
-// y después los suplentes: `suplentes`, cuántos son), aciertos [{ k, momento }] (k: el lugar, en el orden en que los
-// dijo), entra (cuándo aparece la cancha), zoom (cuándo se acerca la cámara al primero, si se marcó), zoomLibre (las rondas
+// y después los suplentes: `suplentes`, cuántos son), aciertos [{ k, momento, pasa?, repaso? }] (k: el lugar, en el orden en que
+// los dijo; pasa: cuándo la cámara lo deja para ir al que sigue; repaso: cuándo se abre para mostrar cómo quedó esa parte; los
+// dos, si se marcaron), repasos (false: sin los que salen solos), entra (cuándo aparece la cancha), zoom (cuándo se acerca la cámara al primero, si se marcó), zoomLibre (las rondas
 // desde el 23/12/2026: la cancha queda entera hasta el zoom) y fin (si terminó antes de decirlos todos).
 
 import { MAGENTA } from './motor-magenta.js';
@@ -54,9 +55,10 @@ export function esperaIdeal(r, dichos) {
 // La cancha queda entera hasta que se marca el acercamiento (r.zoom; PF, 23/12/2026: «tiene que arrancar normal… yo digo
 // cuándo»); si no se marcó, la cámara sale sola, a tiempo para llegar AIRE antes de que diga al primero. Las rondas de antes
 // (sin zoomLibre) siguen como estaban: ENTRA después de aparecer. Al primero llega en ZOOM. En cada puesto la cámara llega y se queda hasta que el
-// hincha lo dice (al menos MIN después de llegar); el jugador aparece, se queda QUEDA y la cámara pasa al siguiente en
-// PASA. Después del último (o de TERMINAR) se aleja en ALEJA. Si nombra a uno que no se esperaba (un suplente), la cámara
-// sale para ahí justo a tiempo, y después sigue con el que esperaba.
+// hincha lo dice (al menos MIN después de llegar); el jugador aparece y la cámara se queda con él mientras se habla de él (PF,
+// 23/12/2026: «habla casi 8 segundos sobre Muslera y ya no está más»): sale para el que sigue justo a tiempo (llega AIRE antes
+// de que lo diga) o donde se marcó (a.pasa), nunca antes de QUEDA, y tarda PASA. Después del último (o de TERMINAR) se aleja en
+// ALEJA. En la cancha, mientras se juega (r.enVivo), no se sabe cuándo va a decir al que sigue: ahí va enseguida y espera.
 export const ENTRA = 0.8, ZOOM = 0.8, MIN = 0.3, QUEDA = 0.45, PASA = 0.6, ALEJA = 1;
 const AIRE = 0.5;
 const Z = 2.1;
@@ -84,7 +86,7 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
     const todos = new Set(todosIdeal(r));
     const dichos = new Set();
     const out = [];
-    let ultimo;
+    let ultimo, deja; // cuándo apareció el último, y cuándo se marcó que la cámara lo deja
     const enOrden = [...(marcas ?? [])].filter((a) => todos.has(a.k)).sort((x, y) => x.momento - y.momento);
     const primero = enOrden[0]?.momento;
     for (const a of enOrden) {
@@ -92,10 +94,14 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
         const espera = esperaIdeal(r, dichos);
         const { sale, viaje } = saleDesde(r, ultimo, primero);
         const m = Math.max(a.momento, sale + viaje + MIN);
-        if (espera === a.k) out.push({ k: a.k, sale, viaje, llega: sale + viaje, m });
+        // Justo a tiempo, o cuando se marcó.
+        const tarde = m - MIN - PASA;
+        if (ultimo !== undefined && !r.enVivo) {
+            const s = Math.max(sale, Math.min(tarde, deja ?? tarde - AIRE));
+            out.push({ k: a.k, sale: s, viaje: PASA, llega: s + PASA, m });
+        } else if (espera === a.k) out.push({ k: a.k, sale, viaje, llega: sale + viaje, m });
         else {
-            // Justo a tiempo. Si da para llegar antes al que se esperaba y verlo un momento, pasa por ahí.
-            const tarde = m - MIN - PASA;
+            // Si da para llegar antes al que se esperaba y verlo un momento, pasa por ahí.
             const pasa = espera !== null && tarde >= sale + viaje + 0.3;
             if (pasa) out.push({ k: espera, sale, viaje, llega: sale + viaje, m: Infinity, paso: true });
             const v = pasa || tarde >= sale ? PASA : viaje;
@@ -104,20 +110,59 @@ export function tiemposIdeal(r, marcas = r.aciertos) {
         }
         dichos.add(a.k);
         ultimo = m;
+        deja = Number.isFinite(a.pasa) ? a.pasa : undefined;
     }
     const espera = esperaIdeal(r, dichos);
     if (espera !== null) {
-        const { sale, viaje } = saleDesde(r, ultimo);
+        let { sale, viaje } = saleDesde(r, ultimo);
+        // Con el último se queda hasta que diga a otro, si no se marcó que pase.
+        if (ultimo !== undefined && !r.enVivo) sale = deja === undefined ? Infinity : Math.max(sale, deja);
         out.push({ k: espera, sale, viaje, llega: sale + viaje, m: Infinity });
     }
     return out;
 }
-// Cuándo empieza a alejarse la cámara: después del último dicho, o en `fin` si terminó antes.
+// Cuándo empieza a alejarse la cámara: después del último dicho (o cuando se marcó, en su `pasa`), o en `fin` si terminó antes.
 export function alejaIdeal(r, marcas = r.aciertos) {
     const dichos = tiemposIdeal(r, marcas).filter((x) => Number.isFinite(x.m));
     const total = todosIdeal(r).length;
-    if (dichos.length === total && total) return dichos.at(-1).m + QUEDA + 0.3;
+    if (dichos.length === total && total) {
+        const { k, m } = dichos.at(-1), pasa = (marcas ?? []).find((a) => a.k === k)?.pasa;
+        return Number.isFinite(pasa) ? Math.max(pasa, m + QUEDA) : m + QUEDA + 0.3;
+    }
     return Number.isFinite(r.fin) ? Math.max(r.fin, (r.entra ?? 0) + ENTRA) : Infinity;
+}
+
+// ---------- Los repasos (PF, 23/12/2026: «antes de pasar al mediocampo se podría repasar cómo quedó la defensa») ----------
+// Cuando nombró al último de una parte, la cámara se abre y la muestra: el arquero con la defensa, el mediocampo (con el
+// volante y el enganche) y, con la delantera, la cancha entera. Sale sola antes de pasar al que sigue, si da el tiempo: HABLA
+// con el último, REPASA para abrirse y al menos 1 segundo para verla (VISTA, si sobra). O donde se marcó (a.repaso), en
+// cualquier jugador. Devuelve [{ k, sale, viaje, ks }]: después de quién, cuándo, cuánto tarda y a quiénes muestra (null: la
+// cancha entera).
+const HABLA = 1.2, REPASA = 0.7, VISTA = 1.7;
+const parteDe = (puesto) => (!puesto || puesto === 'DT' ? null : puesto === 'ARQ' || puesto === 'DEF' ? 0 : puesto === 'DEL' ? 2 : 1);
+const deLaParte = (r, parte) => lugaresDe(r).flatMap((l, k) => (parteDe(l.puesto) === parte ? [k] : []));
+export const cierraParte = (r, dichos, k) => {
+    const parte = parteDe(lugaresDe(r)[k]?.puesto);
+    return parte !== null && deLaParte(r, parte).every((x) => x === k || dichos.has(x));
+};
+export function repasosIdeal(r, marcas = r.aciertos, T = tiemposIdeal(r, marcas)) {
+    if (r.enVivo) return [];
+    const out = [], dichos = new Set(), aleja = alejaIdeal(r, marcas), total = todosIdeal(r).length;
+    T.forEach((x, i) => {
+        if (!Number.isFinite(x.m)) return;
+        dichos.add(x.k);
+        const marcado = (marcas ?? []).find((a) => a.k === x.k)?.repaso, sigue = T[i + 1]?.sale ?? Infinity, hasta = Math.min(sigue, aleja);
+        let sale;
+        if (Number.isFinite(marcado)) sale = Math.max(x.m + QUEDA, marcado);
+        else {
+            if (r.repasos === false || dichos.size === total || !Number.isFinite(sigue) || sigue > aleja || !cierraParte(r, dichos, x.k)) return;
+            sale = Math.max(x.m + HABLA, sigue - REPASA - VISTA);
+            if (sigue - sale < REPASA + 1) return;
+        }
+        const viaje = Math.min(REPASA, hasta - sale), parte = parteDe(lugaresDe(r)[x.k]?.puesto);
+        if (viaje >= 0.3) out.push({ k: x.k, sale, viaje, ks: parte === 0 || parte === 1 ? deLaParte(r, parte) : null });
+    });
+    return out;
 }
 
 // ---------- Los suplentes, abajo a la izquierda ----------
@@ -150,22 +195,38 @@ export function fichasSuplentes(r) {
 // cancha (así la cancha llena siempre su lugar).
 const C0 = { x: 540, y: 1100, z: 1 };
 const mezclar = (a, b, q) => (q >= 1 ? b : { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, z: a.z + (b.z - a.z) * q });
-function camara(t, K, T, aleja, chico) {
-    const foco = (i) => {
-        const p = K[T[i].k];
-        return { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
-    };
-    let cam;
-    if (!T.length || t < T[0].sale || aleja <= T[0].sale) cam = C0; // sin nadie dicho, puede terminar antes de acercarse
-    else if (t >= aleja) cam = mezclar(foco(T.length - 1), C0, eio(av(t, aleja, ALEJA)));
-    else {
-        let i = T.length - 1;
-        while (i > 0 && t < T[i].sale) i--;
-        cam = mezclar(i ? foco(i - 1) : C0, foco(i), eio(av(t, T[i].sale, T[i].viaje)));
-    }
-    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const adentro = (cam) => {
     const libre = 520 - 520 / cam.z;
     return { z: cam.z, x: lim(cam.x, 540 - libre, 540 + libre), y: lim(cam.y, E.yt + (C0.y - E.yt) / cam.z, E.yb - (E.yb - C0.y) / cam.z) };
+};
+// Lo más cerca que se puede estar viendo enteros a todos estos (con sus nombres), adentro de la forma de la cancha.
+const arribaMedio = E.Wb / (1 + E.d) / 2;
+function encuadreDeVarios(ps) {
+    const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x)), y0 = Math.min(...ps.map((p) => p.y - p.r)), y1 = Math.max(...ps.map((p) => p.y + p.r * 1.12));
+    for (let z = 1.6; z > 1; z -= 0.02) {
+        const cam = adentro({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z });
+        const entra = (x, y) => {
+            const sx = C0.x + (x - cam.x) * z, sy = C0.y + (y - cam.y) * z, q = (sy - E.yt) / (E.yb - E.yt);
+            return sy >= E.yt + 4 && sy <= E.yb + 12 && Math.abs(sx - E.cx) <= arribaMedio + (E.Wb / 2 - arribaMedio) * q;
+        };
+        if (ps.every((p) => [-1, 1].every((l) => entra(p.x + l * p.r * 1.06, p.y - p.r * 0.5) && entra(p.x + l * p.r * 1.06, p.y + p.r * 1.12)) && entra(p.x, p.y - p.r))) return cam;
+    }
+    return C0;
+}
+// Las paradas de la cámara, en orden: cada jugador y cada repaso.
+function camara(t, K, T, repasos, aleja, chico) {
+    const deUno = (k) => {
+        const p = K[k];
+        return { x: p.x, y: p.y + p.r * 0.25, z: Z * (chico && p.r < chico ? Math.min(1.6, chico / p.r) : 1) };
+    };
+    const paradas = [...T.map((x) => ({ ...x, foco: () => deUno(x.k) })), ...repasos.map((x) => ({ ...x, foco: () => (x.ks ? encuadreDeVarios(x.ks.map((k) => K[k])) : C0) }))].sort((a, b) => a.sale - b.sale);
+    // Dónde está en el momento q, si la última parada es la i: sale de donde haya quedado, aunque no hubiera llegado.
+    const en = (i, q) => (i < 0 ? C0 : mezclar(en(i - 1, paradas[i].sale), paradas[i].foco(), eio(av(q, paradas[i].sale, paradas[i].viaje))));
+    let i = paradas.length - 1;
+    while (i >= 0 && Math.min(t, aleja) < paradas[i].sale) i--;
+    const cam = t < aleja ? en(i, t) : mezclar(en(i, aleja), C0, eio(av(t, aleja, ALEJA)));
+    return adentro(cam);
 }
 
 // ---------- El cartel: la insignia, «MI 11 IDEAL» y el equipo, con la raya de su color ----------
@@ -238,7 +299,8 @@ function escena(c, t, r, marcas) {
     const K = [...once, ...banco];
     const T = tiemposIdeal(r, marcas);
     const aleja = alejaIdeal(r, marcas);
-    const cam = camara(t, K, T, aleja, banco.length ? fichasDe({ ...r, conDT: true }).at(-1).r : 0);
+    const repasos = repasosIdeal(r, marcas, T);
+    const cam = camara(t, K, T, repasos, aleja, banco.length ? fichasDe({ ...r, conDT: true }).at(-1).r : 0);
     const eq = r.equipos?.[0] ?? null;
     const esDT = (k) => Boolean(r.conDT) && k === once.length - 1;
     const esSup = (k) => k >= once.length;
@@ -277,12 +339,21 @@ function escena(c, t, r, marcas) {
     borde(1);
     // Las fichas, adentro de la cancha mientras la cámara está cerca; con la cancha entera (la cámara lejos), se pueden
     // salir un poco por abajo y por los costados, así no se cortan los nombres de los de atrás ni el DT.
-    const cerca = Math.max(0, Math.min(1, (cam.z - 1) / (Z - 1)));
-    const suelto = 1 - cerca;
+    // Apenas se acerca se cortan en la línea; abajo queda un poquito, para el nombre del arquero en el repaso de la defensa.
+    const suelto = Math.max(0, 1 - (cam.z - 1) / 0.15), abajo = Math.max(0.2 * suelto, cam.z < 1.7 ? 0.03 : 0);
     // El lugar del DT, todavía vacío: aparece cuando la cámara sale para ahí y, si terminó sin nombrarlo, se va.
     const saleDT = (k) => T.find((x) => x.k === k)?.sale ?? Infinity;
+    // En un repaso, los de esa parte laten uno atrás del otro y los demás quedan más apagados.
+    const rep = repasos.filter((x) => x.ks && t >= x.sale).at(-1);
+    const seVa = rep ? Math.min(aleja, ...T.filter((x) => x.sale > rep.sale).map((x) => x.sale)) : 0;
+    const deLejos = rep ? av(t, rep.sale, rep.viaje) * (1 - av(t, seVa, 0.4)) : 0;
+    const late = (k) => {
+        const i = deLejos > 0 ? rep.ks.indexOf(k) : -1;
+        return i < 0 ? 0 : Math.sin(Math.PI * av(t, rep.sale + rep.viaje * 0.6 + i * 0.13, 0.5));
+    };
+    const apaga = (k, cuanto) => (deLejos > 0 && !rep.ks.includes(k) ? 1 - cuanto * deLejos : 1);
     c.save();
-    quad(c, -1 - 0.12 * suelto, -0.2 * suelto, 1 + 0.12 * suelto, 1);
+    quad(c, -1 - 0.12 * suelto, -abajo, 1 + 0.12 * suelto, 1);
     c.clip();
     conCamara();
     for (let k = 0; k < Math.min(K.length, (r.duelos ?? []).length); k++) {
@@ -290,13 +361,13 @@ function escena(c, t, r, marcas) {
         const m = dicho.get(k);
         if (m === undefined || t < m) {
             if (esSup(k)) continue; // un suplente no se ve hasta que lo nombra
-            ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k), alfa: esDT(k) ? av(t, saleDT(k), 0.3) * (1 - av(t, aleja, 0.3)) : 1 });
+            ficha(c, p.x, p.y, p.r * 0.8, null, null, { dt: esDT(k), alfa: esDT(k) ? av(t, saleDT(k), 0.3) * (1 - av(t, aleja, 0.3)) : apaga(k, 0.65) });
             continue;
         }
         // Lo dijo: aparece con un salto, brilla y sale su nombre.
         const q = av(t, m, 0.45);
-        const s = 0.55 + 0.45 * atras(q);
-        ficha(c, p.x, p.y, p.r * s, r.duelos[k]?.a, eq, { tam: p.tam, py: p.y + p.r * s * 0.86, brillo: 1 - av(t, m, 0.9), nombreAlfa: av(t, m + 0.15, 0.3), dt: esDT(k), sup: esSup(k), tope: p.tope });
+        const l = late(k), s = (0.55 + 0.45 * atras(q)) * (1 + 0.08 * l);
+        ficha(c, p.x, p.y, p.r * s, r.duelos[k]?.a, eq, { tam: p.tam, py: p.y + p.r * s * 0.86, brillo: Math.max(1 - av(t, m, 0.9), l * 0.8), alfa: apaga(k, 0.45), nombreAlfa: av(t, m + 0.15, 0.3), dt: esDT(k), sup: esSup(k), tope: p.tope });
     }
     c.restore();
     encabezado(c, r);

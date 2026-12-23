@@ -770,7 +770,7 @@ export function salirDePanYQueso() {
 const anotacionNueva = () => ({ elegidos: [], fin: 0, ronda: null, zoom: 0, zoomSolo: false });
 
 function jugar(app, ed) {
-    const g = { ed, base: rondaDe(ed, new Map()), anota: anotacionNueva(), t0: performance.now(), listo: false, efectos: null };
+    const g = { ed, base: { ...rondaDe(ed, new Map()), enVivo: true }, anota: anotacionNueva(), t0: performance.now(), listo: false, efectos: null };
     juego = g;
     if (conMicrofono()) {
         prenderMicrofono();
@@ -805,7 +805,7 @@ function jugar(app, ed) {
     fotosDe(ed.id)
         .catch(() => new Map())
         .then((fotos) => {
-            g.base = rondaDe(ed, fotos);
+            g.base = { ...rondaDe(ed, fotos), enVivo: true };
             return prepararPanYQueso(g.base).catch(() => {});
         })
         .then(() => {
@@ -990,7 +990,8 @@ function guardarLaRonda(g) {
     const p = pistaActual();
     const fecha = p?.fecha ?? Date.now();
     const entra = Math.max(0, seg(g.t0));
-    const base = { ...g.base, entra, ...(a.zoom && !a.zoomSolo ? { zoom: Math.max(0, seg(a.zoom)) } : {}) };
+    const { enVivo, ...deLaRonda } = g.base; // en la ronda guardada ya se sabe cuándo dijo a cada uno
+    const base = { ...deLaRonda, entra, ...(a.zoom && !a.zoomSolo ? { zoom: Math.max(0, seg(a.zoom)) } : {}) };
     // Cada elección, cuando el hincha lo dijo (el toque, menos lo que tarda el dedo), pero nunca antes de que se vea
     // su duelo.
     const marcas = a.elegidos.map((x) => {
@@ -1072,50 +1073,85 @@ async function cargarVideo(app, ed) {
             return { va, suplentes: quedan.filter((x) => esSuplente(x.q)) };
         };
         const marcar = (x, ctx) => x && ctx.marcar({ q: x.q });
+        // La cámara (PF, 23/12/2026), dos marcas más, que se corren y se deshacen como las otras: { camara: 'sigue' }, va al
+        // que sigue (antes del primero, es el zoom), y { camara: 'repaso' }, se abre y muestra cómo quedó esa parte.
+        const deCamara = (m) => m?.d?.camara;
+        const nombrado = (ctx) => ctx.marcas.filter((m) => !deCamara(m) && m.momento <= ctx.t).at(-1);
+        const moverCamara = (que, ctx) => {
+            const u = nombrado(ctx);
+            if (que === 'repaso' && !u) return ctx.avisar('El repaso va después de que nombra a alguien.');
+            // Una de cada una por jugador: si ya estaba, se corre hasta acá.
+            const i = ctx.marcas.indexOf(u);
+            let j = i + 1;
+            while (j < ctx.marcas.length && deCamara(ctx.marcas[j])) j++;
+            const ya = ctx.marcas.slice(i + 1, j).find((m) => deCamara(m) === que);
+            if (ya) ctx.sacar(ya);
+            if (!ctx.marcar({ camara: que }) && ya) ctx.marcas.splice(i + 1, 0, ya), ctx.marcas.sort((x, y) => x.momento - y.momento);
+        };
+        const aQuien = (ctx) => {
+            const sigue = ctx.marcas.find((m) => !deCamara(m) && m.momento > ctx.t);
+            return (sigue ? quien(sigue.d.q) : botones(ctx.marcas).va)?.nombre ?? '';
+        };
         return abrirCargarVideo(app, {
             ...comun,
             lista,
             botones: [],
-            // La cancha está entera desde el principio del video (o desde que se marca) y se acerca donde se marca (PF, 23/12/2026).
+            // La cancha está entera desde el principio del video (o desde que se marca) y se acerca donde se marca, con ACERCAR en el panel.
             momentos: [
-                { id: 'zoom', texto: 'ACERCAR', tecla: 'Z', linea: 'se acerca', que: 'Cuándo empieza el zoom al primero. Si no lo marcás, se acerca sola justo antes de que lo diga' },
+                { id: 'zoom', oculto: true, texto: 'ACERCAR', linea: 'se acerca' },
                 { id: 'cancha', texto: 'APARECE LA CANCHA', tecla: 'A', linea: 'aparece la cancha', que: 'Si no lo marcás, está desde el principio del video' }
             ],
             // Su propio panel: LO DIJO, para el que va, y un botón por cada suplente, que se pueden decir en cualquier momento.
             libre: {
                 html: (ctx) => {
                     const { va, suplentes } = botones(ctx.marcas);
+                    const botonCamara = () => {
+                        const ya = nombrado(ctx), otro = aQuien(ctx);
+                        const [que, detalle] = !ya ? ['ACERCAR', otro ? `a ${otro}` : 'la cámara'] : otro ? ['PASAR', `a ${otro}`] : ['ALEJAR', 'la cancha entera'];
+                        return `<div class="cat-botones pyq-camaras"><button type="button" class="cat-categoria pyq-camara" data-camara="sigue"><kbd>Z</kbd>${que}<small>${esc(detalle)}</small></button><button type="button" class="cat-categoria pyq-camara" data-camara="repaso"${ya ? '' : ' disabled'}><kbd>R</kbd>REPASO<small>cómo va quedando</small></button></div>`;
+                    };
                     const boton = (x, texto, tecla, estilo) => `<button type="button" class="cat-categoria" data-dijo="${esc(x.q)}" style="${estilo}"><kbd>${tecla}</kbd>${texto}<small>${esc(x.nombre)}</small></button>`;
-                    return `<div class="cat-botones pyq-marcar">${va ? boton(va, 'LO DIJO', 1, `--club:${color};color:${letra};text-shadow:none`) : ''}${suplentes.map((x, i) => boton(x, 'SUPLENTE', i + 2, '--club:#1b2a21')).join('')}${va || suplentes.length ? '' : '<p class="cat-bloque-nota">Ya están todos. Tocá «Guardar y ajustar».</p>'}</div>`;
+                    return `<div class="cat-botones pyq-marcar">${va ? boton(va, 'LO DIJO', 1, `--club:${color};color:${letra};text-shadow:none`) : ''}${suplentes.map((x, i) => boton(x, 'SUPLENTE', i + 2, '--club:#1b2a21')).join('')}${va || suplentes.length ? '' : '<p class="cat-bloque-nota">Ya están todos. Tocá «Guardar y ajustar».</p>'}</div>${botonCamara()}`;
                 },
-                tocar: (e, ctx) => marcar(quien(e.target.closest('[data-dijo]')?.dataset.dijo), ctx),
+                tocar: (e, ctx) => (e.target.closest('[data-camara]') ? moverCamara(e.target.closest('[data-camara]').dataset.camara, ctx) : marcar(quien(e.target.closest('[data-dijo]')?.dataset.dijo), ctx)),
                 tecla: (k, ctx) => {
+                    const que = { z: 'sigue', r: 'repaso' }[k.toLowerCase()];
+                    if (que) return moverCamara(que, ctx), true;
                     const { va, suplentes } = botones(ctx.marcas);
                     const x = k === '1' ? va : suplentes[Number(k) - 2];
                     if (!/^[1-6]$/.test(k) || !x) return false;
                     marcar(x, ctx);
                     return true;
                 },
-                de: (m) => ({ texto: quien(m.d.q)?.nombre ?? '?', detalle: quien(m.d.q)?.detalle ?? '', color: esSuplente(m.d.q) ? '#FFFFFF' : color }),
-                sirve: (m) => Boolean(quien(m.d.q)),
+                de: (m) => (deCamara(m) ? { texto: deCamara(m) === 'repaso' ? 'repaso' : 'pasa', detalle: 'la cámara', color: '#ffd34d' } : { texto: quien(m.d.q)?.nombre ?? '?', detalle: quien(m.d.q)?.detalle ?? '', color: esSuplente(m.d.q) ? '#FFFFFF' : color }),
+                sirve: (m) => Boolean(deCamara(m)) || Boolean(quien(m.d.q)),
                 // Las de antes de los suplentes iban de a una, en el orden de la lista.
                 deAntes: (m) => (m.tipo === 'si' && lista[m.k] ? { q: lista[m.k].q } : null)
             },
             textos: {
-                bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado: arranca entera y se acerca donde tocás ACERCAR. Cada vez que el hincha nombra al del puesto que va, tocás LO DIJO. Después lo ajustás en Rondas y armás el video.',
+                bajada: 'Para un video que ya grabaste. Lo mirás con la cancha al lado: arranca entera y se acerca donde vos querés. Cada vez que el hincha nombra al del puesto que va, tocás LO DIJO: la cámara se queda con él hasta el que sigue y, al terminar cada parte, repasa cómo quedó. Después lo ajustás en Rondas y armás el video.',
                 nota: 'Son los puestos en el orden de la cámara: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros.',
-                paso1: `ACERCAR, cuando querés el zoom. Cuando nombra al que va, LO DIJO${banco.length ? '; si es un suplente, el suyo' : ''}; si termina antes, TERMINÓ`,
+                paso1: `Cuando nombra al que va, LO DIJO${banco.length ? '; si es un suplente, el suyo' : ''}. La cámara se queda con él y pasa sola al que sigue; si querés manejarla vos, los amarillos`,
                 va: (marcas) => {
                     const { va, suplentes } = botones(marcas);
                     return va ? `Ahora va: ${va.nombre}` : suplentes.length ? 'Falta el suplente' : 'Están todos';
                 },
-                teclas: `<kbd>Z</kbd> acercar · <kbd>1</kbd> lo dijo${banco.length ? ' · <kbd>2</kbd> el suplente' : ''}`,
+                teclas: `<kbd>Z</kbd> la cámara va al que sigue · <kbd>R</kbd> repaso · <kbd>1</kbd> lo dijo${banco.length ? ' · <kbd>2</kbd> el suplente' : ''}`,
                 sola: () => 'Si no la marcás, termina 3 s después del último'
             },
             ronda: ({ aciertos, final, momentos }) => {
-                const marcas = aciertos.filter((a) => quien(a.d.q)).map((a) => ({ k: indice(quien(a.d.q).q), cat: 0, toque: a.toque, momento: a.momento, movido: false }));
+                const marcas = [];
+                // El zoom de lo que se estaba marcando antes de que fuera una marca más.
+                const todas = [...aciertos, ...(Number.isFinite(momentos?.zoom) ? [{ d: { camara: 'sigue' }, momento: momentos.zoom }] : [])].sort((x, y) => x.momento - y.momento);
+                let zoom;
+                for (const a of todas) {
+                    const u = marcas.at(-1);
+                    if (deCamara(a) === 'repaso') u && (u.repaso ??= a.momento);
+                    else if (deCamara(a)) u ? (u.pasa ??= a.momento) : (zoom ??= a.momento);
+                    else if (quien(a.d.q)) marcas.push({ k: indice(quien(a.d.q).q), cat: 0, toque: a.toque, momento: a.momento, movido: false });
+                }
                 const primera = marcas.length ? Math.min(...marcas.map((x) => x.momento)) : Infinity;
-                const r = { ...base, entra: Math.max(0, Math.min(momentos?.cancha ?? 0, primera - antes)), ...(Number.isFinite(momentos?.zoom) ? { zoom: momentos.zoom } : {}) };
+                const r = { ...base, entra: Math.max(0, Math.min(momentos?.cancha ?? 0, primera - antes)), ...(Number.isFinite(zoom) ? { zoom } : {}) };
                 r.aciertos = momentosIdeal(r, marcas);
                 r.fin = r.aciertos.length === lista.length ? Math.max(final < 1e8 ? final : 0, finCompleto(r, r.aciertos)) : final;
                 return r;

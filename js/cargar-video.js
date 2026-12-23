@@ -33,11 +33,12 @@
 //                                        comprueba»). Cada marca es { momento, d }, con d lo que le dio el panel;
 //                                        de(m): { texto, color }; sirve(m): si una guardada todavía va; deAntes(m), si
 //                                        antes iba con `botones`: lo que es ahora una marca de aquellas. ctx: { t, marcas,
-//                                        marcar(d), avisar(texto), pintar() }. `lista` es solo la de arranque
+//                                        marcar(d), sacar(marca), avisar(texto), pintar() }. `lista` es solo la de arranque
 //   ancha: true                          en la compu, el panel de marcar más ancho que el tablero (los que tienen muchos
 //                                        para tocar: la formación), así entra todo sin bajar
 //   momentos: [{ id, texto, tecla, linea }]  botones de un solo momento cada uno (cuándo salen los suplentes); la ronda
-//                                        los recibe en `momentos`: { id: segundo }
+//                                        los recibe en `momentos`: { id: segundo }. Con `oculto`, sin botón: uno que ya
+//                                        no se marca, pero puede haber quedado en lo que se estaba haciendo
 //   cartel: { texto: { sale, seVa }, linea: { sale, seVa }, tecla, atajo, que, ...sus cuentas }  algo que se prende y se apaga las
 //                                        veces que se quiera (el cartel LED de la formación): un botón que dice lo que
 //                                        toca hacer en ese momento del video. En la línea de tiempo, una franja con sus
@@ -357,7 +358,7 @@ function marcarLibreV(d) {
     pintarMarcasV();
     return true;
 }
-const ctxLibreV = () => ({ t: cuadroV(), marcas: fv.marcas, marcar: marcarLibreV, avisar: avisarV, pintar: () => pintarLibreV() });
+const ctxLibreV = () => ({ t: cuadroV(), marcas: fv.marcas, marcar: marcarLibreV, sacar: (m) => (fv.marcas = fv.marcas.filter((x) => x !== m)), avisar: avisarV, pintar: () => pintarLibreV() });
 function pintarLibreV() {
     const caja = document.getElementById('fv-libre');
     if (!caja || !fv) return;
@@ -1073,7 +1074,7 @@ function pintarPantallaVideo() {
             : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}</button>`).join('')}</div>`}
         ${M.momentos?.length || M.cartel || M.termina || M.medio ? `<div class="fv-momentos">
           ${M.medio ? `<button class="ronda-chico cat-aparece" data-accion="medio" id="fv-medio"><span>${esc(M.medio.texto)}</span> <kbd>${M.medio.tecla}</kbd></button>` : ''}
-          ${(M.momentos ?? []).map((x) => `<button class="ronda-chico cat-aparece" data-momento="${x.id}" title="${esc(x.que ?? '')}">${esc(x.texto)} <kbd>${x.tecla}</kbd></button>`).join('')}
+          ${(M.momentos ?? []).filter((x) => !x.oculto).map((x) => `<button class="ronda-chico cat-aparece" data-momento="${x.id}" title="${esc(x.que ?? '')}">${esc(x.texto)} <kbd>${x.tecla}</kbd></button>`).join('')}
           ${M.cartel ? `<button class="ronda-chico cat-aparece" data-accion="cartel" id="fv-cartel" title="${esc(M.cartel.que ?? '')}"><i></i><span>${esc(M.cartel.texto.sale)}</span> <kbd>${M.cartel.tecla}</kbd></button>` : ''}
           ${M.termina ? '<button class="ronda-chico cat-aparece" data-accion="termina" id="fv-termina">TERMINÓ <kbd>T</kbd></button>' : ''}
         </div>` : ''}

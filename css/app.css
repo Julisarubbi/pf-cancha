@@ -1697,6 +1697,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-sacar:hover { color: #ff4757; }
 .pyq-mas-suplente { margin: 10px 0 4px; }
 .pyq-marcar { flex-wrap: wrap; }
+.cat-botones.pyq-camaras { grid-template-columns: 1fr 1fr; margin-top: 8px; }
+.pyq-camara { --club: #2a2410; flex: 1 1 0; min-width: 0; min-height: 60px; gap: 2px; border: 2px solid #ffd34d; color: #ffd34d; font-size: 18px; }
+.pyq-camara small { font-size: 13px; }
+.pyq-camara:disabled { opacity: 0.35; cursor: default; }
 .pyq-suplentes { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .pyq-suplentes button { flex: 1 1 45%; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; background: #1b2a21; color: #fff; font: 15px/1.1 Anton, Impact, sans-serif; letter-spacing: 0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .pyq-suplentes small { display: block; font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0.4px; opacity: 0.8; }
