@@ -584,11 +584,17 @@ function pintar() {
     }, true);
     panel.addEventListener('change', (e) => {
         if (e.target.dataset.nombreDe !== undefined) return void ponerNombre(e.target.dataset.nombreDe, e.target.value);
+        if (e.target.dataset.num) {
+            // Vacío o mal escrito: vuelve el que estaba.
+            const k = e.target.dataset.num, n = e.target.value.trim() ? Number(e.target.value) : NaN;
+            return void ponerTexto({ [k]: Number.isFinite(n) ? n : s.sub?.[k] });
+        }
         if (e.target.dataset.barra === 'vol-efectos') probarEfecto();
         const archivo = e.target.files?.[0];
         if (!archivo) return;
         if (e.target.dataset.sube) subirLogo(archivo, e.target.dataset.sube);
     });
+    panel.addEventListener('keydown', (e) => e.key === 'Enter' && e.target.dataset?.num && e.target.blur());
     pintarPanel();
     cancelAnimationFrame(s.vuelta);
     const vuelta = () => {
@@ -1758,12 +1764,13 @@ function ponerTexto(cambios) {
     }
     if (s.bloque || s.juego.textoY) guardarClave(CLAVE_TEXTO, { ...g, otros: { ...g.otros, [s.ronda.juego]: medidas } });
     else guardarClave(CLAVE_TEXTO, { ...g, ...medidas });
-    const tam = document.getElementById('cam-sub-tam');
-    if (tam) tam.textContent = String(s.sub.tam);
-    for (const [k, v] of Object.entries(cambios)) {
-        const barra = document.querySelector(`[data-barra="sub-${k}"]`);
+    for (const k of Object.keys(cambios)) {
+        const barra = document.querySelector(`[data-barra="sub-${k}"]`), numero = document.querySelector(`[data-num="${k}"]`), v = s.sub[k];
         if (barra && Number(barra.value) !== v) barra.value = v;
+        if (numero) numero.value = v;
     }
+    const igualar = document.getElementById('cam-igualar');
+    if (igualar) igualar.hidden = todosIguales();
     s.sinDibujar = true;
     guardarLuego();
 }
@@ -1808,6 +1815,7 @@ function tocarTexto(que) {
     }
     if (que === 'nuevo') return bloqueNuevo();
     if (!s.sub) return;
+    if (que === 'iguales') return igualarTextos();
     if (que === 'oir') {
         irAPista(Math.max(0, marcasEnPista()[0] - 0.3));
         if (s.video.paused) reproducir();
@@ -1892,6 +1900,17 @@ function htmlTexto() {
     return `${s.tramos ? `<div class="cam-chips cam-las-frases" id="cam-las-frases" role="group" aria-label="Las frases">${htmlBloques()}</div>` : ''}<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="${s.bloque ? 400 : 160}" placeholder="${s.bloque ? 'Lo que se lee desde el cursor' : 'Lo que se dice al comienzo'}" aria-label="${s.bloque ? 'Lo que se lee desde acá' : 'La frase del comienzo'}" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea>
   <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : s.bloque ? '<p class="ronda-nota">Sale donde está el cursor y se parte sola. Después llevá el cursor a donde termina de hablar y tocá «Termina acá».</p>' : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
 }
+// El tamaño y la altura, con su número para leerlo o escribirlo (PF, 24/12/2026: «que uno pueda ver cuánta altura tiene cada uno, en números»):
+// los mismos números que en CapCut.
+const medida = (k, rotulo, paso, v) => `<div class="cam-barra cam-medida"><span>${rotulo} <input type="number" class="ronda-campo" data-num="${k}" min="${SU.LIMITES[k].min}" max="${SU.LIMITES[k].max}" step="${k === 'tam' ? 0.5 : 1}" value="${v}" aria-label="${rotulo}, en número"></span><input type="range" data-barra="sub-${k}" min="${SU.LIMITES[k].min}" max="${SU.LIMITES[k].max}" step="${paso}" value="${v}" aria-label="${rotulo}"></div>`;
+const todosIguales = () => losSubs().every((x) => x.tam === s.sub.tam && x.y === s.sub.y);
+// Todos los del video, también el del comienzo, con el tamaño y la altura del que se está tocando.
+function igualarTextos() {
+    const { tam, y } = s.sub;
+    anotar(`iguales${performance.now()}`);
+    s.guardados = s.guardados.map((b) => (b.sub ? { ...b, sub: { ...b.sub, tam, y } } : b));
+    cambio();
+}
 function htmlLineas() {
     const { lineas, marcas, tam, y } = s.sub, entera = s.bloque && s.sub.pareja, i = entre(s.linea ?? 0, 0, lineas.length - 1), dura = (k) => `${(marcas[k + 1] - marcas[k]).toFixed(1).replace('.', ',')} s`;
     // Cada subtítulo, con sus palabras. En el que se tocó, una tijera entre palabra y palabra; entre uno y otro, el + que los junta.
@@ -1903,9 +1922,9 @@ function htmlLineas() {
     const mas = (k) => `<button class="cam-junta" data-parte="${k},0" title="Juntar los dos" aria-label="Juntar «${esc(lineas[k])}» con «${esc(lineas[k + 1])}»">+</button>`;
     return `<div class="cam-lineas" role="radiogroup" aria-label="Los subtítulos: cuál se ajusta">${lineas.map((x, k) => una(x, k) + (k < lineas.length - 1 ? mas(k) : '')).join('')}<small class="cam-leyenda">Tocá uno: ${ICONO_TIJERA} separa · <b>+</b> junta</small></div>
   <div class="cam-tres">${entera ? `${boton('data-cam="sub-empieza" title="Toda la frase arranca donde está el cursor"', 'Arranca acá')}${boton('data-cam="sub-termina" title="Toda la frase termina donde está el cursor"', 'Termina acá')}` : `${boton('data-cam="sub-empieza" title="Esta línea arranca donde está el cursor"', 'Aparece acá')}${boton('data-cam="sub-termina" title="Esta línea termina donde está el cursor"', 'Se va acá')}`}${boton('data-cam="sub-oir" title="Desde un poco antes"', 'Escuchar')}</div>
-  <label class="cam-barra"><span>Tamaño <b id="cam-sub-tam">${tam}</b></span><input type="range" data-barra="sub-tam" min="${SU.LIMITES.tam.min}" max="${SU.LIMITES.tam.max}" step="0.5" value="${tam}"></label>
-  <label class="cam-barra"><span>Altura</span><input type="range" data-barra="sub-y" min="${SU.LIMITES.y.min}" max="${SU.LIMITES.y.max}" step="5" value="${y}"></label>
-  <p class="ronda-nota cam-sub-pie">${s.bloque ? `<button class="ronda-texto cam-en-linea" data-cam="sub-${s.cortos ? 'largos' : 'cortos'}">${s.cortos ? 'Con más palabras cada uno' : 'De a pocas palabras'}</button> · ` : ''}${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">${s.bloque ? 'Sacar esta frase' : 'Sacarlos'}</button></p>`;
+  ${medida('tam', 'Tamaño', 0.5, tam)}
+  ${medida('y', 'Altura', 5, y)}
+  <p class="ronda-nota cam-sub-pie"><span id="cam-igualar"${todosIguales() ? ' hidden' : ''}><button class="ronda-texto cam-en-linea" data-cam="sub-iguales">Poner todos así</button> · </span>${s.bloque ? `<button class="ronda-texto cam-en-linea" data-cam="sub-${s.cortos ? 'largos' : 'cortos'}">${s.cortos ? 'Con más palabras cada uno' : 'De a pocas palabras'}</button> · ` : ''}${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">${s.bloque ? 'Sacar esta frase' : 'Sacarlos'}</button></p>`;
 }
 // El campo, del alto de lo que tiene escrito.
 function altoFrase() {
@@ -2679,7 +2698,7 @@ function tocar(e) {
     if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo);
 }
 function teclas(e) {
-    if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], textarea')) return;
+    if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], input[type="number"], textarea')) return;
     if (s.entera && !['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'f', 'F'].includes(e.key)) return; // ahí solo se mira
     const con = e.metaKey || e.ctrlKey, tecla = e.key.toLowerCase(), masOMenos = ['+', '=', '-', '_'].includes(e.key);
     if (con && tecla === 'z') e.shiftKey ? rehacer() : deshacer();

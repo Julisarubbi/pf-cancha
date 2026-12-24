@@ -2721,6 +2721,10 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-cuatro .ronda-chico, .cam-tres .ronda-chico { min-height: 42px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
 .cam-barra { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
 .cam-barra input { width: 100%; min-width: 0; height: 32px; margin: 0; accent-color: var(--queda); }
+/* Con el número al lado, para escribirlo. */
+.cam-medida > span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cam-barra .ronda-campo { flex: none; width: 66px; height: 32px; padding: 0 6px; font-size: 16px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.cam-barra .ronda-campo::-webkit-inner-spin-button { display: none; }
 .cam-parte { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--suave); }
 .cam-parte b { color: var(--texto); }
 .cam-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -3081,3 +3085,5 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
     .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 340px); }
 }
 #cam-retoques > .ronda-rotulo { display: block; }
+.cam-der .cam-barra.cam-medida, .cam-barra.cam-medida { grid-template-columns: 132px 1fr; }
+.cam-der .cam-barra .ronda-campo { height: 30px; }

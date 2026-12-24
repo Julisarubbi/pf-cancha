@@ -727,6 +727,7 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    los que se quieran a lo largo del video. Cada frase es un bloque (`losBloques` en `js/camara-pantalla.js`): la del
    comienzo se guarda en `camara.subtitulos`, como siempre, y las demás en `camara.otrosSubtitulos` ({ id, frase, lineas,
    marcas, tam, y, pareja, cortos }). No se pisan entre ellas y las generales comparten tamaño y altura.
+   El tamaño y la altura se leen y se escriben en números (los de CapCut), y «Poner todos así» iguala también el del comienzo.
 9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
 10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en 4K, aunque la cámara haya grabado en 1080: así la gráfica
