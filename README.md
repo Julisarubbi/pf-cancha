@@ -252,13 +252,27 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). Si dos placas de al lado se
   tocan, la más larga se achica. La ronda (juego `formacion`) guarda la formación, los colores y los lugares de ese
   momento; cada marca es `{ i }`, el lugar del jugador.
+  **Cómo arranca** (PF, 23/12/2026: «evitemos que la pantalla aparezca sin nada… que ya estén los cuadros ahí… que haga un brillo
+  sobre el marco»), acá y en «Arma y comprueba»: en `r.entra` está todo puesto, la cancha, el resultado y cada puesto con su
+  camiseta y su «?», y un brillo sube del arquero a los delanteros (1,3 segundos; `BRILLO`, en `js/formacion-video.js`). Si sobre
+  la cámara aparece más adelante, entra toda junta en 0,35 s (`PREVIA`); y si al empezar el video terminado le falta un segundo o
+  menos, o ya había aparecido en lo que se cortó, está desde el primer cuadro (`yaPuesta`).
+  **Corregir un nombre ya en la ronda** (PF, 23/12/2026: «me olvidé de acortar el nombre de Roberto Carlos»): en Rondas, en cada
+  respuesta («Cómo sale su nombre») y en Ajustes («Los nombres», todos), y en la pantalla de corte, en «Gráfica». Cambia en esa
+  ronda, no en la edición, y no toca las marcas. Cada juego dice dónde los guarda (`nombres`, en `js/juegos-ronda.js`): las dos
+  formaciones, 11 ideal, Pan y queso, Mano a mano y Calificá.
   **El cartel LED** de MAPAFUT.COM, al pie de la cancha, sale de abajo y se vuelve a meter donde se marque, las veces que
   se quiera (PF, 22/12/2026: «tanto marcar cuándo quiero que aparezca como cuándo quiero que desaparezca»). Es un solo
   botón, que dice lo que va a pasar en ese momento: «Sale el cartel LED» o «Se va el cartel LED», con la tecla L, en
   Cargar video y en Rondas (arriba de la onda de cerca y en Ajustes; sonando, no se corta). En la onda se ve una franja
   lila con sus dos puntas, que se arrastran. Queda en `r.carteles`: `[{ desde, hasta }]`, con `hasta` en null si no se
   marcó cuándo se va (queda hasta el que sigue o hasta el final). Las cuentas son del motor, `CARTELES`, en
-  `js/formacion-video.js`: las dos pantallas las usan y no tienen reglas suyas.
+  `js/formacion-video.js`: las pantallas las usan y no tienen reglas suyas. Con el video de la cámara cortado (PF, 23/12/2026:
+  «el cartel como que baja y sube porque me quedó cortado… y acá dura mucho menos»), sale en su momento y dura lo que se le
+  puso, aunque se haya borrado algo del medio (`enOtroTiempo`); si dos quedan pegados son uno solo. En la pantalla de corte, en
+  «Gráfica» y en un carril lila de la línea de tiempo, se pone en el cursor (5 segundos, o con la tecla L), se corre, se estira
+  y se saca, en los segundos del terminado; queda en `r.carteles`, así que en Rondas es el mismo (`ponerLed`, en
+  `js/camara-pantalla.js`).
   **Los que entraron** (PF, 22/12/2026) vienen con su pista en 69 de los 71 partidos (6 como mucho). Son los de MapaFut y,
   en los partidos argentinos, donde MapaFut trae solo a los que fueron clave, se completaron con las síntesis de los
   diarios (`SUPLENTES_APARTE`, en `scripts/importar-formaciones.mjs`, con la fuente de cada uno). Van
@@ -739,6 +753,11 @@ El motor (`js/camara.js`) nunca lee el video entero: lee el índice del .mov o .
 cuadro lo abre WebCodecs y lleva la gráfica de su segundo exacto. Si el equipo no puede con ese formato así, va de a un cuadro
 con un `<video>`, más lento («Armalo por el otro camino», también a mano, por si los colores de un video HDR no quedan como en
 el original). Sin efectos ni cortes, el sonido de la cámara se copia sin volver a comprimirlo.
+
+**Recargar no borra nada** (PF, 24/12/2026: «que no se me borre nada de todo lo que ya marqué»). Los cortes, la cámara, los textos y
+todo lo demás quedan en la ronda (`r.camara`) medio segundo después de tocarlos; al recargar o cerrar, lo último queda anotado al
+instante (`dejarPendiente`, en `js/rondas.js`) y entra a la ronda al volver a abrir. El video se elige de nuevo o se abre con «Seguir
+con ese video».
 
 **Solo los efectos** (PF, 23/12/2026: con mucho ruido ambiente separa las voces en CapCut «y se me pierden los efectos»). En «El
 sonido» y con el video ya armado, «Bajar solo los efectos» (en el celular, «Enviar») da un WAV que dura lo mismo que el terminado y

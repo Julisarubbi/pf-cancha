@@ -254,15 +254,97 @@ const conAlfa = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 export const ordenDe = (ts) => ts.map((t, i) => i).sort((a, b) => ts[a].v - ts[b].v || ts[b].u - ts[a].u);
 
 // ---------- La escena, por partes (en medidas de la escena) ----------
-// La cancha entra inclinándose, desde el pie, en e0 (r.entra: en los videos cargados, unos segundos antes de la primera
-// respuesta; en vivo, al arrancar). La usa también «Arma y comprueba» (js/arma-video.js).
-export function cancha(c, t, k, e0) {
-    const ent = atras(av(t, e0, 0.6));
+// Cómo arranca (PF, 23/12/2026: «evitemos que la pantalla aparezca así, o sea, sin nada… que ya estén los cuadros ahí… que haga un
+// brillo sobre el marco»): en e0 (r.entra: en los videos cargados, unos segundos antes de la primera respuesta; en vivo, al
+// arrancar) está todo puesto, la cancha, el resultado y cada puesto con su camiseta y su «?», y un brillo la recorre del arquero a
+// los delanteros. Si no arranca con el video sino más adelante, entra toda junta en los PREVIA segundos de antes. Lo usa también
+// «Arma y comprueba» (js/arma-video.js).
+export const PREVIA = 0.35;
+export const BRILLO = { de: 0.1, sube: 0.62, lado: 0.1, dura: 0.5 }; // termina a los 1,32 s: antes de que se prenda el primer puesto
+export function asoma(c, t, e0) {
+    if (t >= e0) return true;
+    if (e0 < PREVIA || t < e0 - PREVIA) return false;
+    const q = easeOut(av(t, e0 - PREVIA, PREVIA)), s = 0.9 + 0.1 * q;
+    c.globalAlpha *= q;
+    c.translate(ESC.cx, ESC.yb + 60 * (1 - q));
+    c.scale(s, s);
+    c.translate(-ESC.cx, -ESC.yb);
+    return true;
+}
+// Cuánto brilla lo que está en (u, v), de 0 a 1, y por dónde va (p). null si no le toca.
+export function brilloEn(t, e0, u, v) {
+    const p = (t - e0 - BRILLO.de - BRILLO.sube * v - BRILLO.lado * (1 - u) * 0.5) / BRILLO.dura;
+    return p > 0 && p < 1 ? { p, q: Math.sin(Math.PI * p) } : null;
+}
+// La luz es del color del «?», salvo que sea rojo u oscuro (River, Independiente…): el rojo es de los que están mal y
+// sobre la placa casi no se ve. Ahí es blanca.
+export function colorLuz(color) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    const rojo = r > 140 && r > 1.8 * Math.max(g, b), oscuro = 0.2126 * r + 0.7152 * g + 0.0722 * b < 77;
+    return rojo || oscuro ? '#FFFFFF' : color;
+}
+// La camiseta da un saltito y se aclara.
+export function brillaCamiseta(c, x, y, cs, luz) {
     c.save();
-    c.globalAlpha *= cl(av(t, e0, 0.25));
-    c.translate(0, ESC.yb);
-    c.scale(1, 0.35 + 0.65 * ent);
-    c.translate(0, -ESC.yb);
+    c.globalAlpha *= 0.7 * luz.q;
+    camiseta(c, x, y, cs, '#FFFFFF');
+    c.restore();
+}
+// La placa (de ancho w, en (0, 0)): se enciende el borde y le cruza un reflejo.
+export function brillaPlaca(c, w, tam, color, luz) {
+    const h = tam * 1.45, d = Math.tan((10 * Math.PI) / 180) * (h / 2), escala = Math.abs(c.getTransform().a);
+    const forma = () => {
+        c.beginPath();
+        c.moveTo(-w / 2 + d, -h / 2);
+        c.lineTo(w / 2 + d, -h / 2);
+        c.lineTo(w / 2 - d, h / 2);
+        c.lineTo(-w / 2 - d, h / 2);
+        c.closePath();
+    };
+    c.save();
+    c.save();
+    forma();
+    c.clip();
+    c.shadowColor = 'transparent';
+    const x = (luz.p * 1.5 - 0.25) * (w + 2 * d) - w / 2 - d, g = c.createLinearGradient(x - w * 0.28, -h * 0.15, x + w * 0.28, h * 0.15);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, 'rgba(255,255,255,.5)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(-w / 2 - 2 * d, -h / 2, w + 4 * d, h);
+    c.restore();
+    c.globalAlpha *= luz.q;
+    c.lineJoin = 'round';
+    c.strokeStyle = color;
+    c.lineWidth = 5;
+    c.shadowColor = color;
+    c.shadowBlur = 22 * escala;
+    forma();
+    c.stroke();
+    c.stroke();
+    c.restore();
+}
+// El reflejo que sube por el césped, y el borde de la cancha, que se enciende donde va pasando.
+function brillaCancha(c, t, e0) {
+    const p = (t - e0 - BRILLO.de) / (BRILLO.sube + BRILLO.dura);
+    if (p <= 0 || p >= 1) return;
+    const alto = Y(0) - Y(1), y = Y(0) + alto * 0.2 - p * alto * 1.4, banda = alto * 0.24;
+    const luz = (a) => {
+        const g = c.createLinearGradient(0, y - banda, 0, y + banda);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.5, `rgba(255,255,255,${a})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        return g;
+    };
+    quad(c, -1, 0, 1, 1);
+    c.fillStyle = luz(0.16);
+    c.fill();
+    c.strokeStyle = luz(0.95);
+    c.lineWidth = 8;
+    c.stroke();
+}
+export function cancha(c, t, k, e0) {
+    c.save();
     c.save();
     c.shadowColor = 'rgba(0,0,0,.55)';
     c.shadowBlur = 40;
@@ -294,37 +376,34 @@ export function cancha(c, t, k, e0) {
     c.lineWidth = 8;
     quad(c, -1, 0, 1, 1);
     c.stroke();
+    brillaCancha(c, t, e0);
     c.restore();
 }
 
 // Arriba, el partido: los escudos (el local a la izquierda), el resultado y la tira. Va antes que los jugadores: si a
 // uno se lo sube hasta el borde, su camiseta queda por delante (PF, 22/12/2026: la tira tapaba las de los delanteros).
-export function marcador(c, t, r, k, e0) {
+export function marcador(c, r, k) {
     const p = r.partido;
-    const pm = easeOut(av(t, e0 + 0.15, 0.45));
-    if (pm > 0) {
-        const y = ESC.marcador - 30 * (1 - pm);
-        c.save();
-        c.globalAlpha *= pm;
-        c.save();
-        c.shadowColor = 'rgba(0,0,0,.5)';
-        c.shadowBlur = 24;
-        c.shadowOffsetY = 8;
-        inclinado(c, ESC.cx, y, 560, 92, k.marcador);
-        c.restore();
-        const club = imagenes.get(r.escudos?.club) ?? null, rival = imagenes.get(r.escudos?.rival) ?? null;
-        const [izq, der] = p.local ? [club, rival] : [rival, club];
-        const [gi, gd] = p.local ? [p.gl, p.gr] : [p.gr, p.gl];
-        escudo(c, izq, ESC.cx - 205, y, 76);
-        escudo(c, der, ESC.cx + 205, y, 76);
-        texto(c, `${gi} - ${gd}`, ESC.cx, y - 6, '64px Anton, Impact, sans-serif', k.marcadorLetra);
-        const tira = String(p.tira || p.titulo || '').toUpperCase();
-        if (tira) {
-            c.translate(ESC.cx, y + 64);
-            placa(c, tira, tamQueEntra(c, tira, 30, 640), k.tira, k.tiraLetra, null);
-        }
-        c.restore();
+    const y = ESC.marcador;
+    c.save();
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)';
+    c.shadowBlur = 24;
+    c.shadowOffsetY = 8;
+    inclinado(c, ESC.cx, y, 560, 92, k.marcador);
+    c.restore();
+    const club = imagenes.get(r.escudos?.club) ?? null, rival = imagenes.get(r.escudos?.rival) ?? null;
+    const [izq, der] = p.local ? [club, rival] : [rival, club];
+    const [gi, gd] = p.local ? [p.gl, p.gr] : [p.gr, p.gl];
+    escudo(c, izq, ESC.cx - 205, y, 76);
+    escudo(c, der, ESC.cx + 205, y, 76);
+    texto(c, `${gi} - ${gd}`, ESC.cx, y - 6, '64px Anton, Impact, sans-serif', k.marcadorLetra);
+    const tira = String(p.tira || p.titulo || '').toUpperCase();
+    if (tira) {
+        c.translate(ESC.cx, y + 64);
+        placa(c, tira, tamQueEntra(c, tira, 30, 640), k.tira, k.tiraLetra, null);
     }
+    c.restore();
 }
 
 // La franja de los suplentes: sale de abajo de la cancha en `desde`. Devuelve cuánto baja desde el pie de la cancha: el
@@ -392,11 +471,12 @@ function escena(c, t, r, marcas, cajas) {
     const k = coloresDe(r);
     const ts = r.partido.titulares;
     const e0 = Number.isFinite(r.entra) ? r.entra : 0;
-    if (t < e0) return;
+    c.save();
+    if (!asoma(c, t, e0)) return c.restore();
     const banco = saleBanco(r, marcas);
     const baja = franjaBanco(c, t, r, k, banco);
     cancha(c, t, k, e0);
-    marcador(c, t, r, k, e0);
+    marcador(c, r, k);
 
     // Los jugadores.
     const orden = ordenDe(ts), letras = letrasDe(c, r);
@@ -406,7 +486,7 @@ function escena(c, t, r, marcas, cajas) {
     orden.forEach((i, j) => {
         const x = ts[i];
         const { x: px, y: py, s, max, tam0, minimo, sup } = sitioDe(r, i);
-        const aparece = av(t, sup ? banco + 0.3 + (j - orden.findIndex((n) => ts[n].l === 'SUP')) * 0.08 : e0 + 0.45 + j * 0.06, 0.3);
+        const aparece = sup ? av(t, banco + 0.3 + (j - orden.findIndex((n) => ts[n].l === 'SUP')) * 0.08, 0.3) : 1, luz = sup || dijo.has(i) ? null : brilloEn(t, e0, x.u, x.v);
         if (aparece <= 0) return;
         const nombre = String(x.corto || x.nombre || '').toUpperCase(), tam = letras[i];
         c.save();
@@ -415,7 +495,11 @@ function escena(c, t, r, marcas, cajas) {
         c.scale(pop, pop);
         c.globalAlpha *= cl(aparece * 1.6);
         if (sup) pistaBanco(c, x.pista, max, k);
-        else camiseta(c, 0, -tam0 * 1.55, 30 * (0.8 + 0.2 * s), x.l === 'ARQ' ? k.arquero : k.camiseta);
+        else {
+            const cs = 30 * (0.8 + 0.2 * s) * (1 + 0.22 * (luz?.q ?? 0));
+            camiseta(c, 0, -tam0 * 1.55, cs, x.l === 'ARQ' ? k.arquero : k.camiseta);
+            if (luz) brillaCamiseta(c, 0, -tam0 * 1.55, cs, luz);
+        }
         // ¿Cómo va su placa? Dicho: gira y aparece el nombre. Al terminar, los que no dijo, de a uno, en gris.
         let gira = 0, cara = 'incognita', brillo = 0;
         if (x.visto) cara = 'si'; // se ve desde el principio: no hay que adivinarlo
@@ -430,9 +514,11 @@ function escena(c, t, r, marcas, cajas) {
             if (q >= 0.5) cara = 'no';
         }
         c.scale(Math.max(0.03, Math.abs(Math.cos(Math.PI * gira))), 1);
+        if (luz) c.scale(1 + 0.07 * luz.q, 1 + 0.07 * luz.q);
         if (cara === 'incognita') {
             const w = placa(c, '?', tam0, k.incognita, k.incognitaLetra, null, minimo);
             if (sup) marco(c, w, tam0, conAlfa(k.marcadorLetra, 0.35), 2); // sobre la franja oscura, la placa oscura se perdía
+            if (luz) brillaPlaca(c, w, tam0, colorLuz(k.incognitaLetra), luz);
         }
         else if (cara === 'no') placa(c, nombre, tam, k.noDijo, '#FFFFFF', 'rgba(0,0,0,.45)');
         else {
@@ -440,7 +526,8 @@ function escena(c, t, r, marcas, cajas) {
                 c.shadowColor = `rgba(255,255,255,${0.95 * brillo})`;
                 c.shadowBlur = 40 * brillo;
             }
-            placa(c, nombre, tam, k.placa, k.letra, k.sombra);
+            const w = placa(c, nombre, tam, k.placa, k.letra, k.sombra);
+            if (luz) brillaPlaca(c, w, tam, '#FFFFFF', luz);
         }
         c.restore();
         if (cajas) {
@@ -452,6 +539,7 @@ function escena(c, t, r, marcas, cajas) {
 
     // El cartel LED al pie de la cancha (o de los suplentes), en sus tramos.
     cartel(c, t, r, k, baja);
+    c.restore();
 }
 
 // ---------- El cartel LED ----------
@@ -461,8 +549,8 @@ function escena(c, t, r, marcas, cajas) {
 //
 // r.carteles: [{ desde, hasta }], en segundos. Se marca cuándo sale y cuándo se va (PF, 22/12/2026: «tanto marcar cuándo
 // quiero que aparezca como cuándo quiero que desaparezca»): mientras no se marca cuándo se va, `hasta` es null y queda
-// puesto hasta el que sigue o, si no hay otro, hasta el final. CARTELES son las cuentas, para las dos pantallas que lo
-// marcan (js/cargar-video.js y js/rondas-pantalla.js): así ninguna tiene una regla suya.
+// puesto hasta el que sigue o, si no hay otro, hasta el final. CARTELES son las cuentas, para las pantallas que lo
+// marcan (js/cargar-video.js, js/rondas-pantalla.js y js/camara-pantalla.js): así ninguna tiene una regla suya.
 const CARTEL = { prende: 0.5, apaga: 0.4, velocidad: 70, minimo: 0.5, alto: 84 };
 const cierra = (x) => Number.isFinite(x.hasta);
 const centesimas = (x) => Math.round(x * 100) / 100, PELO = 0.006; // lo que se puede correr una marca al redondearla
@@ -512,6 +600,30 @@ export const CARTELES = {
             ? [!antes ? 0 : cierra(antes) ? antes.hasta + AIRE : antes.desde + CARTEL.minimo + 0.05, (cierra(x) ? x.hasta : sigue?.desde ?? largo) - CARTEL.minimo - 0.05]
             : [x.desde + CARTEL.minimo, sigue ? sigue.desde - AIRE : largo];
         x[cual] = centesimas(Math.max(min, Math.min(max, t)));
+        return v;
+    },
+    // Con el video de la cámara cortado (PF, 23/12/2026: «el cartel como que baja y sube porque me quedó cortado… y acá dura mucho
+    // menos»): sale en su momento, ya corrido (`pasar`), y dura lo mismo que se le puso, aunque se haya borrado algo del medio. Dos
+    // que quedan tocándose son uno solo (tramos).
+    enOtroTiempo: (lista, pasar) => enElTiempo(lista).map((x) => {
+        const desde = pasar(x.desde);
+        return { ...x, desde, hasta: cierra(x) ? desde + x.hasta - x.desde : null };
+    }),
+    // Uno nuevo en el segundo t, de `dura` segundos (menos, si enseguida sale otro).
+    sumar: (lista, t, dura) => CARTELES.durar([...enElTiempo(lista).filter((x) => Math.abs(x.desde - t) > PELO), { desde: t, hasta: null }], (x) => x.desde === t, dura),
+    // Los que elige `cuales(x, i)` pasan a durar `dura`, sin pisar al que sigue.
+    durar(lista, cuales, dura) {
+        const v = enElTiempo(lista);
+        return CARTELES.limpiar(v.map((x, i) => (cuales(x, i) ? { ...x, hasta: x.desde + Math.max(CARTEL.minimo, Math.min(dura, (v[i + 1]?.desde ?? Infinity) - AIRE - x.desde)) } : x)));
+    },
+    // Corre el i entero, con lo que dura, entre los de al lado y sin salirse de [min, max].
+    correr(lista, i, cuanto, [min, max]) {
+        const v = enElTiempo(lista), x = v[i], antes = v[i - 1], sigue = v[i + 1];
+        if (!x) return v;
+        const largo = cierra(x) ? x.hasta - x.desde : CARTEL.minimo;
+        const a = Math.max(min, !antes ? min : cierra(antes) ? antes.hasta + AIRE : antes.desde + CARTEL.minimo + 0.05), b = Math.min(max - CARTEL.minimo, (sigue?.desde ?? Infinity) - AIRE - largo);
+        const desde = centesimas(Math.max(a, Math.min(Math.max(a, b), x.desde + cuanto)));
+        v[i] = { ...x, desde, hasta: cierra(x) ? desde + largo : null };
         return v;
     },
     // Hasta cuándo hace falta el video: el último que se va, con lo que tarda en meterse; si queda puesto, 2 s.

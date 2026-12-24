@@ -12,9 +12,9 @@
 // que arma el video de siempre.
 // Ruta: #/rondas/<id>/camara
 
-import { leerRonda, leerAudio, cambiarRonda, audioComoNumeros, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { leerRonda, leerAudio, cambiarRonda, dejarPendiente, sinPendiente, audioComoNumeros, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { rondaEnOtroTiempo, juegoDe, tituloDe } from './juegos-ronda.js';
-import { duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
+import { htmlNombres, duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
 import { sincronizar } from './sincronizar.js';
 import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
 import * as CO from './camara-cortes.js';
@@ -580,6 +580,7 @@ function pintar() {
         if (id === 'texto') altoFrase();
     }, true);
     panel.addEventListener('change', (e) => {
+        if (e.target.dataset.nombreDe !== undefined) return void ponerNombre(e.target.dataset.nombreDe, e.target.value);
         if (e.target.dataset.barra === 'vol-efectos') probarEfecto();
         const archivo = e.target.files?.[0];
         if (!archivo) return;
@@ -603,6 +604,7 @@ function pintar() {
         if (ahora !== s.dibujado) {
             s.dibujado = ahora;
             pintarReloj();
+            pintarBotonLed();
             dibujarOnda();
             if (s.tramos) {
                 const cual = enElGancho() ? -1 : cualSale();
@@ -641,7 +643,7 @@ function barra() {
 }
 // En el celular, lo que se usa menos va cerrado, con lo que tiene puesto a la vista (PF, 23/12/2026: «hay mucho texto y no se
 // entiende bien qué es… con flechas desplegables»). Queda como se deja. En la compu cada solapa entra entera: va abierto.
-const abiertas = new Set(), EN_SOLAPA = { ubicar: 'grafica', texto: 'texto' };
+const abiertas = new Set(), EN_SOLAPA = { ubicar: 'grafica', nombres: 'grafica', texto: 'texto' };
 const desplegable = (id, titulo, dato, html, abre = false) => {
     const donde = `data-en="${EN_SOLAPA[id] ?? 'mas'}"`;
     if (!html) return `<div class="cam-bloque cam-pliega" ${donde}><p class="cam-solo"><b>${titulo}</b><small>${dato}</small></p></div>`;
@@ -710,6 +712,8 @@ ${urge ? ubicar : ''}
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="alto" min="${b.altoMin}" max="${b.altoMax}" step="1" value="${b.alto}"></label>
   ${s.juego.cuadros ? `<div class="cam-barra"><span>Tiempos a</span><div class="cam-chips" role="radiogroup" aria-label="Los cuadros en que se cuentan los tiempos de la gráfica" title="Lo que tarda en aparecer cada gráfica, como en CapCut: a 30 cuadros, el doble que a 60. Se pone solo, según el video">${[30, 60].map((n) => `<button class="chip${cuadrosDeRonda(s.ronda) === n ? ' activo' : ''}" role="radio" aria-checked="${cuadrosDeRonda(s.ronda) === n}" data-cps="${n}">${n} cuadros</button>`).join('')}</div></div>${s.camara?.video && cuadrosDe(s.camara.video.cps) !== cuadrosDeRonda(s.ronda) ? `<p class="ronda-nota">Tu video está a ${cuadrosDe(s.camara.video.cps)} cuadros.</p>` : ''}` : ''}
 </div>
+${suLed() ? `<div class="cam-bloque" id="cam-led" data-en="grafica">${htmlLed()}</div>` : ''}
+${s.juego.nombres ? desplegable('nombres', 'Los nombres', 'cómo salen', htmlNombres(s.juego, s.ronda)) : ''}
 ${desplegable('texto', 'Subtítulos del comienzo', datoTexto(), htmlTexto(), chica())}
 <div class="cam-bloque" id="cam-bloque-logo" data-en="logo">${htmlLogo()}</div>
 <div id="cam-mas" data-en="camara"></div>
@@ -727,6 +731,7 @@ ${desplegable('sale', 'El video que sale', `${s.calidad === '4k' ? '4K' : '1080'
 ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas" href="${esc(dondeSeMarco(s.id))}" data-marcas>Corregir las marcas</a>` : ''}`;
     campoDeVideo(document.getElementById('cam-archivo'), elegir);
     pintarPedazo();
+    pintarBotonLed();
     altoFrase();
     verLinea(corrido);
 }
@@ -873,16 +878,24 @@ function textoEscala(z) {
 // con reloj, van con la ronda como es. Se arma de nuevo solo si cambiaron los cortes o el lugar.
 function comoEs() {
     const { ronda: r, juego } = s;
-    return { r, seg: (t) => t - s.corre, inicio: s.inicio, previa: juego.previa?.(r) ?? 0, fin: s.fin };
+    return { r, pasar: (t) => t, seg: (t) => t - s.corre, inicio: s.inicio, previa: juego.previa?.(r) ?? 0, fin: s.fin };
+}
+// Los juegos que arrancan con todo puesto (`yaPuesta`): si al empezar el terminado falta un ratito para que aparezca, o ya había
+// aparecido en lo que se sacó, arranca en el primer cuadro (PF, 23/12/2026: «evitemos que la pantalla aparezca sin nada»).
+function desdeElComienzo(X) {
+    const { juego, tramos } = s;
+    if (!juego.yaPuesta || !tramos) return X;
+    const cero = X.seg(CO.loQueSale(tramos)[0].desde), falta = (X.r.entra ?? 0) - cero, primero = Math.min(...X.r.aciertos.map((a) => a.momento));
+    return falta <= juego.yaPuesta && Math.abs(falta) > 1e-6 && (falta > 0 || primero - cero >= 2) ? { ...X, r: { ...X.r, entra: cero }, inicio: cero, previa: 0 } : X;
 }
 function rondaCortada(gancho = false) {
     const m = (s.cortada ??= {}), { ronda: r, juego, tramos, corre } = s;
-    if (gancho || !tramos) return comoEs();
-    if (m.tramos !== tramos || m.corre !== corre || m.de !== r.aciertos || m.lista !== s.preparada || m.cuadros !== r.cuadros) {
-        const H = CO.huecosDe(tramos), otra = H.length ? rondaEnOtroTiempo(r, (t) => CO.sinHuecos(H, t + corre) - corre) : null;
-        Object.assign(m, { tramos, corre, de: r.aciertos, lista: s.preparada, cuadros: r.cuadros, X: otra && { r: otra, seg: (t) => CO.sinHuecos(H, t) - corre, inicio: inicioDe(otra), previa: juego.previa?.(otra) ?? 0, fin: duracionDeRonda(otra) } });
+    if (gancho || !tramos) return comoEs(); // el gancho, como estaba
+    if (m.tramos !== tramos || m.corre !== corre || m.de !== r.aciertos || m.lista !== s.preparada || m.cuadros !== r.cuadros || m.carteles !== r.carteles) {
+        const H = CO.huecosDe(tramos), pasar = (t) => CO.sinHuecos(H, t + corre) - corre, otra = H.length ? rondaEnOtroTiempo(r, pasar) : null;
+        Object.assign(m, { tramos, corre, de: r.aciertos, lista: s.preparada, cuadros: r.cuadros, carteles: r.carteles, X: otra && desdeElComienzo({ r: otra, pasar, seg: (t) => CO.sinHuecos(H, t) - corre, inicio: inicioDe(otra), previa: juego.previa?.(otra) ?? 0, fin: duracionDeRonda(otra) }) });
     }
-    if (!m.X) return comoEs();
+    if (!m.X) return desdeElComienzo(comoEs());
     Object.assign(m.X.r, { escala: r.escala, posY: r.posY }); // estas se mueven acá
     return m.X;
 }
@@ -988,9 +1001,9 @@ const ALTO_CLAVES = 20; // lo de abajo de la línea, donde se agarran los fotogr
 // Con lugar (en la compu) va por carriles, como en CapCut: los segundos, la gráfica con sus respuestas, los subtítulos y el sonido.
 // En el celular, apretado: los nombres arriba y los subtítulos encima del sonido.
 function carriles(h) {
-    if (h < 116) return { arriba: 14, cy: 16 + (h - 30) / 2, onda: h - 32, subs: SUBS.arriba, alto: SUBS.alto, manija: 11 };
-    const alto = h < 180 ? 17 : 22, subs = 20 + alto, arriba = subs + (s?.sub ? alto + 2 : 0);
-    return { anchos: true, graf: 18, subs, alto, arriba, cy: (arriba + h) / 2, onda: h - arriba - 14, manija: 15 };
+    if (h < 116) return { arriba: 14, cy: 16 + (h - 30) / 2, onda: h - 32, subs: SUBS.arriba, led: SUBS.arriba, alto: SUBS.alto, manija: 11 };
+    const alto = h < 180 ? 17 : 22, subs = 20 + alto, led = subs + (s?.sub ? alto + 2 : 0), arriba = led + (s?.ronda.carteles?.length && suLed() ? alto + 2 : 0);
+    return { anchos: true, graf: 18, subs, led, alto, arriba, cy: (arriba + h) / 2, onda: h - arriba - 14, manija: 15 };
 }
 // Cada cuánto va un segundo en la regla, para que no se pisen.
 const PASOS_REGLA = [0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -1113,8 +1126,9 @@ function dibujarOnda() {
             x.fillRect(k ? q + 5 : q - 9, cy - 9, 2, 18);
         }
     }
+    if (suLed()) dibujarLed(x, w, h, K, enX);
     // Los subtítulos.
-    if (s.sub) {
+    if (s.sub && (K.anchos || s.solapa !== 'grafica')) {
         const U = marcasEnPista(), aca = enElGancho() ? -1 : SU.cualVa(s.sub, s.t);
         x.textBaseline = 'middle';
         s.sub.lineas.forEach((texto, i) => {
@@ -1172,6 +1186,134 @@ function respuestasEnPista() {
         return p ? [{ a, u: p.va + t - p.desde }] : [];
     });
 }
+// ---------- El cartel LED ----------
+// (PF, 23/12/2026: «que yo desde acá, desde el editor, pueda ajustar también el tema del cartel LED».) En los juegos que lo tienen
+// (`carteles`, con las cuentas de su motor). Acá se ve y se toca en el tiempo del terminado: dura lo que dice, con o sin cortes. En
+// la ronda queda como siempre, { desde, hasta } en sus segundos, así en Rondas es el mismo.
+const DURA_LED = 5; // lo que le pone PF
+const suLed = () => s?.juego?.carteles ?? null;
+const listaLed = () => suLed().limpiar(rondaCortada().r.carteles);
+// De los segundos de la ronda cortada a los de la pista, y al revés.
+function pistaLed() {
+    const p = comienzo(), cero = p.va - rondaCortada().seg(p.desde), D = CO.duraPista(pista());
+    return { aU: (t) => t + cero, deU: (u) => u - cero, desde: p.va, D };
+}
+// Los que se ven, con sus puntas en la pista: { i, x, a, b, sigue } (sigue: no tiene marcado cuándo se va).
+function ledEnPista() {
+    if (!suLed() || !s.ronda.carteles?.length) return [];
+    const { aU, desde, D } = pistaLed(), v = listaLed();
+    return v.map((x, i) => ({ i, x, a: aU(x.desde), b: Number.isFinite(x.hasta) ? aU(x.hasta) : v[i + 1] ? aU(v[i + 1].desde) : D, sigue: !Number.isFinite(x.hasta) })).filter((q) => q.b > desde && q.a < D);
+}
+// Guarda la lista, que viene en el tiempo del terminado. `de`: cómo estaba. El que no cambió de momento conserva el suyo, aunque
+// caiga en algo borrado: si después se recupera ese pedazo, sigue en su lugar.
+function ponerLed(lista, de = s.ronda.carteles) {
+    const C = suLed(), r = s.ronda, { pasar } = rondaCortada(), { aU, desde: u0, D } = pistaLed(), L = pista(), p = comienzo(), z = L.at(-1);
+    const enLaRonda = (t) => {
+        const u = aU(t);
+        return (u < u0 ? p.desde + u - u0 : u > D ? z.hasta + u - D : CO.dePista(L, u).t) - s.corre;
+    };
+    r.carteles = C.limpiar(lista.map((x) => {
+        const desde = (de ?? []).find((o) => Math.abs(pasar(o.desde) - x.desde) < 0.011)?.desde ?? Math.max(0, enLaRonda(x.desde));
+        return { ...x, desde, hasta: Number.isFinite(x.hasta) ? desde + x.hasta - x.desde : null };
+    }));
+    s.fin = duracionDeRonda(r);
+    s.sinDibujar = true;
+}
+const coma = (v) => v.toFixed(1).replace('.', ',').replace(/,0$/, '');
+function htmlLed() {
+    const L = ledEnPista(), otros = L.some(({ x }) => Math.abs((x.hasta ?? Infinity) - x.desde - DURA_LED) > 0.05), { desde } = pistaLed();
+    return `<p class="cam-titulo"><span class="ronda-rotulo">Cartel LED</span><small class="cam-parte">${L.length ? `sale ${L.length} ${L.length === 1 ? 'vez' : 'veces'}` : 'no sale'}</small></p>
+  <button class="ronda-chico ronda-led" id="cam-led-aca" data-led="aca"><i></i><span></span> <kbd class="cam-compu">L</kbd></button>
+  ${L.length ? `<div class="cam-led-lista">${L.map(({ i, a, x, sigue }) => `<div class="cam-led-uno"><button class="ronda-texto" data-led="ir:${i}" title="Ir a cuando sale">${minutos(Math.max(desde, a))}</button><div><button class="ronda-chico" data-led="menos:${i}" aria-label="Medio segundo menos">−</button><b>${sigue ? 'queda' : `${coma(x.hasta - x.desde)} s`}</b><button class="ronda-chico" data-led="mas:${i}" aria-label="Medio segundo más"${sigue ? ' disabled' : ''}>+</button></div><button class="ronda-texto rojo" data-led="sacar:${i}">Sacar</button></div>`).join('')}</div>
+  ${otros ? `<button class="ronda-chico" data-led="todos">${L.length > 1 ? 'Todos' : 'Que dure'} ${L.length > 1 ? 'de ' : ''}${DURA_LED} segundos</button>` : ''}` : ''}
+  <p class="ronda-nota">Dura lo que dice acá, aunque cortes. ${L.length ? `En la línea de tiempo es ${conDedo() ? 'la franja lila' : 'el carril lila'}: corré sus puntas, o arrastralo entero.` : `Sale ${DURA_LED} segundos.`}</p>`;
+}
+// El botón dice lo que va a pasar en el cursor; andando, se mira en cada cuadro.
+function pintarBotonLed() {
+    const b = document.getElementById('cam-led-aca');
+    if (!b || !s.tramos) return;
+    const puesto = !enElGancho() && Boolean(suLed().esta(listaLed(), pistaLed().deU(cursor()))), dice = puesto ? 'Se va el cartel acá' : 'Sale el cartel acá';
+    b.disabled = enElGancho();
+    if (b.children[1].textContent === dice) return;
+    b.children[1].textContent = dice;
+    b.classList.toggle('prendido', puesto);
+}
+// ---------- Los nombres ----------
+// Corregir cómo sale uno sin volver a la ronda (juego.nombres; PF, 23/12/2026).
+const losNombres = () => s.juego.nombres && Object.fromEntries(s.juego.nombres.lista(s.ronda).map((x) => [x.clave, x.nombre]));
+async function vestirNombres(cuales) {
+    const yo = s, r = s.ronda, ahora = losNombres(), todo = {};
+    for (const [clave, texto] of Object.entries(cuales ?? {})) if (ahora[clave] !== undefined && ahora[clave] !== texto) {
+        const cambios = s.juego.nombres.poner(r, clave, texto);
+        Object.assign(r, cambios);
+        Object.assign(todo, cambios);
+    }
+    if (!Object.keys(todo).length) return false;
+    s.cortada = {};
+    cambiarRonda(s.id, todo).catch(() => {});
+    await s.juego.preparar(r).catch(() => {});
+    if (s === yo) s.sinDibujar = true;
+    return true;
+}
+async function ponerNombre(clave, texto) {
+    anotar(`nombre${performance.now()}`);
+    const yo = s;
+    await vestirNombres({ [clave]: texto.replace(/\s+/g, ' ').trim() });
+    if (s === yo) cambio();
+}
+function tocarLed(que, i) {
+    if (enElGancho() && que === 'aca') return;
+    const C = suLed(), v = listaLed(), k = Number(i), { aU, deU, desde } = pistaLed(), t = deU(cursor());
+    if (que === 'ir') return s.video.pause(), irAPista(Math.max(desde, aU(v[k].desde)) + 0.002);
+    const dura = (x) => (Number.isFinite(x.hasta) ? x.hasta - x.desde : DURA_LED + 0.5);
+    anotar(`led${performance.now()}`);
+    ponerLed(que === 'aca' ? (C.esta(v, t) ? C.tocar(v, t) : C.sumar(v, t, DURA_LED))
+        : que === 'sacar' ? v.filter((_, j) => j !== k)
+        : que === 'todos' ? C.durar(v, () => true, DURA_LED)
+        : C.durar(v, (_, j) => j === k, dura(v[k]) + (que === 'mas' ? 0.5 : -0.5)));
+    mostrar('grafica');
+    cambio();
+}
+// En la línea: un carril lila con sus puntas (en el celular, en «Gráfica», arriba del sonido; en las otras solapas, una raya abajo).
+function dibujarLed(x, w, h, K, enX) {
+    for (const { a, b, x: uno, sigue } of ledEnPista()) {
+        const q0 = Math.max(-8, enX(a)), q1 = Math.min(w + 8, enX(b));
+        if (q1 <= 0 || q0 >= w) continue;
+        x.fillStyle = suLed().color;
+        if (!K.anchos && s.solapa !== 'grafica') {
+            x.fillRect(q0, h - 9, q1 - q0, 3);
+            continue;
+        }
+        x.beginPath();
+        x.roundRect(q0 + 0.5, K.led, Math.max(2, q1 - q0 - 1), K.alto, 4);
+        x.fill();
+        x.fillStyle = '#2b2044';
+        for (const q of [q0 + 4, q1 - 5.5]) if (q1 - q0 > 16) x.fillRect(q, K.led + 4, 1.5, K.alto - 8);
+        if (q1 - q0 < 34) continue;
+        x.save();
+        x.clip();
+        x.textBaseline = 'middle';
+        x.fillText(sigue ? 'CARTEL' : `CARTEL · ${coma(uno.hasta - uno.desde)} s`, Math.max(q0, 0) + 10, K.led + K.alto / 2 + 0.5);
+        x.restore();
+    }
+}
+function ledCerca(x, y, enX, dedo, { led: arriba, alto }) {
+    if (!suLed() || (dedo && s.solapa !== 'grafica') || y < arriba - (dedo ? 14 : 2) || y > arriba + alto + (dedo ? 14 : 3)) return null;
+    const ancho = dedo ? 18 : 7;
+    for (const { i, a, b } of ledEnPista()) {
+        const q0 = enX(a), q1 = enX(b), borde = Math.min(ancho, (q1 - q0) * 0.3);
+        if (x < q0 - ancho / 2 || x > q1 + ancho / 2) continue;
+        return { que: 'led', i, cual: x < q0 + borde ? 'desde' : x > q1 - borde ? 'hasta' : 'todo', a, b, lista: listaLed() };
+    }
+    return null;
+}
+function correrLed({ i, cual, a, b, lista, carteles }, dt) {
+    const C = suLed(), { deU, desde, D } = pistaLed();
+    // Siempre desde como estaba al agarrarlo. Una punta que quedó afuera del video se corre desde el borde.
+    s.ronda.carteles = carteles;
+    ponerLed(cual === 'todo' ? C.correr(lista, i, dt, [deU(desde), deU(D)]) : C.mover(lista, i, cual, deU(entre((cual === 'desde' ? Math.max(a, desde) : Math.min(b, D)) + dt, desde, D)), deU(D)), carteles);
+    dibujarOnda();
+}
 // Lo que se puede agarrar en la línea: { que: 'corte' | 'desde' | 'hasta', i, u, hay }.
 function bordes() {
     const T = s.tramos;
@@ -1215,7 +1357,7 @@ function pintarLinea() {
     if (!l || !s.dura || !s.tramos) return;
     const L = pista(), D = CO.duraPista(L), en = (u) => `${((100 * entre(u, 0, D)) / D).toFixed(3)}%`, va = dondeVa();
     const franja = (clase, u0, u1) => `<i class="${clase}" style="left:${en(u0)};right:calc(100% - ${en(u1)})"></i>`;
-    l.innerHTML = `${franja('cam-sale', 0, D)}${L.map((p) => { const [g0, g1] = verdeEn(p, va); return g1 > g0 ? franja('cam-verde', g0, g1) : ''; }).join('')}${respuestasEnPista().map((x) => `<i class="cam-marca" style="left:${en(x.u)}"></i>`).join('')}${L.slice(1).map((p) => `<i class="cam-corte" style="left:${en(p.va)}"></i>`).join('')}${L[0].i < 0 ? franja('cam-es-gancho', 0, L[0].hasta - L[0].desde) : ''}<i class="cam-aguja" id="cam-aguja"></i>`;
+    l.innerHTML = `${franja('cam-sale', 0, D)}${L.map((p) => { const [g0, g1] = verdeEn(p, va); return g1 > g0 ? franja('cam-verde', g0, g1) : ''; }).join('')}${ledEnPista().map(({ a, b }) => franja('cam-led-linea', a, b)).join('')}${respuestasEnPista().map((x) => `<i class="cam-marca" style="left:${en(x.u)}"></i>`).join('')}${L.slice(1).map((p) => `<i class="cam-corte" style="left:${en(p.va)}"></i>`).join('')}${L[0].i < 0 ? franja('cam-es-gancho', 0, L[0].hasta - L[0].desde) : ''}<i class="cam-aguja" id="cam-aguja"></i>`;
 }
 
 // ---------- El logo ----------
@@ -1818,6 +1960,7 @@ function manejarLinea(l) {
 }
 // De cerca: se arrastra la línea para moverse; si se agarra una manija, se corre el corte o se estira el pedazo, y si se agarra
 // un fotograma clave, se corre (y se ve el cuadro donde queda). Un clic lleva ahí.
+const SU_SOLAPA = { sub: 'texto', clave: 'camara', led: 'grafica' };
 function manejarOnda(c) {
     let x0 = 0, u0 = 0, agarro = null, movio = false;
     const enU = (x) => (s.centro ?? cursor()) + ((x - c.clientWidth / 2) / c.clientWidth) * s.ventana;
@@ -1825,7 +1968,7 @@ function manejarOnda(c) {
     const conLasManijas = (x, enX) => bordes().filter((b) => (b.que === 'corte' ? b.i === s.manijas || pista().find((p) => p.i === s.manijas)?.va + (s.tramos[s.manijas].hasta - s.tramos[s.manijas].desde) === b.u : b.i === s.manijas)).map((b) => ({ ...b, d: Math.abs(enX(b.u) - x) })).filter((b) => b.d < 26).sort((a, b) => a.d - b.d)[0] ?? null;
     const cerca = (e) => {
         const enX = (u) => c.clientWidth / 2 + ((u - cursor()) / s.ventana) * c.clientWidth, x = e.offsetX;
-        const K = carriles(c.clientHeight), sub = subCerca(x, e.offsetY, enX, e.pointerType !== 'mouse', K);
+        const K = carriles(c.clientHeight), sub = subCerca(x, e.offsetY, enX, e.pointerType !== 'mouse', K) ?? ledCerca(x, e.offsetY, enX, e.pointerType !== 'mouse', K);
         if (sub) return sub;
         if (e.pointerType !== 'mouse') return (s.manijas ?? null) === null || !s.tramos[s.manijas] ? null : conLasManijas(x, enX);
         const clave = e.offsetY > c.clientHeight - ALTO_CLAVES - 4 ? clavesEnPista().map((k) => ({ que: 'clave', ...k, d: Math.abs(enX(k.u) - x) })).sort((a, b) => a.d - b.d)[0] : null;
@@ -1883,10 +2026,10 @@ function manejarOnda(c) {
             movio = false;
             agarro = cerca(e);
             if (agarro) {
-                if (agarro.que === 'sub' || agarro.que === 'clave') mostrar(agarro.que === 'sub' ? 'texto' : 'camara');
+                if (agarro.que in SU_SOLAPA) mostrar(SU_SOLAPA[agarro.que]);
                 s.video.pause();
                 s.centro = u0;
-                Object.assign(agarro, { tramos: s.tramos, gancho: s.gancho, marcas: s.sub?.marcas });
+                Object.assign(agarro, { tramos: s.tramos, gancho: s.gancho, marcas: s.sub?.marcas, carteles: s.ronda.carteles });
                 anotar('corte');
             }
             return;
@@ -1899,6 +2042,7 @@ function manejarOnda(c) {
         // Siempre desde como estaba al agarrarla: así, ir y volver no deja nada corrido.
         const { que, i, j, tramos: T, gancho: G } = agarro;
         if (que === 'sub') return correrSub(agarro, dt);
+        if (que === 'led') return correrLed(agarro, dt);
         let u = 0;
         if (que === 'clave') {
             const p = i < 0 ? G : T[i], nuevo = CO.moverClave(p, j, alCuadro(entre(p.claves[j].t + dt, p.desde, p.hasta - cuadro())));
@@ -1931,6 +2075,7 @@ function manejarOnda(c) {
         if (conPellizco) return dibujarOnda();
         if (e.pointerType !== 'mouse' && !estaba) return movio ? soltarConEnvion() : tocarPedazo(e, ahi);
         if (!movio && estaba?.que === 'sub') irALinea(estaba.linea);
+        else if (!movio && estaba?.que === 'led') irAPista(ahi);
         else if (!movio) irAPista(estaba ? estaba.u - (estaba.que === 'hasta' ? cuadro() / 2 : 0) : ahi);
         else if (estaba) {
             s.estira = true; // sigue con sus manijas, para seguir ajustando
@@ -1967,7 +2112,7 @@ function manejarOnda(c) {
     c.addEventListener('pointermove', (e) => {
         if (!s?.tramos || e.buttons || e.pointerType !== 'mouse') return;
         const b = cerca(e);
-        c.style.cursor = b ? (b.que === 'clave' ? 'pointer' : b.que === 'sub' && b.j < 0 ? 'grab' : 'ew-resize') : '';
+        c.style.cursor = b ? (b.que === 'clave' ? 'pointer' : (b.que === 'sub' && b.j < 0) || b.cual === 'todo' ? 'grab' : 'ew-resize') : '';
     });
 }
 // En el video se arrastra la gráfica (para arriba o para abajo) o la cámara (para donde sea, si tiene lugar): lo que haya
@@ -2090,7 +2235,7 @@ function encuadrar(enc) {
 const loQueVa = () => [...(s.gancho ? [{ desde: s.gancho.desde, hasta: s.gancho.hasta }] : []), ...CO.loQueSale(s.tramos)];
 
 // ---------- Deshacer ----------
-const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, lugar: s.lugar, sub: s.sub, frase: s.frase });
+const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, carteles: s.ronda.carteles, nombres: losNombres(), lugar: s.lugar, sub: s.sub, frase: s.frase });
 // Antes de cada cambio. Lo mismo seguido (una barra que se arrastra) cuenta como un solo cambio.
 function anotar(que) {
     const ahora = performance.now();
@@ -2118,10 +2263,13 @@ function rehacer() {
     volverAFoto(f);
 }
 function volverAFoto(f) {
-    const { tramos, gancho, corre, como, escala, posY, cuadros, lugar, sub, frase } = JSON.parse(f);
+    const { tramos, gancho, corre, como, escala, posY, cuadros, carteles, nombres, lugar, sub, frase } = JSON.parse(f);
     Object.assign(s, { tramos, gancho, corre, como, lugar, sub, frase });
-    Object.assign(s.ronda, { escala, posY, cuadros });
+    Object.assign(s.ronda, { escala, posY, cuadros, ...(suLed() ? { carteles: carteles ?? [] } : {}) });
+    s.fin = duracionDeRonda(s.ronda);
     if (!enElGancho()) irA(s.t); // si ese momento ya no sale, a donde se pegó
+    const yo = s;
+    if (nombres) vestirNombres(nombres).then((si) => si && s === yo && pintarPanel());
     cambio();
 }
 // Cambió algo de lo que se ve: se guarda y se dibuja.
@@ -2200,14 +2348,24 @@ function cambiarColor(v) {
 }
 function guardarLuego() {
     clearTimeout(s.guardarLuego);
-    s.guardarLuego = setTimeout(guardar, 400);
+    s.guardarLuego = setTimeout(() => guardar(), 400);
 }
-function guardar() {
+// Al recargar o cerrar, lo último que se tocó se guarda antes de irse (PF, 24/12/2026: «que no se me borre nada»).
+const guardarYa = () => {
+    if (!s?.guardarLuego) return;
+    clearTimeout(s.guardarLuego);
+    guardar(true);
+};
+addEventListener('pagehide', guardarYa);
+document.addEventListener('visibilitychange', () => document.hidden && guardarYa());
+function guardar(alIrse = false) {
     s.guardarLuego = null;
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
     r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...(s.sub ? { subtitulos: { ...s.sub, frase: s.frase } } : {}), ...(lugar ?? {}) };
-    cambiarRonda(s.id, { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}) }).catch(() => {});
+    const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}) };
+    if (alIrse) dejarPendiente(s.id, cambios);
+    cambiarRonda(s.id, cambios).then(() => alIrse && sinPendiente(), () => {});
     if (juego.encuadre) return recordarEncuadre(r);
     try {
         const todos = JSON.parse(localStorage.getItem(CLAVE_TABLERO) ?? '{}');
@@ -2281,7 +2439,7 @@ function tocarClave(que) {
 
 function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
-    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps]');
+    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -2315,6 +2473,7 @@ function tocar(e) {
         guardarClave(CLAVE_CALIDAD, s.calidad);
         return pintarPanel();
     }
+    if (d.led) return tocarLed(...d.led.split(':'));
     if (d.ir) return irASolapa(d.ir);
     if (d.parte) return cortarTexto(...d.parte.split(',').map(Number));
     if (d.sub !== undefined) {
@@ -2398,6 +2557,7 @@ function teclas(e) {
     else if (e.key === 'Escape' && s.entera) ampliar(false);
     else if (tecla === 's') cortar('dividir');
     else if (tecla === 'k') tocarClave('clave');
+    else if (tecla === 'l' && suLed()) tocarLed('aca');
     else if (e.key === '1' || e.key === '2') encuadrar(e.key === '1' ? 'abierto' : 'cerca');
     else if (e.key === 'Backspace' || e.key === 'Delete') cortar('sacar');
     else if (masOMenos) {

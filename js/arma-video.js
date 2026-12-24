@@ -19,14 +19,14 @@
 //                                  desde cuándo se prende el puesto, si se eligió
 //   { c: true, momento, vuelve? }  comprobar; vuelve: cuándo los que están mal vuelven a «?», si se eligió
 
-import { cl, av, atras, placa, camiseta, marco, tamQueEntra, coloresDe, ordenDe, sitioDe, cancha, marcador, franjaBanco, pistaBanco, cartel, enCancha, enVideo } from './formacion-video.js';
+import { cl, av, atras, placa, camiseta, marco, tamQueEntra, coloresDe, ordenDe, sitioDe, asoma, brilloEn, brillaCamiseta, brillaPlaca, colorLuz, cancha, marcador, franjaBanco, pistaBanco, cartel, enCancha, enVideo } from './formacion-video.js';
 
 const finito = (x) => Number.isFinite(x) && x < 1e8;
 const VERDE = '#12B34B', ROJO = '#E5203A';
 export const PASO = 0.1, GIRA = 0.34; // entre una placa y la otra al comprobar, y lo que tarda en girar
 const MIRA = 1.6; // cuánto quedan en rojo los que están mal, si no se elige
 const PIDE = 0.35; // cuánto después de poner a uno se prende el puesto que sigue
-const ENTRA = 1.35; // lo que tardan en aparecer la cancha y los puestos
+const ENTRA = 1.35; // lo que tarda el brillo del comienzo en recorrer los puestos
 const FRANJA = 0.6; // cuánto antes de que se prenda el primer suplente sale la franja
 
 // Los que se pueden poner: los que jugaron y los otros, cada uno con su lugar (cat).
@@ -198,13 +198,6 @@ function preguntan(H, s, t, elegido) {
 }
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const respiro = ({ q, hace }) => q * (0.5 - 0.5 * Math.cos((Math.PI * 2 * Math.max(0, hace - LUZ.entra)) / LUZ.respira));
-// La luz es del color del «?», salvo que sea rojo u oscuro (River, Independiente…): el rojo es de los que están mal y
-// sobre la placa casi no se ve. Ahí es blanca.
-function colorLuz(color) {
-    const [r, g, b] = rgb(color);
-    const rojo = r > 140 && r > 1.8 * Math.max(g, b), oscuro = 0.2126 * r + 0.7152 * g + 0.0722 * b < 77;
-    return rojo || oscuro ? '#FFFFFF' : color;
-}
 // El color de la placa que se pregunta y el de su «?»: los suyos, aclarados (hasta `cuanto`) cuando respira.
 const aclarado = (color, luz, cuanto) => (luz ? `rgb(${rgb(color).map((x) => Math.round(x + (255 - x) * cuanto * respiro(luz))).join(',')})` : color);
 function prender(c, w, tam, color, luz) {
@@ -259,31 +252,37 @@ export function anchoDe(r, s, S = sitioDe(r, s)) {
 // `elegido`: en la cancha, el puesto que se está preguntando (aunque ya tenga a alguien).
 function escena(c, t, r, marcas, cajas, elegido) {
     const k = coloresDe(r), ts = r.partido.titulares, e0 = r.entra ?? 0;
-    if (t < e0) return;
+    c.save();
+    if (!asoma(c, t, e0)) return c.restore();
     const H = historia(r, marcas);
     const baja = franjaBanco(c, t, r, k, H.banco);
     cancha(c, t, k, e0);
-    marcador(c, t, r, k, e0);
-    let j = 0, jSup = 0;
+    marcador(c, r, k);
+    let jSup = 0;
     for (const s of ordenDe(ts)) {
         const x = ts[s], S = sitioDe(r, s);
-        const aparece = S.sup ? av(t, H.banco + 0.3 + jSup++ * 0.08, 0.3) : av(t, e0 + 0.45 + j++ * 0.06, 0.3);
+        const aparece = S.sup ? av(t, H.banco + 0.3 + jSup++ * 0.08, 0.3) : 1;
         if (aparece <= 0) continue;
         const h = H.caras[s], i = h.findLastIndex((y) => t >= y.t), ahora = h[i];
         const q = i ? av(t, ahora.t, GIRA) : 1, ver = q < 0.5 ? h[i - 1] : ahora;
         const desde = t - ahora.t, golpe = i && q >= 0.5 ? Math.max(0, 1 - desde / 0.7) : 0;
-        const luz = ['?', 'puesta'].includes(ver.cara) ? preguntan(H, s, t, elegido) : null, max = anchoDe(r, s, S);
+        const luz = ['?', 'puesta'].includes(ver.cara) ? preguntan(H, s, t, elegido) : null, pasa = S.sup || i ? null : brilloEn(t, e0, x.u, x.v), max = anchoDe(r, s, S);
         c.save();
         c.translate(S.x, S.y);
         const pop = 0.6 + 0.4 * atras(aparece);
         c.scale(pop, pop);
         c.globalAlpha *= cl(aparece * 1.6);
         if (S.sup) pistaBanco(c, x.pista, S.max, k);
-        else camiseta(c, 0, -S.tam0 * 1.55, 30 * (0.8 + 0.2 * S.s), x.l === 'ARQ' ? k.arquero : k.camiseta);
+        else {
+            const cs = 30 * (0.8 + 0.2 * S.s) * (1 + 0.22 * (pasa?.q ?? 0));
+            camiseta(c, 0, -S.tam0 * 1.55, cs, x.l === 'ARQ' ? k.arquero : k.camiseta);
+            if (pasa) brillaCamiseta(c, 0, -S.tam0 * 1.55, cs, pasa);
+        }
         // La que está mal, tiembla.
         if (ver.cara === 'mal' && ahora.cara === 'mal') c.translate(Math.sin(desde * 48) * 9 * Math.max(0, 1 - desde / 0.55), 0);
         if (ahora.cara === 'bien' && golpe) c.scale(1 + 0.16 * golpe * golpe, 1 + 0.16 * golpe * golpe);
         if (luz) c.scale(1 + 0.1 * atras(luz.q), 1 + 0.1 * atras(luz.q));
+        if (pasa) c.scale(1 + 0.07 * pasa.q, 1 + 0.07 * pasa.q);
         c.scale(1, i ? Math.max(0.03, Math.abs(Math.cos(Math.PI * q))) : 1);
         if (golpe) {
             c.shadowColor = ahora.cara === 'bien' ? `rgba(60,255,130,${golpe})` : ahora.cara === 'mal' ? `rgba(255,40,70,${golpe})` : ahora.cara === 'puesta' ? `rgba(255,255,255,${0.8 * golpe})` : 'transparent';
@@ -295,6 +294,7 @@ function escena(c, t, r, marcas, cajas, elegido) {
         if (ver.cara === '?') {
             const w = placa(c, '?', S.tam0, aclarado(k.incognita, luz, 0.2), aclarado(k.incognitaLetra, luz, 0.7), null, S.minimo);
             if (S.sup) marco(c, w, S.tam0, claro, 2);
+            if (pasa) brillaPlaca(c, w, S.tam0, colorLuz(k.incognitaLetra), pasa);
             if (luz) prender(c, w, S.tam0, colorLuz(k.incognitaLetra), luz);
         } else if (ver.cara === 'puesta') {
             const w = placa(c, nombre, tam, aclarado(k.incognita, luz, 0.2), '#FFFFFF', null, minimo);
@@ -308,6 +308,7 @@ function escena(c, t, r, marcas, cajas, elegido) {
         else {
             const w = placa(c, nombre, tam, k.placa, k.letra, ver.cara === 'bien' ? VERDE : k.sombra, minimo);
             c.shadowColor = 'transparent';
+            if (pasa) brillaPlaca(c, w, tam, '#FFFFFF', pasa);
             if (ver.cara === 'bien') sello(c, w / 2 + 2, -tam * 0.725 + 1, 15 * (0.8 + 0.2 * S.s), true);
         }
         c.restore();
@@ -317,6 +318,7 @@ function escena(c, t, r, marcas, cajas, elegido) {
         }
     }
     cartel(c, t, r, k, baja);
+    c.restore();
 }
 export const dibujarArmaCancha = (c, t, r, marcas = r.aciertos, cajas = null, elegido) => enCancha(c, r, cajas, (cj) => escena(c, t, r, marcas, cj, elegido));
 export const dibujarArmaVideo = (c, t, r, marcas = r.aciertos, opciones = {}) => enVideo(c, r, opciones, () => escena(c, t, r, marcas, null));

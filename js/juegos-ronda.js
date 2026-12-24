@@ -19,6 +19,8 @@
 //   presentación del 11 ideal), final?: lo mismo, para el final,
 //   quien?(r) → [{ k, texto }] (a quién nombró, si puede ser otro: se elige en la respuesta y, si ese ya estaba en otra, se
 //   cambian de lugar),
+//   nombres?: { lista(r) → [{ clave, nombre, de }], poner(r, clave, texto) → lo que cambia de la ronda, de?(r, a) → la clave del
+//   que nombra esa respuesta } (cómo sale el nombre de cada uno, para corregirlo ya en la ronda),
 //   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver, campo }] (las marcas de más de cada
 //   respuesta, que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no
 //   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
@@ -41,7 +43,7 @@ import { fotoDeJugador, guardarFotoDeJugador, guardarMoverDeJugador, htmlMoverFo
 import { prepararQuien, dibujarQuien } from './quien-video.js';
 import { prepararPase, dibujarPase, marcarFotoPase } from './pase-video.js';
 import { prepararJuntos, dibujarJuntosVideo, VISTA_JUNTOS, SALIDA_JUNTOS, ENCUADRE_JUNTOS, SALE_JUNTOS } from './juntos-video.js';
-import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTELES } from './formacion-video.js';
+import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, SALIDA_FORMACION, ENCUADRE_FORMACION, CARTELES, PREVIA as PREVIA_FORMACION } from './formacion-video.js';
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import * as CAL from './calificar-video.js';
 import * as ARMA from './arma-video.js';
@@ -312,6 +314,35 @@ const juntos = {
 // Sale sin fondo (transparente o magenta en 4K), con escala y altura, y con el cartel LED de MAPAFUT.COM donde se marque
 // que sale y que se va (r.carteles: [{ desde, hasta }]; `carteles` son sus cuentas, de js/formacion-video.js).
 // «Aparece» (Adivina la formación): cuándo entra la cancha, en r.entra. Se ve y se arrastra con la primera respuesta.
+// Los nombres, corregidos en la ronda (PF, 23/12/2026: «me olvidé de acortar el nombre de Roberto Carlos… una vez que ya estoy en
+// la ronda no lo puedo cambiar»). Cada juego dice dónde los guarda. Vacío, vuelve al entero (en las formaciones) o queda como está.
+const LINEAS_NOMBRE = { ARQ: 'Arquero', DEF: 'Defensor', MED: 'Mediocampista', DEL: 'Delantero', SUP: 'Entró' };
+const NOMBRES_FORMACION = {
+    lista: (r) => [
+        ...(r.partido?.titulares ?? []).map((x, i) => ({ clave: `t${i}`, nombre: x.corto || x.nombre, entero: x.nombre, de: LINEAS_NOMBRE[x.l] ?? '' })),
+        ...(r.juego === 'arma' ? r.otros ?? [] : []).map((nombre, i) => ({ clave: `o${i}`, nombre, entero: nombre, de: 'No jugó' }))
+    ],
+    poner(r, clave, texto) {
+        const i = Number(clave.slice(1));
+        if (clave[0] === 'o') return texto ? { otros: r.otros.map((x, k) => (k === i ? texto : x)) } : null;
+        return { partido: { ...r.partido, titulares: r.partido.titulares.map((x, k) => (k === i ? { ...x, corto: texto || x.nombre } : x)) } };
+    },
+    de(r, a) {
+        if (r.juego !== 'arma') return `t${a.i}`;
+        const n = r.partido.titulares.length;
+        return a.c || !Number.isFinite(a.cat) ? null : a.cat < n ? `t${a.cat}` : `o${a.cat - n}`;
+    }
+};
+// Los que van en `duelos` (Pan y queso y 11 ideal): el de la izquierda, a; el de la derecha, b.
+const nombresDeDuelos = (lados) => ({
+    lista: (r) => (r.duelos ?? []).flatMap((d, k) => lados.map((l) => ({ clave: `${l}${k}`, nombre: d[l]?.nombre ?? '', entero: '', de: lados.length > 1 ? r.equipos?.[l === 'b' ? 1 : 0]?.nombre ?? '' : '' }))),
+    poner: (r, clave, texto) => (texto ? { duelos: r.duelos.map((d, k) => (k === Number(clave.slice(1)) ? { ...d, [clave[0]]: { ...d[clave[0]], nombre: texto } } : d)) } : null),
+    de: (r, a) => `${lados.length > 1 && a.cat ? 'b' : 'a'}${a.k}`
+});
+const NOMBRES_JUGADORES = {
+    lista: (r) => (r.jugadores ?? []).map((j) => ({ clave: String(j.id), nombre: j.nombre ?? '', entero: '', de: '' })),
+    poner: (r, clave, texto) => (texto ? { jugadores: r.jugadores.map((j) => (String(j.id) === clave ? { ...j, nombre: texto } : j)) } : null)
+};
 const primeraDe = (r) => r.aciertos.reduce((u, a, k) => (u < 0 || a.momento < r.aciertos[u].momento ? k : u), -1);
 const APARECE_CANCHA = {
     que: 'cancha',
@@ -323,6 +354,13 @@ const APARECE_CANCHA = {
     limites: (r) => [0, Math.max(0, Math.min(...r.aciertos.map((a) => a.momento)) - 0.8)],
     elegido: () => true,
     aca: 'Que arranque en el cursor'
+};
+// El video arranca con todo puesto. Sobre la cámara, si aparece más adelante, entra en lo de antes (previa); y si le falta menos de
+// `yaPuesta` segundos cuando empieza el terminado, está desde el primer cuadro (js/camara-pantalla.js).
+const ARRANCA_PUESTA = {
+    inicio: (r) => r.entra ?? 0,
+    previa: (r) => ((r.entra ?? 0) >= PREVIA_FORMACION ? PREVIA_FORMACION : 0),
+    yaPuesta: 1
 };
 // «Suplentes» (r.banco): cuándo sale su franja de abajo de la cancha. Se corre desde la marca del primero que dijo (o la
 // última, si no dijo a ninguno). `primero(r)`: el lugar de esa marca; `cuando(r)`: cuándo salen.
@@ -351,6 +389,7 @@ const formacion = {
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_FORMACION,
     carteles: CARTELES,
+    nombres: NOMBRES_FORMACION,
     preparar: (r) => prepararFormacion(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarFormacionVideo(c, t, r, marcas, opciones),
     // Hasta 2 s después de que aparece el último que no dijo (o de la última marca, o del último cartel).
@@ -367,8 +406,7 @@ const formacion = {
     resumen: (r) => `${r.aciertos.length} de ${(r.partido?.titulares ?? []).filter((x) => !x.visto).length}`,
     // Cada uno, después de que entró la cancha y antes de que termine.
     limites: (r) => [(r.entra ?? 0) + 0.8, Math.max((r.entra ?? 0) + 0.8, r.fin - 0.05)],
-    // El video arranca justo antes de que aparezca la cancha.
-    inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
+    ...ARRANCA_PUESTA,
     extras: [APARECE_CANCHA, extraSuplentes((r) => primeroDelBanco(r, (a) => a.i), (r) => saleBanco(r)), TERMINA],
     aspecto: { de: deFormacion, trae: 'Trae los nombres, el lugar de cada uno en la cancha, lo que dice la tira y los colores como están ahora en el partido. Las marcas no se tocan.' }
 };
@@ -388,6 +426,7 @@ const arma = {
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_FORMACION,
     carteles: CARTELES,
+    nombres: NOMBRES_FORMACION,
     preparar: (r) => prepararFormacion(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => ARMA.dibujarArmaVideo(c, t, r, marcas, opciones),
     duracion: (r) => decima(Math.max(ARMA.finArma(r) + 2.5, CARTELES.fin(r))),
@@ -415,7 +454,7 @@ const arma = {
         const k = r.aciertos.indexOf(a), min = Math.max((r.entra ?? 0) + 1, (r.aciertos[k - 1]?.momento ?? -1) + 0.15);
         return [min, Math.max(min, Math.min(r.aciertos[k + 1]?.momento - 0.15 || Infinity, (Number.isFinite(r.fin) ? r.fin : Infinity) - 0.05))];
     },
-    inicio: (r) => Math.max(0, (r.entra ?? 0) - 0.3),
+    ...ARRANCA_PUESTA,
     extras: [
         APARECE_CANCHA,
         extraSuplentes((r) => primeroDelBanco(r, (a) => a.s), (r) => ARMA.historia(r).banco),
@@ -478,6 +517,7 @@ const panyqueso = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_PANYQUESO,
+    nombres: nombresDeDuelos(['a', 'b']),
     preparar: (r) => prepararPanYQueso(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarPanYQuesoVideo(c, t, r, marcas, opciones),
     // Hasta 2,5 s después de que aterriza el último elegido (o de que terminó).
@@ -606,6 +646,7 @@ const ideal = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_IDEAL,
+    nombres: nombresDeDuelos(['a']),
     preparar: (r) => prepararPanYQueso(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarIdealVideo(c, t, r, marcas, opciones),
     // Hasta 2,5 s después de que la cámara terminó de alejarse.
@@ -711,6 +752,7 @@ const duelos = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_DUELOS,
+    nombres: NOMBRES_JUGADORES,
     preparar: (r) => prepararDuelos(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarDuelosVideo(c, t, r, marcas, opciones),
     // Hasta 2,5 s después de que el último quedó en el centro (o de la última marca).
@@ -1226,6 +1268,7 @@ const calificar = {
     transparente: { ancho: 1080, alto: 1920 },
     cuadros: true,
     encuadre: CAL.ENCUADRE_CALIFICAR,
+    nombres: NOMBRES_JUGADORES,
     preparar: (r) => CAL.prepararCalificar(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => CAL.dibujarCalificarVideo(c, t, r, marcas, opciones),
     duracion: (r) => decima(CAL.finCalificar(r)),
@@ -1335,6 +1378,7 @@ export function rondaEnOtroTiempo(r, pasar) {
     n.aciertos = (r.aciertos ?? []).map((a) => con(a, TIEMPOS_MARCA));
     if (Array.isArray(r.pasos)) n.pasos = r.pasos.map((t) => (Number.isFinite(t) ? pasar(t) : t));
     if (Array.isArray(r.eventos)) n.eventos = r.eventos.map((e) => con(e, ['t']));
-    if (Array.isArray(r.carteles)) n.carteles = r.carteles.map((x) => con(x, ['desde', 'hasta']));
+    // El cartel LED no se acorta con los cortes: lo dice su motor.
+    if (Array.isArray(r.carteles)) n.carteles = juegoDe(r).carteles?.enOtroTiempo(r.carteles, pasar) ?? r.carteles;
     return n;
 }

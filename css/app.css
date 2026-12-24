@@ -855,6 +855,12 @@ a { color: inherit; }
 .ronda-quien { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .ronda-quien span { flex: none; font-size: 13px; font-weight: 700; color: var(--suave); }
 .ronda-quien select { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.ronda-quien input, .ronda-nombres input { box-sizing: border-box; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 16px Anton, Impact, sans-serif; letter-spacing: 0.3px; text-transform: uppercase; }
+.ronda-quien input { flex: 1; }
+.ronda-nombres { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 8px; }
+.ronda-nombres label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ronda-nombres input { width: 100%; }
+.ronda-nombres small { padding-left: 4px; font-size: 11px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ronda-gana-cuales { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
 .ronda-gana-cuales.cortas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ronda-gana-cuales.muchas { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; }
@@ -2633,6 +2639,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-linea i { position: absolute; top: 0; bottom: 0; pointer-events: none; }
 .cam-sale { background: #22332a; }
 .cam-verde { top: 13px !important; bottom: 13px !important; border-radius: 3px; background: #1a8a48; }
+.cam-led-linea { top: auto !important; bottom: 3px !important; height: 3px; border-radius: 2px; background: #B794F6; }
 .cam-marca { width: 2px; margin-left: -1px; top: 8px !important; bottom: 8px !important; background: #fff; border-radius: 1px; }
 .cam-corte { width: 2px; margin-left: -1px; background: #0a0f0c; }
 .cam-es-gancho { bottom: auto !important; height: 5px; border-radius: 3px; background: #ffd34d; }
@@ -2698,6 +2705,14 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-llega { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 14px; color: var(--suave); }
 .cam-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; }
 .cam-titulo small { font-size: 12.5px; }
+.cam-led-lista { display: flex; flex-direction: column; gap: 4px; }
+.cam-led-uno { display: grid; grid-template-columns: minmax(48px, 1fr) auto minmax(48px, 1fr); align-items: center; gap: 6px; }
+.cam-led-uno > div { display: flex; align-items: center; gap: 4px; }
+#cam-led .ronda-rotulo { display: block; }
+.cam-led-uno b { min-width: 48px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cam-led-uno .ronda-chico { width: 38px; min-height: 36px; padding: 0; font-size: 18px; }
+.cam-led-uno .ronda-texto { min-height: 36px; margin: 0; padding: 0 4px; text-align: left; font-variant-numeric: tabular-nums; }
+.cam-led-uno .ronda-texto.rojo { text-align: right; }
 .cam-bloque > .ronda-nota:empty { display: none; }
 .cam-cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cam-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -2928,6 +2943,10 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   .cam-der { grid-area: 3 / 3 / 4 / 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; gap: 10px; min-height: 0; overflow-y: auto; }
   .cam-pagina[data-solapa="mas"] .cam-der { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cam-pagina[data-solapa="grafica"] .cam-der { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  /* Con el cartel LED: el cartel, a la derecha, de arriba abajo. */
+  .cam-pagina[data-solapa="grafica"] .cam-der:has(#cam-led) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; }
+  #cam-led { grid-column: 2; grid-row: 1 / span 3; }
+  .cam-der > [data-pliega="nombres"] { grid-column: 1 / -1; order: 2; }
   .cam-der > .cam-falla { grid-column: 1 / -1; margin: 0; }
   .cam-der .cam-bloque { padding: 10px 12px; gap: 6px; }
   .cam-der .cam-bloque .cam-adentro { padding: 0; gap: 6px; }

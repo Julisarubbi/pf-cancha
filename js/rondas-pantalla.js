@@ -394,6 +394,7 @@ function pintar(app) {
     document.getElementById('ronda-foto-archivo').onchange = elegirFoto;
     const extra = document.getElementById('ronda-extra');
     extra.addEventListener('change', (e) => {
+        if (e.target.dataset?.nombreDe !== undefined && m) return ponerNombre(e.target.dataset.nombreDe, e.target.value);
         const campo = e.target.closest?.('[data-campo]')?.dataset.campo;
         if (campo === 'wooshCrece' && m) return ponerCampo(campo, e.target.checked ? 1 : 0);
         if (campo && m) ponerCampo(campo, e.target.value);
@@ -1033,7 +1034,7 @@ function apareceAca() {
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
 const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'cuadros', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
-    'equipos', 'duelos', 'items', 'titulo', 'partido', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
+    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1819,12 +1820,28 @@ function pintarDetalle() {
             filas.push({ t: a.momento - 0.001, html: fila(ex.rotulo, `<small>${esc(ex.primero ?? 'al final de la presentación')}</small>`, '') });
         }
     }
+    const suClave = juego.nombres?.de?.(r, a), suyo = suClave && juego.nombres.lista(r).find((x) => x.clave === suClave);
+    if (suyo) html += `<label class="ronda-quien"><span>Cómo sale su nombre</span>${campoNombre(suyo)}</label>`;
     if (juego.quien) html += `<label class="ronda-quien"><span>¿A quién nombró?</span><select data-quien>${juego.quien(r).map((x) => { const i = r.aciertos.findIndex((y) => y.k === x.k); return `<option value="${x.k}"${x.k === a.k ? ' selected' : ''}>${esc(x.texto)}${i >= 0 && i !== m.sel ? ` (cambia con el ${i + 1}.º)` : ''}</option>`; }).join('')}</select></label>`;
     html += filas.sort((x, y) => x.t - y.t).map((x) => x.html).join('');
     html += '<p class="ronda-explica">Llevá el <em>cursor amarillo</em> al lugar y tocá «Poner acá», o arrastrá la raya en la onda.</p>';
     if (juego.sacaMarca && r.aciertos.length > 1) html += `<button class="ronda-texto rojo ronda-sacar-marca" data-accion="sacar-marca">${esc(juego.sacaMarca(r, a))}</button>`;
     caja.innerHTML = html;
-    caja.onchange = (e) => e.target.matches('[data-quien]') && cambiarQuien(Number(e.target.value));
+    caja.onchange = (e) => {
+        if (e.target.matches('[data-quien]')) cambiarQuien(Number(e.target.value));
+        if (e.target.dataset.nombreDe !== undefined) ponerNombre(e.target.dataset.nombreDe, e.target.value);
+    };
+}
+// Cómo sale el nombre de cada uno, para corregirlo en la ronda (juego.nombres). También en la pantalla de corte.
+export const campoNombre = (x) => `<input type="text" data-nombre-de="${esc(x.clave)}" value="${esc(x.nombre)}" placeholder="${esc(x.entero || x.nombre)}" maxlength="26" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Cómo sale el nombre de ${esc(x.entero || x.nombre)}">`;
+export const htmlNombres = (juego, r) => `<div class="ronda-nombres">${juego.nombres.lista(r).map((x) => `<label>${campoNombre(x)}${x.de ? `<small>${esc(x.de)}</small>` : ''}</label>`).join('')}</div>
+<p class="ronda-explica">Cambia en esta ronda; en la edición queda como estaba.</p>`;
+async function ponerNombre(clave, texto) {
+    const r = m.ronda, N = juegoDe(r).nombres, cambios = m.armando ? null : N.poner(r, clave, texto.replace(/\s+/g, ' ').trim());
+    const antes = N.lista(r).find((x) => x.clave === clave)?.nombre;
+    if (!cambios || texto.trim() === antes) return pintarExtra();
+    await vestirRonda(cambios);
+    if (m?.ronda === r) pintarAciertos();
 }
 // A quién nombró en la respuesta elegida (juego.quien). Si ese ya estaba en otra, se cambian de lugar: los momentos quedan donde están.
 function cambiarQuien(k) {
@@ -1866,6 +1883,7 @@ function pintarExtra() {
 <div class="ronda-botones"><button class="ronda-chico" data-traer-aspecto>${deLaApp ? 'Traer lo que cambió' : 'Traer lo que cambié en la edición'}</button></div>
 </details>`;
     }
+    if (juego.nombres) html += `<details class="ronda-caja" data-caja="nombres"${abierta('nombres')}><summary><b>Los nombres</b><small>cómo salen</small></summary>${htmlNombres(juego, r)}</details>`;
     if (juego.flechas) {
         // La flecha de «Mano a mano»: la misma siempre o la del que gana.
         const segun = r.flechas === 'propias';

@@ -156,7 +156,39 @@ export async function guardarRonda(ronda, audio) {
 }
 
 // Todas, la más nueva primero (sin el audio). Las que están en la papelera (con `borrada`) no: esas, rondasEnPapelera.
+// Lo último que se tocó justo antes de recargar o cerrar la página: la base no llega a escribirse, así que queda anotado aparte (que
+// es al instante) y se pasa a la ronda al volver a abrir (PF, 24/12/2026: «que no se me borre nada de todo lo que ya marqué»).
+const PENDIENTE = 'pf-cancha:pendiente';
+export function dejarPendiente(id, cambios) {
+    try {
+        localStorage.setItem(PENDIENTE, JSON.stringify({ id, cambios }));
+    } catch {
+        /* sin lugar: queda lo que ya estaba guardado */
+    }
+}
+export function sinPendiente() {
+    try {
+        localStorage.removeItem(PENDIENTE);
+    } catch {
+        /* nada */
+    }
+}
+let alDia = null; // una vez por cada vez que se abre la página
+const ponerPendiente = () => (alDia ??= (async () => {
+    let x = null;
+    try {
+        x = JSON.parse(localStorage.getItem(PENDIENTE) ?? 'null');
+    } catch {
+        /* nada */
+    }
+    if (!x?.id || !x.cambios) return;
+    const r = await hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).get(x.id));
+    if (r) await hacer([RONDAS], 'readwrite', (tx) => tx.objectStore(RONDAS).put({ ...r, ...x.cambios }));
+    sinPendiente();
+})().catch(() => {}));
+
 export async function listaDeRondas() {
+    await ponerPendiente();
     const todas = (await hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).getAll())) ?? [];
     return todas.filter((r) => !r.borrada).sort((a, b) => b.fecha - a.fecha);
 }
@@ -165,7 +197,10 @@ export async function rondasEnPapelera() {
     return todas.filter((r) => r.borrada).sort((a, b) => b.borrada - a.borrada);
 }
 
-export const leerRonda = (id) => hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).get(id));
+export async function leerRonda(id) {
+    await ponerPendiente();
+    return hacer([RONDAS], 'readonly', (tx) => tx.objectStore(RONDAS).get(id));
+}
 export const leerAudio = (id) => hacer([AUDIOS], 'readonly', (tx) => tx.objectStore(AUDIOS).get(id));
 
 export async function cambiarRonda(id, cambios) {
