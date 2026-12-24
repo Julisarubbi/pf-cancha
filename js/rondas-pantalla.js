@@ -1034,7 +1034,7 @@ function apareceAca() {
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
 const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'cuadros', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
-    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta'];
+    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta', 'parejas', 'texto'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));

@@ -3000,3 +3000,71 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   .cam-pagina.ocupada .cam-cortes { display: none; }
   .cam-pagina.hecho .cam-tiempo { display: none; }
 }
+
+/* ¿Quién es más grande? (js/parejas.js). En el celular, la vista previa es el editor y no va la lista; en la compu, la lista de un lado
+   y la vista previa con sus controles del otro, siempre a la vista. */
+.parejas-cara { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 0; border-radius: 10px; background: #16211a; color: var(--texto); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.15; cursor: pointer; }
+.parejas-cara img { width: 44px; height: 44px; object-fit: contain; }
+.parejas-cara span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parejas-cara small { font-size: 12px; font-weight: 600; color: var(--queda); }
+.parejas-gira { flex: none; display: grid; place-items: center; padding: 0; width: 34px; height: 34px; }
+.parejas-lista { display: none; }
+.parejas-ve .formacion-vista.parada { max-width: 480px; margin: 12px auto 0; touch-action: manipulation; cursor: default; }
+.parejas-ayuda { margin: 8px 0 0; text-align: center; }
+.parejas-grupo { margin-top: 14px; }
+.parejas-grupo > span { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.parejas-aviso { margin: 10px 0 0; }
+.parejas-ayuda.ya { padding: 10px 12px; border-radius: 10px; background: rgba(25, 224, 101, .14); color: var(--texto); }
+.parejas-cuerpo > .duelos-uno { margin-top: 24px; }
+.parejas-rotulo { margin-top: 16px; }
+.parejas-ofrece { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.parejas-par { display: flex; gap: 4px; padding: 7px 9px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; cursor: pointer; }
+.parejas-par img { width: 34px; height: 34px; object-fit: contain; }
+.parejas-hoja { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.parejas-hoja .boton { flex: none; margin: 0; height: 50px; font-size: 15px; }
+.parejas-hoja .parejas-sacar { color: #FF8A93; }
+.parejas-dos { display: flex; align-items: center; gap: 8px; }
+.parejas-dos .parejas-cara { padding: 12px 6px 10px; }
+.parejas-dos .parejas-cara img { width: 72px; height: 72px; }
+.parejas-turno { display: flex; align-items: center; gap: 10px; }
+.parejas-turno > span { flex: 1; font-weight: 700; }
+.parejas-turno > b { min-width: 74px; text-align: center; font-size: 22px; }
+.parejas-turno small { font-size: 13px; font-weight: 600; color: var(--suave); }
+.parejas-turno:not(.dos) .chip { width: 46px; height: 46px; padding: 0; font-size: 22px; }
+.parejas-turno.dos .chip { flex: 1; height: 44px; }
+.parejas-turno .chip:disabled { opacity: .35; }
+.fv-parejas .cat-categoria img { display: block; width: 38px; height: 38px; margin: 0 auto 3px; object-fit: contain; }
+.fv-parejas .cat-categoria span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-botones.cat-botones-dos.fv-parejas .cat-categoria[data-cat="n"] { grid-column: 1 / -1; min-height: 0; height: 44px; }
+@media (hover: hover) { .parejas-cara:hover, .parejas-par:hover { background: #1f2f25; } }
+@media (max-width: 1023px), (pointer: coarse) {
+    .parejas-grupo .filtros { gap: 6px; }
+    .parejas-grupo .chip { flex: 1 0 auto; padding-left: 9px; padding-right: 9px; text-align: center; }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+    .parejas-lista { display: block; }
+    .parejas-cuerpo > .duelos-uno { margin-top: 0; }
+    .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); }
+    .parejas-ve { display: grid; grid-template-columns: minmax(0, min(100% - 262px, 100dvh - 150px)) 240px; gap: 22px; align-items: start; justify-content: center; }
+    .duelos-ve.parejas-ve .formacion-vista.parada { max-width: none; margin: 0; }
+    .parejas-ayuda { margin-top: 0; text-align: left; }
+    .parejas-control .filtros { flex-direction: column; align-items: stretch; gap: 6px; }
+    .parejas-control .chip { text-align: left; }
+    .parejas-control .parejas-grupo:nth-of-type(1) .filtros { display: grid; grid-template-columns: 1fr 1fr; }
+    .parejas-control .parejas-grupo:nth-of-type(1) .chip { padding-left: 6px; padding-right: 6px; text-align: center; }
+    .parejas-fila { gap: 6px; padding: 5px 6px; }
+    .parejas-lista .duelos-lista { gap: 5px; }
+    .parejas-fila .parejas-cara { flex-direction: row; gap: 8px; padding: 4px 8px; }
+    .parejas-fila .parejas-cara img { flex: none; width: 32px; height: 32px; }
+    .parejas-fila .parejas-gira { width: 30px; height: 30px; }
+}
+/* En la compu, los tres botones de cargar video en un renglón: entran sin bajar en la ventana de PF (560 de alto). */
+@media (min-width: 1024px) {
+    .cat-botones.cat-botones-dos.fv-parejas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap: 6px; }
+    .cat-botones.cat-botones-dos.fv-parejas .cat-categoria { height: 92px; min-height: 0; padding: 6px 6px 4px; font-size: 16px; }
+    .cat-botones.cat-botones-dos.fv-parejas .cat-categoria[data-cat="n"] { grid-column: auto; height: 92px; }
+    .fv-parejas .cat-categoria img { width: 34px; height: 34px; }
+}
+@media (min-width: 1500px) and (pointer: fine) {
+    .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 340px); }
+}

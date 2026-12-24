@@ -935,6 +935,11 @@ function pintarMarcasV() {
     if (marcas && fv.motor.libre) marcas.innerHTML = fv.marcas.map((m) => { const x = fv.motor.libre.de(m); return `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${x.color}"><b>${esc(x.texto)}</b><small>${esc(x.detalle ?? '')} · ${tcCorto(m.momento)}</small></button>`; }).join('');
     else if (marcas) marcas.innerHTML = fv.marcas.map((m) => `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${botonDe(m.tipo).color}"><b>${esc(fv.lista[m.k]?.nombre ?? '')}</b><small>${botonDe(m.tipo).texto} · ${tcCorto(m.momento)}</small></button>`).join('');
     for (const b of document.querySelectorAll('[data-cat]')) b.disabled = k >= n || !fv.video;
+    // Los botones que cambian con el que va (`enBoton`: su texto y su imagen).
+    if (fv.motor.enBoton) for (const b of document.querySelectorAll('.cat-categoria[data-cat]')) {
+        const x = k < n ? fv.motor.enBoton(fv.lista[k], b.dataset.cat) : null;
+        if (x) b.innerHTML = `<kbd>${botonDe(b.dataset.cat).tecla}</kbd><img src="${esc(x.img)}" alt=""><span>${esc(x.texto)}</span>`;
+    }
     for (const b of document.querySelectorAll('[data-elige]')) b.disabled = !fv.video || fv.marcas.some((m) => m.k === Number(b.dataset.elige));
     const ap = document.getElementById('fv-aparece');
     if (ap) ap.disabled = k >= n || !fv.video;

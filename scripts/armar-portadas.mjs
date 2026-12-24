@@ -200,6 +200,14 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: 1.5 + M.SELLO + 0.1, cancha: (c, tt) => M.dibujarDuelosCancha(c, tt, r, r.aciertos) };
     };
 
+    // ¿Quién es más grande?: seis clásicos, con los primeros ya elegidos.
+    portadas.parejas = async () => {
+        const M = await import('/js/parejas-video.js');
+        const P = [[['Argentina', 'BOCA JUNIORS'], ['Argentina', 'RIVER']], [['Argentina', 'RACING CLUB'], ['Argentina', 'INDEPENDIENTE']], [['Italia', 'INTER'], ['Italia', 'MILAN']], [['Uruguay', 'NACIONAL'], ['Uruguay', 'PEÑAROL']], [['Chile', 'COLO COLO'], ['Chile', 'Universidad DE CHILE']], [['Argentina', 'NEWELL´S'], ['Argentina', 'ROSARIO CENTRAL']]];
+        const r = ronda('parejas', { parejas: P.map(([a, b], k) => ({ id: `p${k}`, a: escudo(...a), b: escudo(...b) })), titulo: 'no', entra: 0, fin: Infinity, aciertos: [0, 1, 1].map((cat, k) => ({ k, cat, momento: 2 + k })) });
+        return { r, t: 5.6, cancha: (c, tt) => M.dibujarParejasCancha(c, tt, r, r.aciertos) };
+    };
+
     // Calificá del 1 al 10: la grilla final, ya ordenada de mayor a menor.
     portadas.calificar = async () => {
         const M = await import('/js/calificar-video.js');

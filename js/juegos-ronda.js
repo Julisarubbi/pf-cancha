@@ -47,6 +47,7 @@ import { saleBanco, prepararFormacion, dibujarFormacionVideo, VISTA_FORMACION, S
 import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQUESO, ENCUADRE_PANYQUESO, tiemposDuelos, inicioDuelos, ultimoAterriza, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
 import * as CAL from './calificar-video.js';
 import * as ARMA from './arma-video.js';
+import * as PAR from './parejas-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
@@ -819,6 +820,70 @@ const duelos = {
     aspecto: { de: traeDe(() => import('./duelos.js'), 'aspectoDeEdicion'), trae: 'Trae las flechas, los nombres con sus colores y las fotos como están ahora en la edición. Las marcas no se tocan.' }
 };
 
+// ¿Quién es más grande? (PF, 24/12/2026): cada marca es una pareja (a.k, en orden) y a cuál eligió (a.cat: 0, el de la izquierda; 1, el de
+// la derecha; 2, iguales). «Arranca» (r.entra): cuándo aparecen todas; el video empieza con todo puesto. «Se enciende»: desde cuándo se
+// prende la pareja que se pregunta. «Termina» (r.fin): ahí va la ola de los elegidos. Sale sin fondo, con escala y altura.
+const LADOS_PAREJAS = [['IZQUIERDA', '#6CB4EE'], ['DERECHA', '#FFB020'], ['IGUALES', '#C9D2CC']];
+const nombreEscudo = (src) => decodeURI(String(src ?? '?')).split('/').at(-1).replace(/\.webp$/, '').toLocaleUpperCase('es');
+const ultimaPareja = (r) => Math.max(r.entra ?? 0, ...r.aciertos.map((a) => a.momento));
+const parejas = {
+    titulo: '¿Quién es más grande?',
+    tituloDe: (r) => `¿Quién es más grande?${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: PAR.VISTA_PAREJAS.ancho,
+    alto: PAR.VISTA_PAREJAS.alto,
+    salida: PAR.SALIDA_PAREJAS,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: PAR.ENCUADRE_PAREJAS,
+    preparar: (r) => PAR.prepararParejas(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => PAR.dibujarParejasVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(Math.max(PAR.finParejas(r), ultimaPareja(r)) + PAR.AL_FINAL),
+    // La barrida cuando aparecen y un pop en cada respuesta.
+    suenan: ['pop', 'barrida'],
+    eventos: (r) => [laBarrida(r), ...r.eventos.filter((e) => e.tipo !== 'pop'), ...PAR.eventosParejas(r)].sort((a, b) => a.t - b.t),
+    mini: (r, a) => {
+        const p = r.parejas?.[a.k], otro = a.cat === 1 ? p?.a : p?.b;
+        return { src: a.cat === 1 ? p?.b : p?.a, contra: otro, a: nombreEscudo(otro), escudo: true };
+    },
+    etiqueta: (r, a) => {
+        const p = r.parejas?.[a.k], [lado, color] = LADOS_PAREJAS[a.cat] ?? LADOS_PAREJAS[0];
+        return a.cat === 2
+            ? { corto: 'IGUALES', detalle: `${nombreEscudo(p?.a)} · ${nombreEscudo(p?.b)}`, color, frase: 'quedan los dos' }
+            : { corto: nombreEscudo(a.cat === 1 ? p?.b : p?.a), detalle: `EL DE LA ${lado}`, color, frase: 'es el más grande' };
+    },
+    rotuloOpciones: 'Más grande',
+    opciones: (r, a) => LADOS_PAREJAS.map(([texto, color], k) => ({ texto: a && k < 2 ? nombreEscudo(r.parejas?.[a.k]?.[k ? 'b' : 'a']) : texto, color })),
+    resumen: (r) => `${r.aciertos.length} de ${(r.parejas ?? []).length} parejas`,
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a), antes = r.aciertos[k - 1], sigue = r.aciertos[k + 1];
+        const min = antes ? antes.momento + PAR.ENTRE : (r.entra ?? 0) + PAR.PRIMERA;
+        return [min, sigue ? Math.max(min, sigue.momento - PAR.ENTRE) : Infinity];
+    },
+    inicio: (r) => r.entra ?? 0,
+    previa: (r) => ((r.entra ?? 0) >= PAR.PREVIA ? PAR.PREVIA : 0),
+    yaPuesta: 1,
+    extras: [
+        { ...APARECE_CANCHA, nota: 'todos los escudos', limites: (r) => [0, Math.max(0, Math.min(...r.aciertos.map((a) => a.momento)) - PAR.PRIMERA)] },
+        {
+            que: 'aparece',
+            rotulo: 'Se enciende',
+            tiene: () => true,
+            tiempo: (r, k) => PAR.tiemposParejas(r)[k]?.de,
+            limites: (r, k) => {
+                const min = (r.aciertos[k - 1]?.momento ?? r.entra ?? 0) + 0.05;
+                return [min, Math.max(min, (r.aciertos[k]?.momento ?? Infinity) - 0.1)];
+            },
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: (r, k) => (k ? 'sola, después de la anterior' : 'sola, después del título'),
+            aca: 'Que se encienda en el cursor',
+            volver: 'Que se encienda sola'
+        },
+        TERMINA
+    ],
+    fotos: false,
+    aspecto: { de: traeDe(() => import('./parejas.js'), 'aspectoDeEdicion'), trae: 'Trae los escudos de cada pareja y el título como están ahora en la edición. Las marcas no se tocan.' }
+};
+
 // Con qué persona quedó definido (si fue antes de la última).
 const yaGano = (r, g) => (g && g.k < r.aciertos.length - 1 ? ` (ganó en la ${g.k + 1})` : '');
 
@@ -1358,7 +1423,7 @@ const calificar = {
     aspecto: { de: traeDe(() => import('./calificar.js'), 'aspectoDeCalificar'), trae: 'Trae los nombres, las fotos, la consigna, los colores y la grilla como están ahora en la edición. Las notas y sus momentos no se tocan.' }
 };
 
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, parejas, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).

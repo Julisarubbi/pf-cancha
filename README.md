@@ -368,6 +368,18 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   cuántos son; las marcas quedan en el orden en que los dijo, y la cámara lo sigue (`tiemposIdeal`, `esperaIdeal`). Con
   los once completos y un suplente sin nombrar, la cámara espera en el último. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
+- **¿Quién es más grande?** (`#/parejas`, PF, 24/12/2026): parejas de escudos, todas a la vista desde el primer cuadro; en cada
+  una el hincha dice cuál es más grande: el elegido crece y pasa adelante, el otro queda en gris («Iguales»: los dos en
+  color). Es un formato aparte, con su motor completo. Pantallas en `js/parejas.js`: las ediciones; cada edición (hasta 16
+  parejas, libres o de «Los clásicos de siempre»; las que se van armando se recuerdan y se suman con un toque; en qué orden
+  se preguntan: las de arriba al final, las de arriba primero o elegido a mano; y el título), el juego acostado y cargar un
+  video. La edición es distinta en cada dispositivo: en la compu, la lista y la vista previa lado a lado, y se arrastra; en
+  el celular, la vista previa es el editor: se toca una pareja y se abre lo que se le puede hacer. Se guarda en
+  `pfc:parejas:ediciones` y `pfc:parejas:usadas`. El dibujo, en `js/parejas-video.js`: cuatro renglones como mucho
+  (`renglones`), escudos emparejados por superficie y sin borde agregado, el gris hecho punto por punto (Safari no tiene
+  filtros en el lienzo). La ronda (juego `parejas`) lleva `parejas` como se ven, `orden` (los lugares en el orden en que se
+  preguntan), `titulo`, `texto`, `entra` y `fin`; cada marca es `{ k, cat, momento, aparece? }`: el lugar de la pareja y a
+  cuál eligió (0, izquierda; 1, derecha; 2, iguales).
 - **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
   formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en

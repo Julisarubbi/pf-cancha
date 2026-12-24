@@ -102,6 +102,7 @@ const GRUPOS = [
             ['#/categorias/clubes', 'grande-mediano-chico', 'Grande, Mediano, Chico', [['GRANDE', '#DA291C'], ['MEDIANO', '#C9B800'], ['CHICO', '#007A33']]],
             ['#/categorias/jugadores', 'leyenda-idolo-crack', 'Leyenda, Ídolo, Crack', [['LEYENDA', '#1C3FAA'], ['ÍDOLO', '#5A6B7D'], ['CRACK', '#1C3FAA']]],
             ['#/duelos', 'duelos', 'Mano a mano', [['IZQUIERDA', '#6CB4EE', '#0a0f0c'], ['DERECHA', '#FFB020', '#0a0f0c']]],
+            ['#/parejas', 'parejas', '¿Quién es más grande?', [['IZQUIERDA', '#6CB4EE', '#0a0f0c'], ['IGUALES', '#C9D2CC', '#0a0f0c'], ['DERECHA', '#FFB020', '#0a0f0c']]],
             ['#/calificar', 'calificar', 'Calificá del 1 al 10', [['1 A 3', '#FF6B77', '#0a0f0c'], ['4 A 6', '#FFD23F', '#0a0f0c'], ['7 A 10', '#19E065', '#0a0f0c']]],
             ['#/escala', 'mas-grande-o-mas-chico', 'Más grande o más chico', [['MÁS CHICO', '#007A33'], ['IGUAL', '#F4E400', '#0a0f0c'], ['MÁS GRANDE', '#007A33']]],
             ['#/escala/mejor', 'mejor-o-peor', 'Mejor o peor', [['PEOR', '#C8102E'], ['IGUAL', '#FFFFFF', '#0a0f0c'], ['MEJOR', '#C8102E']]],
