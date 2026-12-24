@@ -18,7 +18,7 @@ const CLAVE_PISTAS = 'pfc:efectos:pistas';
 export const MAX_PISTAS = 60; // las últimas, una por hincha
 const MUESTRAS = 44100; // por segundo: lo que usa CapCut y cualquier editor
 const COLA = 1.5; // segundos de silencio después del último sonido
-const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav', pop: 'sonidos/cheek-pop.wav' };
+const ARCHIVOS = { si: 'sonidos/correcto.wav', no: 'sonidos/error.wav', otra: 'sonidos/woosh.wav', pop: 'sonidos/cheek-pop.wav', barrida: 'sonidos/barrida.wav' };
 let ctx = null;
 
 // ---------- Que suenen también en el celular (de entrada, no) ----------
@@ -86,8 +86,8 @@ function soplido(c, t, { dura = 0.28, vol = 0.18 }) {
 }
 
 // tipo: 'si' (acertó) · 'no' (no supo) · 'tiempo' (se terminó el reloj) · 'tic' (últimos segundos) · 'otra' (pasa a la siguiente)
-//   · 'pop' (eligió en ¿Se va o se queda?)
-const TIPOS = ['si', 'no', 'tiempo', 'tic', 'otra', 'pop'];
+//   · 'pop' (eligió en ¿Se va o se queda?) · 'barrida' (el brillo con que arrancan las formaciones)
+const TIPOS = ['si', 'no', 'tiempo', 'tic', 'otra', 'pop', 'barrida'];
 function dibujar(c, t, tipo) {
     if (tipo === 'si') {
         tono(c, t, { frec: 784, dura: 0.12, vol: 0.28 });
@@ -106,6 +106,8 @@ function dibujar(c, t, tipo) {
         soplido(c, t, {});
     } else if (tipo === 'pop') {
         tono(c, t, { frec: 900, hasta: 260, dura: 0.07, tipo: 'sine', vol: 0.4 });
+    } else if (tipo === 'barrida') {
+        soplido(c, t, { dura: 1, vol: 0.18 });
     }
 }
 

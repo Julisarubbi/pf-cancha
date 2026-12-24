@@ -362,6 +362,10 @@ const ARRANCA_PUESTA = {
     previa: (r) => ((r.entra ?? 0) >= PREVIA_FORMACION ? PREVIA_FORMACION : 0),
     yaPuesta: 1
 };
+// Lo que suena con el brillo: una barrida suave (PF, 24/12/2026: eligió la B entre cinco, «no debería ser un ruido tan fuerte», y de los
+// tres volúmenes, el 1). Con la voz al 100 %, queda unos 13 dB por debajo.
+const BARRIDA = 0.323;
+const laBarrida = (r) => ({ tipo: 'barrida', t: r.entra ?? 0, vol: BARRIDA });
 // «Suplentes» (r.banco): cuándo sale su franja de abajo de la cancha. Se corre desde la marca del primero que dijo (o la
 // última, si no dijo a ninguno). `primero(r)`: el lugar de esa marca; `cuando(r)`: cuándo salen.
 const haySuplentes = (r) => (r.partido?.titulares ?? []).some((x) => x.l === 'SUP');
@@ -397,8 +401,9 @@ const formacion = {
         const faltan = (r.partido?.titulares ?? []).filter((x) => !x.visto).length - r.aciertos.length;
         return decima(Math.max(r.fin + 0.67 + Math.max(0, faltan - 1) * 0.12 + (faltan > 0 && haySuplentes(r) ? Math.max(0, saleBanco(r) + 0.6 - r.fin) : 0) + 2, ...r.aciertos.map((a) => a.momento + 2.5), CARTELES.fin(r)));
     },
-    // Con suplentes, un woosh cuando salen.
-    eventos: (r) => [...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento })), ...(Number.isFinite(saleBanco(r)) ? [{ tipo: 'otra', t: saleBanco(r) }] : [])].sort((a, b) => a.t - b.t),
+    // La barrida del comienzo y, con suplentes, un woosh cuando salen.
+    suenan: ['barrida'],
+    eventos: (r) => [laBarrida(r), ...r.eventos.filter((e) => e.tipo !== 'si'), ...r.aciertos.map((a) => ({ tipo: 'si', t: a.momento })), ...(Number.isFinite(saleBanco(r)) ? [{ tipo: 'otra', t: saleBanco(r) }] : [])].sort((a, b) => a.t - b.t),
     etiqueta: (r, a) => {
         const t = r.partido?.titulares?.[a.i];
         return { corto: String(t?.corto ?? t?.nombre ?? '?').toUpperCase(), detalle: t?.l === 'SUP' ? 'LO DIJO · ENTRÓ' : 'LO DIJO', color: '#19e065', frase: 'aparece su nombre' };
@@ -430,8 +435,8 @@ const arma = {
     preparar: (r) => prepararFormacion(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => ARMA.dibujarArmaVideo(c, t, r, marcas, opciones),
     duracion: (r) => decima(Math.max(ARMA.finArma(r) + 2.5, CARTELES.fin(r))),
-    eventos: (r) => ARMA.eventosArma(r),
-    suenan: ['pop', 'no', 'si', 'otra'], // todos los que puede haber: al cambiar una marca aparecen otros
+    eventos: (r) => [laBarrida(r), ...ARMA.eventosArma(r)].sort((a, b) => a.t - b.t),
+    suenan: ['pop', 'no', 'si', 'otra', 'barrida'], // todos los que puede haber: al cambiar una marca aparecen otros
     rotuloMarca: (r, a) => (a.c ? 'Comprueban' : 'Lo pone'),
     etiqueta: (r, a) => {
         if (a.c) {

@@ -254,7 +254,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   momento; cada marca es `{ i }`, el lugar del jugador.
   **Cómo arranca** (PF, 23/12/2026: «evitemos que la pantalla aparezca sin nada… que ya estén los cuadros ahí… que haga un brillo
   sobre el marco»), acá y en «Arma y comprueba»: en `r.entra` está todo puesto, la cancha, el resultado y cada puesto con su
-  camiseta y su «?», y un brillo sube del arquero a los delanteros (1,3 segundos; `BRILLO`, en `js/formacion-video.js`). Si sobre
+  camiseta y su «?», y un brillo sube del arquero a los delanteros (1,3 segundos; `BRILLO`, en `js/formacion-video.js`), con una
+  barrida suave (`laBarrida`, en `js/juegos-ronda.js`; en el video y en los efectos aparte, no en la cancha). Si sobre
   la cámara aparece más adelante, entra toda junta en 0,35 s (`PREVIA`); y si al empezar el video terminado le falta un segundo o
   menos, o ya había aparecido en lo que se cortó, está desde el primer cuadro (`yaPuesta`).
   **Corregir un nombre ya en la ronda** (PF, 23/12/2026: «me olvidé de acortar el nombre de Roberto Carlos»): en Rondas, en cada
@@ -1280,6 +1281,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
 - `js/sonidos.js`: los efectos y la pista de efectos.
 - `sonidos/`: los efectos de Punto Fútbol, en WAV mono y sin el silencio del principio: `correcto` para acertó,
   `error` para no supo, `woosh` para pasar a la siguiente y `cheek-pop` para elegir en ¿Se va o se queda?.
+  `barrida` acompaña el brillo con que arrancan las formaciones (la hizo Claude con código; PF la eligió el 24/12/2026).
   `dinero` queda para otros juegos.
   Tiempo y tic se hacen con el sintetizador del navegador. Un efecto puede ir más bajo que los demás (`vol`, en el evento).
 - `js/formacion.js`, `js/formacion-video.js` y `js/formaciones.js`: Adivina la formación (las pantallas, el dibujo y los
