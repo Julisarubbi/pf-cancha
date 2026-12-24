@@ -2734,14 +2734,39 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 #cam-texto-abajo { padding: 0; }
 .cam-lineas { display: flex; flex-wrap: wrap; gap: 6px; }
 .cam-lineas .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 10px 12px; }
+/* Con el color de su tira en la línea de tiempo: es lo mismo, visto de cerca. */
+.cam-der .cam-lineas .chip { border-radius: 8px; background: #3a2019; color: #f0c6b8; font-weight: 700; }
+.cam-der .cam-lineas .chip.activo { background: #b9543c; color: #fff; }
 .cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .cam-frases .chip { text-align: left; }
-/* Las frases que hay en el video, para pasar de una a otra. */
-.cam-las-frases { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* Las frases que hay en el video, como solapas (cuándo sale y qué dice), y al lado el botón para sumar otra. */
+.cam-sub-frases { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.cam-las-frases { flex: 0 1 auto; display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .cam-las-frases::-webkit-scrollbar { display: none; }
-.cam-las-frases .chip { flex: none; white-space: nowrap; }
-.cam-las-frases .chip b { margin-right: 3px; font-variant-numeric: tabular-nums; opacity: .75; }
-.cam-las-frases .cam-suma { border: 1px dashed var(--queda); background: none; color: var(--queda); }
+.cam-tapa { flex: none; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; max-width: 158px; min-height: 44px; padding: 4px 12px; border: 1px solid transparent; border-radius: 10px; background: #1a271f; color: var(--suave); font: 700 13px/1.25 'Plus Jakarta Sans', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.cam-tapa small { font-size: 11px; font-weight: 600; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.cam-tapa span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-tapa.activo { border-color: var(--queda); background: #14301f; color: var(--texto); }
+.cam-tapa.activo small { color: var(--queda); }
+.cam-suma { flex: none; padding: 0 14px; border: 1px dashed var(--queda); border-radius: 10px; background: none; color: var(--queda); font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+/* Lo que se escribe, con el tacho adentro. */
+.cam-sub-escribe { position: relative; }
+.cam-sub-escribe .cam-frase { display: block; padding-right: 48px; }
+.cam-sub-sacar { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 100%; max-height: 48px; padding: 0; border: 0; background: none; color: var(--apagado); cursor: pointer; }
+.cam-sub-sacar[hidden] { display: none; }
+/* Aparece, se va y escuchar: una sola barra, como las herramientas de cortar. */
+.cam-sub-botones { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 12px; background: #1a271f; }
+.cam-sub-botones button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 4px; border: 0; border-radius: 9px; background: none; color: var(--texto); font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.cam-sub-botones button + button::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: #35493c; }
+.cam-sub-botones svg { flex: none; color: var(--queda); }
+/* Cómo se ve, y lo que se usa menos. */
+.cam-sub-como { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cam-sub-pie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cam-sub-pie > span { display: contents; }
+.cam-sub-pie > span[hidden] { display: none; }
+.cam-accion { min-height: 40px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: none; color: var(--suave); font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cam-accion.resalta { border-color: var(--queda); color: var(--queda); }
+@media (hover: hover) { .cam-tapa:hover, .cam-sub-botones button:hover { background: #24362b; } .cam-tapa.activo:hover { background: #14301f; } .cam-suma:hover { background: #14301f; } .cam-accion:hover { color: var(--texto); background: #18261d; } .cam-accion.resalta:hover { color: var(--queda); } .cam-sub-sacar:hover { color: #FF8A93; } }
 .cam-solo-efectos { width: 100%; min-height: 40px; }
 /* Qué palabras van en cada uno: la tijera separa (en el elegido) y el + junta con el que sigue. */
 .cam-lineas { align-items: center; }
@@ -2751,7 +2776,6 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-tijera { display: grid; place-items: center; align-self: stretch; min-width: 34px; margin: -10px 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0.75; cursor: pointer; }
 .cam-tijera svg { transform: rotate(-90deg); }
 .cam-junta { flex: none; display: grid; place-items: center; width: 30px; height: 40px; margin: 0 -3px; padding: 0; border: 0; background: none; color: var(--suave); font: 700 20px/1 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
-.cam-leyenda { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 12px; color: var(--apagado); white-space: nowrap; }
 @media (hover: hover) { .cam-tijera:hover { opacity: 1; } .cam-junta:hover { color: var(--queda); } }
 .cam-sub-pie { line-height: 2; }
 @media (min-width: 960px) { .cam-sub-pie { line-height: 1.6; } }
@@ -2840,9 +2864,12 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
   .cam-der [data-pliega="texto"] > summary { display: none; }
   /* El texto, apretado: la frase, sus líneas en una fila que se desliza y los botones; el tamaño y la altura, más abajo. */
   .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-onda { height: 62px; }
-  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der { max-height: min(190px, 30vh); }
+  .cam-pagina[data-solapa="texto"]:not(.ocupada) .cam-der { max-height: min(250px, 36vh); }
   .cam-der [data-pliega="texto"] > .cam-adentro { padding: 8px 10px 10px; }
   .cam-frase { min-height: 0; padding: 8px 12px; border-radius: 10px; }
+  .cam-suma { padding: 0 12px; }
+  .cam-suma span { display: none; }
+  .cam-tapa { max-width: 130px; }
   .cam-lineas { flex-wrap: nowrap; margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .cam-lineas::-webkit-scrollbar { display: none; }
   .cam-lineas .chip { flex: none; }
@@ -2988,22 +3015,35 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   @media (max-height: 679px) { #cam-mas .cam-opcion small { display: none; } } /* queda en el cartelito */
   /* Los subtítulos: a la izquierda, la frase y sus líneas; a la derecha, cómo se ven. */
   .cam-der [data-pliega="texto"] { grid-column: 1 / -1; }
-  .cam-der [data-pliega="texto"] > .cam-adentro { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 10fr); gap: 6px 22px; align-items: start; }
+  .cam-der [data-pliega="texto"] > .cam-adentro { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 10fr); gap: 9px 26px; align-items: start; }
   #cam-texto-abajo { display: contents; }
-  .cam-las-frases { grid-area: 1 / 1 / 2 / -1; }
-  .cam-frase { grid-area: 2 / 1; min-height: 0; padding: 7px 12px; border-radius: 10px; }
+  .cam-der [data-pliega="texto"] > .cam-titulo { display: none; } /* ya lo dice la solapa */
+  .cam-sub-frases { grid-area: 1 / 1 / 2 / -1; }
+  .cam-tapa { min-height: 40px; padding: 3px 11px; }
+  .cam-sub-escribe { grid-area: 2 / 1; }
+  .cam-frase { min-height: 0; padding: 7px 12px; border-radius: 10px; }
   #cam-texto-abajo > :is(.cam-lineas, .cam-frases) { grid-area: 3 / 1; }
-  #cam-texto-abajo > .cam-tres { grid-area: 4 / 1; }
-  .cam-der .cam-las-frases .chip { min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
-  #cam-texto-abajo > .cam-barra { grid-column: 2; }
-  #cam-texto-abajo > .ronda-nota { grid-column: 2; }
+  #cam-texto-abajo > .cam-sub-botones { grid-area: 4 / 1; }
+  .cam-sub-botones button { min-height: 36px; }
+  #cam-texto-abajo > .cam-sub-como { grid-area: 2 / 2 / 5 / 3; }
+  .cam-sub-como { gap: 6px; }
+  .cam-accion { min-height: 32px; font-size: 12.5px; }
+  #cam-texto-abajo > .ronda-nota { grid-column: 2; grid-row: 2; }
   .cam-der .cam-lineas { gap: 5px 0; }
   .cam-der .cam-lineas .chip { min-height: 34px; padding: 0 9px; gap: 5px; align-items: center; font-size: 12.5px; }
   .cam-der .cam-lineas .chip.activo { gap: 0; }
   .cam-tijera { min-width: 24px; margin: 0; }
   .cam-junta { width: 22px; height: 34px; margin: 0; font-size: 17px; }
-  .cam-leyenda { font-size: 11.5px; }
-  @media (max-height: 679px) { .cam-frase { font-size: 14px; } }
+  /* Con poco alto, la frase ocupa dos renglones como mucho y sus líneas van en una fila que se desliza: los botones quedan siempre a la vista. */
+  @media (max-height: 679px) {
+    .cam-frase { max-height: 46px; overflow-y: auto; scrollbar-width: none; font-size: 14px; }
+    .cam-der .cam-lineas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .cam-lineas::-webkit-scrollbar { display: none; }
+    .cam-lineas .chip { flex: none; }
+    .cam-der [data-pliega="texto"] { padding: 8px 12px; }
+    .cam-der [data-pliega="texto"] > .cam-adentro { row-gap: 8px; }
+    .cam-sub-como { gap: 5px; }
+  }
   .cam-der .cam-tres .ronda-chico, .cam-der .cam-cuatro .ronda-chico { min-height: 38px; }
   #cam-bloque-logo { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; }
   .cam-pagina[data-solapa="mas"] .cam-barra { grid-template-columns: 98px 1fr; gap: 8px; }

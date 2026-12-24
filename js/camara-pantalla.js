@@ -750,6 +750,7 @@ ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas
     pintarBotonLed();
     altoFrase();
     verLinea(corrido);
+    verTapa();
 }
 
 const porciento = (v) => `${Math.round(v * 100)} %`;
@@ -1884,21 +1885,25 @@ function elTexto(sub, x, y) {
     const cy = 0.5 - sub.y / 3840, alto = (sub.tam * 0.0046 * 9) / 16;
     return Math.abs(y - cy) < alto * 0.75 + 0.008 && Math.abs(x - 0.5) < (sub.lineas[SU.cualVa(sub, s.t)].length * sub.tam * 0.0046 * 0.7) / 2 + 0.03;
 }
+const trazoSub = (d) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONO_APARECE = trazoSub('<path d="M5 5v14M10 12h10M16 8l4 4-4 4"/>'), ICONO_SE_VA = trazoSub('<path d="M19 5v14M4 12h10M10 8l4 4-4 4"/>');
+const ICONO_OIR = trazoSub('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'), ICONO_TACHO = trazoSub('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>');
 const ICONO_TIJERA = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
 function datoTexto() {
     const n = losSubs().length;
     return n > 1 ? `${n} frases` : n ? esc(losSubs()[0].lineas.join(' ')) : 'No';
 }
-// Las frases que hay, para pasar de una a otra, y el botón para sumar una donde está el cursor.
+// Las frases que hay, como solapas: cuándo sale cada una y qué dice.
 function htmlBloques() {
-    const cuando = (b) => minutos(Math.max(0, CO.enPista(pista(), cuandoVa(b), false))), todos = losBloques(), con = todos.some((b) => b.id === null) ? todos : [{ id: null }, ...todos];
-    return `${con.map((b) => `<button class="chip${b.id === s.bloque ? ' activo' : ''}" data-bloque="${b.id ?? ''}">${b.id === null ? 'Comienzo' : `<b>${cuando(b)}</b> ${esc(SU.deCorrido(b.frase).slice(0, 16) || 'Escribilo')}${b.frase.length > 16 ? '…' : ''}`}</button>`).join('')}<button class="chip cam-suma" data-cam="sub-nuevo" title="Un subtítulo donde está el cursor, en cualquier parte del video">+ Subtítulo general</button>`;
+    const cuando = (b) => minutos(Math.max(0, CO.enPista(pista(), cuandoVa(b), false))), todos = losBloques(), con = todos.some((b) => b.id === null) ? todos : [{ id: null, frase: '' }, ...todos];
+    return con.map((b) => `<button class="cam-tapa${b.id === s.bloque ? ' activo' : ''}" data-bloque="${b.id ?? ''}" aria-pressed="${b.id === s.bloque}"><small>${b.id === null ? 'Al comienzo' : cuando(b)}</small><span>${esc(SU.deCorrido(b.frase ?? '') || (b.id === null ? 'Sin subtítulo' : 'Escribilo'))}</span></button>`).join('');
 }
 function htmlTexto() {
     s.escrito = SU.deCorrido(s.frase); // de corrido: cómo está partida se ve y se cambia abajo
     const frases = [...new Set([...(leerClave(CLAVE_TEXTO)?.frases?.[s.ronda.juego] ?? []), s.juego.frase?.(s.ronda)].filter(Boolean))].slice(0, 4);
-    return `${s.tramos ? `<div class="cam-chips cam-las-frases" id="cam-las-frases" role="group" aria-label="Las frases">${htmlBloques()}</div>` : ''}<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="${s.bloque ? 400 : 160}" placeholder="${s.bloque ? 'Lo que se lee desde el cursor' : 'Lo que se dice al comienzo'}" aria-label="${s.bloque ? 'Lo que se lee desde acá' : 'La frase del comienzo'}" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea>
-  <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : s.bloque ? '<p class="ronda-nota">Sale donde está el cursor y se parte sola. Después llevá el cursor a donde termina de hablar y tocá «Termina acá».</p>' : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
+    const que = s.bloque ? 'Sacar esta frase' : 'Sacar el del comienzo';
+    return `${s.tramos ? `<div class="cam-sub-frases"><div class="cam-las-frases" id="cam-las-frases" role="group" aria-label="Las frases">${htmlBloques()}</div><button class="cam-suma" data-cam="sub-nuevo" title="Un subtítulo donde está el cursor, en cualquier parte del video"><b>+</b> Subtítulo<span> general</span></button></div>` : ''}<div class="cam-sub-escribe"><textarea id="cam-frase" class="cam-frase" rows="1" maxlength="${s.bloque ? 400 : 160}" placeholder="${s.bloque ? 'Lo que se lee desde el cursor' : 'Lo que se dice al comienzo'}" aria-label="${s.bloque ? 'Lo que se lee desde acá' : 'La frase del comienzo'}" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea><button class="cam-sub-sacar" data-cam="sub-fuera" title="${que}" aria-label="${que}"${s.sub || s.bloque ? '' : ' hidden'}>${ICONO_TACHO}</button></div>
+  <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : s.bloque ? '<p class="ronda-nota">Sale donde está el cursor y se parte sola. Después llevá el cursor a donde termina de hablar y tocá «Se va acá».</p>' : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
 }
 // El tamaño y la altura, con su número para leerlo o escribirlo (PF, 24/12/2026: «que uno pueda ver cuánta altura tiene cada uno, en números»):
 // los mismos números que en CapCut.
@@ -1920,11 +1925,11 @@ function htmlLineas() {
         return `<span class="chip activo" role="radio" aria-checked="true" tabindex="0" data-sub="${k}">${!s.tijera ? `<b>${esc(x)}</b>` : P.map((p, n) => `${!n ? '' : `<button class="cam-tijera" data-parte="${k},${n}" title="Separar acá" aria-label="Separar «${esc(P[n - 1])}» de «${esc(p)}»">${ICONO_TIJERA}</button>`}<b>${esc(p)}</b>`).join('')}<small>${dura(k)}</small></span>`;
     };
     const mas = (k) => `<button class="cam-junta" data-parte="${k},0" title="Juntar los dos" aria-label="Juntar «${esc(lineas[k])}» con «${esc(lineas[k + 1])}»">+</button>`;
-    return `<div class="cam-lineas" role="radiogroup" aria-label="Los subtítulos: cuál se ajusta">${lineas.map((x, k) => una(x, k) + (k < lineas.length - 1 ? mas(k) : '')).join('')}<small class="cam-leyenda">Tocá uno: ${ICONO_TIJERA} separa · <b>+</b> junta</small></div>
-  <div class="cam-tres">${entera ? `${boton('data-cam="sub-empieza" title="Toda la frase arranca donde está el cursor"', 'Arranca acá')}${boton('data-cam="sub-termina" title="Toda la frase termina donde está el cursor"', 'Termina acá')}` : `${boton('data-cam="sub-empieza" title="Esta línea arranca donde está el cursor"', 'Aparece acá')}${boton('data-cam="sub-termina" title="Esta línea termina donde está el cursor"', 'Se va acá')}`}${boton('data-cam="sub-oir" title="Desde un poco antes"', 'Escuchar')}</div>
-  ${medida('tam', 'Tamaño', 0.5, tam)}
-  ${medida('y', 'Altura', 5, y)}
-  <p class="ronda-nota cam-sub-pie"><span id="cam-igualar"${todosIguales() ? ' hidden' : ''}><button class="ronda-texto cam-en-linea" data-cam="sub-iguales">Poner todos así</button> · </span>${s.bloque ? `<button class="ronda-texto cam-en-linea" data-cam="sub-${s.cortos ? 'largos' : 'cortos'}">${s.cortos ? 'Con más palabras cada uno' : 'De a pocas palabras'}</button> · ` : ''}${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">${s.bloque ? 'Sacar esta frase' : 'Sacarlos'}</button></p>`;
+    const cual = entera ? 'Toda la frase' : 'Esta línea', accion = (que, texto, ayuda, clase = '') => `<button class="cam-accion${clase}" data-cam="sub-${que}" title="${ayuda}">${texto}</button>`;
+    return `<div class="cam-lineas" role="radiogroup" aria-label="Los subtítulos: cuál se ajusta" title="Tocá uno: la tijera lo separa y el + lo junta con el que sigue">${lineas.map((x, k) => una(x, k) + (k < lineas.length - 1 ? mas(k) : '')).join('')}</div>
+  <div class="cam-sub-botones"><button data-cam="sub-empieza" title="${cual} arranca donde está el cursor">${ICONO_APARECE}Aparece acá</button><button data-cam="sub-termina" title="${cual} termina donde está el cursor">${ICONO_SE_VA}Se va acá</button><button data-cam="sub-oir" title="Desde un poco antes">${ICONO_OIR}Escuchar</button></div>
+  <div class="cam-sub-como">${medida('tam', 'Tamaño', 0.5, tam)}${medida('y', 'Altura', 5, y)}
+  <div class="cam-sub-pie"><span id="cam-igualar"${todosIguales() ? ' hidden' : ''}>${accion('iguales', 'Poner todos así', 'Todos los subtítulos del video, con este tamaño y esta altura', ' resalta')}</span>${s.bloque ? accion(s.cortos ? 'largos' : 'cortos', s.cortos ? 'Más palabras' : 'Menos palabras', 'Cuántas palabras se ven por vez') : ''}${SU.esAMano(s.frase) ? accion('partir', 'Partirla sola', 'Deja de lado lo que juntaste o separaste a mano') : ''}${accion('solo', 'Repartir de nuevo', 'Vuelve a acomodar los tiempos con el sonido')}${accion('capcut', 'Medida normal', `Tamaño ${SU.COMO_CAPCUT_TEXTO.tam} y altura ${SU.COMO_CAPCUT_TEXTO.y}, como en CapCut`)}</div></div>`;
 }
 // El campo, del alto de lo que tiene escrito.
 function altoFrase() {
@@ -1939,12 +1944,19 @@ function verLinea(corrido) {
     const fila = document.querySelector('.cam-lineas'), una = fila?.querySelector('.activo');
     if (una) fila.scrollLeft = entre(corrido, una.offsetLeft + una.offsetWidth - fila.offsetLeft - fila.clientWidth + 10, Math.max(0, una.offsetLeft - fila.offsetLeft - 10));
 }
+// La solapa de la frase que se está tocando, siempre a la vista.
+function verTapa() {
+    const fila = document.getElementById('cam-las-frases'), una = fila?.querySelector('.activo');
+    if (una) fila.scrollLeft = una.offsetLeft - fila.offsetLeft - (fila.clientWidth - una.offsetWidth) / 2;
+}
 // Sin tocar el campo donde se escribe.
 function pintarTexto() {
     altoFrase();
     const caja = document.getElementById('cam-texto-abajo'), frases = document.getElementById('cam-las-frases');
     if (!caja) return;
-    if (frases) frases.innerHTML = htmlBloques();
+    if (frases) frases.innerHTML = htmlBloques(), verTapa();
+    const sacar = document.querySelector('.cam-sub-sacar');
+    if (sacar) sacar.hidden = !s.sub && !s.bloque;
     if (s.sub) {
         const corrido = corridoLineas();
         caja.innerHTML = htmlLineas();
