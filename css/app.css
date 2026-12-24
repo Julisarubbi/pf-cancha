@@ -852,6 +852,9 @@ a { color: inherit; }
 .ronda-detalle { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
 .ronda-gana { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
 .ronda-gana > span, .ronda-momento > span { flex: none; width: 82px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.ronda-quien { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ronda-quien span { flex: none; font-size: 13px; font-weight: 700; color: var(--suave); }
+.ronda-quien select { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; }
 .ronda-gana-cuales { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
 .ronda-gana-cuales.cortas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ronda-gana-cuales.muchas { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; }
@@ -1801,6 +1804,12 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-suplentes { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .pyq-suplentes button { flex: 1 1 45%; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; background: #1b2a21; color: #fff; font: 15px/1.1 Anton, Impact, sans-serif; letter-spacing: 0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .pyq-suplentes small { display: block; font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0.4px; opacity: 0.8; }
+.pyq-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.pyq-otros span { font-size: 13px; font-weight: 700; color: var(--suave); }
+.pyq-otros .chip { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.pyq-a-otro { flex: none; min-height: 36px; padding: 0 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; background: none; color: #fff; font: 14px/1 Anton, Impact, sans-serif; letter-spacing: 0.3px; cursor: pointer; }
+.pyq-suplentes.pyq-lista { flex: 1 1 0; min-height: 0; align-content: flex-start; overflow-y: auto; }
+.pyq-lista small { font-size: 8px; letter-spacing: 0; }
 .pyq-letra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .pyq-otra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 10px; max-width: 420px; margin: 4px 0 12px; }
 .pyq-otra .cat-bloque-nota { grid-column: 1 / -1; margin: 0; }
@@ -2708,6 +2717,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-lineas .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 10px 12px; }
 .cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .cam-frases .chip { text-align: left; }
+.cam-solo-efectos { width: 100%; min-height: 40px; }
 /* Qué palabras van en cada uno: la tijera separa (en el elegido) y el + junta con el que sigue. */
 .cam-lineas { align-items: center; }
 .cam-lineas .chip.activo { gap: 0; cursor: pointer; }

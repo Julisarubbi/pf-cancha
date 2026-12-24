@@ -17,6 +17,8 @@
 //   aparece?: { tiene(r, k), tiempo(r, k), limites(r, k), elegido(r, k) } (cuándo aparece cada escudo, en a.aparece),
 //   entrada?: { titulo, lista: [{ id, texto }], de(r), cambio(id), nota?(r) } (cómo arranca la ronda, si se puede elegir: la
 //   presentación del 11 ideal), final?: lo mismo, para el final,
+//   quien?(r) → [{ k, texto }] (a quién nombró, si puede ser otro: se elige en la respuesta y, si ese ya estaba en otra, se
+//   cambian de lugar),
 //   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver, campo }] (las marcas de más de cada
 //   respuesta, que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no
 //   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
@@ -618,6 +620,7 @@ const ideal = {
         const n = (r.duelos ?? []).length - (r.suplentes ?? 0); // los once y el DT; después, los suplentes
         return { corto: String(r.duelos?.[a.k]?.a?.nombre ?? '?').toUpperCase(), detalle: a.k >= n ? 'SUPLENTE' : r.conDT && a.k === n - 1 ? 'DT' : 'LO DIJO', color: r.equipos?.[0]?.color ?? '#19e065', frase: 'aparece en su lugar' };
     },
+    quien: (r) => todosIdeal(r).map((k) => ({ k, texto: String(r.duelos?.[k]?.a?.nombre ?? '?').toUpperCase() })),
     resumen: (r) => `${r.aciertos.length} de ${todosIdeal(r).length}`,
     // Cada uno, después de que la cámara llegó a su lugar, y sin pisar el siguiente.
     limites: (r, a) => {
@@ -953,7 +956,7 @@ const categorias = {
     alto: VISTA.alto,
     salida: SALIDA, // el video sale en 4K, con fondo magenta
     magenta: true,
-    transparente: { ancho: 1080, alto: 1920 }, // o en 1080, transparente (PNG en .mov, para CapCut de la Mac)
+    transparente: { ancho: 1080, alto: 1920 }, // o transparente, al doble de esto (PNG en .mov, para CapCut de la Mac; si el equipo no puede en 4K, en este tamaño)
     preparar: (r) => prepararCategorias(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarCategorias(c, t, r, marcas, opciones),
     duracion: (r) => duracionCategorias(r),

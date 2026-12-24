@@ -1819,10 +1819,24 @@ function pintarDetalle() {
             filas.push({ t: a.momento - 0.001, html: fila(ex.rotulo, `<small>${esc(ex.primero ?? 'al final de la presentación')}</small>`, '') });
         }
     }
+    if (juego.quien) html += `<label class="ronda-quien"><span>¿A quién nombró?</span><select data-quien>${juego.quien(r).map((x) => { const i = r.aciertos.findIndex((y) => y.k === x.k); return `<option value="${x.k}"${x.k === a.k ? ' selected' : ''}>${esc(x.texto)}${i >= 0 && i !== m.sel ? ` (cambia con el ${i + 1}.º)` : ''}</option>`; }).join('')}</select></label>`;
     html += filas.sort((x, y) => x.t - y.t).map((x) => x.html).join('');
     html += '<p class="ronda-explica">Llevá el <em>cursor amarillo</em> al lugar y tocá «Poner acá», o arrastrá la raya en la onda.</p>';
     if (juego.sacaMarca && r.aciertos.length > 1) html += `<button class="ronda-texto rojo ronda-sacar-marca" data-accion="sacar-marca">${esc(juego.sacaMarca(r, a))}</button>`;
     caja.innerHTML = html;
+    caja.onchange = (e) => e.target.matches('[data-quien]') && cambiarQuien(Number(e.target.value));
+}
+// A quién nombró en la respuesta elegida (juego.quien). Si ese ya estaba en otra, se cambian de lugar: los momentos quedan donde están.
+function cambiarQuien(k) {
+    const r = m.ronda, a = r.aciertos[m.sel];
+    if (!a || a.k === k || m.armando || !juegoDe(r).quien(r).some((x) => x.k === k)) return pintarDetalle();
+    parar();
+    const otra = r.aciertos.find((x) => x.k === k);
+    if (otra) otra.k = a.k;
+    a.k = k;
+    guardarMarcas();
+    pintarAciertos();
+    dibujarTodo();
 }
 
 // Lo de toda la ronda (la pestaña «Ajustes»), en cajas que se abren.
@@ -2485,7 +2499,7 @@ ${m.forma ? `<p class="ronda-nota">${m.forma === 'transparente' ? `Armado transp
     }
     const largo = largoDelVideo(m.ronda);
     const queSale = juego.transparente && formato === 'png'
-        ? `Sale sin fondo, en 1080 × 1920 a 60 cuadros por segundo, de ${seg(largo)}.`
+        ? `Sale sin fondo, en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
         : juego.magenta
             ? `Sale con fondo magenta (o verde, si la gráfica tiene rosa o violeta), en 4K (2160 × 3840) a 60 cuadros por segundo, de ${seg(largo)}.`
             : `Sale el video del tablero, de ${seg(largo)}.`;
@@ -2519,7 +2533,7 @@ async function armarVideo({ en1080 = false } = {}) {
     m.ofrecer1080 = false;
     const png = formatoDe(juego) === 'png';
     m.formatoArmando = png ? 'png' : 'magenta';
-    const tam = png ? juego.transparente : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : en1080 ? null : { ancho: juego.ancho * 2, alto: juego.alto * 2 };
+    const tam = png ? (en1080 ? juego.transparente : { ancho: juego.transparente.ancho * 2, alto: juego.transparente.alto * 2 }) : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : en1080 ? null : { ancho: juego.ancho * 2, alto: juego.alto * 2 };
     const tablero4k = !png && !juego.salida && tam; // los tableros (campeones, carrera, falta, el top…): al doble, con todo dibujado a esa medida
     const lienzo = tam ? Object.assign(document.createElement('canvas'), { width: tam.ancho, height: tam.alto }) : document.getElementById('ronda-tablero');
     // El tablero de la vista puede estar achicado (ver contextoDeVista): para armar el video vuelve a su tamaño entero,
@@ -2529,7 +2543,7 @@ async function armarVideo({ en1080 = false } = {}) {
         lienzo.height = juego.alto;
         m.vista = null;
     }
-    m.tamano = png ? '1080 × 1920' : tam ? (en1080 ? '1080 × 1920' : `4K (${tam.ancho} × ${tam.alto})`) : '';
+    m.tamano = tam ? (en1080 ? '1080 × 1920' : `4K (${tam.ancho} × ${tam.alto})`) : '';
     pintarSalida();
     const yo = m;
     try {
@@ -2537,7 +2551,7 @@ async function armarVideo({ en1080 = false } = {}) {
         const recorte = (c, t) => juego.dibujar(c, t + inicio, r, r.aciertos, { recorte: true });
         const fondo = !png && juego.magenta && tam ? elegirFondo(recorte, dur) : null;
         const grande = tablero4k && escalado(lienzo.getContext('2d'), 2, juego.ancho, juego.alto);
-        const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : tam ? (en1080 ? '-1080' : '-4k') : ''}${fondo === 'verde' ? '-verde' : ''}`;
+        const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : ''}${tam ? (en1080 ? '-1080' : '-4k') : ''}${fondo === 'verde' ? '-verde' : ''}`;
         // De audio, el del micrófono (o el del video de la cámara) desde donde arranca el video, para Sincronizar en
         // CapCut; si no hubo, los efectos.
         let audio;
@@ -2590,8 +2604,8 @@ async function armarVideo({ en1080 = false } = {}) {
         cambiarRonda(m.id, { video: true }).catch(() => {});
     } catch (e) {
         if (m === yo) {
-            if (e?.codigo === 'NO_PUEDE') {
-                m.error = `Este equipo no pudo armar el video en 4K (${e.message}). Probá liberar espacio y cerrar otras apps, o armarlo desde la compu con Chrome o Safari. Si igual lo necesitás ahora, podés armarlo en 1080.`;
+            if (e?.codigo === 'NO_PUEDE' || (png && !en1080)) {
+                m.error = `Este equipo no pudo armar el video en 4K (${e?.message ?? 'sin lugar'}). Probá liberar espacio y cerrar otras apps, o armarlo desde la compu con Chrome o Safari. Si igual lo necesitás ahora, podés armarlo en 1080.`;
                 m.ofrecer1080 = true;
             } else {
                 m.error = 'No se pudo armar el video en este celular.';

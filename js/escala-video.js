@@ -78,66 +78,39 @@ export function encuadreDe(r) {
 // En medidas de 1080 × 1920 (los bocetos se hicieron en 804 de ancho: todo por 1,343).
 const BX0 = Math.round(ANCHO * 0.0424), BX1 = ANCHO - BX0; // los bordes de la plantilla de PF
 const ARRIBA = 1115; // dónde empieza la barra
-const LUGAR_MAX = 124; // lo más que mide el lugar de cada escudo
-const LUGAR_MIN = 97; // por debajo de esto, pasa a dos filas
-// «Mejor o peor» (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»): la barra arranca del alto que
-// antes tenía recién al final y mide siempre lo mismo de ancho, y los que ya fueron ocupan todo el lugar que hay. Con pocos van más grandes; pasan a dos filas
-// cuando así quedan igual o más grandes que en una.
-const ALTO_MEJOR = 240, ALTO_MEJOR_MIN = 168; // con muchísimos, baja: así los equipos se siguen leyendo
-const AIRE_MEJOR = 15;
+// La barra arranca del alto que antes tenía recién al final y mide siempre lo mismo de ancho, y los que ya fueron ocupan todo el lugar
+// que hay: con pocos van más grandes, y pasan a dos filas cuando así quedan igual o más grandes que en una (PF, 23/12/2026: «al
+// comienzo se ve todo chico cuando podría verse más grande»; primero en Mejor o peor y, el mismo día, también en Más grande o más chico).
+const ALTO_BARRA = 240, ALTO_MINIMO = 168; // con muchísimos, baja: así los equipos se siguen leyendo
+const AIRE = 15; // arriba, entre filas y abajo, como mínimo
 const HUECO = 13; // entre los escudos y el círculo
 const MINIMO_LADO = 2; // lugares de cada lado al arrancar
 const LETRA = 38; // MÁS CHICO / MÁS GRANDE
 const DEBAJO = 48; // entre la barra y el rival
-const aire = (s) => Math.max(15, s * 0.17); // arriba, entre filas y abajo: lo mismo
-const altoDe = (filas, s) => filas * s * 0.8 + (filas + 1) * aire(s);
 // Lo que se deja en cada punta para que los escudos de las esquinas queden en la parte recta, no en la curva.
 function punta(s, bh) {
-    const R = bh / 2, dy = Math.min(R - 1, bh / 2 - aire(s) - s * 0.02);
+    const R = bh / 2, dy = Math.min(R - 1, bh / 2 - Math.max(AIRE, s * 0.17) - s * 0.02);
     const hueco = R - Math.sqrt(R * R - dy * dy);
     return Math.max(13, hueco + 13 - (s / 2 - s * 0.42));
 }
 // izq, der, igu: los índices de los items, en el orden en que llegaron. El último que llegó queda pegado al círculo.
-export function armar(izq, der, igu, mejor = false) {
+export function armar(izq, der, igu) {
     const nl = izq.length, nr = der.length, ne = igu.length;
-    let filas = 1, cl = MINIMO_LADO, cr = MINIMO_LADO, s = LUGAR_MAX;
-    for (filas of [1, 2]) {
-        cl = Math.max(MINIMO_LADO, Math.ceil(nl / filas));
-        cr = Math.max(MINIMO_LADO, Math.ceil(nr / filas));
-        s = LUGAR_MAX;
-        for (let i = 0; i < 8; i++) {
-            const bh = altoDe(filas, s), rb = bh / 2, cap = 2 * rb + ne * rb * 0.62;
-            s = Math.min(LUGAR_MAX, (BX1 - BX0 - 2 * punta(s, bh) - cap - 2 * HUECO) / Math.max(1, cl + cr));
-        }
-        if (filas === 2 || s >= LUGAR_MIN) break;
+    const lugar = (filas, bh) => {
+        const A = Math.ceil(nl / filas), D = Math.ceil(nr / filas), cl = Math.max(D > 2 ? 1 : MINIMO_LADO, A), cr = Math.max(A > 2 ? 1 : MINIMO_LADO, D); // con muchos de un lado, el otro cede lugar
+        const sobra = (z) => BX1 - BX0 - 2 * punta(z, bh) - bh * (1 + ne * 0.31) - 2 * HUECO - (cl + cr) * z;
+        let s = (bh - (filas + 1) * AIRE) / filas / 0.8;
+        while (s > 20 && sobra(s) < 0) s -= 0.5;
+        return { filas, cl, cr, s, bh };
+    };
+    // Siempre del mismo alto; solo si los equipos quedan chicos (menos de 82 de ancho), baja hasta que se lean.
+    let asi = null;
+    for (let alto = ALTO_BARRA; alto >= ALTO_MINIMO && !(asi?.s * 0.8 >= 82); alto -= 12) {
+        const una = lugar(1, alto), dos = lugar(2, alto), x = una.s > dos.s * 1.02 ? una : dos;
+        if (!asi || x.s > asi.s) asi = x;
     }
-    let bh, rb, eqw, cap, tot, altoBarra = 0;
-    if (mejor) {
-        const lugar = (f, alto) => {
-            const A = Math.ceil(nl / f), D = Math.ceil(nr / f), a = Math.max(D > 2 ? 1 : MINIMO_LADO, A), b = Math.max(A > 2 ? 1 : MINIMO_LADO, D); // con muchos de un lado, el otro cede lugar
-            const sobra = (z) => BX1 - BX0 - 2 * punta(z, alto) - alto * (1 + ne * 0.31) - 2 * HUECO - (a + b) * z;
-            let v = (alto - (f + 1) * AIRE_MEJOR) / f / 0.8;
-            while (v > 20 && sobra(v) < 0) v -= 0.5;
-            return { f, a, b, v, alto };
-        };
-        // Siempre del mismo alto; solo si los equipos quedan chicos (menos de 82 de ancho), baja hasta que se lean.
-        let asi = null;
-        for (let alto = ALTO_MEJOR; alto >= ALTO_MEJOR_MIN && !(asi?.v * 0.8 >= 82); alto -= 12) {
-            const una = lugar(1, alto), dos = lugar(2, alto), x = una.v > dos.v * 1.02 ? una : dos;
-            if (!asi || x.v > asi.v) asi = x;
-        }
-        ({ f: filas, a: cl, b: cr, v: s, alto: altoBarra } = asi);
-    }
-    for (;;) {
-        bh = altoBarra || altoDe(filas, s);
-        rb = bh / 2;
-        eqw = rb * 0.62;
-        cap = 2 * rb + ne * eqw;
-        tot = (cl + cr) * s + cap + 2 * HUECO;
-        if (tot + 2 * punta(s, bh) <= BX1 - BX0 || s < 20) break;
-        s -= 0.5;
-    }
-    const x = ANCHO / 2 - tot / 2, P = punta(s, bh), by = ARRIBA + bh / 2, d = s * 0.8, g = mejor ? (bh - filas * d) / (filas + 1) : aire(s);
+    const { filas, cl, cr, s, bh } = asi, rb = bh / 2, eqw = rb * 0.62, cap = 2 * rb + ne * eqw, tot = (cl + cr) * s + cap + 2 * HUECO;
+    const x = ANCHO / 2 - tot / 2, by = ARRIBA + bh / 2, d = s * 0.8, g = (bh - filas * d) / (filas + 1);
     const fy = (f) => by - bh / 2 + g + d / 2 + f * (d + g);
     const pos = new Map();
     // En una fila, el último que llegó va pegado al círculo y los demás se corren hacia afuera. En dos filas, cada uno
@@ -155,7 +128,7 @@ export function armar(izq, der, igu, mejor = false) {
     igDer.forEach((k, i) => pos.set(k, { x: cb + rb + (i + 0.5) * eqw - rb * 0.32, y: by, d: rb * 0.6 }));
     igIzq.forEach((k, i) => pos.set(k, { x: cb - rb - (i + 0.5) * eqw + rb * 0.32, y: by, d: rb * 0.6 }));
     ubicar(der, (j) => c0 + cap + HUECO + j * s + s / 2);
-    return { x0: mejor ? BX0 : x - P, x1: mejor ? BX1 : x + tot + P, by, bh, rb, cb, c0, cap, pos };
+    return { x0: BX0, x1: BX1, by, bh, rb, cb, c0, cap, pos };
 }
 const mezcla = (a, b, p) => a + (b - a) * p;
 function entre(A, B, q) {
@@ -365,9 +338,9 @@ function barraEn(t, r, marcas) {
         if (q < 1) vuelan.push({ k, q });
         else quietos[lado(a.cat)].push(k);
     });
-    const mejor = r.estilo === 'mejor', B = armar(todos.izq, todos.der, todos.igu, mejor);
+    const B = armar(todos.izq, todos.der, todos.igu);
     if (!vuelan.length) return { L: B, A: B, B, vuelan };
-    const A = armar(quietos.izq, quietos.der, quietos.igu, mejor);
+    const A = armar(quietos.izq, quietos.der, quietos.igu);
     return { L: entre(A, B, Math.min(...vuelan.map((v) => v.q))), A, B, vuelan };
 }
 

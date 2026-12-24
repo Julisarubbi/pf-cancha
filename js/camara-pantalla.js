@@ -21,7 +21,7 @@ import * as CO from './camara-cortes.js';
 import { cuadrosDe, cuadrosDeRonda } from './cuadros.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado, recuerdaVideos, enCompu } from './elegir-video.js';
 import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
-import { muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
+import { archivoDePista, muestrasDePista, muestrasDeSonido, puedeCompartir, compartirArchivo, bajarArchivo, soloEnviar } from './sonidos.js';
 import { modoParaSonar } from './limpio.js';
 import { correctorDeColor, COMO_CAPCUT, enMac } from './color-camara.js';
 import * as SU from './subtitulos.js';
@@ -686,6 +686,7 @@ function pintarPanel() {
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
 ${s.hecho.mudo ? '<p class="ronda-nota rojo">Salió sin sonido: no se pudo leer el de este video.</p>' : ''}
+${botonEfectos()}
 <button class="ronda-texto" data-cam="cambiar">Cambiar algo y armar de nuevo</button>
 ${s.hecho.forma === 'directo' ? '<p class="ronda-nota">¿Los colores de la cámara no quedaron como en el original? <button class="ronda-texto cam-en-linea" data-cam="otro-camino">Armalo por el otro camino</button> (tarda más).</p>' : ''}`;
         return;
@@ -715,7 +716,8 @@ ${desplegable('texto', 'Subtítulos del comienzo', datoTexto(), htmlTexto(), chi
 ${urge ? '' : ubicar}
 ${desplegable('efectos', 'El sonido', datoSonido(), `<label class="cam-barra"><span>Video <b id="cam-vol-camara">${porciento(s.vol.camara)}</b></span><input type="range" data-barra="vol-camara" min="0" max="${VOLUMEN_MAX * 100}" step="5" value="${Math.round(s.vol.camara * 100)}"></label>
   <label class="cam-barra"><span>Efectos <b id="cam-vol-efectos">${porciento(s.vol.efectos)}</b></span><input type="range" data-barra="vol-efectos" min="0" max="${VOLUMEN_MAX * 100}" step="5" value="${Math.round(s.vol.efectos * 100)}"></label>
-  <div class="cam-chips" role="radiogroup" aria-label="Los efectos de sonido">${EFECTOS.map(([id, x, v]) => `<button class="chip${s.vol.efectos === v ? ' activo' : ''}" role="radio" aria-checked="${s.vol.efectos === v}" data-efectos="${id}">${x}</button>`).join('')}</div>`)}
+  <div class="cam-chips" role="radiogroup" aria-label="Los efectos de sonido">${EFECTOS.map(([id, x, v]) => `<button class="chip${s.vol.efectos === v ? ' activo' : ''}" role="radio" aria-checked="${s.vol.efectos === v}" data-efectos="${id}">${x}</button>`).join('')}</div>
+  ${botonEfectos()}`)}
 ${desplegable('color', 'Corrección de color', datoColor(), `<label class="cam-barra"><span>Intensidad <b id="cam-color-dato">${Math.round(s.color)}</b></span><input type="range" data-barra="color" min="0" max="100" step="1" value="${Math.round(s.color)}"></label>
   <div class="cam-chips" role="radiogroup" aria-label="Corrección de color">${[[0, 'Sin corrección'], [COMO_CAPCUT, `${COMO_CAPCUT}, como en CapCut`]].map(([v, x]) => `<button class="chip${s.color === v ? ' activo' : ''}" role="radio" aria-checked="${s.color === v}" data-color="${v}">${x}</button>`).join('')}</div>
   <p class="ronda-nota">Solo a la cámara: la gráfica y el logo no cambian.</p>`)}
@@ -2376,6 +2378,7 @@ function tocar(e) {
     if (d.cam === 'otro-camino') return void armar({ otroCamino: true });
     if (d.cam === 'cancelar') return void (s.cancelar = true);
     if (d.cam === 'cambiar') return volverAAjustar();
+    if (d.cam === 'solo-efectos') return void soloLosEfectos();
     if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo);
     if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo);
 }
@@ -2486,6 +2489,43 @@ function callar() {
     if (s) s.sonando = [];
 }
 
+// Los efectos del terminado, cada uno en su segundo; el de un pedazo que no sale, no va.
+function efectosDelTerminado(vol) {
+    const partes = loQueVa(), dura = CO.cuantoDura(partes), { tramos, gancho } = s;
+    const X = rondaCortada(), G = comoEs(), g = gancho ? gancho.hasta - gancho.desde : 0, x0 = X.seg(CO.loQueSale(tramos)[0].desde);
+    const van = (Y) => eventosDelVideo(Y.r).filter((e) => e.t >= Y.inicio - Y.previa);
+    const eventos = [
+        ...(gancho ? van(G).map((e) => ({ ...e, t: e.t - G.seg(gancho.desde) })).filter((e) => e.t >= -1e-6 && e.t < g) : []),
+        ...van(X).map((e) => ({ ...e, t: g + e.t - x0 })).filter((e) => e.t >= g - 1e-6 && e.t < dura)
+    ].map((e) => ({ ...e, t: Math.max(0, e.t), vol: (e.vol ?? 1) * vol })).sort((a, b) => a.t - b.t);
+    return { eventos, dura };
+}
+// Solo los efectos, en un WAV que dura lo mismo que el terminado y arranca con él (PF, 23/12/2026: con mucho ruido ambiente, separa las
+// voces en CapCut «y se me pierden los efectos»). Sin armar el video, o con él ya armado. Con «Sin efectos» elegido, van al 100 %.
+async function soloLosEfectos() {
+    const yo = s, clave = JSON.stringify([s.tramos, s.gancho, s.corre, s.vol.efectos, s.ronda.cuadros]);
+    const decir = (texto) => document.querySelectorAll('[data-efectos-nota]').forEach((x) => (x.textContent = texto));
+    try {
+        if (s.wav?.clave !== clave) {
+            await s.juego.preparar(s.ronda);
+            const { eventos, dura } = efectosDelTerminado(s.vol.efectos || 1);
+            if (!eventos.length) return decir('En lo que quedó del video no suena ningún efecto.');
+            const archivo = await archivoDePista({ eventos }, { eventos, duracion: dura, nombre: `efectos-${s.ronda.juego}-${sello(s.ronda.fecha)}.wav` });
+            if (s !== yo) return;
+            if (!archivo) return decir('Este navegador no puede armar los efectos.');
+            s.wav = { clave, archivo };
+        }
+        if (!soloEnviar(s.wav.archivo)) bajarArchivo(s.wav.archivo);
+        else await navigator.share({ files: [s.wav.archivo] });
+        decir(NOTA_EFECTOS);
+    } catch (e) {
+        // En el iPhone, si tardó en armarse, el menú de compartir pide otro toque (ya está hecho: sale al instante).
+        if (s === yo) decir(e?.name === 'NotAllowedError' ? 'Ya están: tocá de nuevo para enviarlos.' : e?.name === 'AbortError' ? NOTA_EFECTOS : 'No se pudieron armar los efectos. Probá de nuevo.');
+    }
+}
+const NOTA_EFECTOS = 'Duran lo mismo que el video: en CapCut, poné los dos arrancando juntos.';
+const botonEfectos = () => `<button class="ronda-chico cam-solo-efectos" data-cam="solo-efectos">${conDedo() ? 'Enviar' : 'Bajar'} solo los efectos</button><p class="ronda-nota" data-efectos-nota>${NOTA_EFECTOS}</p>`;
+
 // ---------- Armar ----------
 async function armar({ otroCamino = false } = {}) {
     if (s.armando) return;
@@ -2501,14 +2541,7 @@ async function armar({ otroCamino = false } = {}) {
         if (sub) await SU.cargarLetra(), recordarFrase();
         const [ancho, alto] = s.calidad === '4k' ? [2160, 3840] : [1080, 1920];
         const vol = s.vol.efectos;
-        // Cada efecto, en su segundo del terminado; el de un pedazo que no sale, no va.
-        const partes = loQueVa(), dura = CO.cuantoDura(partes), { tramos, sobra, gancho } = s;
-        const X = rondaCortada(), G = comoEs(), g = gancho ? gancho.hasta - gancho.desde : 0, x0 = X.seg(CO.loQueSale(tramos)[0].desde);
-        const van = (Y) => eventosDelVideo(Y.r).filter((e) => e.t >= Y.inicio - Y.previa);
-        const eventos = [
-            ...(gancho ? van(G).map((e) => ({ ...e, t: e.t - G.seg(gancho.desde) })).filter((e) => e.t >= -1e-6 && e.t < g) : []),
-            ...van(X).map((e) => ({ ...e, t: g + e.t - x0 })).filter((e) => e.t >= g - 1e-6 && e.t < dura)
-        ].map((e) => ({ ...e, t: Math.max(0, e.t), vol: (e.vol ?? 1) * vol })).sort((a, b) => a.t - b.t);
+        const partes = loQueVa(), { tramos, sobra, gancho } = s, { eventos, dura } = efectosDelTerminado(vol);
         const pista = vol && eventos.length ? await muestrasDePista(eventos, dura) : null;
         const grafica = graficaEn({});
         const hecho = await armarSobreCamara({

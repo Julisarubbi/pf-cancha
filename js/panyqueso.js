@@ -903,10 +903,15 @@ function tocar(e) {
         const hora = performance.now(), ultimo = g.anota.elegidos.at(-1);
         const lejos = !g.anota.zoom, otro = esperaIdeal(g.base, dichos) !== k;
         if ((hora - g.t0) / 1000 < ENTRA_IDEAL || (ultimo && hora - ultimo.hora < 350)) return; // un doble toque sin querer no cuenta
+        g.otro = false;
         if (lejos) Object.assign(g.anota, { zoom: hora, zoomSolo: true });
         g.anota.elegidos.push({ k, cat: 0, hora, tarde: lejos ? ZOOM_IDEAL + MIN_IDEAL : !ultimo ? Math.max(otro ? VA_A_BUSCARLO : 0, (g.anota.zoom - hora) / 1000 + ZOOM_IDEAL + MIN_IDEAL) : otro ? VA_A_BUSCARLO : 0 });
         sonar('si');
         if (g.anota.elegidos.length === todosIdeal(g.base).length) terminar(g, true);
+        return pintarCostados();
+    }
+    if (accion === 'a-otro' && !fin && g.listo && !M.dos) {
+        g.otro = !g.otro;
         return pintarCostados();
     }
     if (accion === 'volver' && !fin && g.anota.elegidos.length) {
@@ -993,8 +998,13 @@ ${tanteo}${conMicrofono() ? htmlIndicador() : ''}${izq}`;
         const j = g.base.duelos[i]?.a;
         const cuentaPuesto = faltan.length ? `<b>PUESTO ${orden.length - faltan.length + 1}/${orden.length}</b> <span>${esc(puestoCorto(lugarDe(i)).toUpperCase())}</span>` : '<b>SUPLENTE</b>';
         const suplentes = banco.length ? `<div class="pyq-suplentes">${banco.map((x) => `<button data-accion="dijo" data-k="${x}"${g.listo ? '' : ' disabled'}><small>SUPLENTE</small>${esc(g.base.duelos[x].a.nombre)}</button>`).join('')}</div>` : '';
-        const acercar = g.anota.zoom ? '' : `<button class="pyq-acercar" data-accion="acercar"${g.listo ? '' : ' disabled'}>ACERCAR<small>cuando quieras el zoom</small></button>`;
-        der = `<p class="formacion-cuenta">${cuentaPuesto}</p>${acercar}<button class="pyq-elegir pyq-dijo" data-accion="dijo" data-k="${i}" style="--club:${ea.color};--letra:${letraDeBoton(ea)}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button>${suplentes}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
+        // Nombró a otro antes que al que va: se abre la lista y se toca el suyo.
+        const otros = faltan.slice(1);
+        const abierta = g.otro && otros.length > 0;
+        const acercar = g.anota.zoom || abierta ? '' : `<button class="pyq-acercar" data-accion="acercar"${g.listo ? '' : ' disabled'}>ACERCAR<small>cuando quieras el zoom</small></button>`;
+        const lista = abierta ? `<div class="pyq-suplentes pyq-lista">${otros.map((x) => `<button data-accion="dijo" data-k="${x}"${g.listo ? '' : ' disabled'}><small>${esc(puestoCorto(lugarDe(x)).toUpperCase())}</small>${esc(g.base.duelos[x].a.nombre)}</button>`).join('')}</div>` : '';
+        const aOtro = otros.length ? `<button class="pyq-a-otro" data-accion="a-otro" aria-expanded="${abierta}"${g.listo ? '' : ' disabled'}>${abierta ? 'CERRAR' : 'DIJO A OTRO'}</button>` : '';
+        der = abierta ? `<p class="formacion-cuenta"><b>¿A QUIÉN DIJO?</b></p>${lista}${aOtro}` : `<p class="formacion-cuenta">${cuentaPuesto}</p>${acercar}<button class="pyq-elegir pyq-dijo" data-accion="dijo" data-k="${i}" style="--club:${ea.color};--letra:${letraDeBoton(ea)}"${g.listo ? '' : ' disabled'}>${insignia(ea)}<span><b>${esc(j?.nombre ?? '')}</b><small>LO DIJO</small></span></button>${aOtro}${suplentes}<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${k ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${g.listo ? '' : ' disabled'}>${iconoFin}TERMINAR</button></div>`;
     } else {
         const lugar = lugarDe(k);
         const boton = (cat) => {
@@ -1095,7 +1105,9 @@ async function cargarVideo(app, ed) {
         const color = base.equipos[0].color, letra = letraDeBoton(base.equipos[0]);
         const botones = (marcas) => {
             const quedan = falta(marcas), va = quedan.find((x) => !esSuplente(x.q));
-            return { va, suplentes: quedan.filter((x) => esSuplente(x.q)) };
+            // Los demás de la formación, por si nombra a otro antes que al que va (PF, 23/12/2026: «dice un mediocampista, después el
+            // delantero y después el mediocampista»).
+            return { va, suplentes: quedan.filter((x) => esSuplente(x.q)), otros: quedan.filter((x) => !esSuplente(x.q) && x !== va) };
         };
         const marcar = (x, ctx) => x && ctx.marcar({ q: x.q });
         // La cámara (PF, 23/12/2026), dos marcas más, que se corren y se deshacen como las otras: { camara: 'sigue' }, va al
@@ -1131,14 +1143,14 @@ async function cargarVideo(app, ed) {
             // Su propio panel: LO DIJO, para el que va, y un botón por cada suplente, que se pueden decir en cualquier momento.
             libre: {
                 html: (ctx) => {
-                    const { va, suplentes } = botones(ctx.marcas);
+                    const { va, suplentes, otros } = botones(ctx.marcas);
                     const botonCamara = () => {
                         const ya = nombrado(ctx), otro = aQuien(ctx);
                         const [que, detalle] = !ya ? ['ACERCAR', otro ? `a ${otro}` : 'la cámara'] : otro ? ['PASAR', `a ${otro}`] : ['ALEJAR', 'la cancha entera'];
                         return `<div class="cat-botones pyq-camaras"><button type="button" class="cat-categoria pyq-camara" data-camara="sigue"><kbd>Z</kbd>${que}<small>${esc(detalle)}</small></button><button type="button" class="cat-categoria pyq-camara" data-camara="repaso"${ya ? '' : ' disabled'}><kbd>R</kbd>REPASO<small>cómo va quedando</small></button></div>`;
                     };
                     const boton = (x, texto, tecla, estilo) => `<button type="button" class="cat-categoria" data-dijo="${esc(x.q)}" style="${estilo}"><kbd>${tecla}</kbd>${texto}<small>${esc(x.nombre)}</small></button>`;
-                    return `<div class="cat-botones pyq-marcar">${va ? boton(va, 'LO DIJO', 1, `--club:${color};color:${letra};text-shadow:none`) : ''}${suplentes.map((x, i) => boton(x, 'SUPLENTE', i + 2, '--club:#1b2a21')).join('')}${va || suplentes.length ? '' : '<p class="cat-bloque-nota">Ya están todos. Tocá «Guardar y ajustar».</p>'}</div>${botonCamara()}`;
+                    return `<div class="cat-botones pyq-marcar">${va ? boton(va, 'LO DIJO', 1, `--club:${color};color:${letra};text-shadow:none`) : ''}${suplentes.map((x, i) => boton(x, 'SUPLENTE', i + 2, '--club:#1b2a21')).join('')}${va || suplentes.length ? '' : '<p class="cat-bloque-nota">Ya están todos. Tocá «Guardar y ajustar».</p>'}</div>${otros.length ? `<div class="pyq-otros"><span>¿Dijo a otro?</span>${otros.map((x) => `<button type="button" class="chip" data-dijo="${esc(x.q)}" title="${esc(x.detalle)}">${esc(x.nombre)}</button>`).join('')}</div>` : ''}${botonCamara()}`;
                 },
                 tocar: (e, ctx) => (e.target.closest('[data-camara]') ? moverCamara(e.target.closest('[data-camara]').dataset.camara, ctx) : marcar(quien(e.target.closest('[data-dijo]')?.dataset.dijo), ctx)),
                 tecla: (k, ctx) => {
@@ -1157,7 +1169,7 @@ async function cargarVideo(app, ed) {
             },
             textos: {
                 bajada: `Para un video que ya grabaste. Lo mirás con la cancha al lado: arranca ${base.presenta ? 'con la presentación, queda entera' : 'entera'} y se acerca donde vos querés. Cada vez que el hincha nombra al del puesto que va, tocás LO DIJO: la cámara se queda con él hasta el que sigue y, al terminar cada parte, repasa cómo quedó. Después lo ajustás en Rondas y armás el video.`,
-                nota: 'Son los puestos en el orden de la cámara: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros.',
+                nota: 'Son los puestos en el orden de la cámara: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros. Si nombra a otro antes, tocás su nombre y listo.',
                 paso1: `Cuando nombra al que va, LO DIJO${banco.length ? '; si es un suplente, el suyo' : ''}. La cámara se queda con él y pasa sola al que sigue; si querés manejarla vos, los amarillos`,
                 va: (marcas) => {
                     const { va, suplentes } = botones(marcas);

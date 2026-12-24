@@ -34,9 +34,9 @@ edición» van uno al lado del otro.
 golpe saltea puntos: en la barra de Mejor o peor, a los nombres les faltaban pedazos. Ahora se achica de a mitades, en todos los juegos, y
 en esa barra cada gráfica se arma a su medida justa, con el nombre escrito a ese tamaño (`conSuNombre`, con `justo`).
 
-**La barra de Mejor o peor arranca grande** (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»). Ocupa
-siempre todo el ancho y mide de entrada lo que antes medía recién al final (`ALTO_MEJOR`, en `js/escala-video.js`); los primeros equipos van
-más grandes y pasan a dos filas desde el cuarto. Con muchísimos baja un poco, para que se sigan leyendo. Más grande o más chico sigue igual.
+**La barra de Mejor o peor y de Más grande o más chico arranca grande** (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»). Ocupa
+siempre todo el ancho y mide de entrada lo que antes medía recién al final (`ALTO_BARRA`, en `js/escala-video.js`); los primeros equipos van
+más grandes y pasan a dos filas desde el cuarto. Con muchísimos baja un poco, para que se sigan leyendo.
 
 **Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
@@ -248,7 +248,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   jugadores, sin decir, el resultado y el cartel; con «Césped» y «Pizarra»; en `pfc:formacion:colores:<club>`) y cada
   partido con la vista previa, donde se arrastra a cada jugador, los nombres cortos («R. CARLOS») y la tira (en
   `pfc:formacion:ajustes:<club>:<partido>`). El dibujo, en `js/formacion-video.js`: en la cancha (1920 × 1080) y el
-  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). El resultado y la tira van arriba
+  video sin fondo (transparente o magenta, en 4K, con escala y altura). El resultado y la tira van arriba
   de la cancha y se dibujan antes que los jugadores: nunca tapan una camiseta (PF, 22/12/2026). Si dos placas de al lado se
   tocan, la más larga se achica. La ronda (juego `formacion`) guarda la formación, los colores y los lugares de ese
   momento; cada marca es `{ i }`, el lugar del jugador.
@@ -299,7 +299,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   termina con los arqueros, que son el primer duelo; en cada duelo aparecen los nombres y el VS, el otro se pone gris
   y se va, y el elegido late y vuela a su lugar, donde arranca el duelo siguiente. El lugar del DT aparece
   recién cuando le toca, después de los once (PF, 22/12/2026). En la cancha (1920 × 1080) y el
-  video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `panyqueso`) lleva
+  video sin fondo (transparente o magenta, en 4K, con escala y altura). La ronda (juego `panyqueso`) lleva
   los equipos, los duelos con sus fotos, `presenta`, `entra` y `fin`; cada marca es `{ k, cat }`: el duelo y el equipo
   que eligió (0, el de la izquierda; 1, el de la derecha; en Rondas se cambia con 1 y 2). Con DT (chip «Con DT» en la
   edición, `conDT` y `dt: { a, b }`, foto con el puesto `dt`): un duelo más al final, y su ficha con «DT» abajo a la
@@ -323,7 +323,11 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   lugar. Dura 2,6 segundos; si al primero lo nombra enseguida va más rápido (hasta 1,5), y con menos no entra y arranca con la
   cancha: las respuestas no se corren. Se prende o se apaga en la edición (`presenta`, prendida si no dice nada), y en cada
   ronda en Ajustes, «La presentación», o en Respuestas, al lado de «Arranca» (`presenta: 'cancha'`; las de antes no la tienen y se les puede poner). La cámara va al arquero y, cuando lo dice
-  (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha. La cámara se queda con él mientras se habla de él y
+  (LO DIJO, a la derecha, con el nombre del que va), aparece su ficha. Si nombra a otro antes (PF, 23/12/2026, con un fútbol 7:
+  «dice un mediocampista, después el delantero y después el mediocampista»), en la cancha está DIJO A OTRO, que abre la lista de
+  los que faltan; al cargar un video, sus nombres al lado de «¿Dijo a otro?»; y en Rondas, cada respuesta tiene «¿A quién
+  nombró?» (`quien`): si ese ya estaba en otra, se cambian de lugar y los momentos no se corren. La cámara va a buscarlo y
+  después vuelve al que quedó. La cámara se queda con él mientras se habla de él y
   sale para el siguiente justo antes de que lo nombre, o donde se marque (PF, 23/12/2026: PASAR, tecla Z, al cargar un video;
   «Pasa» en Rondas; `pasa` en cada marca; en la última, «Se aleja»). En la cancha, mientras se juega, pasa enseguida, porque
   no se sabe cuándo va a decir al otro. Al terminar cada parte, un repaso (PF, 23/12/2026: «antes de pasar al mediocampo se
@@ -366,7 +370,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   de las dos); si gana el de la izquierda, el de la derecha sigue de largo y entra el siguiente; si gana el de la
   derecha, los dos se corren juntos a la izquierda; al final el que quedó va al centro. La presentación pasa de a dos,
   sin nombres, con la flecha girando en el medio, y al final entran los del primer duelo. En la cancha (1920 × 1080) y
-  el video sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura). La ronda (juego `duelos`) lleva
+  el video sin fondo (transparente o magenta, en 4K, con escala y altura). La ronda (juego `duelos`) lleva
   los jugadores con sus gráficas (y `placa`, si se eligió a mano), `flecha`, `placas`, `placa`, `tandas`, `desde` (cuándo arranca la presentación; vacío, sola) y
   `presentacion` (los que pasan, elegidos en Rondas como en «¿Se va o se queda?»); cada marca es `{ k, cat }`: el duelo y
   a quién eligió (0, el de la izquierda; 1, el de la derecha), con `aparece` si se eligió cuándo entra el de la derecha.
@@ -418,7 +422,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   ordenados por votos (empatados, primero el que llegó antes); con los lugares llenos, un equipo nuevo reemplaza al
   último que tenga un solo voto, de derecha a izquierda, y el que vuelve entra con lo que ya sumaba; el número
   del que ya ganó queda amarillo desde el voto que lo define: cuando al segundo no le alcanza ni con todos los que faltan
-  para la meta (`js/ganador.js`, PF, 22/12/2026; sin meta, al final; empatados, ninguno). El video sale sin fondo (1080 × 1920, transparente o magenta en 4K, con escala y altura) y
+  para la meta (`js/ganador.js`, PF, 22/12/2026; sin meta, al final; empatados, ninguno). El video sale sin fondo (transparente o magenta, en 4K, con escala y altura) y
   arranca en el segundo 0 del video cargado, así calza solo encima. El escudo y su número apoyan en la
   misma línea (el borde negro del número incluido), sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
   `meta`, `porFila`, `max` y `fin`; cada marca es `{ k, cat }`: la persona y su equipo. Los números usan
@@ -536,7 +540,7 @@ almacén `fotos`): la próxima vez sale en el juego, negra hasta que el hincha a
 En «¿Se va o se queda?», la ronda se guarda 4,6 s después de la última elección (si se deshace antes, se espera a
 que vuelva a terminar; si se deshace después, se guarda de nuevo encima, con el mismo nombre). Cada marca es una
 elección. El video (`js/svsq-video.js`, PF, 21/12/2026) es el cuadro del juego, pensado para la edición: sin los
-botones. Sale sin fondo, en 1080 × 1920 (transparente, o magenta en 4K): el cuadro con la escala y la altura de «Tamaño
+botones. Sale sin fondo, en 4K (transparente o magenta): el cuadro con la escala y la altura de «Tamaño
 y lugar de la gráfica» en Rondas (de entrada, 80 %; se recomienda de 75 a 80 %; en CapCut se deja en 100 % y 0) y las caras entrando y saliendo desde el borde de la
 pantalla, así no quedan cortadas en el borde del cuadro. La vista previa de Rondas muestra el cuadro solo. Arranca con la presentación (`r.desde`, «Arranca» en Rondas): las caras, grandes y sin
 nombre, pasan de derecha a izquierda como en «Mejor o peor» (pasan las que entren antes de que el primero tenga que
@@ -736,10 +740,15 @@ cuadro lo abre WebCodecs y lleva la gráfica de su segundo exacto. Si el equipo 
 con un `<video>`, más lento («Armalo por el otro camino», también a mano, por si los colores de un video HDR no quedan como en
 el original). Sin efectos ni cortes, el sonido de la cámara se copia sin volver a comprimirlo.
 
+**Solo los efectos** (PF, 23/12/2026: con mucho ruido ambiente separa las voces en CapCut «y se me pierden los efectos»). En «El
+sonido» y con el video ya armado, «Bajar solo los efectos» (en el celular, «Enviar») da un WAV que dura lo mismo que el terminado y
+arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, el principio elegido y el volumen de los efectos; con
+«Sin efectos», para que el video salga solo con la voz, van al 100 % (`soloLosEfectos`, en `js/camara-pantalla.js`).
+
 ## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
 
 En «El video», al final de la ronda, se elige el formato: **Transparente** (para CapCut de la Mac: cada cuadro en PNG
-con transparencia, en un .mov de 1080 × 1920 a 60 cuadros, con el audio de la cámara en PCM; va arriba de la cámara
+con transparencia, en un .mov en 4K (2160 × 3840; desde el 23/12/2026, y si el equipo no puede, ofrece 1080) a 60 cuadros, con el audio de la cámara en PCM; va arriba de la cámara
 sin «Eliminar fondo»; lo arma `js/mov-png.js`, y pesa entre 1 y 8 MB por segundo, según cuánto se
 mueve: un cuadro igual al anterior, píxel por píxel, se guarda una sola vez, y los demás los vuelve a comprimir
 `js/png-chico.js` en segundo plano, sin tocar la imagen; probado en CapCut de la Mac, PF, 22/12/2026) o **Con fondo magenta** (para

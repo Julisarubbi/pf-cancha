@@ -112,10 +112,11 @@ Lo decidió PF el 15/12/2026 sobre los bocetos «regla» (en 804 de ancho; acá,
 - La pregunta es siempre sobre el equipo del hincha («¿Bolivia es más grande o más chica que Brasil?»). Arranca con 2
   lugares vacíos de cada lado. Cada rival se mete pegado al círculo, debajo de la palabra que dijo el hincha: MÁS
   GRANDE a la derecha, MÁS CHICO a la izquierda. Los iguales, chiquitos (60 % del radio) adentro del círculo, alternando
-  derecha e izquierda. Cuando un lado pasa de 2, la barra se estira hacia ese lado y el círculo se corre.
-- Cada lugar mide 124 como mucho; si en una fila quedan de menos de 97, pasa a dos filas. El aire arriba, entre filas
-  y abajo es el mismo (17 % del lugar, 15 como mínimo). En las puntas se deja lo que hace falta para que los escudos
-  de las esquinas queden en la parte recta.
+  derecha e izquierda. Cuando un lado pasa de 2, el círculo se corre.
+- Desde el 23/12/2026 (PF) la barra mide 240 de alto desde el arranque y ocupa todo el ancho, en Más grande o más chico y en Mejor o
+  peor. Los rivales miden lo más que entre (128 los primeros) y pasan a dos filas cuando así quedan igual o más grandes que en una.
+  Solo si quedan de menos de 82, la barra baja de alto, hasta 168. El aire entre filas es de 15 como mínimo. En las puntas se deja lo
+  que hace falta para que los escudos de las esquinas queden en la parte recta.
 - Nada pasa los bordes de la plantilla de PF: 4,24 % del ancho de cada lado (46 de 1080).
 - El rival, de 376, a 48 debajo de la barra (si la barra crece, baja con ella). Entra de derecha a izquierda en 13
   cuadros y frena seco; con la respuesta, en 20 cuadros, se achica y va a su lugar. La presentación pasa por ahí
