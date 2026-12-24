@@ -16,7 +16,8 @@
 // el video sin fondo (dibujarCuentaVideo, transparente o magenta, en 4K, con su escala y su altura).
 //
 // La ronda trae: bolas (15, de abajo a arriba y de izquierda a derecha: cómo es el círculo de cada lugar, ver `bolaLimpia`), puestos (15:
-// la gráfica y el nombre de cada respuesta, o null), cuenta (cuándo dice cada número: [5, 4, 3, 2, 1]), salen (cuándo se van los
+// la gráfica y el nombre de cada respuesta, o null), consignas (5: lo que dice en cada fila; no se dibuja acá: al cortar el video sale como
+// subtítulo), cuenta (cuándo dice cada número: [5, 4, 3, 2, 1]), salen (cuándo se van los
 // números; sin marcar, cuando se enciende la primera fila), aciertos [{ k, cat, momento, aparece? }] (k: el lugar, en orden; cat: 0, la
 // dijo; 1, no supo; aparece, en la primera de cada fila: cuándo se enciende la fila) y fin (cuándo terminó: ahí va la ola).
 

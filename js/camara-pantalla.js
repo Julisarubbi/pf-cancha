@@ -261,7 +261,7 @@ async function elegir(archivo) {
     else if (sigue && Number.isFinite(antes.desde)) s.tramos = soloEsto(antes.desde, antes.hasta);
     else partePorDefecto();
     if (sigue && antes.gancho?.hasta <= s.dura + 0.01) s.gancho = antes.gancho;
-    if (!sigue) Object.assign(s, { sub: null, guardados: [] }); // es otro video: la frase del comienzo queda escrita y se reparte de nuevo
+    if (!sigue) Object.assign(s, { sub: null, guardados: [], frasesPuestas: [] }); // es otro video: la frase del comienzo queda escrita y se reparte de nuevo
     if (!s.sub && s.frase) repartirFrase();
     irA(sigue ? primera() : 0);
     pintarPanel();
@@ -277,7 +277,9 @@ async function elegir(archivo) {
     pintarPanel();
     if (!sigue) return ubicar({ parte: true });
     const sonido = await sonidoParaSincronizar(archivo, s.camara).catch(() => null);
-    if (s === yo && s.archivo === archivo) ponerOnda(sonido);
+    if (s !== yo || s.archivo !== archivo) return;
+    ponerOnda(sonido);
+    if (ponerFrasesDelJuego()) pintarPanel();
 }
 // El volumen de la cámara y el de los efectos (PF, 23/12/2026: «regular el volumen manualmente»). El de los efectos queda para la
 // próxima ronda; el de la cámara no, porque depende de cada grabación. Antes se guardaba solo `efectos` (no, bajos o si).
@@ -367,7 +369,9 @@ async function ubicar({ parte = false } = {}) {
         s.como = 'sin-sonido';
         pintarPanel();
         const sonido = await sonidoParaSincronizar(archivo, s.camara).catch(() => null);
-        if (s === yo && s.archivo === archivo) ponerOnda(sonido);
+        if (s !== yo || s.archivo !== archivo) return;
+        ponerOnda(sonido);
+        if (ponerFrasesDelJuego()) pintarPanel();
         return;
     }
     s.como = 'buscando';
@@ -393,6 +397,7 @@ async function ubicar({ parte = false } = {}) {
     }
     if (parte) partePorDefecto();
     if (parte && s.frase && (!s.sub || s.sub.sola)) repartirFrase();
+    ponerFrasesDelJuego();
     guardarLuego();
     irA(primera());
     pintarPanel();
@@ -1666,6 +1671,41 @@ function bloqueNuevo() {
     cambio();
     document.getElementById('cam-frase')?.focus({ preventScroll: true });
 }
+// Las frases que trae el juego con su momento (`frases`, en js/juegos-ronda.js; PF, 24/12/2026: la consigna de cada fila de «5, 4, 3, 2,
+// 1»): se ponen solas como subtítulos generales, cada una donde arranca y repartida con el sonido, y después se corrigen como cualquiera.
+// Una sola vez: la que se sacó no vuelve (s.frasesPuestas, que queda en la ronda). Devuelve si puso alguna.
+const LEER = 0.4;
+function ponerFrasesDelJuego() {
+    const lista = s.juego.frases?.(s.ronda) ?? [];
+    if (!lista.length || !s.tramos || !s.onda) return false;
+    const estaba = s.bloque, sale = CO.loQueSale(s.tramos);
+    let puso = false;
+    for (const f of lista) {
+        const t = alCuadro(f.desde + s.corre), texto = String(f.texto ?? '').trim();
+        if (!texto || !Number.isFinite(t) || s.frasesPuestas.includes(f.id) || losBloques().some((b) => b.id === f.id)) continue;
+        if (!sale.some((x) => t >= x.desde - 0.001 && t < x.hasta - 0.3)) continue; // quedó afuera de lo que sale: si después entra, se pone
+        s.frasesPuestas = [...s.frasesPuestas, f.id];
+        if (losBloques().some((b) => b.sub && t >= b.sub.marcas[0] - 0.001 && t < b.sub.marcas.at(-1))) continue; // ahí ya hay un subtítulo
+        elegirBloque(null);
+        if (s.sub || s.frase) s.guardados = [...s.guardados, activo()];
+        Object.assign(s, { bloque: f.id, frase: texto, sub: null, desde: t, cortos: undefined, linea: 0, tijera: false });
+        repartirFrase();
+        // Si se sabe hasta dónde puede llegar (antes de la primera respuesta) y se pasa, termina ahí. Sin lugar para leerla (menos de
+        // `LEER` segundos: la fila no se marcó y arranca pegada a la respuesta) no se pone; queda para cuando lo tenga.
+        const tope = Number.isFinite(f.hasta) ? f.hasta + s.corre : Infinity;
+        if (s.sub && s.sub.marcas.at(-1) > tope) {
+            if (tope - s.sub.marcas[0] >= LEER) repartirFrase(null, CO.enPista(pista(), tope, false));
+            else s.sub = null;
+        }
+        if (s.sub) puso = true;
+        else s.frasesPuestas = s.frasesPuestas.filter((x) => x !== f.id);
+    }
+    if (!puso) return false;
+    elegirBloque(estaba);
+    s.sinDibujar = true;
+    guardarLuego();
+    return true;
+}
 // Hasta cuántas letras entran en cada subtítulo: al comienzo, cortitos; una traducción se lee mejor con unas palabras más.
 const LARGO = 22;
 const enLineas = () => SU.partir(s.frase, s.bloque && !s.cortos ? LARGO : undefined);
@@ -1681,7 +1721,8 @@ function textoGuardado(antes) {
     const guardados = (Array.isArray(antes?.otrosSubtitulos) ? antes.otrosSubtitulos : []).filter((g) => sano(g) && typeof g.id === 'string')
         .map((g) => ({ id: g.id, frase: String(g.frase ?? g.lineas.join('\n')), cortos: g.cortos || undefined, sub: { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } }));
     const g = antes?.subtitulos, bien = sano(g);
-    return { frase: String(g?.frase ?? g?.lineas?.join('\n') ?? ''), sub: bien ? { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } : null, linea: 0, bloque: null, desde: undefined, cortos: undefined, guardados };
+    const frasesPuestas = (Array.isArray(antes?.frasesPuestas) ? antes.frasesPuestas : []).filter((x) => typeof x === 'string');
+    return { frase: String(g?.frase ?? g?.lineas?.join('\n') ?? ''), sub: bien ? { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } : null, linea: 0, bloque: null, desde: undefined, cortos: undefined, guardados, frasesPuestas };
 }
 // El tamaño y la altura: los de la ronda o, si no, los de la última vez. Los que no son del comienzo tienen los suyos en cada juego
 // (dependen de dónde está la gráfica): los de otro que ya haya en este video, los de la última vez o los que dice el juego.
@@ -2522,7 +2563,7 @@ function guardar(alIrse = false) {
     s.guardarLuego = null;
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
-    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...losTextos(), ...(lugar ?? {}) };
+    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...losTextos(), ...(s.frasesPuestas?.length ? { frasesPuestas: s.frasesPuestas } : {}), ...(lugar ?? {}) };
     const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}), ...losRetoques(r) };
     if (alIrse) dejarPendiente(s.id, cambios);
     cambiarRonda(s.id, cambios).then(() => alIrse && sinPendiente(), () => {});

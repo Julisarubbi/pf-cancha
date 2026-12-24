@@ -6,7 +6,7 @@
 // js/cargar-video.js, con su propio panel).
 //
 // Se guarda en este celular: las ediciones (pfc:cuenta:ediciones: [{ id, nombre, filas: [5, de abajo a arriba: cómo es el círculo de la
-// fila], solos: { <lugar>: el círculo de un lugar que no va como su fila }, jugadores: [{ id, k (el lugar, de 0 a 14, en el orden en que
+// fila], consignas: [5: lo que se dice en cada fila, que sale solo como subtítulo], solos: { <lugar>: el círculo de un lugar que no va como su fila }, jugadores: [{ id, k (el lugar, de 0 a 14, en el orden en que
 // se llenan), nombre, taller? (de quién es, en la biblioteca), src? (un escudo o una bandera de la app), aro? (su foto no trae aro: va con
 // el de la fila) }], fecha }]) y, en el almacén de fotos, la gráfica de cada respuesta (cuenta:<edición>:<id>) y las imágenes propias de
 // los círculos (cuenta:<edición>:fila<f> y cuenta:<edición>:bola<k>). Cada video queda como ronda (juego 'cuenta').
@@ -29,6 +29,8 @@ const seguir = icono('<path d="M9 6l6 6-6 6"/>');
 const iconoPlay = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
 const TITULO = '5, 4, 3, 2, 1';
+// Para mostrar cómo se escribe la consigna de cada fila.
+const EJEMPLOS = ['Cinco jugadores que…', 'Cuatro estadios donde…', 'Tres que jugaron en…', 'Dos técnicos que…', 'Un jugador que…'];
 const ROTULO = '5, 4, 3, 2, 1';
 const BAJADA = 'Una pirámide de 15 círculos: 5 abajo y 1 arriba. Cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…) y cada respuesta llena un círculo con su gráfica. Es para un video ya grabado: se marca mirándolo.';
 
@@ -39,6 +41,7 @@ const claveFoto = (ed, j) => `cuenta:${ed}:${j}`;
 const prefijoFotos = (ed) => `cuenta:${ed}:`;
 const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const MAX_CONSIGNA = 90;
 // El círculo, como se guarda en la edición: el del motor (bolaLimpia) sin la imagen propia, que va al almacén de fotos, y con `de`: el
 // club o la bandera de donde salió, para decirlo y para pasar de sus colores a su escudo.
 function fondoLimpio(b) {
@@ -74,6 +77,7 @@ export function edicionLimpia(ed) {
         id: ed.id,
         nombre: texto(ed.nombre, 60) || TITULO,
         filas: FILAS.map((_, f) => fondoLimpio(ed.filas?.[f]) ?? { ...BOLA_NORMAL }),
+        consignas: FILAS.map((_, f) => texto(ed.consignas?.[f], MAX_CONSIGNA)),
         solos: Object.fromEntries(Object.entries(ed.solos && typeof ed.solos === 'object' ? ed.solos : {}).map(([k, b]) => [Number(k), fondoLimpio(b)]).filter(([k, b]) => Number.isInteger(k) && k >= 0 && k < PUESTOS && b)),
         jugadores: jugadoresLimpios(ed.jugadores),
         fecha: Number(ed.fecha) || Date.now()
@@ -128,14 +132,14 @@ function rondaDe(ed, fotos) {
         const j = jugadorEn(ed, k);
         return j ? puestoLimpio({ nombre: j.nombre.trim().toLocaleUpperCase('es'), ...(j.src ? { src: j.src } : { foto: fotos.get(claveFoto(ed.id, j.id)), aro: j.aro }) }) : null;
     };
-    return { juego: 'cuenta', edicion: ed.id, nombreEdicion: ed.nombre, bolas: Array.from({ length: PUESTOS }, (_, k) => bola(k)), puestos: Array.from({ length: PUESTOS }, (_, k) => puesto(k)), cuenta: [], aciertos: [], entra: 0, fin: Infinity };
+    return { juego: 'cuenta', edicion: ed.id, nombreEdicion: ed.nombre, bolas: Array.from({ length: PUESTOS }, (_, k) => bola(k)), puestos: Array.from({ length: PUESTOS }, (_, k) => puesto(k)), consignas: ed.consignas.map((x) => x.trim()), cuenta: [], aciertos: [], entra: 0, fin: Infinity };
 }
-// Lo que se cambió en la edición, para una ronda ya guardada: los círculos y la gráfica y el nombre de cada respuesta. null: ya no está.
+// Lo que se cambió en la edición, para una ronda ya guardada: los círculos, las consignas y la gráfica y el nombre de cada respuesta. null: ya no está.
 export async function aspectoDeCuenta(r) {
     const ed = edicionDe(r.edicion);
     if (!ed) return null;
-    const { bolas, puestos } = rondaDe(ed, await fotosDe(ed.id));
-    return { bolas, puestos };
+    const { bolas, puestos, consignas } = rondaDe(ed, await fotosDe(ed.id));
+    return { bolas, puestos, consignas };
 }
 
 // ---------- La papelera ----------
@@ -335,6 +339,7 @@ function pantallaEdicion(app, ed0) {
   <canvas data-muestra-fila="${f}" width="96" height="96" aria-hidden="true"></canvas>
   <span class="cuenta-fila-dice"><b>Fila de ${FILAS[f]}</b><small>${esc(loQueEs(ed.filas[f]))}${Object.keys(ed.solos).some((k) => filaDe(Number(k)) === f) ? ' · con uno distinto' : ''}</small></span>
   <button type="button" class="chip" data-fila="${f}">Cambiar</button>
+  <input type="text" class="cuenta-consigna" data-consigna="${f}" value="${esc(ed.consignas[f])}" maxlength="${MAX_CONSIGNA}" placeholder="${esc(EJEMPLOS[f])}" aria-label="La consigna de la fila de ${FILAS[f]}">
 </div>`;
         const respuesta = (k) => {
             const j = jugadorEn(ed, k);
@@ -368,7 +373,7 @@ function pantallaEdicion(app, ed0) {
   <div class="cat-bloques duelos-uno">
     <section class="cat-bloque parejas-lista">
       <div class="cat-bloque-cabeza"><h2><span>1</span>Los círculos de cada fila</h2></div>
-      <p class="cat-bloque-nota">Un club, una bandera, un color o una imagen tuya. La consigna de cada fila va en los subtítulos, al cortar el video.</p>
+      <p class="cat-bloque-nota">Un club, una bandera, un color o una imagen tuya. Abajo de cada una, su consigna: al cortar el video sale sola como subtítulo, cuando empieza la fila.</p>
       <div class="duelos-lista">${FILAS.map((_, f) => fila(f)).join('')}</div>
     </section>
     <section class="cat-bloque parejas-lista">
@@ -482,6 +487,7 @@ function pantallaEdicion(app, ed0) {
                     titulo: alcance === 'solo' ? `Este círculo de la fila de ${FILAS[f]}` : `La fila de ${FILAS[f]}`,
                     cuerpo: `<div class="parejas-hoja cuenta-hoja">
   ${FILAS[f] > 1 ? `<div class="filtros cuenta-alcance" role="group" aria-label="A cuáles">${[['fila', 'Toda la fila'], ['solo', 'Solo este círculo']].map(([v, t]) => `<button type="button" class="chip${alcance === v ? ' activo' : ''}" data-alcance="${v}">${t}</button>`).join('')}</div>` : ''}
+  ${alcance === 'fila' ? `<label class="cat-campo cuenta-campo"><span>La consigna: lo que decís en esta fila</span><input type="text" id="cuenta-consigna" value="${esc(ed.consignas[f])}" maxlength="${MAX_CONSIGNA}" placeholder="${esc(EJEMPLOS[f])}"><small>Al cortar el video sale sola como subtítulo, cuando empieza la fila.</small></label>` : ''}
   <div class="cuenta-ahora"><canvas id="cuenta-muestra" width="192" height="192" aria-hidden="true"></canvas><span><b>${esc(loQueEs(b))}</b><small>Elegí de dónde sale:</small></span></div>
   <div class="cuenta-opciones">
     <button type="button" class="boton gris" data-h="club">Un club</button>
@@ -536,6 +542,7 @@ function pantallaEdicion(app, ed0) {
         const hoja = app.querySelector('.hoja-fondo');
         // Los colores, mientras se mueve el selector: sin volver a armar la hoja, que lo cerraría.
         hoja.addEventListener('input', (e) => {
+            if (e.target.id === 'cuenta-consigna') return void cambiar((ed) => (ed.consignas[f] = e.target.value));
             const i = e.target.dataset?.color;
             if (i === undefined || !HEX.test(e.target.value)) return;
             const b = actual(edicionDe(ed0.id));
@@ -756,6 +763,7 @@ function pantallaEdicion(app, ed0) {
     let luego = 0;
     app.oninput = (e) => {
         if (e.target.id === 'cuenta-nombre-edicion') return void cambiar((ed) => (ed.nombre = e.target.value));
+        if (e.target.dataset.consigna !== undefined) return void cambiar((ed) => (ed.consignas[Number(e.target.dataset.consigna)] = e.target.value));
         const k = e.target.dataset.nombre;
         if (k === undefined) return;
         ponerJugador(Number(k), (j) => (j.nombre = e.target.value));
@@ -808,7 +816,7 @@ async function cargarVideo(app, ed) {
             pegada: 0.06, // los cinco números se dicen muy seguido
             html: (ctx) => {
                 const H = hasta(ctx.marcas, ctx.t), va = sigue(H), k = Math.min(H.resp, PUESTOS - 1), f = filaDe(k);
-                const grande = va === 'n' ? [String(FILAS[H.nums]), 'Cuando dice el número'] : va === 'f' ? [`EMPIEZA LA FILA DE ${FILAS[f]}`, f || !H.nums ? 'Cuando arranca su consigna: se enciende' : 'Cuando arranca su consigna: se van los números'] : va === 'b' ? ['BIEN', `${nombreDe(k)} · ${ordinal(k)}`] : null;
+                const grande = va === 'n' ? [String(FILAS[H.nums]), 'Cuando dice el número'] : va === 'f' ? [`EMPIEZA LA FILA DE ${FILAS[f]}`, base.consignas[f] ? `Cuando arranca: «${base.consignas[f]}»` : f || !H.nums ? 'Cuando arranca su consigna: se enciende' : 'Cuando arranca su consigna: se van los números'] : va === 'b' ? ['BIEN', `${nombreDe(k)} · ${ordinal(k)}`] : null;
                 return `<div class="cuenta-panel">
   ${grande ? `<button type="button" class="cat-categoria cuenta-sigue cuenta-va-${va}" data-va="${va}"><kbd>1</kbd><b>${esc(grande[0])}</b><small>${esc(grande[1])}</small></button>` : '<p class="arma-va">Ya están las 15 respuestas. Tocá «Guardar y ajustar».</p>'}
   ${va && va !== 'n' ? `<div class="cuenta-otros">${va === 'f' ? '<button type="button" class="cat-categoria cuenta-va-b" data-va="b">BIEN<small>sin marcar la fila</small></button>' : ''}<button type="button" class="cat-categoria cuenta-va-x" data-va="x"><kbd>2</kbd>NO SUPO</button></div>` : ''}

@@ -3149,6 +3149,11 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 .cuenta-fila canvas { flex: none; width: 40px; height: 40px; border-radius: 50%; }
 .cuenta-fila-dice { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cuenta-fila-dice small { font-size: 12.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenta-fila { flex-wrap: wrap; }
+.cuenta-consigna { flex: 1 0 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 9px; background: var(--panel); color: var(--texto); font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; }
+.cuenta-consigna::placeholder, .cuenta-campo input::placeholder { font-weight: 500; color: var(--apagado); }
+.cuenta-campo input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.cuenta-campo small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--apagado); }
 .cuenta-rotulo { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--apagado); }
 .cuenta-resp { gap: 8px; padding: 5px 8px; }
 .cuenta-resp input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 9px; background: var(--panel); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }

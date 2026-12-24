@@ -30,6 +30,8 @@
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
 //   frase?(r) → lo que se suele decir al comienzo, para ofrecerlo en los subtítulos (js/camara-pantalla.js),
+//   frases?(r) → [{ id, texto, desde, hasta? }] (lo que se dice en otros momentos de la ronda: al cortar el video se ponen solas como
+//   subtítulos, cada una en su momento; la consigna de cada fila de «5, 4, 3, 2, 1»),
 //   cuadros?: true (sus tiempos se cuentan en cuadros del video, 30 o 60: r.cuadros, js/cuadros.js),
 //   aspecto: { de(r) → lo que cambia (o null si la edición no está), trae, datos? } («Traer lo que cambié en la edición»,
 //   para una ronda ya grabada; PF, 22/12/2026: en todos los juegos. Con `datos`, el juego no tiene ediciones y trae lo que
@@ -994,8 +996,17 @@ const cuenta = {
         TERMINA
     ],
     otrosTiempos: { campos: ['salen'], listas: ['cuenta'] },
+    // La consigna de cada fila (PF, 24/12/2026): al cortar el video sale sola como subtítulo, desde que se enciende la fila y, como mucho,
+    // hasta la primera respuesta.
+    frases: (r) => {
+        const T = CU.tiemposCuenta(r);
+        return CU.FILAS.flatMap((_, f) => {
+            const texto = String(r.consignas?.[f] ?? '').trim(), primera = T.A.find((a) => CU.filaDe(a.k) === f)?.momento;
+            return texto && Number.isFinite(T.de[f]) ? [{ id: `fila${f}`, texto, desde: T.de[f], ...(Number.isFinite(primera) ? { hasta: primera - 0.05 } : {}) }] : [];
+        });
+    },
     fotos: false,
-    aspecto: { de: traeDe(() => import('./cuenta.js'), 'aspectoDeCuenta'), trae: 'Trae los círculos de cada fila y la gráfica y el nombre de cada respuesta como están ahora en la edición. Las marcas no se tocan.' }
+    aspecto: { de: traeDe(() => import('./cuenta.js'), 'aspectoDeCuenta'), trae: 'Trae los círculos de cada fila, su consigna y la gráfica y el nombre de cada respuesta como están ahora en la edición. Las marcas no se tocan.' }
 };
 
 // Con qué persona quedó definido (si fue antes de la última).
