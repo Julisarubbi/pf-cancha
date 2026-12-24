@@ -1047,7 +1047,9 @@ function apareceAca() {
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
 const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'cuadros', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
-    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta', 'parejas', 'texto', 'tituloK', 'tituloY'];
+    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta', 'parejas', 'texto', 'tituloK', 'tituloY', 'bolas', 'puestos',
+    // «5, 4, 3, 2, 1»: cuándo dice cada número y cuándo se van.
+    'cuenta', 'salen'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1254,7 +1256,8 @@ function correrExtra(que, t) {
     let v = Math.round(Math.max(min, Math.min(max, t)) * 60) / 60;
     if (v < min) v = Math.ceil(min * 60) / 60;
     if (v > max) v = Math.floor(max * 60) / 60;
-    if (x.campo) m.ronda[x.campo] = v; // de toda la ronda («termina», en r.fin)
+    if (x.poner) x.poner(m.ronda, v); // de toda la ronda, en una lista (cada número de «5, 4, 3, 2, 1», en r.cuenta)
+    else if (x.campo) m.ronda[x.campo] = v; // de toda la ronda («termina», en r.fin)
     else {
         a[que] = v;
         a.movido = true;
@@ -1707,7 +1710,7 @@ function dibujarOndas() {
         if (!Number.isFinite(ap)) continue;
         x.fillStyle = 'rgba(255,255,255,0.85)';
         for (let y = 0; y < h; y += 6) x.fillRect(enX(ap) - 1, y, 2, 3);
-        etiquetaEnOnda(x, ex.rotulo, enX(ap), 0, w, '#e8efe9', '#0a0f0c');
+        etiquetaEnOnda(x, ex.corto ?? ex.rotulo, enX(ap), 0, w, '#e8efe9', '#0a0f0c');
     }
     // Las puntas del cartel LED: cuándo sale y cuándo se va. También se arrastran.
     const led = juegoDe(r).carteles;

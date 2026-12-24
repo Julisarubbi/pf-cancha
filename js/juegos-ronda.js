@@ -23,7 +23,9 @@
 //   que nombra esa respuesta } (cómo sale el nombre de cada uno, para corregirlo ya en la ronda),
 //   extras?: [{ que, rotulo, tiene, tiempo, limites, elegido, solo, aca, volver, campo }] (las marcas de más de cada
 //   respuesta, que se arrastran en la onda: en la grilla, cuándo crece y cuándo vuelve, en a.aparece y a.vuelve; si no
-//   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin),
+//   está, la de `aparece`. Con `campo`, la marca es de toda la ronda y va en r[campo]: «termina», en r.fin; si ese campo es una lista,
+//   con `poner(r, t)`: cada número de «5, 4, 3, 2, 1», en r.cuenta. `corto`: cómo se lee en la onda, si el rótulo es largo),
+//   otrosTiempos?: { campos, listas } (los demás momentos de la ronda, sueltos o en listas, para pasarla al tiempo del video cortado),
 //   encuadre?: { escala: { min, max }, posY: { min, max } } (tamaño y altura de la gráfica, en r.escala y r.posY),
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
@@ -48,6 +50,7 @@ import { prepararPanYQueso, dibujarPanYQuesoVideo, VISTA_PANYQUESO, SALIDA_PANYQ
 import * as CAL from './calificar-video.js';
 import * as ARMA from './arma-video.js';
 import * as PAR from './parejas-video.js';
+import * as CU from './cuenta-video.js';
 import { prepararVersus, dibujarVersusVideo, votosVersus, entraVersus, hastaEntra, ganaVersus, finVersus, ultimoVoto as ultimoVersus, VISTA_VERSUS, SALIDA_VERSUS, ENCUADRE_VERSUS, MIN_ENTRE as ENTRE_VERSUS } from './versus-video.js';
 import { prepararCenso, dibujarCensoVideo, votosCenso, ganaCenso, ultimoVoto, finCenso, VISTA_CENSO, SALIDA_CENSO, ENCUADRE_CENSO, MIN_ENTRE as ENTRE_CENSO } from './censo-video.js';
 import { prepararDuelos, dibujarDuelosVideo, flechaDeJugador, VISTA_DUELOS, SALIDA_DUELOS, ENCUADRE_DUELOS, tiemposDuelos as tiemposMano, presentacionDuelos, limitesPresentacionDuelos, listaPresentacionDuelos, puedenPasarDuelos, eventosDuelos, finDuelos, ENTRA as ENTRA_DUELOS, ELIGE_MIN as ELIGE_MIN_DUELOS, MUESTRA as MUESTRA_DUELOS } from './duelos-video.js';
@@ -892,6 +895,109 @@ const parejas = {
     aspecto: { de: traeDe(() => import('./parejas.js'), 'aspectoDeEdicion'), trae: 'Trae los escudos de cada pareja y el título como están ahora en la edición. Las marcas no se tocan.' }
 };
 
+// «5, 4, 3, 2, 1» (PF, 24/12/2026): cada marca es una respuesta (a.k: su lugar en la pirámide, en orden) y si la dijo (a.cat: 0, bien; 1, no
+// supo). La pirámide está desde el primer cuadro. En la primera respuesta van, además, cuándo dice cada número (r.cuenta) y cuándo se
+// van (r.salen); en la primera de cada fila, cuándo se enciende la fila (a.aparece). «Termina» (r.fin): ahí va la ola. Sale sin fondo.
+const CAT_CUENTA = [['BIEN', '#19E065'], ['NO SUPO', '#E5243B']];
+const puestoCuenta = (r, a) => r.puestos?.[a.k] ?? null;
+const ultimaCuenta = (r) => Math.max(r.entra ?? 0, ...r.aciertos.map((a) => a.momento));
+const primeraCuenta = (r) => Math.min(Infinity, ...r.aciertos.map((a) => a.momento));
+const DICE_CUENTA = CU.FILAS.map((n, i) => ({
+    que: `dice${n}`,
+    campo: 'cuenta',
+    rotulo: `Dice ${n}`,
+    corto: `«${n}»`, // en la onda: los cinco van muy seguidos
+    tiene: (r, k) => k === primeraDe(r) && Number.isFinite(r.cuenta?.[i]),
+    tiempo: (r) => r.cuenta[i],
+    limites: (r) => {
+        const min = i ? r.cuenta[i - 1] + 0.06 : r.entra ?? 0;
+        return [min, Math.max(min, Math.min(Number.isFinite(r.cuenta[i + 1]) ? r.cuenta[i + 1] : Infinity, primeraCuenta(r)) - 0.06)];
+    },
+    elegido: () => true,
+    poner: (r, t) => (r.cuenta = r.cuenta.map((x, j) => (j === i ? t : x))),
+    aca: `Que diga «${n}» en el cursor`
+}));
+const cuenta = {
+    titulo: '5, 4, 3, 2, 1',
+    tituloDe: (r) => `5, 4, 3, 2, 1${r.nombreEdicion ? ` · ${r.nombreEdicion}` : ''}`,
+    ancho: CU.VISTA_CUENTA.ancho,
+    alto: CU.VISTA_CUENTA.alto,
+    salida: CU.SALIDA_CUENTA,
+    magenta: true,
+    transparente: { ancho: 1080, alto: 1920 },
+    encuadre: CU.ENCUADRE_CUENTA,
+    textoY: 600, // dónde van los subtítulos de entrada: arriba de la pirámide (se mueven a mano)
+    preparar: (r) => CU.prepararCuenta(r),
+    dibujar: (c, t, r, marcas = r.aciertos, opciones) => CU.dibujarCuentaVideo(c, t, r, marcas, opciones),
+    duracion: (r) => decima(Math.max(CU.finCuenta(r), ultimaCuenta(r)) + CU.AL_FINAL),
+    // Un pop suave con cada número, otro con cada respuesta y el «no» si no supo.
+    suenan: ['pop', 'no'],
+    eventos: (r) => [...(r.eventos ?? []).filter((e) => e.tipo !== 'pop' && e.tipo !== 'no'), ...CU.eventosCuenta(r)].sort((a, b) => a.t - b.t),
+    mini: (r, a) => {
+        const p = puestoCuenta(r, a);
+        return a.cat === 1 ? {} : { src: p?.foto ?? p?.src, escudo: Boolean(p?.src) };
+    },
+    etiqueta: (r, a) => {
+        const f = CU.filaDe(a.k), [texto, color] = CAT_CUENTA[a.cat === 1 ? 1 : 0], nombre = String(puestoCuenta(r, a)?.nombre ?? '').trim();
+        return { corto: a.cat === 1 ? texto : nombre.toLocaleUpperCase('es') || `RESPUESTA ${a.k + 1}`, detalle: `FILA DE ${CU.FILAS[f]} · ${a.k - CU.primeroDe(f) + 1}.ª`, color, frase: a.cat === 1 ? 'sale la cruz' : 'aparece su gráfica' };
+    },
+    rotuloOpciones: 'Fue',
+    opciones: () => CAT_CUENTA.map(([texto, color]) => ({ texto, color })),
+    resumen: (r) => `${r.aciertos.filter((a) => a.cat !== 1).length} de ${CU.PUESTOS}`,
+    limites: (r, a) => {
+        const k = r.aciertos.indexOf(a), antes = r.aciertos[k - 1], sigue = r.aciertos[k + 1];
+        const min = antes ? antes.momento + CU.ENTRE : (r.entra ?? 0) + CU.PRIMERA;
+        return [min, sigue ? Math.max(min, sigue.momento - CU.ENTRE) : Infinity];
+    },
+    inicio: (r) => r.entra ?? 0,
+    previa: (r) => ((r.entra ?? 0) >= CU.PREVIA ? CU.PREVIA : 0),
+    yaPuesta: Infinity, // siempre, desde el primer cuadro del terminado
+    // Cómo sale el nombre de cada respuesta, para corregirlo ya en la ronda.
+    nombres: {
+        lista: (r) => (r.puestos ?? []).flatMap((p, k) => (p ? [{ clave: String(k), nombre: p.nombre ?? '', entero: '', de: `Fila de ${CU.FILAS[CU.filaDe(k)]}` }] : [])),
+        poner: (r, clave, texto) => (texto ? { puestos: r.puestos.map((p, k) => (String(k) === clave ? { ...p, nombre: texto } : p)) } : null),
+        de: (r, a) => (a.cat !== 1 && puestoCuenta(r, a) ? String(a.k) : null)
+    },
+    extras: [
+        ...DICE_CUENTA,
+        {
+            que: 'salen',
+            campo: 'salen',
+            rotulo: 'Se van los números',
+            tiene: (r, k) => k === primeraDe(r) && (r.cuenta ?? []).some(Number.isFinite),
+            // Sin marcarlo, se van cuando se enciende la primera fila: no es otra marca en la onda.
+            tiempo: (r) => (Number.isFinite(r.salen) ? CU.tiemposCuenta(r).salen : undefined),
+            limites: (r) => {
+                const min = Math.max(r.entra ?? 0, ...(r.cuenta ?? []).filter(Number.isFinite)) + 0.2;
+                return [min, Math.max(min, primeraCuenta(r) - 0.1)];
+            },
+            elegido: (r) => Number.isFinite(r.salen),
+            nada: 'cuando empieza la primera fila',
+            aca: 'Que se vayan en el cursor',
+            volver: 'Que se vayan con la fila'
+        },
+        {
+            que: 'aparece',
+            rotulo: 'Empieza la fila',
+            primero: 'la marca la primera respuesta de su fila',
+            tiene: (r, k) => CU.primeroDe(CU.filaDe(r.aciertos[k]?.k ?? -1)) === r.aciertos[k]?.k,
+            tiempo: (r, k) => CU.tiemposCuenta(r).de[CU.filaDe(r.aciertos[k].k)],
+            limites: (r, k) => {
+                const a = r.aciertos[k], antes = Math.max(r.entra ?? 0, ...(r.cuenta ?? []).filter(Number.isFinite), ...r.aciertos.filter((x) => x.momento < a.momento).map((x) => x.momento)) + 0.1;
+                return [antes, Math.max(antes, a.momento - 0.1)];
+            },
+            elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
+            solo: (r, k) => (r.aciertos[k]?.k ? 'sola, después de completar la fila anterior' : 'sola, antes de la primera respuesta'),
+            aca: 'Que empiece en el cursor',
+            volver: 'Que empiece sola'
+        },
+        TERMINA
+    ],
+    otrosTiempos: { campos: ['salen'], listas: ['cuenta'] },
+    fotos: false,
+    aspecto: { de: traeDe(() => import('./cuenta.js'), 'aspectoDeCuenta'), trae: 'Trae los círculos de cada fila y la gráfica y el nombre de cada respuesta como están ahora en la edición. Las marcas no se tocan.' }
+};
+
 // Con qué persona quedó definido (si fue antes de la última).
 const yaGano = (r, g) => (g && g.k < r.aciertos.length - 1 ? ` (ganó en la ${g.k + 1})` : '');
 
@@ -1440,7 +1546,7 @@ export function ponerRetoque(juego, r, campo, valor) {
     if (b) r[campo] = Math.max(b.min, Math.min(b.max, Number(valor) || 0));
     else if (campo === opciones.campo && opciones.lista.some(([k]) => k === valor)) r[campo] = valor;
 }
-const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, parejas, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
+const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, parejas, cuenta, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
@@ -1465,6 +1571,10 @@ export function rondaEnOtroTiempo(r, pasar) {
     n.aciertos = (r.aciertos ?? []).map((a) => con(a, TIEMPOS_MARCA));
     if (Array.isArray(r.pasos)) n.pasos = r.pasos.map((t) => (Number.isFinite(t) ? pasar(t) : t));
     if (Array.isArray(r.eventos)) n.eventos = r.eventos.map((e) => con(e, ['t']));
+    // Los demás momentos del juego, sueltos o en listas (`otrosTiempos`): cuándo dice cada número y cuándo se van, en «5, 4, 3, 2, 1».
+    const suyos = juegoDe(r).otrosTiempos;
+    for (const k of suyos?.campos ?? []) if (Number.isFinite(r[k])) n[k] = pasar(r[k]);
+    for (const k of suyos?.listas ?? []) if (Array.isArray(r[k])) n[k] = r[k].map((t) => (Number.isFinite(t) ? pasar(t) : t));
     // El cartel LED no se acorta con los cortes: lo dice su motor.
     if (Array.isArray(r.carteles)) n.carteles = juegoDe(r).carteles?.enOtroTiempo(r.carteles, pasar) ?? r.carteles;
     return n;

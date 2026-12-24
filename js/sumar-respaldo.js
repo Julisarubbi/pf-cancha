@@ -26,6 +26,7 @@ import { tituloDe } from './juegos-ronda.js';
 import { edicionLimpia as limpiarCenso } from './censo.js';
 import { edicionLimpia as limpiarDuelos } from './duelos.js';
 import { edicionLimpia as limpiarParejas } from './parejas.js';
+import { edicionLimpia as limpiarCuenta } from './cuenta.js';
 import { edicionLimpia as limpiarVersus } from './versus.js';
 import { edicionLimpia as limpiarCalificar } from './calificar.js';
 import { limpiarDeMotor } from './panyqueso.js';
@@ -63,6 +64,7 @@ const EDICIONES = [
     { tipo: 'panyqueso', titulo: () => 'Pan y queso', fotos: (id) => [`panyqueso:${id}:`, `entera:panyqueso:${id}:`], limpiar: limpiarDeMotor('panyqueso'), papelera: { tipo: 'panyqueso', campo: 'ed' } },
     { tipo: 'duelos', titulo: () => 'Mano a mano', fotos: (id) => [`duelos:${id}:`], limpiar: limpiarDuelos, papelera: { tipo: 'duelos', campo: 'ed' } },
     { tipo: 'parejas', titulo: () => '¿Quién es más grande?', fotos: () => [], limpiar: limpiarParejas, papelera: { tipo: 'parejas', campo: 'ed' } },
+    { tipo: 'cuenta', titulo: () => '5, 4, 3, 2, 1', fotos: (id) => [`cuenta:${id}:`], limpiar: limpiarCuenta, papelera: { tipo: 'cuenta', campo: 'ed' } },
     { tipo: 'calificar', titulo: () => 'Calificá del 1 al 10', fotos: (id) => [`calificar:${id}:`], limpiar: limpiarCalificar, papelera: { tipo: 'calificar', campo: 'ed' } },
     { tipo: 'versus', titulo: () => 'Versus', fotos: (id) => [`versus:${id}:`], limpiar: limpiarVersus, papelera: { tipo: 'versus', campo: 'ed' } },
     { tipo: 'censo', titulo: () => 'Censo de hinchas', fotos: () => [], limpiar: limpiarCenso, papelera: { tipo: 'censo', campo: 'ed' } }

@@ -382,6 +382,32 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `{ k, cat, momento, aparece? }`: el lugar de la pareja, a cuál eligió (0, izquierda; 1, derecha; 2, iguales) y cuándo se
   enciende. Está todo puesto desde el primer cuadro, siempre. El título se cambia en la edición, en Ajustes de la ronda y en
   la pantalla con el video de la cámara (`retoques`, en `js/juegos-ronda.js`: barras y opciones que cada juego puede tener).
+- **5, 4, 3, 2, 1** (`#/cuenta`, PF, 24/12/2026, con un video suyo de ejemplo): una pirámide de 15 círculos, 5 abajo y 1 arriba. El
+  que pregunta dice «cinco, cuatro, tres, dos, uno» y cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…): cada
+  respuesta llena un círculo con su gráfica. Es un formato aparte, con su motor completo, y es para editar: el video ya está
+  grabado y se marca mirándolo (no tiene juego en la cancha). Pantallas en `js/cuenta.js`: las ediciones; cada edición, con dos
+  cosas para editar sobre la misma vista previa: **los círculos** (el diseño de cada fila: un club, con sus colores o con su
+  escudo; una bandera; un color, con los dibujos del aro del taller, `js/dibujos-aro.js`; o una imagen propia; un círculo puede
+  ir distinto al resto de su fila, y «Poner este diseño en todas las filas») y **las respuestas** (la gráfica y el nombre de
+  cada una, en el orden en que se llenan: de la biblioteca del taller, una foto subida, un escudo o una bandera; se suman varias
+  del taller de una vez, van a los círculos libres, y se ajustan en el taller sin salir). «Ver cómo queda» pasa la animación
+  entera con tiempos de ejemplo. La edición es distinta en cada dispositivo: en la compu, las listas de las filas y de las
+  respuestas al lado de la vista previa, y la hoja se abre a la izquierda para ver el cambio; en el celular, la vista previa es
+  el editor: se toca un círculo y se abre lo que se le puede hacer. Desde el taller, «Usar en un juego» lleva la tanda a una
+  edición. Se guarda en `pfc:cuenta:ediciones` y, en el almacén de fotos, `cuenta:<edición>:<id>` (la gráfica de cada
+  respuesta), `cuenta:<edición>:fila<f>` y `cuenta:<edición>:bola<k>` (las imágenes propias de los círculos). El dibujo, en
+  `js/cuenta-video.js`: la pirámide entera desde el primer cuadro, apagada; el número de cada fila aparece cuando lo dice y se
+  queda (uno solo, en el medio de la fila, en Montserrat derecha y amarillo, los cinco del mismo alto y nunca más grandes que
+  la bola: `altoNumero`); se van juntos cuando arranca la primera consigna; cada fila se enciende cuando arranca la suya (el
+  círculo que sigue brilla y las de arriba quedan opacas); cada respuesta crece con su nombre y se acomoda; si no supo, el
+  círculo rojo con la cruz blanca; sin gráfica, la bola con un tilde. Arriba no va nada: la consigna va en los subtítulos. La
+  ronda (juego `cuenta`) lleva `bolas` (15: cómo es el círculo de cada lugar), `puestos` (15: la gráfica y el nombre de cada
+  respuesta, o null), `cuenta` (cuándo dice cada número), `salen` (cuándo se van; sin marcar, con la primera fila), `entra` y
+  `fin`; cada marca es `{ k, cat, momento, aparece? }`: el lugar, si la dijo (0) o no supo (1) y, en la primera de cada fila,
+  cuándo se enciende la fila. «Cargar video» usa su propio panel (`libre`, en `js/cargar-video.js`): un botón grande dice lo
+  que sigue («5», «4»… «EMPIEZA LA FILA DE 5», «BIEN») y se toca en el momento, con la tecla 1; «NO SUPO», con la 2. En
+  Rondas, la primera respuesta trae además cada número y cuándo se van, para correrlos (`extras` con `poner`, y
+  `otrosTiempos` para pasarlos al tiempo del video cortado, en `js/juegos-ronda.js`).
 - **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
   formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en

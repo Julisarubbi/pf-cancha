@@ -3137,3 +3137,73 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 .cam-caja .ronda-chico.velocidad.cam-celu.activo { background: var(--queda); color: var(--fondo); }
 @media (max-width: 959px) { .cam-caja .ronda-chico.velocidad.cam-celu { display: inline-flex; align-items: center; justify-content: center; } }
 .cam-caja.armando .velocidad, .cam-caja:has(#cam-hecho) .velocidad, .cam-fija.entera .velocidad { display: none !important; }
+
+/* ---------- «5, 4, 3, 2, 1» (PF, 24/12/2026): la edición y el panel para marcar el video ---------- */
+.cuenta-tarjeta canvas { width: 58px; height: 58px; }
+.cuenta-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.cuenta-acciones .chip { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; text-decoration: none; }
+.cuenta-ver.activo svg { opacity: .6; }
+.cuenta-estado { min-height: 20px; margin-top: 10px; }
+.cuenta-estado.error, #cuenta-hoja-estado.error { color: var(--va); }
+#cuenta-hoja-estado:empty { display: none; }
+.cuenta-fila canvas { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+.cuenta-fila-dice { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cuenta-fila-dice small { font-size: 12.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenta-rotulo { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--apagado); }
+.cuenta-resp { gap: 8px; padding: 5px 8px; }
+.cuenta-resp input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 9px; background: var(--panel); color: var(--texto); font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }
+.cuenta-resp input::placeholder { font-weight: 500; text-transform: none; color: var(--apagado); }
+.cuenta-mini { flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.cuenta-mini img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cuenta-mini span { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 2px dashed var(--borde); border-radius: 50%; }
+.hoja:has(.cuenta-hoja) { max-height: 92dvh; overflow-y: auto; }
+.cuenta-hoja .filtros { margin: 0; }
+.cuenta-alcance .chip { flex: 1; min-height: 40px; }
+.cuenta-ahora { display: flex; align-items: center; gap: 14px; }
+.cuenta-ahora canvas { flex: none; width: 76px; height: 76px; border-radius: 50%; }
+.cuenta-ahora > span:not(.cuenta-grafica) { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cuenta-ahora b { font-size: 17px; }
+.cuenta-ahora small { font-size: 13px; color: var(--suave); }
+.cuenta-ahora .cat-campo { flex: 1; min-width: 0; }
+.cuenta-ahora .cat-campo input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; text-transform: uppercase; }
+.cuenta-ahora .cat-campo input::placeholder { font-weight: 500; text-transform: none; color: var(--apagado); }
+.cuenta-grafica { flex: none; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--borde); box-sizing: border-box; text-align: center; }
+.cuenta-grafica:has(img) { border: 0; }
+.cuenta-grafica img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cuenta-grafica small { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--apagado); }
+.cuenta-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cuenta-hoja .cuenta-opciones .boton { display: flex; align-items: center; justify-content: center; width: auto; height: 46px; font-size: 14px; cursor: pointer; }
+.cuenta-colores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cuenta-colores .ronda-color { width: 64px; height: 44px; }
+.cuenta-colores .chip { width: 44px; height: 44px; padding: 0; font-size: 20px; }
+.cuenta-hoja .parejas-grupo { margin-top: 2px; }
+/* El panel de «Cargar video»: un botón grande que dice lo que sigue, y aparte NO SUPO. */
+.cuenta-panel { display: flex; flex-direction: column; gap: 8px; }
+.cuenta-panel .cat-categoria { width: 100%; }
+.cuenta-sigue { min-height: 104px; font-size: 26px; }
+.cuenta-sigue b { font-weight: 400; line-height: 1.1; text-align: center; }
+.cuenta-va-n { --club: #FFE600; color: #0a0f0c; text-shadow: none; font-size: 54px; }
+.cuenta-va-n.cuenta-sigue b { line-height: .95; }
+.cuenta-va-f { --club: #F4F7F5; color: #0a0f0c; text-shadow: none; }
+.cuenta-va-b { --club: #19E065; color: #0a0f0c; text-shadow: none; }
+.cuenta-va-x { --club: #E5243B; }
+.cuenta-otros { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.cuenta-otros .cat-categoria { min-height: 56px; font-size: 17px; }
+.cuenta-panel .ronda-texto { align-self: flex-start; }
+@media (min-width: 1024px) and (pointer: fine) {
+    .cuenta-cuerpo .parejas-control .cuenta-acciones { flex-direction: column; }
+    /* En la compu, la hoja va a la izquierda, sobre las listas: la vista previa queda a la vista mientras se cambia. */
+    .hoja-fondo:has(.cuenta-hoja) { justify-content: flex-start; align-items: center; padding-left: 40px; background: rgba(0, 0, 0, 0.3); }
+    .hoja-fondo:has(.cuenta-hoja) .hoja { max-width: 440px; max-height: calc(100dvh - 24px); border-radius: 20px; border-bottom: 1px solid var(--borde); }
+    .cuenta-resp { padding: 4px 8px; }
+    .cuenta-resp input { height: 32px; }
+}
+/* En la compu, NO SUPO al lado del botón grande: entra todo sin bajar en la ventana de PF (560 de alto). */
+@media (min-width: 1024px) {
+    .cuenta-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .5fr); align-items: stretch; }
+    .cuenta-panel > :only-child, .cuenta-panel > .ronda-texto, .cuenta-panel > .arma-va { grid-column: 1 / -1; }
+    .cuenta-sigue { min-height: 88px; }
+    .cuenta-sigue.cuenta-va-f { font-size: 19px; letter-spacing: .5px; }
+    .cuenta-otros { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); }
+    .cuenta-otros .cat-categoria { min-height: 40px; font-size: 16px; gap: 2px; }
+}

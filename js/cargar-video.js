@@ -35,7 +35,9 @@
 //                                        comprueba»). Cada marca es { momento, d }, con d lo que le dio el panel;
 //                                        de(m): { texto, color }; sirve(m): si una guardada todavía va; deAntes(m), si
 //                                        antes iba con `botones`: lo que es ahora una marca de aquellas. ctx: { t, marcas,
-//                                        marcar(d), sacar(marca), avisar(texto), pintar() }. `lista` es solo la de arranque
+//                                        marcar(d), sacar(marca), avisar(texto), pintar() }. `lista` es solo la de arranque.
+//                                        de(m) recibe también todas las marcas, en orden. `pegada`: lo menos entre dos
+//                                        marcas, si no es 0,15 s (en «5, 4, 3, 2, 1» los números se dicen muy seguido)
 //   ancha: true                          en la compu, el panel de marcar más ancho que el tablero (los que tienen muchos
 //                                        para tocar: la formación), así entra todo sin bajar
 //   momentos: [{ id, texto, tecla, linea }]  botones de un solo momento cada uno (cuándo salen los suplentes); la ronda
@@ -74,7 +76,8 @@ const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stro
 let fv = null;
 const DESPUES_DE_RESPUESTA = 1.5, ANTES_DE_RESPUESTA = 4, AL_FINAL = 3, MARGEN_AUDIO = 2;
 const CUADRO_V = () => 1 / cuadrosDeRonda(fv); // un cuadro del video: 30 o 60 por segundo (js/cuadros.js)
-const PEGADA = 0.15; // con `libre`, lo menos entre dos marcas
+const PEGADA = 0.15; // con `libre`, lo menos entre dos marcas (o lo que diga su `pegada`)
+const pegadaV = () => fv?.motor.libre?.pegada ?? PEGADA;
 const VENTANAS_V = [2, 4, 8, 16, 32, 64];
 const PESADO_V = 1.5e9;
 const botonDe = (cat) => fv?.motor.botones.find((b) => b.cat === cat) ?? fv?.motor.medio?.boton(cat) ?? { color: '#888', texto: '' };
@@ -389,7 +392,7 @@ function marcarLibreV(d) {
     const t = redondo(ahoraV());
     const i = fv.marcas.findIndex((m) => m.momento > t);
     const antes = fv.marcas[(i < 0 ? fv.marcas.length : i) - 1]?.momento ?? -Infinity, despues = i < 0 ? Infinity : fv.marcas[i].momento;
-    if (t < antes + PEGADA || t > despues - PEGADA) return avisarV('Está pegada a otra marca: corré el video un poco.'), false;
+    if (t < antes + pegadaV() || t > despues - pegadaV()) return avisarV('Está pegada a otra marca: corré el video un poco.'), false;
     if (Number.isFinite(fv.termina) && t > fv.termina - 0.1) return avisarV('Va antes de TERMINÓ: corré o deshacé TERMINÓ.'), false;
     fv.orden = (fv.orden ?? 0) + 1;
     fv.marcas.splice(i < 0 ? fv.marcas.length : i, 0, { k: 0, tipo: 'libre', d, momento: t, n: fv.orden });
@@ -483,7 +486,7 @@ function tocoV(sel) {
 }
 // Las marcas que se ven en la línea: cada respuesta (con su color) y, si se marcó, cuándo aparece cada carrera.
 function marcasDeLineaV() {
-    const lista = fv.marcas.map((m, i) => (fv.motor.libre ? { que: i, t: m.momento, ...fv.motor.libre.de(m) } : { que: i, t: m.momento, color: botonDe(m.tipo).color, texto: `${fv.lista[m.k]?.nombre ?? ''} · ${botonDe(m.tipo).texto}` }));
+    const lista = fv.marcas.map((m, i) => (fv.motor.libre ? { que: i, t: m.momento, ...fv.motor.libre.de(m, fv.marcas) } : { que: i, t: m.momento, color: botonDe(m.tipo).color, texto: `${fv.lista[m.k]?.nombre ?? ''} · ${botonDe(m.tipo).texto}` }));
     for (const x of fv.motor.momentos ?? []) if (Number.isFinite(fv.momentos?.[x.id]?.t)) lista.push({ que: `m${x.id}`, t: fv.momentos[x.id].t, color: '#FFFFFF', texto: x.linea ?? x.texto.toLowerCase(), sola: true, abajo: true });
     for (const [k, t] of Object.entries(fv.aparece)) if (Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: k === '0' && fv.motor.presentacion && duplasV().length ? 'arranca la presentación' : `${fv.motor.aparece?.marca ?? 'aparece'} ${fv.lista[k]?.nombre ?? ''}`, sola: true, abajo: true });
     if (Number.isFinite(fv.termina)) lista.push({ que: 'fin', t: fv.termina, color: '#FFFFFF', texto: 'termina', sola: true, abajo: true });
@@ -514,7 +517,7 @@ function moverMarcaV(que, t) {
         fv.aparece[k] = redondo(Math.max(0, min, Math.min(max, duracionV(), t)));
     } else {
         const i = Number(que), m = fv.marcas[i];
-        const libre = fv.motor.libre ? PEGADA : 0.3;
+        const libre = fv.motor.libre ? pegadaV() : 0.3;
         const min = Math.max((fv.marcas[i - 1]?.momento ?? -Infinity) + libre, Number.isFinite(fv.aparece[m.k]) ? fv.aparece[m.k] + 0.3 : -Infinity, 0);
         const sig = fv.marcas[i + 1];
         const max = Math.min(sig ? sig.momento - libre : Infinity, Number.isFinite(fv.aparece[m.k + 1]) ? fv.aparece[m.k + 1] - 0.1 : Infinity, Number.isFinite(fv.termina) ? fv.termina - 0.1 : Infinity, duracionV());
@@ -937,7 +940,7 @@ function pintarMarcasV() {
             : `<span><small>LISTO</small><b>Los ${n} marcados</b><small class="cat-cuando">Tocá «Guardar y ajustar».</small></span>`;
     }
     const marcas = document.getElementById('fv-marcas');
-    if (marcas && fv.motor.libre) marcas.innerHTML = fv.marcas.map((m) => { const x = fv.motor.libre.de(m); return `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${x.color}"><b>${esc(x.texto)}</b><small>${esc(x.detalle ?? '')} · ${tcCorto(m.momento)}</small></button>`; }).join('');
+    if (marcas && fv.motor.libre) marcas.innerHTML = fv.marcas.map((m) => { const x = fv.motor.libre.de(m, fv.marcas); return `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${x.color}"><b>${esc(x.texto)}</b><small>${esc(x.detalle ?? '')} · ${tcCorto(m.momento)}</small></button>`; }).join('');
     else if (marcas) marcas.innerHTML = fv.marcas.map((m) => `<button class="ronda-acierto" data-ir="${m.momento}" style="--club:${botonDe(m.tipo).color}"><b>${esc(fv.lista[m.k]?.nombre ?? '')}</b><small>${botonDe(m.tipo).texto} · ${tcCorto(m.momento)}</small></button>`).join('');
     for (const b of document.querySelectorAll('[data-cat]')) b.disabled = k >= n || !fv.video;
     // Los botones que cambian con el que va (`enBoton`: su texto y su imagen).

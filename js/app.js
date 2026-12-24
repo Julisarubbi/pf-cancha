@@ -24,6 +24,7 @@ import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaPanYQueso, salirDePanYQueso } from './panyqueso.js';
 import { pantallaDuelos, salirDeDuelos } from './duelos.js';
 import { pantallaParejas, salirDeParejas } from './parejas.js';
+import { pantallaCuenta, salirDeCuenta } from './cuenta.js';
 import { pantallaCalificar, salirDeCalificar } from './calificar.js';
 import { pantallaCenso, salirDeCenso } from './censo.js';
 import { pantallaVersus } from './versus.js';
@@ -336,6 +337,7 @@ function salirDelJuego() {
     salirDePanYQueso();
     salirDeDuelos();
     salirDeParejas();
+    salirDeCuenta();
     salirDeCalificar();
     salirDeCenso();
     salirDeTop();
@@ -630,6 +632,11 @@ function ir() {
     if (partes[0] === 'parejas') {
         salirDelJuego();
         return pantallaParejas(app, partes);
+    }
+    // 5, 4, 3, 2, 1 (js/cuenta.js): las ediciones, cada edición, sumar gráficas del taller y cargar el video.
+    if (partes[0] === 'cuenta') {
+        salirDelJuego();
+        return pantallaCuenta(app, partes);
     }
     // Calificá del 1 al 10 (js/calificar.js): las ediciones, cada edición, las gráficas y el juego.
     if (partes[0] === 'calificar') {

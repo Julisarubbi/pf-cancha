@@ -27,6 +27,7 @@ import { abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { recibirDelTaller } from './categorias.js';
 import { edicionesDeDuelos, llevarADuelos } from './duelos.js';
 import { edicionesDeCalificar, llevarACalificar } from './calificar.js';
+import { edicionesDeCuenta, llevarACuenta } from './cuenta.js';
 import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { AJUSTES_LUZ, luzLimpia, fotoConLuz } from './luz.js';
@@ -1951,6 +1952,7 @@ let ladoElegido = 3375;
 const JUEGOS = [
     { id: 'duelos', nombre: 'Mano a mano', detalle: 'Los suma en orden a una edición, con su nombre.', ediciones: edicionesDeDuelos, llevar: llevarADuelos },
     { id: 'calificar', nombre: 'Calificá del 1 al 10', detalle: 'Los suma en orden a una edición, con su nombre.', ediciones: edicionesDeCalificar, llevar: llevarACalificar },
+    { id: 'cuenta', nombre: '5, 4, 3, 2, 1', detalle: 'Los suma en orden a los círculos libres de una edición, con su nombre.', ediciones: edicionesDeCuenta, llevar: llevarACuenta },
     { id: 'lic', nombre: 'Leyenda, Ídolo, Crack', href: '#/categorias/jugadores', detalle: 'Con el nombre del jugador.' },
     { id: 'pais', nombre: 'Grilla · El mejor, por país', href: '#/grilla/pais', detalle: 'Como el jugador que nombró para su país (Brasil-si).' },
     { id: 'mejor', nombre: 'Mejor o peor', href: '#/escala/mejor', detalle: 'Con el nombre del jugador.' },

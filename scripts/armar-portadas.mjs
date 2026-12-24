@@ -208,6 +208,21 @@ const listas = await pagina.evaluate(async () => {
         return { r, t: 5.6, cancha: (c, tt) => M.dibujarParejasCancha(c, tt, r, r.aciertos) };
     };
 
+    // 5, 4, 3, 2, 1: la pirámide con las dos filas de abajo completas y la de 3 por la mitad.
+    portadas.cuenta = async () => {
+        const filas = [
+            { tipo: 'imagen', src: bandera('Argentina'), color: AR },
+            { tipo: 'dibujo', aro: { colores: ['#003399', '#F5C400', '#003399'], dibujo: 'franjas' }, color: '#003399' },
+            { tipo: 'dibujo', aro: { colores: ['#FFFFFF', '#E1001A'], dibujo: 'banda', sentido: 'sube' }, color: '#E1001A' },
+            { tipo: 'imagen', src: bandera('Italia'), color: '#0A8F47' },
+            { tipo: 'dibujo', aro: { colores: ['#E9B62B'], dibujo: 'uno' }, color: '#D9A21B' }
+        ];
+        const quienes = [...['E. MARTÍNEZ', 'MOLINA', 'ROMERO', 'LISANDRO MARTÍNEZ', 'MONTIEL'].map((a) => ['seleccion', a, AR]), ...['PAREDES', 'FIGAL', 'MARCHESÍN', 'BATTAGLIA'].map((a) => ['azul-y-oro', a, '#003399']), ...['OTAMENDI', 'ACUÑA'].map((a) => ['banda-roja', a, '#E1001A'])];
+        const puestos = await Promise.all(quienes.map(async ([club, a, aro]) => ({ nombre: a, foto: await grafica(club, a, aro) })));
+        const aciertos = quienes.map((_, k) => ({ k, cat: 0, momento: 1 + k * 0.8 }));
+        return { r: ronda('cuenta', { bolas: Array.from({ length: 15 }, (_, k) => filas[k < 5 ? 0 : k < 9 ? 1 : k < 12 ? 2 : k < 14 ? 3 : 4]), puestos, cuenta: [], entra: 0, fin: Infinity, aciertos }), t: 1 + 10 * 0.8 + 0.5 };
+    };
+
     // Calificá del 1 al 10: la grilla final, ya ordenada de mayor a menor.
     portadas.calificar = async () => {
         const M = await import('/js/calificar-video.js');
