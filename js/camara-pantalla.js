@@ -6,7 +6,7 @@
 //      los efectos siguen al corte, porque van con el segundo de la cámara. Las cuentas, en js/camara-cortes.js.
 //      ↑ y ↓ van al corte anterior y al siguiente.
 //   4. Se acomodan la gráfica y la cámara (con su escala, en cada pedazo) arrastrándolas, y se eligen los efectos y la calidad.
-//      Y, si hace falta, los subtítulos del comienzo (js/subtitulos.js): la frase se escribe una vez y se reparte sola.
+//      Y, si hacen falta, los subtítulos (js/subtitulos.js), al comienzo o en cualquier parte: la frase se escribe y se reparte sola.
 //   5. ARMAR EL VIDEO (js/camara.js): cada cuadro de la cámara con el suyo de la gráfica.
 // Lo que se ve es la cámara en un <video> y, arriba, un lienzo con la gráfica: la dibuja el motor de cada formato, el mismo
 // que arma el video de siempre.
@@ -260,7 +260,7 @@ async function elegir(archivo) {
     else if (sigue && Number.isFinite(antes.desde)) s.tramos = soloEsto(antes.desde, antes.hasta);
     else partePorDefecto();
     if (sigue && antes.gancho?.hasta <= s.dura + 0.01) s.gancho = antes.gancho;
-    if (!sigue && s.sub) s.sub = null; // es otro video: la frase queda escrita y se reparte de nuevo
+    if (!sigue) Object.assign(s, { sub: null, guardados: [] }); // es otro video: la frase del comienzo queda escrita y se reparte de nuevo
     if (!s.sub && s.frase) repartirFrase();
     irA(sigue ? primera() : 0);
     pintarPanel();
@@ -352,7 +352,10 @@ function ponerOnda(sonido) {
     for (let k = 0; k < out.length; k++) for (let i = k * n; i < Math.min(sonido.muestras.length, (k + 1) * n); i++) out[k] = Math.max(out[k], Math.abs(sonido.muestras[i]));
     const tope = Float32Array.from(out).sort()[Math.floor(out.length * 0.995)] || 1;
     s.onda = out.map((x) => Math.min(1, x / tope));
-    if (s.sub?.sola) repartirFrase(); // se había repartido sin el sonido
+    // Los que se habían repartido sin el sonido.
+    const estaba = s.bloque;
+    for (const b of losBloques()) if (b.sub?.sola) elegirBloque(b.id), repartirFrase();
+    elegirBloque(estaba);
     dibujarOnda();
 }
 
@@ -721,7 +724,7 @@ ${urge ? ubicar : ''}
 ${s.juego.retoques ? `<div class="cam-bloque" id="cam-retoques" data-en="grafica">${htmlRetoques()}</div>` : ''}
 ${suLed() ? `<div class="cam-bloque" id="cam-led" data-en="grafica">${htmlLed()}</div>` : ''}
 ${s.juego.nombres ? desplegable('nombres', 'Los nombres', 'cómo salen', htmlNombres(s.juego, s.ronda)) : ''}
-${desplegable('texto', 'Subtítulos del comienzo', datoTexto(), htmlTexto(), chica())}
+${desplegable('texto', 'Subtítulos', datoTexto(), htmlTexto(), chica())}
 <div class="cam-bloque" id="cam-bloque-logo" data-en="logo">${htmlLogo()}</div>
 <div id="cam-mas" data-en="camara"></div>
 ${urge ? '' : ubicar}
@@ -954,7 +957,7 @@ function dibujar() {
     c.clearRect(0, 0, w, h);
     s.vista ??= graficaEn({});
     s.vista(c, s.t, w, h, enElGancho());
-    if (s.sub && !enElGancho()) SU.dibujarSubtitulo(c, s.sub, s.t, w, h);
+    if (!enElGancho()) for (const sub of losSubs()) SU.dibujarSubtitulo(c, sub, s.t, w, h);
     // La cámara, con la escala de este momento.
     const como = comoSeVe();
     ponerCamaraEn(s.video, como);
@@ -1009,7 +1012,7 @@ const ALTO_CLAVES = 20; // lo de abajo de la línea, donde se agarran los fotogr
 // En el celular, apretado: los nombres arriba y los subtítulos encima del sonido.
 function carriles(h) {
     if (h < 116) return { arriba: 14, cy: 16 + (h - 30) / 2, onda: h - 32, subs: SUBS.arriba, led: SUBS.arriba, alto: SUBS.alto, manija: 11 };
-    const alto = h < 180 ? 17 : 22, subs = 20 + alto, led = subs + (s?.sub ? alto + 2 : 0), arriba = led + (s?.ronda.carteles?.length && suLed() ? alto + 2 : 0);
+    const alto = h < 180 ? 17 : 22, subs = 20 + alto, led = subs + (s?.tramos && losSubs().length ? alto + 2 : 0), arriba = led + (s?.ronda.carteles?.length && suLed() ? alto + 2 : 0);
     return { anchos: true, graf: 18, subs, led, alto, arriba, cy: (arriba + h) / 2, onda: h - arriba - 14, manija: 15 };
 }
 // Cada cuánto va un segundo en la regla, para que no se pisen.
@@ -1135,13 +1138,14 @@ function dibujarOnda() {
     }
     if (suLed()) dibujarLed(x, w, h, K, enX);
     // Los subtítulos.
-    if (s.sub && (K.anchos || s.solapa !== 'grafica')) {
-        const U = marcasEnPista(), aca = enElGancho() ? -1 : SU.cualVa(s.sub, s.t);
+    if (K.anchos || s.solapa !== 'grafica') for (const { id, sub } of losBloques()) {
+        if (!sub) continue;
+        const U = marcasEnPista(sub), aca = enElGancho() ? -1 : SU.cualVa(sub, s.t), mio = id === s.bloque;
         x.textBaseline = 'middle';
-        s.sub.lineas.forEach((texto, i) => {
+        sub.lineas.forEach((texto, i) => {
             const a = enX(U[i]), b = enX(U[i + 1]);
             if (b < 0 || a > w || b - a < 0.5) return;
-            x.fillStyle = i === aca ? '#d2674a' : '#a34a35';
+            x.fillStyle = i === aca ? '#d2674a' : mio ? '#a34a35' : '#6b392c'; // los de otra frase, más apagados
             x.beginPath();
             x.roundRect(a + 0.5, K.subs, Math.max(1, b - a - 1), K.alto, 4);
             x.fill();
@@ -1623,7 +1627,40 @@ function pintarLogo(w, h) {
     dibujarLogo(c.getContext('2d'), w, h);
 }
 
-// ---------- Los subtítulos del comienzo ----------
+// ---------- Los subtítulos ----------
+// Al principio eran solo los del comienzo; ahora puede haber más, en cualquier parte del video (PF, 24/12/2026: «la entrevista se hizo en
+// inglés… si se explaya mucho, yo podría ponerle el subtítulo»). Cada frase es un bloque { id, frase, sub, desde, cortos } (id null: la del
+// comienzo). s.frase, s.sub, s.desde y s.cortos son los del que se está tocando (s.bloque) y s.guardados, los demás: así todo lo de acá
+// abajo sirve igual para cualquiera. Los que no son del comienzo comparten el tamaño y la altura, y no se pisan entre ellos.
+const activo = () => ({ id: s.bloque, frase: s.frase, sub: s.sub, desde: s.desde, cortos: s.cortos });
+const cuandoVa = (b) => (b.id === null ? -1 : b.sub?.marcas[0] ?? b.desde ?? 0);
+const losBloques = () => [...(s.guardados ?? []), activo()].sort((a, b) => cuandoVa(a) - cuandoVa(b));
+const losSubs = () => losBloques().map((b) => b.sub).filter(Boolean);
+function elegirBloque(id) {
+    if (id === s.bloque) return;
+    const todos = [...s.guardados, activo()].filter((b) => b.id === null || b.sub), nuevo = todos.find((b) => b.id === id) ?? { id: null, frase: '', sub: null };
+    s.guardados = todos.filter((b) => b.id !== nuevo.id && (b.id !== null || b.sub || b.frase));
+    Object.assign(s, { bloque: nuevo.id, frase: nuevo.frase, sub: nuevo.sub, desde: nuevo.desde, cortos: nuevo.cortos, linea: 0, tijera: false });
+}
+// Uno nuevo donde está el cursor (si ahí ya hay uno, ese).
+function bloqueNuevo() {
+    if (enElGancho()) irA(primera());
+    s.video.pause();
+    const t = alCuadro(s.t), ya = losBloques().find((b) => b.sub && t >= b.sub.marcas[0] - 0.001 && t < b.sub.marcas.at(-1) - 0.001);
+    anotar(`nuevo${performance.now()}`);
+    if (ya) elegirBloque(ya.id);
+    else {
+        elegirBloque(null);
+        if (s.sub || s.frase) s.guardados = [...s.guardados, activo()];
+        Object.assign(s, { bloque: `b${Date.now().toString(36)}`, frase: '', sub: null, desde: t, cortos: undefined, linea: 0, tijera: false });
+    }
+    cambio();
+    document.getElementById('cam-frase')?.focus({ preventScroll: true });
+}
+// Hasta cuántas letras entran en cada subtítulo: al comienzo, cortitos; una traducción se lee mejor con unas palabras más.
+const LARGO = 22;
+const enLineas = () => SU.partir(s.frase, s.bloque && !s.cortos ? LARGO : undefined);
+// Los del comienzo:
 // (PF, 23/12/2026: «agregarle subtítulos solamente al comienzo… es lo último que me faltaría».) Las cuentas y el dibujo, en
 // js/subtitulos.js. Se escribe la frase y se reparte sola desde donde arranca el video (después del gancho), con el sonido.
 // Después, cada línea se corre: con «Aparece acá» y «Se va acá», o en la línea de tiempo. s.frase: lo escrito; s.sub: { lineas,
@@ -1631,11 +1668,20 @@ function pintarLogo(w, h) {
 // reparten todas de nuevo; sola: se repartió sin el sonido, y se vuelve a repartir cuando está).
 const SUBS = { arriba: 16, alto: 17 };
 function textoGuardado(antes) {
-    const g = antes?.subtitulos, bien = g && Array.isArray(g.lineas) && g.lineas.length && g.marcas?.length === g.lineas.length + 1 && g.marcas.every(Number.isFinite);
-    return { frase: String(g?.frase ?? g?.lineas?.join('\n') ?? ''), sub: bien ? { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } : null, linea: 0 };
+    const sano = (g) => g && Array.isArray(g.lineas) && g.lineas.length && g.marcas?.length === g.lineas.length + 1 && g.marcas.every(Number.isFinite);
+    const guardados = (Array.isArray(antes?.otrosSubtitulos) ? antes.otrosSubtitulos : []).filter((g) => sano(g) && typeof g.id === 'string')
+        .map((g) => ({ id: g.id, frase: String(g.frase ?? g.lineas.join('\n')), cortos: g.cortos || undefined, sub: { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } }));
+    const g = antes?.subtitulos, bien = sano(g);
+    return { frase: String(g?.frase ?? g?.lineas?.join('\n') ?? ''), sub: bien ? { lineas: g.lineas, marcas: g.marcas, ...(g.pareja ? { pareja: true } : {}), ...medidasTexto(g) } : null, linea: 0, bloque: null, desde: undefined, cortos: undefined, guardados };
 }
-// El tamaño y la altura: los de la ronda o, si no, los de la última vez.
-function medidasTexto(g = leerClave(CLAVE_TEXTO)) {
+// El tamaño y la altura: los de la ronda o, si no, los de la última vez. Los que no son del comienzo tienen los suyos en cada juego
+// (dependen de dónde está la gráfica): los de otro que ya haya en este video, los de la última vez o los que dice el juego.
+function medidasDeAntes() {
+    const g = leerClave(CLAVE_TEXTO);
+    if (!s || (!s.bloque && !s.juego?.textoY)) return g; // en los que la gráfica va al medio, el del comienzo también tiene su lugar
+    return (s.bloque && s.guardados.find((b) => b.id && b.sub)?.sub) || (g?.otros?.[s.ronda.juego] ?? { tam: g?.tam, y: s.juego.textoY ?? g?.y });
+}
+function medidasTexto(g = medidasDeAntes()) {
     const de = (k) => entre(Number.isFinite(g?.[k]) ? g[k] : SU.COMO_CAPCUT_TEXTO[k], SU.LIMITES[k].min, SU.LIMITES[k].max);
     return { tam: de('tam'), y: de('y') };
 }
@@ -1645,7 +1691,7 @@ const enCamara = (u) => {
     const x = CO.dePista(pista(), Math.max(comienzo().va, u - 1e-4));
     return x.t + 1e-4;
 };
-const marcasEnPista = () => s.sub.marcas.map((t) => CO.enPista(pista(), t, false));
+const marcasEnPista = (sub = s.sub) => sub.marcas.map((t) => CO.enPista(pista(), t, false));
 // El sonido desde el segundo `va` de la pista, de a centésimas (null: todavía no está).
 function ondaDesde(va, D) {
     if (!s.onda) return null;
@@ -1655,22 +1701,26 @@ function ondaDesde(va, D) {
 }
 // Reparte la frase desde el segundo `u` de la pista (de entrada, donde arranca) y, si se sabe, hasta `fin`.
 function repartirFrase(u = null, fin = null) {
-    const lineas = SU.partir(s.frase);
+    const lineas = enLineas(), L = pista(), desde = s.sub?.marcas[0] ?? s.desde;
+    if (s.bloque) s.desde = desde;
     if (!lineas.length || !s.tramos) return void (s.sub = null);
-    const va = u ?? comienzo().va, D = CO.duraPista(pista()) - va;
+    const va = u ?? (s.bloque ? CO.enPista(L, desde, false) : comienzo().va);
+    // Hasta donde empieza la frase que sigue.
+    const sigue = s.guardados.filter((b) => b.sub).map((b) => CO.enPista(L, b.sub.marcas[0], false)).filter((x) => x > va + 0.05);
+    const D = Math.min(CO.duraPista(L), ...sigue) - va;
     const onda = ondaDesde(va, D);
     const marcas = SU.repartir(lineas, 0, onda, D, fin === null ? null : fin - va).map((x) => alCuadro(enCamara(va + Math.min(x, D))));
     s.sub = { lineas, marcas, ...medidasTexto(s.sub ?? undefined), pareja: true, ...(onda ? {} : { sola: true }) };
 }
 // La línea de tiempo, más de cerca: cada subtítulo dura menos de medio segundo.
-const deCerca = () => (s.ventana = Math.min(s.ventana, 4));
+const deCerca = () => (s.ventana = Math.min(s.ventana, s.bloque && s.sub ? Math.max(4, (s.sub.marcas.at(-1) - s.sub.marcas[0]) * 1.6) : 4));
 // Mientras se escribe: si quedan las mismas líneas, cambia el texto y no se mueve nada.
 function escribirFrase(texto) {
     anotar('frase');
     s.frase = SU.seguirEscribiendo(s.frase, s.escrito, texto);
     s.escrito = texto;
     s.tijera = false;
-    const lineas = SU.partir(s.frase);
+    const lineas = enLineas();
     if (s.sub && lineas.length === s.sub.lineas.length) s.sub = { ...s.sub, lineas };
     else {
         repartirFrase();
@@ -1692,7 +1742,7 @@ function ponerFrase(texto) {
 }
 // Las frases que ya se usaron en este juego, para no escribirlas de nuevo.
 function recordarFrase() {
-    const g = leerClave(CLAVE_TEXTO) ?? {}, id = s.ronda.juego, una = s.frase.replace(/^\s+|[^\S\n]+$/g, ''); // con cómo se partió a mano
+    const g = leerClave(CLAVE_TEXTO) ?? {}, id = s.ronda.juego, una = (losBloques().find((b) => b.id === null)?.frase ?? '').replace(/^\s+|[^\S\n]+$/g, ''); // con cómo se partió a mano
     if (!una) return;
     guardarClave(CLAVE_TEXTO, { ...g, frases: { ...g.frases, [id]: [una, ...(g.frases?.[id] ?? []).filter((x) => x !== una)].slice(0, 4) } });
 }
@@ -1701,7 +1751,13 @@ function ponerTexto(cambios) {
     anotar('texto');
     s.sub = { ...s.sub, ...cambios };
     Object.assign(s.sub, medidasTexto(s.sub));
-    guardarClave(CLAVE_TEXTO, { ...(leerClave(CLAVE_TEXTO) ?? {}), tam: s.sub.tam, y: s.sub.y });
+    const g = leerClave(CLAVE_TEXTO) ?? {}, medidas = { tam: s.sub.tam, y: s.sub.y };
+    if (s.bloque) {
+        // Todos los que no son del comienzo van iguales.
+        s.guardados = s.guardados.map((b) => (b.id && b.sub ? { ...b, sub: { ...b.sub, ...medidas } } : b));
+    }
+    if (s.bloque || s.juego.textoY) guardarClave(CLAVE_TEXTO, { ...g, otros: { ...g.otros, [s.ronda.juego]: medidas } });
+    else guardarClave(CLAVE_TEXTO, { ...g, ...medidas });
     const tam = document.getElementById('cam-sub-tam');
     if (tam) tam.textContent = String(s.sub.tam);
     for (const [k, v] of Object.entries(cambios)) {
@@ -1711,10 +1767,10 @@ function ponerTexto(cambios) {
     s.sinDibujar = true;
     guardarLuego();
 }
-// Hasta dónde se pueden correr: lo que sale.
+// Hasta dónde se pueden correr: lo que sale, sin pisar las otras frases.
 const puntas = () => {
-    const L = CO.loQueSale(s.tramos);
-    return [L[0].desde, L.at(-1).hasta];
+    const L = CO.loQueSale(s.tramos), yo = s.sub?.marcas[0] ?? s.desde ?? 0, otros = s.guardados.filter((b) => b.sub).map((b) => b.sub.marcas);
+    return [Math.max(L[0].desde, ...otros.filter((m) => m[0] < yo).map((m) => m.at(-1))), Math.min(L.at(-1).hasta, ...otros.filter((m) => m[0] > yo).map((m) => m[0]))];
 };
 function ponerMarcas(marcas) {
     s.sub = { ...s.sub, marcas: marcas.map(alCuadro) };
@@ -1747,8 +1803,10 @@ function tocarTexto(que) {
     if (que === 'fuera') {
         anotar(`fuera${performance.now()}`);
         Object.assign(s, { sub: null, frase: '', linea: 0 });
+        if (s.bloque) elegirBloque(null);
         return cambio();
     }
+    if (que === 'nuevo') return bloqueNuevo();
     if (!s.sub) return;
     if (que === 'oir') {
         irAPista(Math.max(0, marcasEnPista()[0] - 0.3));
@@ -1756,8 +1814,18 @@ function tocarTexto(que) {
         return;
     }
     anotar(`${que}${performance.now()}`);
-    const { marcas, lineas } = s.sub, i = entre(s.linea ?? 0, 0, lineas.length - 1), t = alCuadro(s.t), [a, b] = puntas();
-    if (que === 'partir') {
+    const { marcas, lineas } = s.sub, i = entre(s.linea ?? 0, 0, lineas.length - 1), t = alCuadro(s.t), [a, b] = puntas(), enLaPista = (x) => CO.enPista(pista(), x, false);
+    if (que === 'cortos' || que === 'largos') {
+        // De a pocas palabras o con más: se parte de nuevo, y dura lo mismo.
+        s.cortos = que === 'cortos' || undefined;
+        s.frase = SU.deCorrido(s.frase);
+        repartirFrase(enLaPista(marcas[0]), enLaPista(marcas.at(-1)));
+        s.linea = 0;
+    } else if (s.bloque && s.sub.pareja && (que === 'empieza' || que === 'termina')) {
+        // Mientras no se corrió ninguna línea a mano, es la frase entera la que arranca o termina ahí.
+        const de = que === 'empieza' ? entre(t, a, b) : marcas[0], hasta = que === 'termina' ? entre(t, a, b) : Math.min(b, de + marcas.at(-1) - marcas[0]);
+        if (hasta > de + lineas.length * SU.MINIMO) repartirFrase(enLaPista(de), enLaPista(hasta));
+    } else if (que === 'partir') {
         s.frase = SU.deCorrido(s.frase);
         repartirFrase();
         s.linea = 0;
@@ -1771,34 +1839,61 @@ function tocarTexto(que) {
 }
 // En la línea de tiempo: se agarra el borde de una línea o, por el medio, todas juntas. Con el dedo, solo en su solapa.
 function subCerca(x, y, enX, dedo, { subs: arriba, alto }) {
-    if (!s.sub || (dedo && s.solapa !== 'texto') || y < arriba - (dedo ? 14 : 2) || y > arriba + alto + (dedo ? 14 : 3)) return null;
-    const X = marcasEnPista().map(enX), n = X.length - 1, j = X.map((q, k) => [Math.abs(q - x), k]).sort((p, q) => p[0] - q[0])[0];
+    if ((dedo && s.solapa !== 'texto') || y < arriba - (dedo ? 14 : 2) || y > arriba + alto + (dedo ? 14 : 3)) return null;
+    // Primero, la que se está tocando; después, las otras.
+    for (const b of [activo(), ...s.guardados]) {
+        const hay = b.sub && bordeCerca(b.sub, x, enX, dedo);
+        if (hay) return { ...hay, bloque: b.id };
+    }
+    return null;
+}
+function bordeCerca(sub, x, enX, dedo) {
+    const X = marcasEnPista(sub).map(enX), n = X.length - 1, j = X.map((q, k) => [Math.abs(q - x), k]).sort((p, q) => p[0] - q[0])[0];
     const linea = entre(X.findLastIndex((q) => x >= q), 0, n - 1), adentro = x > X[0] && x < X[n];
     if (j[0] < Math.min(dedo ? 16 : 6, adentro ? (X[linea + 1] - X[linea]) * 0.3 : 99) && (j[1] > 0 || x < X[0] + 3)) return { que: 'sub', j: j[1], linea };
     return adentro ? { que: 'sub', j: -1, linea } : null;
 }
-function correrSub({ j, marcas, linea }, dt) {
+function correrSub({ j, marcas, linea, pareja }, dt) {
     const [a, b] = puntas(), L = pista();
     s.linea = j > 0 && j < marcas.length - 1 ? j : linea;
+    // El final de una frase que no es del comienzo: se estira o se achica entera, mientras no se haya corrido una línea a mano.
+    if (s.bloque && pareja && (j < 0 || j === 0 || j === marcas.length - 1)) {
+        ponerMarcas(j > 0 ? SU.terminarEnMarca(marcas, enCamara(CO.enPista(L, marcas[j], false) + dt), b) : SU.correrTodo(marcas, dt, a, b));
+        s.sub.pareja = true;
+        return dibujarOnda();
+    }
     ponerMarcas(j < 0 ? SU.correrTodo(marcas, dt, a, b) : SU.correrMarca(marcas, j, enCamara(CO.enPista(L, marcas[j], false) + dt), a, b));
     dibujarOnda();
 }
 // ¿Ese punto del video (de 0 a 1) cae en el subtítulo que se ve?
 function enElTexto(x, y) {
-    if (!s.sub || enElGancho() || SU.cualVa(s.sub, s.t) < 0) return false;
-    const cy = 0.5 - s.sub.y / 3840, alto = (s.sub.tam * 0.0046 * 9) / 16;
-    return Math.abs(y - cy) < alto * 0.75 + 0.008 && Math.abs(x - 0.5) < (s.sub.lineas[SU.cualVa(s.sub, s.t)].length * s.sub.tam * 0.0046 * 0.7) / 2 + 0.03;
+    const b = enElGancho() ? null : [activo(), ...s.guardados].find((q) => q.sub && SU.cualVa(q.sub, s.t) >= 0);
+    if (!b) return false;
+    if (elTexto(b.sub, x, y)) return elegirBloque(b.id), true;
+    return false;
+}
+function elTexto(sub, x, y) {
+    const cy = 0.5 - sub.y / 3840, alto = (sub.tam * 0.0046 * 9) / 16;
+    return Math.abs(y - cy) < alto * 0.75 + 0.008 && Math.abs(x - 0.5) < (sub.lineas[SU.cualVa(sub, s.t)].length * sub.tam * 0.0046 * 0.7) / 2 + 0.03;
 }
 const ICONO_TIJERA = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
-const datoTexto = () => (s.sub ? esc(s.sub.lineas.join(' ')) : 'No');
+function datoTexto() {
+    const n = losSubs().length;
+    return n > 1 ? `${n} frases` : n ? esc(losSubs()[0].lineas.join(' ')) : 'No';
+}
+// Las frases que hay, para pasar de una a otra, y el botón para sumar una donde está el cursor.
+function htmlBloques() {
+    const cuando = (b) => minutos(Math.max(0, CO.enPista(pista(), cuandoVa(b), false))), todos = losBloques(), con = todos.some((b) => b.id === null) ? todos : [{ id: null }, ...todos];
+    return `${con.map((b) => `<button class="chip${b.id === s.bloque ? ' activo' : ''}" data-bloque="${b.id ?? ''}">${b.id === null ? 'Comienzo' : `<b>${cuando(b)}</b> ${esc(SU.deCorrido(b.frase).slice(0, 16) || 'Escribilo')}${b.frase.length > 16 ? '…' : ''}`}</button>`).join('')}<button class="chip cam-suma" data-cam="sub-nuevo" title="Un subtítulo donde está el cursor, en cualquier parte del video">+ Subtítulo general</button>`;
+}
 function htmlTexto() {
     s.escrito = SU.deCorrido(s.frase); // de corrido: cómo está partida se ve y se cambia abajo
     const frases = [...new Set([...(leerClave(CLAVE_TEXTO)?.frases?.[s.ronda.juego] ?? []), s.juego.frase?.(s.ronda)].filter(Boolean))].slice(0, 4);
-    return `<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="160" placeholder="Lo que se dice al comienzo" aria-label="La frase del comienzo" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea>
-  <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
+    return `${s.tramos ? `<div class="cam-chips cam-las-frases" id="cam-las-frases" role="group" aria-label="Las frases">${htmlBloques()}</div>` : ''}<textarea id="cam-frase" class="cam-frase" rows="1" maxlength="${s.bloque ? 400 : 160}" placeholder="${s.bloque ? 'Lo que se lee desde el cursor' : 'Lo que se dice al comienzo'}" aria-label="${s.bloque ? 'Lo que se lee desde acá' : 'La frase del comienzo'}" autocomplete="off" spellcheck="false">${esc(s.escrito)}</textarea>
+  <div class="cam-adentro" id="cam-texto-abajo">${s.sub ? htmlLineas() : s.bloque ? '<p class="ronda-nota">Sale donde está el cursor y se parte sola. Después llevá el cursor a donde termina de hablar y tocá «Termina acá».</p>' : `${frases.length ? `<div class="cam-chips cam-frases">${frases.map((x) => `<button class="chip" data-frase="${esc(x)}">${esc(x.replace(/\n/g, ' '))}</button>`).join('')}</div>` : ''}<p class="ronda-nota">Escribila una vez: se parte sola y se reparte mientras la dicen.</p>`}</div>`;
 }
 function htmlLineas() {
-    const { lineas, marcas, tam, y } = s.sub, i = entre(s.linea ?? 0, 0, lineas.length - 1), dura = (k) => `${(marcas[k + 1] - marcas[k]).toFixed(1).replace('.', ',')} s`;
+    const { lineas, marcas, tam, y } = s.sub, entera = s.bloque && s.sub.pareja, i = entre(s.linea ?? 0, 0, lineas.length - 1), dura = (k) => `${(marcas[k + 1] - marcas[k]).toFixed(1).replace('.', ',')} s`;
     // Cada subtítulo, con sus palabras. En el que se tocó, una tijera entre palabra y palabra; entre uno y otro, el + que los junta.
     const una = (x, k) => {
         const P = x.split(' ');
@@ -1807,10 +1902,10 @@ function htmlLineas() {
     };
     const mas = (k) => `<button class="cam-junta" data-parte="${k},0" title="Juntar los dos" aria-label="Juntar «${esc(lineas[k])}» con «${esc(lineas[k + 1])}»">+</button>`;
     return `<div class="cam-lineas" role="radiogroup" aria-label="Los subtítulos: cuál se ajusta">${lineas.map((x, k) => una(x, k) + (k < lineas.length - 1 ? mas(k) : '')).join('')}<small class="cam-leyenda">Tocá uno: ${ICONO_TIJERA} separa · <b>+</b> junta</small></div>
-  <div class="cam-tres">${boton('data-cam="sub-empieza" title="Esta línea arranca donde está el cursor"', 'Aparece acá')}${boton('data-cam="sub-termina" title="Esta línea termina donde está el cursor"', 'Se va acá')}${boton('data-cam="sub-oir" title="Desde un poco antes"', 'Escuchar')}</div>
+  <div class="cam-tres">${entera ? `${boton('data-cam="sub-empieza" title="Toda la frase arranca donde está el cursor"', 'Arranca acá')}${boton('data-cam="sub-termina" title="Toda la frase termina donde está el cursor"', 'Termina acá')}` : `${boton('data-cam="sub-empieza" title="Esta línea arranca donde está el cursor"', 'Aparece acá')}${boton('data-cam="sub-termina" title="Esta línea termina donde está el cursor"', 'Se va acá')}`}${boton('data-cam="sub-oir" title="Desde un poco antes"', 'Escuchar')}</div>
   <label class="cam-barra"><span>Tamaño <b id="cam-sub-tam">${tam}</b></span><input type="range" data-barra="sub-tam" min="${SU.LIMITES.tam.min}" max="${SU.LIMITES.tam.max}" step="0.5" value="${tam}"></label>
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="sub-y" min="${SU.LIMITES.y.min}" max="${SU.LIMITES.y.max}" step="5" value="${y}"></label>
-  <p class="ronda-nota cam-sub-pie">${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">Sacarlos</button></p>`;
+  <p class="ronda-nota cam-sub-pie">${s.bloque ? `<button class="ronda-texto cam-en-linea" data-cam="sub-${s.cortos ? 'largos' : 'cortos'}">${s.cortos ? 'Con más palabras cada uno' : 'De a pocas palabras'}</button> · ` : ''}${SU.esAMano(s.frase) ? '<button class="ronda-texto cam-en-linea" data-cam="sub-partir">Volver a partirla sola</button> · ' : ''}<button class="ronda-texto cam-en-linea" data-cam="sub-solo">Repartir de nuevo con el sonido</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-capcut">Tamaño y altura de siempre</button> · <button class="ronda-texto cam-en-linea" data-cam="sub-fuera">${s.bloque ? 'Sacar esta frase' : 'Sacarlos'}</button></p>`;
 }
 // El campo, del alto de lo que tiene escrito.
 function altoFrase() {
@@ -1828,8 +1923,9 @@ function verLinea(corrido) {
 // Sin tocar el campo donde se escribe.
 function pintarTexto() {
     altoFrase();
-    const caja = document.getElementById('cam-texto-abajo');
+    const caja = document.getElementById('cam-texto-abajo'), frases = document.getElementById('cam-las-frases');
     if (!caja) return;
+    if (frases) frases.innerHTML = htmlBloques();
     if (s.sub) {
         const corrido = corridoLineas();
         caja.innerHTML = htmlLineas();
@@ -2036,7 +2132,8 @@ function manejarOnda(c) {
                 if (agarro.que in SU_SOLAPA) mostrar(SU_SOLAPA[agarro.que]);
                 s.video.pause();
                 s.centro = u0;
-                Object.assign(agarro, { tramos: s.tramos, gancho: s.gancho, marcas: s.sub?.marcas, carteles: s.ronda.carteles });
+                if (agarro.que === 'sub' && agarro.bloque !== s.bloque) elegirBloque(agarro.bloque), pintarPanel();
+                Object.assign(agarro, { tramos: s.tramos, gancho: s.gancho, marcas: s.sub?.marcas, pareja: s.sub?.pareja, carteles: s.ronda.carteles });
                 anotar('corte');
             }
             return;
@@ -2154,7 +2251,7 @@ function arrastrarEnElVideo(c) {
         if (!s.tramos || s.armando || s.hecho || s.entera || dedos.size > 1) return;
         c.setPointerCapture?.(e.pointerId);
         dedos.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-        const una = chica() ? { camara: 'camara', grafica: 'grafica', texto: s.sub ? 'texto' : 'nada' }[s.solapa] ?? 'nada' : ''; // en el celular, solo lo de la solapa
+        const una = chica() ? { camara: 'camara', grafica: 'grafica', texto: s.sub || losSubs().length ? 'texto' : 'nada' }[s.solapa] ?? 'nada' : ''; // en el celular, solo lo de la solapa
         if (una && una !== 'camara' && dedos.size === 2) return void (que = 'nada');
         if (pieza().claves && !['nada', 'grafica', 'texto'].includes(una)) s.video.pause(); // el fotograma va en un momento, no en varios
         if (dedos.size === 2) {
@@ -2170,6 +2267,8 @@ function arrastrarEnElVideo(c) {
         const a = camaraAca(), aire = s.sobra.x * a.z > 1.005 || s.sobra.y * a.z > 1.005;
         movio = false;
         que = una || (enElTexto(e.offsetX / c.clientWidth, e.offsetY / c.clientHeight) ? 'texto' : aire && !enLaGrafica(e) ? 'camara' : 'grafica');
+        if (que === 'texto' && una) enElTexto(0.5, 0.5 - (([activo(), ...s.guardados].find((q) => q.sub && SU.cualVa(q.sub, s.t) >= 0) ?? activo()).sub?.y ?? 0) / 3840); // con el dedo, el que se ve
+        if (que === 'texto' && !s.sub) que = 'nada';
         mostrar(que);
         antes = que === 'texto' ? { y: s.sub.y } : que === 'camara' ? a : { alto: s.juego.encuadre ? Number(s.ronda.posY) || 0 : s.lugar.y };
     });
@@ -2244,7 +2343,7 @@ const loQueVa = () => [...(s.gancho ? [{ desde: s.gancho.desde, hasta: s.gancho.
 // ---------- Deshacer ----------
 // Los retoques del juego (el título de «¿Quién es más grande?»: ver js/juegos-ronda.js), como están en la ronda.
 const losRetoques = (r = s.ronda) => Object.fromEntries(camposRetoques(s.juego).filter((k) => r[k] !== undefined).map((k) => [k, r[k]]));
-const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, carteles: s.ronda.carteles, nombres: losNombres(), lugar: s.lugar, sub: s.sub, frase: s.frase, retoques: losRetoques() });
+const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, carteles: s.ronda.carteles, nombres: losNombres(), lugar: s.lugar, sub: s.sub, frase: s.frase, bloque: s.bloque, desde: s.desde, cortos: s.cortos, guardados: s.guardados, retoques: losRetoques() });
 // Antes de cada cambio. Lo mismo seguido (una barra que se arrastra) cuenta como un solo cambio.
 function anotar(que) {
     const ahora = performance.now();
@@ -2272,8 +2371,8 @@ function rehacer() {
     volverAFoto(f);
 }
 function volverAFoto(f) {
-    const { tramos, gancho, corre, como, escala, posY, cuadros, carteles, nombres, lugar, sub, frase, retoques } = JSON.parse(f);
-    Object.assign(s, { tramos, gancho, corre, como, lugar, sub, frase });
+    const { tramos, gancho, corre, como, escala, posY, cuadros, carteles, nombres, lugar, sub, frase, bloque = null, desde, cortos, guardados = [], retoques } = JSON.parse(f);
+    Object.assign(s, { tramos, gancho, corre, como, lugar, sub, frase, bloque, desde, cortos, guardados });
     Object.assign(s.ronda, { escala, posY, cuadros, ...retoques, ...(suLed() ? { carteles: carteles ?? [] } : {}) });
     s.fin = duracionDeRonda(s.ronda);
     if (!enElGancho()) irA(s.t); // si ese momento ya no sale, a donde se pegó
@@ -2376,11 +2475,16 @@ const guardarYa = () => {
 };
 addEventListener('pagehide', guardarYa);
 document.addEventListener('visibilitychange', () => document.hidden && guardarYa());
+// Los del comienzo van donde siempre, así una ronda de antes se lee igual; los demás, aparte.
+function losTextos() {
+    const B = losBloques().filter((b) => b.sub), primero = B.find((b) => b.id === null), otros = B.filter((b) => b.id !== null);
+    return { ...(primero ? { subtitulos: { ...primero.sub, frase: primero.frase } } : {}), ...(otros.length ? { otrosSubtitulos: otros.map(({ id, frase, sub, cortos }) => ({ ...sub, frase, id, ...(cortos ? { cortos } : {}) })) } : {}) };
+}
 function guardar(alIrse = false) {
     s.guardarLuego = null;
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
-    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...(s.sub ? { subtitulos: { ...s.sub, frase: s.frase } } : {}), ...(lugar ?? {}) };
+    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...losTextos(), ...(lugar ?? {}) };
     const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}), ...losRetoques(r) };
     if (alIrse) dejarPendiente(s.id, cambios);
     cambiarRonda(s.id, cambios).then(() => alIrse && sinPendiente(), () => {});
@@ -2457,7 +2561,7 @@ function tocarClave(que) {
 
 function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
-    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led], [data-retoque]');
+    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led], [data-retoque], [data-bloque]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -2504,6 +2608,16 @@ function tocar(e) {
         return irALinea(Number(d.sub));
     }
     if (d.frase !== undefined) return ponerFrase(d.frase);
+    if (d.bloque !== undefined) {
+        elegirBloque(d.bloque || null);
+        if (s.sub) {
+            s.video.pause();
+            irAPista(marcasEnPista()[0] + 0.002);
+            deCerca();
+        }
+        s.sinDibujar = true;
+        return pintarPanel();
+    }
     if (d.cam?.startsWith('sub-')) return tocarTexto(d.cam.slice(4));
     if (d.cam === 'play') return reproducir();
     if (d.cam === 'entera') return ampliar(!s.entera);
@@ -2720,8 +2834,8 @@ async function armar({ otroCamino = false } = {}) {
     pintarPanel();
     try {
         await juego.preparar(r);
-        const sub = s.sub;
-        if (sub) await SU.cargarLetra(), recordarFrase();
+        const subs = losSubs();
+        if (subs.length) await SU.cargarLetra(), recordarFrase();
         const [ancho, alto] = s.calidad === '4k' ? [2160, 3840] : [1080, 1920];
         const vol = s.vol.efectos;
         const partes = loQueVa(), { tramos, sobra, gancho } = s, { eventos, dura } = efectosDelTerminado(vol);
@@ -2735,7 +2849,7 @@ async function armar({ otroCamino = false } = {}) {
             dibujar: (c, t, i) => {
                 grafica(c, t, ancho, alto, Boolean(gancho) && !i);
                 dibujarLogo(c, ancho, alto);
-                if (sub && !(gancho && !i)) SU.dibujarSubtitulo(c, sub, t, ancho, alto);
+                if (!(gancho && !i)) for (const sub of subs) SU.dibujarSubtitulo(c, sub, t, ancho, alto);
             },
             cortar: () => yo.cancelar || yo.cortado,
             alAvanzar: (x) => {

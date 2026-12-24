@@ -1,4 +1,4 @@
-// Los subtítulos del comienzo, encima del video de la cámara (PF, 23/12/2026: «subtítulos solamente al comienzo… ¿se va o se
+// Los subtítulos, al comienzo o en cualquier parte, encima del video de la cámara (PF, 23/12/2026: «subtítulos solamente al comienzo… ¿se va o se
 // queda de Boca? Después ya no tiene más… así ya no tengo que volver a CapCut»). Como los suyos de CapCut: Montserrat en
 // mayúscula, blanca, tamaño 10, trazo negro de 30, sombra negra al 90 % con desenfoque de 10 % y sin distancia, al medio y en
 // Y 45, de a dos o tres palabras. Las medidas salen de su grabación de pantalla.

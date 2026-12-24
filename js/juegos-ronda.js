@@ -835,6 +835,7 @@ const parejas = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: PAR.ENCUADRE_PAREJAS,
+    textoY: 560, // dónde van los subtítulos de entrada: arriba de los escudos y del título (se mueven a mano)
     preparar: (r) => PAR.prepararParejas(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => PAR.dibujarParejasVideo(c, t, r, marcas, opciones),
     duracion: (r) => decima(Math.max(PAR.finParejas(r), ultimaPareja(r)) + PAR.AL_FINAL),

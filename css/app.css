@@ -2732,6 +2732,12 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-lineas .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 10px 12px; }
 .cam-lineas .chip small { font-size: 11px; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .cam-frases .chip { text-align: left; }
+/* Las frases que hay en el video, para pasar de una a otra. */
+.cam-las-frases { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.cam-las-frases::-webkit-scrollbar { display: none; }
+.cam-las-frases .chip { flex: none; white-space: nowrap; }
+.cam-las-frases .chip b { margin-right: 3px; font-variant-numeric: tabular-nums; opacity: .75; }
+.cam-las-frases .cam-suma { border: 1px dashed var(--queda); background: none; color: var(--queda); }
 .cam-solo-efectos { width: 100%; min-height: 40px; }
 /* Qué palabras van en cada uno: la tijera separa (en el elegido) y el + junta con el que sigue. */
 .cam-lineas { align-items: center; }
@@ -2980,9 +2986,11 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
   .cam-der [data-pliega="texto"] { grid-column: 1 / -1; }
   .cam-der [data-pliega="texto"] > .cam-adentro { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 10fr); gap: 6px 22px; align-items: start; }
   #cam-texto-abajo { display: contents; }
-  .cam-frase { grid-area: 1 / 1; min-height: 0; padding: 7px 12px; border-radius: 10px; }
-  #cam-texto-abajo > :is(.cam-lineas, .cam-frases) { grid-area: 2 / 1; }
-  #cam-texto-abajo > .cam-tres { grid-area: 3 / 1; }
+  .cam-las-frases { grid-area: 1 / 1 / 2 / -1; }
+  .cam-frase { grid-area: 2 / 1; min-height: 0; padding: 7px 12px; border-radius: 10px; }
+  #cam-texto-abajo > :is(.cam-lineas, .cam-frases) { grid-area: 3 / 1; }
+  #cam-texto-abajo > .cam-tres { grid-area: 4 / 1; }
+  .cam-der .cam-las-frases .chip { min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
   #cam-texto-abajo > .cam-barra { grid-column: 2; }
   #cam-texto-abajo > .ronda-nota { grid-column: 2; }
   .cam-der .cam-lineas { gap: 5px 0; }
