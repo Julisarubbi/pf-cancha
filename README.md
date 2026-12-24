@@ -378,8 +378,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `pfc:parejas:ediciones` y `pfc:parejas:usadas`. El dibujo, en `js/parejas-video.js`: cuatro renglones como mucho
   (`renglones`), escudos emparejados por superficie y sin borde agregado, el gris hecho punto por punto (Safari no tiene
   filtros en el lienzo). La ronda (juego `parejas`) lleva `parejas` como se ven, `orden` (los lugares en el orden en que se
-  preguntan), `titulo`, `texto`, `entra` y `fin`; cada marca es `{ k, cat, momento, aparece? }`: el lugar de la pareja y a
-  cuál eligió (0, izquierda; 1, derecha; 2, iguales).
+  preguntan), `titulo`, `texto`, `tituloK` y `tituloY` (su tamaño y su altura, a mano), `entra` y `fin`; cada marca es
+  `{ k, cat, momento, aparece? }`: el lugar de la pareja, a cuál eligió (0, izquierda; 1, derecha; 2, iguales) y cuándo se
+  enciende. Está todo puesto desde el primer cuadro, siempre. El título se cambia en la edición, en Ajustes de la ronda y en
+  la pantalla con el video de la cámara (`retoques`, en `js/juegos-ronda.js`: barras y opciones que cada juego puede tener).
 - **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
   formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en

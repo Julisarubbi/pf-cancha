@@ -20,6 +20,7 @@
 //   caraLista(j),                        otra para la lista de arranque (opcional)
 //   queAparece: 'la carrera',            lo que aparece de cada uno (null: sin APARECE; el que sigue sale con la
 //                                        respuesta anterior, como en ¿Se va o se queda?)
+//   aparece: { boton, marca },           cómo se le dice, si no es «aparece» (en ¿Quién es más grande?, SE ENCIENDE)
 //   botones: [{ cat, texto, color, tecla, letra, detalle }],   letra: el color del texto (opcional; de entrada, blanco);
 //                                        detalle: un renglón chico abajo (opcional)
 //   medio: { texto, tecla, de(cat), boton(cat) }  un botón que le cambia algo a la última marca (el medio punto de
@@ -352,7 +353,7 @@ function marcarV(tipo) {
     const t = redondo(ahoraV());
     const antes = fv.marcas[k - 1]?.momento ?? -Infinity;
     const minimo = Math.max(antes + 0.3, Number.isFinite(fv.aparece[k]) ? fv.aparece[k] + 0.3 : -Infinity);
-    if (t < minimo) return avisarV(`La respuesta tiene que ir después de que aparece ${fv.motor.queAparece} y de la respuesta anterior.`);
+    if (t < minimo) return avisarV(`La respuesta tiene que ir después de que ${fv.motor.aparece?.marca ?? 'aparece'} ${fv.motor.queAparece} y de la respuesta anterior.`);
     fv.marcas.push({ k, tipo, momento: t });
     tocoV(`[data-cat="${tipo}"]`);
     pintarMarcasV();
@@ -445,7 +446,7 @@ function apareceV() {
     if (!fv.video || k >= fv.lista.length || !fv.motor.queAparece) return;
     const t = redondo(ahoraV());
     const antes = fv.marcas[k - 1]?.momento ?? -Infinity;
-    if (t < antes + 0.1) return avisarV(`${mayuscula(fv.motor.queAparece)} tiene que aparecer después de la respuesta anterior.`);
+    if (t < antes + 0.1) return avisarV(`${mayuscula(fv.motor.queAparece)} tiene que ${fv.motor.aparece ? 'encenderse' : 'aparecer'} después de la respuesta anterior.`);
     fv.aparece[k] = t;
     tocoV('#fv-aparece');
     pintarMarcasV();
@@ -483,7 +484,7 @@ function tocoV(sel) {
 function marcasDeLineaV() {
     const lista = fv.marcas.map((m, i) => (fv.motor.libre ? { que: i, t: m.momento, ...fv.motor.libre.de(m) } : { que: i, t: m.momento, color: botonDe(m.tipo).color, texto: `${fv.lista[m.k]?.nombre ?? ''} · ${botonDe(m.tipo).texto}` }));
     for (const x of fv.motor.momentos ?? []) if (Number.isFinite(fv.momentos?.[x.id]?.t)) lista.push({ que: `m${x.id}`, t: fv.momentos[x.id].t, color: '#FFFFFF', texto: x.linea ?? x.texto.toLowerCase(), sola: true, abajo: true });
-    for (const [k, t] of Object.entries(fv.aparece)) if (Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: k === '0' && fv.motor.presentacion && duplasV().length ? 'arranca la presentación' : `aparece ${fv.lista[k]?.nombre ?? ''}`, sola: true, abajo: true });
+    for (const [k, t] of Object.entries(fv.aparece)) if (Number.isFinite(t)) lista.push({ que: `a${k}`, t, color: '#FFFFFF', texto: k === '0' && fv.motor.presentacion && duplasV().length ? 'arranca la presentación' : `${fv.motor.aparece?.marca ?? 'aparece'} ${fv.lista[k]?.nombre ?? ''}`, sola: true, abajo: true });
     if (Number.isFinite(fv.termina)) lista.push({ que: 'fin', t: fv.termina, color: '#FFFFFF', texto: 'termina', sola: true, abajo: true });
     // Las dos puntas de cada cartel, con sus nombres un renglón más arriba: así no tapan a los otros.
     (fv.carteles ?? []).forEach((x, i) => {
@@ -1189,7 +1190,7 @@ function pintarPantallaVideo() {
       </div>
       <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="fv-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · ${M.queAparece ? `<kbd>A</kbd> aparece ${esc(M.queAparece)} · ` : ''}${M.libre ? M.textos.teclas ?? '' : M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')}${(M.momentos ?? []).map((x) => ` · <kbd>${x.tecla}</kbd> ${esc(x.linea ?? x.texto.toLowerCase())}`).join('')}${M.cartel ? ` · <kbd>${M.cartel.tecla}</kbd> ${esc(M.cartel.atajo)}` : ''}${M.termina ? ' · <kbd>T</kbd> terminó' : ''}${M.presentacion ? ' · <kbd>P</kbd> arranca la presentación' : ''} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · ${M.queAparece ? `<kbd>A</kbd> ${M.aparece?.marca ?? 'aparece'} ${esc(M.queAparece)} · ` : ''}${M.libre ? M.textos.teclas ?? '' : M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')}${(M.momentos ?? []).map((x) => ` · <kbd>${x.tecla}</kbd> ${esc(x.linea ?? x.texto.toLowerCase())}`).join('')}${M.cartel ? ` · <kbd>${M.cartel.tecla}</kbd> ${esc(M.cartel.atajo)}` : ''}${M.termina ? ' · <kbd>T</kbd> terminó' : ''}${M.presentacion ? ' · <kbd>P</kbd> arranca la presentación' : ''} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="fv-estado"></p>
@@ -1201,7 +1202,7 @@ function pintarPantallaVideo() {
       <div class="cat-seccion fv-s-marcar">
         <h2><span>1</span>${esc(M.textos.paso1)}</h2>
         <div class="cat-ahora" id="fv-ahora"></div>
-        ${M.queAparece ? '<button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">APARECE <kbd>A</kbd></button>' : ''}
+        ${M.queAparece ? `<button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">${M.aparece?.boton ?? 'APARECE'} <kbd>A</kbd></button>` : ''}
         ${M.libre ? '<div id="fv-libre"></div>' : M.elegir
             ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
             : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}${b.detalle ? `<small>${esc(b.detalle)}</small>` : ''}</button>`).join('')}</div>`}

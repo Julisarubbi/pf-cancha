@@ -821,7 +821,7 @@ const duelos = {
 };
 
 // ¿Quién es más grande? (PF, 24/12/2026): cada marca es una pareja (a.k, en orden) y a cuál eligió (a.cat: 0, el de la izquierda; 1, el de
-// la derecha; 2, iguales). «Arranca» (r.entra): cuándo aparecen todas; el video empieza con todo puesto. «Se enciende»: desde cuándo se
+// la derecha; 2, iguales). El video empieza siempre con todo puesto. «Se enciende»: desde cuándo se
 // prende la pareja que se pregunta. «Termina» (r.fin): ahí va la ola de los elegidos. Sale sin fondo, con escala y altura.
 const LADOS_PAREJAS = [['IZQUIERDA', '#6CB4EE'], ['DERECHA', '#FFB020'], ['IGUALES', '#C9D2CC']];
 const nombreEscudo = (src) => decodeURI(String(src ?? '?')).split('/').at(-1).replace(/\.webp$/, '').toLocaleUpperCase('es');
@@ -861,9 +861,8 @@ const parejas = {
     },
     inicio: (r) => r.entra ?? 0,
     previa: (r) => ((r.entra ?? 0) >= PAR.PREVIA ? PAR.PREVIA : 0),
-    yaPuesta: 1,
+    yaPuesta: Infinity, // siempre, desde el primer cuadro del terminado
     extras: [
-        { ...APARECE_CANCHA, nota: 'todos los escudos', limites: (r) => [0, Math.max(0, Math.min(...r.aciertos.map((a) => a.momento)) - PAR.PRIMERA)] },
         {
             que: 'aparece',
             rotulo: 'Se enciende',
@@ -874,13 +873,21 @@ const parejas = {
                 return [min, Math.max(min, (r.aciertos[k]?.momento ?? Infinity) - 0.1)];
             },
             elegido: (r, k) => Number.isFinite(r.aciertos[k]?.aparece),
-            solo: (r, k) => (k ? 'sola, después de la anterior' : 'sola, después del título'),
+            solo: (r, k) => (k ? 'sola, después de la anterior' : 'sola, antes de la primera respuesta'),
             aca: 'Que se encienda en el cursor',
             volver: 'Que se encienda sola'
         },
         TERMINA
     ],
     fotos: false,
+    retoques: {
+        titulo: 'El título',
+        opciones: { campo: 'titulo', lista: PAR.TITULOS, de: (r) => r.titulo ?? 'chico' },
+        barras: (r) => (r.titulo === 'no' ? [] : [
+            { campo: 'tituloK', rotulo: 'Tamaño', ...PAR.TITULO_A_MANO.tituloK, paso: 0.01, normal: 1, dice: (x) => `${Math.round(x * 100)} %` },
+            { campo: 'tituloY', rotulo: 'Altura', ...PAR.TITULO_A_MANO.tituloY, paso: 2, normal: 0, dice: () => '' }
+        ])
+    },
     aspecto: { de: traeDe(() => import('./parejas.js'), 'aspectoDeEdicion'), trae: 'Trae los escudos de cada pareja y el título como están ahora en la edición. Las marcas no se tocan.' }
 };
 
@@ -1423,6 +1430,15 @@ const calificar = {
     aspecto: { de: traeDe(() => import('./calificar.js'), 'aspectoDeCalificar'), trae: 'Trae los nombres, las fotos, la consigna, los colores y la grilla como están ahora en la edición. Las notas y sus momentos no se tocan.' }
 };
 
+// Los retoques de un juego (`retoques`): lo que se cambia a ojo, con barras y opciones, en Ajustes y en la pantalla con el video de la
+// cámara (el título de «¿Quién es más grande?»). Los campos que tiene, el valor de una barra y ponerlo, dentro de sus límites.
+export const camposRetoques = (juego) => (juego.retoques ? [juego.retoques.opciones.campo, ...juego.retoques.barras({}).map((b) => b.campo)] : []);
+export const valorRetoque = (r, b) => (Number.isFinite(r[b.campo]) ? r[b.campo] : b.normal);
+export function ponerRetoque(juego, r, campo, valor) {
+    const { opciones, barras } = juego.retoques, b = barras({}).find((x) => x.campo === campo);
+    if (b) r[campo] = Math.max(b.min, Math.min(b.max, Number(valor) || 0));
+    else if (campo === opciones.campo && opciones.lista.some(([k]) => k === valor)) r[campo] = valor;
+}
 const JUEGOS = { campeones, carrera, falta, quien, pase, juntos, formacion, arma, panyqueso, ideal, duelos, parejas, calificar, censo, versus, svsq, categorias, top, grilla, escala, piramide };
 
 export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;

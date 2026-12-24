@@ -13,7 +13,7 @@
 // Ruta: #/rondas/<id>/camara
 
 import { leerRonda, leerAudio, cambiarRonda, dejarPendiente, sinPendiente, audioComoNumeros, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
-import { rondaEnOtroTiempo, juegoDe, tituloDe } from './juegos-ronda.js';
+import { rondaEnOtroTiempo, juegoDe, tituloDe, camposRetoques, valorRetoque, ponerRetoque } from './juegos-ronda.js';
 import { htmlNombres, duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
 import { sincronizar } from './sincronizar.js';
 import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
@@ -633,6 +633,12 @@ const COMO = {
     'no-encontrado': () => ['mal', 'No encontré el sonido de la ronda en este video. Fijate que sea el video de esta ronda; si es, ubicala a mano.']
 };
 const boton = (dato, texto, clase = '') => `<button class="ronda-chico ${clase}" ${dato}>${texto}</button>`;
+function htmlRetoques() {
+    const { retoques: R } = s.juego, r = s.ronda, ya = R.opciones.de(r);
+    return `<p class="ronda-rotulo">${esc(R.titulo)}</p>
+<div class="cam-chips" role="radiogroup" aria-label="${esc(R.titulo)}">${R.opciones.lista.map(([k, t]) => `<button class="chip${k === ya ? ' activo' : ''}" role="radio" aria-checked="${k === ya}" data-retoque="${k}">${esc(t)}</button>`).join('')}</div>
+${R.barras(r).map((b) => `<label class="cam-barra"><span>${b.rotulo} <b data-dice="${b.campo}">${b.dice(valorRetoque(r, b))}</b></span><input type="range" data-barra="r:${b.campo}" min="${b.min}" max="${b.max}" step="${b.paso}" value="${valorRetoque(r, b)}"></label>`).join('')}`;
+}
 function barra() {
     const { juego, ronda: r } = s;
     if (juego.encuadre) {
@@ -712,6 +718,7 @@ ${urge ? ubicar : ''}
   <label class="cam-barra"><span>Altura</span><input type="range" data-barra="alto" min="${b.altoMin}" max="${b.altoMax}" step="1" value="${b.alto}"></label>
   ${s.juego.cuadros ? `<div class="cam-barra"><span>Tiempos a</span><div class="cam-chips" role="radiogroup" aria-label="Los cuadros en que se cuentan los tiempos de la gráfica" title="Lo que tarda en aparecer cada gráfica, como en CapCut: a 30 cuadros, el doble que a 60. Se pone solo, según el video">${[30, 60].map((n) => `<button class="chip${cuadrosDeRonda(s.ronda) === n ? ' activo' : ''}" role="radio" aria-checked="${cuadrosDeRonda(s.ronda) === n}" data-cps="${n}">${n} cuadros</button>`).join('')}</div></div>${s.camara?.video && cuadrosDe(s.camara.video.cps) !== cuadrosDeRonda(s.ronda) ? `<p class="ronda-nota">Tu video está a ${cuadrosDe(s.camara.video.cps)} cuadros.</p>` : ''}` : ''}
 </div>
+${s.juego.retoques ? `<div class="cam-bloque" id="cam-retoques" data-en="grafica">${htmlRetoques()}</div>` : ''}
 ${suLed() ? `<div class="cam-bloque" id="cam-led" data-en="grafica">${htmlLed()}</div>` : ''}
 ${s.juego.nombres ? desplegable('nombres', 'Los nombres', 'cómo salen', htmlNombres(s.juego, s.ronda)) : ''}
 ${desplegable('texto', 'Subtítulos del comienzo', datoTexto(), htmlTexto(), chica())}
@@ -896,7 +903,7 @@ function rondaCortada(gancho = false) {
         Object.assign(m, { tramos, corre, de: r.aciertos, lista: s.preparada, cuadros: r.cuadros, carteles: r.carteles, X: otra && desdeElComienzo({ r: otra, pasar, seg: (t) => CO.sinHuecos(H, t) - corre, inicio: inicioDe(otra), previa: juego.previa?.(otra) ?? 0, fin: duracionDeRonda(otra) }) });
     }
     if (!m.X) return desdeElComienzo(comoEs());
-    Object.assign(m.X.r, { escala: r.escala, posY: r.posY }); // estas se mueven acá
+    Object.assign(m.X.r, { escala: r.escala, posY: r.posY, ...losRetoques(r) }); // estas se mueven acá
     return m.X;
 }
 // Desde qué segundo hasta cuál de la pista se ve la gráfica, en lo que no es el gancho.
@@ -2235,7 +2242,9 @@ function encuadrar(enc) {
 const loQueVa = () => [...(s.gancho ? [{ desde: s.gancho.desde, hasta: s.gancho.hasta }] : []), ...CO.loQueSale(s.tramos)];
 
 // ---------- Deshacer ----------
-const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, carteles: s.ronda.carteles, nombres: losNombres(), lugar: s.lugar, sub: s.sub, frase: s.frase });
+// Los retoques del juego (el título de «¿Quién es más grande?»: ver js/juegos-ronda.js), como están en la ronda.
+const losRetoques = (r = s.ronda) => Object.fromEntries(camposRetoques(s.juego).filter((k) => r[k] !== undefined).map((k) => [k, r[k]]));
+const foto = () => JSON.stringify({ tramos: s.tramos, gancho: s.gancho, corre: s.corre, como: s.como, escala: s.ronda.escala, posY: s.ronda.posY, cuadros: s.ronda.cuadros, carteles: s.ronda.carteles, nombres: losNombres(), lugar: s.lugar, sub: s.sub, frase: s.frase, retoques: losRetoques() });
 // Antes de cada cambio. Lo mismo seguido (una barra que se arrastra) cuenta como un solo cambio.
 function anotar(que) {
     const ahora = performance.now();
@@ -2263,9 +2272,9 @@ function rehacer() {
     volverAFoto(f);
 }
 function volverAFoto(f) {
-    const { tramos, gancho, corre, como, escala, posY, cuadros, carteles, nombres, lugar, sub, frase } = JSON.parse(f);
+    const { tramos, gancho, corre, como, escala, posY, cuadros, carteles, nombres, lugar, sub, frase, retoques } = JSON.parse(f);
     Object.assign(s, { tramos, gancho, corre, como, lugar, sub, frase });
-    Object.assign(s.ronda, { escala, posY, cuadros, ...(suLed() ? { carteles: carteles ?? [] } : {}) });
+    Object.assign(s.ronda, { escala, posY, cuadros, ...retoques, ...(suLed() ? { carteles: carteles ?? [] } : {}) });
     s.fin = duracionDeRonda(s.ronda);
     if (!enElGancho()) irA(s.t); // si ese momento ya no sale, a donde se pegó
     const yo = s;
@@ -2298,6 +2307,15 @@ function alCambiar(e) {
         s.logoTam = n / 100;
         guardarClave(CLAVE_LOGO, { id: s.logo, tam: s.logoTam });
         document.getElementById('cam-logo-tam').textContent = `${Math.round(n)} %`;
+        s.sinDibujar = true;
+        return guardarLuego();
+    }
+    if (que.startsWith('r:')) {
+        const campo = que.slice(2), b = s.juego.retoques.barras(s.ronda).find((x) => x.campo === campo);
+        anotar(que);
+        ponerRetoque(s.juego, s.ronda, campo, n);
+        const dato = document.querySelector(`#cam-retoques [data-dice="${campo}"]`);
+        if (dato) dato.textContent = b.dice(valorRetoque(s.ronda, b));
         s.sinDibujar = true;
         return guardarLuego();
     }
@@ -2363,7 +2381,7 @@ function guardar(alIrse = false) {
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
     r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...(s.sub ? { subtitulos: { ...s.sub, frase: s.frase } } : {}), ...(lugar ?? {}) };
-    const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}) };
+    const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}), ...losRetoques(r) };
     if (alIrse) dejarPendiente(s.id, cambios);
     cambiarRonda(s.id, cambios).then(() => alIrse && sinPendiente(), () => {});
     if (juego.encuadre) return recordarEncuadre(r);
@@ -2439,7 +2457,7 @@ function tocarClave(que) {
 
 function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
-    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led]');
+    const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led], [data-retoque]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
     if (d.cuadro) {
@@ -2463,6 +2481,11 @@ function tocar(e) {
         return probarEfecto();
     }
     if (d.color !== undefined) return cambiarColor(Number(d.color));
+    if (d.retoque) {
+        anotar(`retoque${performance.now()}`);
+        ponerRetoque(s.juego, s.ronda, s.juego.retoques.opciones.campo, d.retoque);
+        return cambio();
+    }
     if (d.cps) {
         anotar(`cps${performance.now()}`);
         s.ronda.cuadros = Number(d.cps);

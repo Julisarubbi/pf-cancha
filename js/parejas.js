@@ -9,7 +9,7 @@
 // abajo, con la imagen de cada uno, orden ('final', 'arriba' o los ids en el orden elegido a mano), titulo, texto, fecha }]) y las parejas que se fueron armando (pfc:parejas:usadas: [[a, b]], la última primero), que se ofrecen
 // para sumarlas con un toque (PF: «que vaya tomando a medida que uno va armando»). Cada hincha queda como ronda (juego 'parejas').
 
-import { TEXTO, TITULOS, MAX_PAREJAS, prepararParejas, dibujarParejasCancha, dibujarParejasVideo, VISTA_PAREJAS, conMomentos, finCompleto, PRIMERA, ENTRE, ORDENES, ordenDe, dibujarOrden, marcarPareja, parejaEn } from './parejas-video.js';
+import { TEXTO, TITULOS, MAX_PAREJAS, prepararParejas, dibujarParejasCancha, dibujarParejasVideo, VISTA_PAREJAS, conMomentos, finCompleto, PRIMERA, ENTRE, ORDENES, ordenDe, dibujarOrden, marcarPareja, TITULO_A_MANO, tituloEn, parejaEn } from './parejas-video.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { BANDERAS } from './banderas.js';
 import { elegirColoresDe } from './colores-de.js';
@@ -72,6 +72,7 @@ export function edicionLimpia(ed) {
         orden: Array.isArray(ed.orden) ? ed.orden.filter((x, i, a) => vistos.has(x) && a.indexOf(x) === i) : ed.orden === 'arriba' ? 'arriba' : 'final',
         titulo: TITULOS.some(([k]) => k === ed.titulo) ? ed.titulo : 'chico',
         texto: texto(ed.texto, 34),
+        ...Object.fromEntries(Object.entries(TITULO_A_MANO).flatMap(([k, L]) => (Number.isFinite(ed[k]) ? [[k, Math.max(L.min, Math.min(L.max, ed[k]))]] : []))),
         fecha: Number(ed.fecha) || Date.now()
     };
 }
@@ -121,13 +122,13 @@ const listo = (ed) => ed.parejas.length >= 1;
 // El orden, en lugares (las elegidas a mano se guardan por su id: siguen a la pareja si cambia de lugar).
 const lugaresDe = (ed) => ordenDe(ed.parejas.length, Array.isArray(ed.orden) ? ed.orden.map((id) => ed.parejas.findIndex((p) => p.id === id)) : ed.orden);
 function rondaDe(ed) {
-    return { juego: 'parejas', edicion: ed.id, nombreEdicion: ed.nombre, parejas: ed.parejas.map(({ id, a, b }) => ({ id, a, b })), orden: lugaresDe(ed), titulo: ed.titulo, texto: ed.texto, aciertos: [], entra: 0, fin: Infinity };
+    return { juego: 'parejas', edicion: ed.id, nombreEdicion: ed.nombre, parejas: ed.parejas.map(({ id, a, b }) => ({ id, a, b })), orden: lugaresDe(ed), titulo: ed.titulo, texto: ed.texto, tituloK: ed.tituloK ?? 1, tituloY: ed.tituloY ?? 0, aciertos: [], entra: 0, fin: Infinity };
 }
 // Lo que se cambió en la edición, para una ronda ya grabada (el orden no: ya se preguntaron): el título y, por su id, los escudos de cada pareja. null: ya no está.
 export async function aspectoDeEdicion(r) {
     const ed = edicionDe(r.edicion);
     if (!ed) return null;
-    return { titulo: ed.titulo, texto: ed.texto, parejas: r.parejas.map((p) => { const n = ed.parejas.find((x) => x.id === p.id); return n ? { id: n.id, a: n.a, b: n.b } : p; }) };
+    return { titulo: ed.titulo, texto: ed.texto, tituloK: ed.tituloK ?? 1, tituloY: ed.tituloY ?? 0, parejas: r.parejas.map((p) => { const n = ed.parejas.find((x) => x.id === p.id); return n ? { id: n.id, a: n.a, b: n.b } : p; }) };
 }
 
 // ---------- La papelera ----------
@@ -221,7 +222,7 @@ function pantallaEdicion(app, ed0) {
   <div class="duelos-ve parejas-ve">
   <canvas class="formacion-vista pyq-vista parada" id="parejas-vista" width="${VISTA_PAREJAS.ancho}" height="${VISTA_PAREJAS.alto}" aria-label="Vista previa"></canvas>
   <div class="parejas-control">
-  <p class="cat-bloque-nota parejas-ayuda${moviendo || eligiendo ? ' ya' : ''}">${moviendo || eligiendo ? aviso : n ? (conMouse ? 'Arrastrá una pareja para cambiarla de lugar, o hacé clic para editarla.' : 'Tocá una pareja para cambiarla, moverla o sacarla.') : 'Así va a quedar. Sumá la primera acá abajo.'}</p>
+  <p class="cat-bloque-nota parejas-ayuda${moviendo || eligiendo ? ' ya' : ''}">${moviendo || eligiendo ? aviso : n ? (conMouse ? 'Arrastrá una pareja para cambiarla de lugar, o hacé clic para editarla. El título también se arrastra.' : 'Tocá una pareja para cambiarla, moverla o sacarla.') : 'Así va a quedar. Sumá la primera acá abajo.'}</p>
   <div class="parejas-grupo"><span>Ver</span><div class="filtros">${[['orden', 'El orden'], ['comienzo', 'Al empezar'], ['juego', 'Al elegir'], ['final', 'Al terminar']].map(([v, t]) => `<button class="chip${vistaEstado === v ? ' activo' : ''}" data-vista="${v}">${t}</button>`).join('')}</div></div>
   ${n > 1 ? `<div class="parejas-grupo"><span>En qué orden las preguntás</span><div class="filtros">${ORDENES.map(([k, t]) => `<button type="button" class="chip${(aMano ? 'mano' : ed.orden) === k ? ' activo' : ''}" data-orden="${k}">${t}</button>`).join('')}</div></div>` : ''}
   ${aviso && !moviendo && !eligiendo ? `<p class="cat-bloque-nota parejas-aviso">${aviso}</p>` : ''}
@@ -241,7 +242,12 @@ function pantallaEdicion(app, ed0) {
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>2</span>El título</h2></div>
       <div class="filtros">${TITULOS.map(([k, t]) => `<button type="button" class="chip${ed.titulo === k ? ' activo' : ''}" data-titulo="${k}">${t}</button>`).join('')}</div>
-      ${ed.titulo === 'no' ? '' : `<label class="cat-campo"><span>Lo que dice</span><input type="text" id="parejas-texto" value="${esc(ed.texto)}" placeholder="${esc(TEXTO)}" maxlength="34"></label>`}
+      ${ed.titulo === 'no' ? '' : `<label class="cat-campo"><span>Lo que dice</span><input type="text" id="parejas-texto" value="${esc(ed.texto)}" placeholder="${esc(TEXTO)}" maxlength="34"></label>
+      <div class="parejas-barras">
+        <label class="cam-barra"><span>Tamaño <b id="parejas-titulo-tam">${Math.round((ed.tituloK ?? 1) * 100)} %</b></span><input type="range" data-barra-titulo="tituloK" min="${TITULO_A_MANO.tituloK.min}" max="${TITULO_A_MANO.tituloK.max}" step="0.01" value="${ed.tituloK ?? 1}"></label>
+        <label class="cam-barra"><span>Altura</span><input type="range" data-barra-titulo="tituloY" min="${TITULO_A_MANO.tituloY.min}" max="${TITULO_A_MANO.tituloY.max}" step="2" value="${ed.tituloY ?? 0}"></label>
+      </div>
+      ${(ed.tituloK ?? 1) !== 1 || ed.tituloY ? '<button type="button" class="ronda-texto" data-titulo-cero>Volver a como viene</button>' : ''}`}
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
   </div>
@@ -269,7 +275,8 @@ function pantallaEdicion(app, ed0) {
         await prepararParejas(r);
         if (yo !== turno || !lienzo.isConnected) return;
         // En la vista, los escudos sobre el fondo oscuro de la app.
-        pintado = (marcos = []) => {
+        pintado = (marcos = [], cambios = null) => {
+            Object.assign(r, cambios);
             const c = lienzo.getContext('2d');
             dibujarParejasVideo(c, t, r, r.aciertos, { fondo: false });
             if (orden && ed.parejas.length) dibujarOrden(c, n, r.orden, eligiendo ? ed.orden.length : n);
@@ -338,11 +345,20 @@ function pantallaEdicion(app, ed0) {
         const q = lienzo.getBoundingClientRect();
         return parejaEn(n, (e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height);
     };
+    // Si el mouse está sobre el título, en la vista previa.
+    const sobreElTitulo = (e) => {
+        const lienzo = document.getElementById('parejas-vista'), ed = edicionDe(ed0.id), T = lienzo && ed?.parejas.length ? tituloEn(rondaDe(ed)) : null;
+        if (!T) return false;
+        const q = lienzo.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height;
+        return Math.abs(y - T.y) < T.alto * 0.6 && x > 0.14 && x < 0.86;
+    };
+    const alturaTitulo = (y) => Math.round(Math.max(TITULO_A_MANO.tituloY.min, Math.min(TITULO_A_MANO.tituloY.max, y)));
     let lleva = null, recienSoltada = false;
     app.onpointerdown = (e) => {
         recienSoltada = false;
         lleva = e.target.id === 'parejas-vista' && e.pointerType === 'mouse' && e.button === 0 && !eligiendo && !moviendo ? { k: enVista(e), x: e.clientX, y: e.clientY, va: false } : null;
-        if (lleva?.k >= 0) e.target.setPointerCapture(e.pointerId);
+        if (lleva && lleva.k < 0 && sobreElTitulo(e)) lleva.titulo = edicionDe(ed0.id).tituloY ?? 0;
+        if (lleva?.k >= 0 || lleva?.titulo !== undefined) e.target.setPointerCapture(e.pointerId);
         else lleva = null;
     };
     soltarVista = () => {
@@ -351,9 +367,13 @@ function pantallaEdicion(app, ed0) {
     };
     app.onpointermove = (e) => {
         if (e.target.id !== 'parejas-vista') return;
-        if (!lleva) return void (e.pointerType === 'mouse' && (e.target.style.cursor = enVista(e) >= 0 ? (eligiendo || moviendo ? 'pointer' : 'grab') : 'default'));
+        if (!lleva) return void (e.pointerType === 'mouse' && (e.target.style.cursor = enVista(e) >= 0 ? (eligiendo || moviendo ? 'pointer' : 'grab') : sobreElTitulo(e) ? 'ns-resize' : 'default'));
         if (!lleva.va && Math.hypot(e.clientX - lleva.x, e.clientY - lleva.y) < 6) return;
         lleva.va = true;
+        if (lleva.titulo !== undefined) {
+            lleva.queda = alturaTitulo(lleva.titulo - ((e.clientY - lleva.y) / e.target.getBoundingClientRect().height) * VISTA_PAREJAS.alto);
+            return pintado?.([], { tituloY: lleva.queda });
+        }
         e.target.style.cursor = 'grabbing';
         const k = enVista(e);
         pintado?.([[lleva.k, true], ...(k >= 0 && k !== lleva.k ? [[k]] : [])]);
@@ -363,6 +383,10 @@ function pantallaEdicion(app, ed0) {
         lleva = null;
         if (!L?.va) return;
         recienSoltada = true;
+        if (L.titulo !== undefined) {
+            if (e.type === 'pointerup') cambiar((ed) => (ed.tituloY = L.queda));
+            return pintar();
+        }
         const k = e.type === 'pointerup' ? enVista(e) : -1;
         if (k >= 0 && k !== L.k) intercambiar(L.k, k);
         pintar();
@@ -427,6 +451,13 @@ function pantallaEdicion(app, ed0) {
             if (eligiendo && !conMouse) document.getElementById('parejas-vista')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
             return;
         }
+        if (d.tituloCero !== undefined) {
+            cambiar((ed) => {
+                delete ed.tituloK;
+                delete ed.tituloY;
+            });
+            return pintar();
+        }
         if (d.titulo) {
             cambiar((ed) => (ed.titulo = d.titulo));
             if (vistaEstado === 'orden') vistaEstado = 'comienzo';
@@ -446,12 +477,20 @@ function pantallaEdicion(app, ed0) {
     let luego = 0;
     app.oninput = (e) => {
         if (e.target.id === 'parejas-nombre') cambiar((ed) => (ed.nombre = e.target.value));
+        const barra = e.target.dataset.barraTitulo;
+        if (barra) {
+            const v = Number(e.target.value);
+            cambiar((ed) => (ed[barra] = v));
+            if (barra === 'tituloK') document.getElementById('parejas-titulo-tam').textContent = `${Math.round(v * 100)} %`;
+            return void pintado?.([], { [barra]: v });
+        }
         if (e.target.id !== 'parejas-texto') return;
         cambiar((ed) => (ed.texto = e.target.value));
         clearTimeout(luego);
         luego = setTimeout(pintarVista, 200);
     };
-    app.onchange = null;
+    // Al soltar la barra: aparece (o se va) «Volver a como viene».
+    app.onchange = (e) => e.target.dataset.barraTitulo && pintar();
 }
 
 // ---------- El juego (acostado) ----------
@@ -644,7 +683,7 @@ function prepararPista(g) {
 
 // ---------- Cargar un video ya grabado ----------
 // La pantalla de js/cargar-video.js, con las parejas en orden: en cada una se toca el que dijo (1, el de la izquierda; 2, el de la
-// derecha; 3, iguales). Con A se marca, en la primera, cuándo aparece todo; en las demás, cuándo se enciende.
+// derecha; 3, iguales). Con A se marca cuándo se enciende, también la primera: están todas puestas desde el comienzo.
 function cargarVideo(app, ed) {
     const base = rondaDe(ed);
     const O = base.orden, lista = O.map((q, k) => ({ q, nombre: `${nombreDe(base.parejas[q].a)} · ${nombreDe(base.parejas[q].b)}`, nombres: [nombreDe(base.parejas[q].a), nombreDe(base.parejas[q].b)], b: base.parejas[q].b, detalle: `Pareja ${k + 1}`, a: base.parejas[q].a }));
@@ -658,6 +697,7 @@ function cargarVideo(app, ed) {
         // En los botones, los dos de la pareja que va.
         enBoton: (j, cat) => ({ i: { texto: j.nombres[0], img: j.a }, d: { texto: j.nombres[1], img: j.b } })[cat],
         queAparece: 'la pareja',
+        aparece: { boton: 'SE ENCIENDE', marca: 'se enciende' },
         botones: [
             { cat: 'i', texto: 'EL DE LA IZQUIERDA', color: '#6CB4EE', tecla: '1', letra: '#0a0f0c' },
             { cat: 'd', texto: 'EL DE LA DERECHA', color: '#FFB020', tecla: '2', letra: '#0a0f0c' },
@@ -669,18 +709,17 @@ function cargarVideo(app, ed) {
             bajada: 'Para un video que ya grabaste. Lo mirás con las parejas al lado y, en cada una, cuando el hincha dice cuál es más grande, tocás ese. Después lo ajustás en Rondas y armás el video.',
             nota: 'Son las parejas en el orden que elegiste en la edición. La que va está encendida.',
             paso1: 'Tocá al que dijo, cuando lo dice',
-            sola: (k) => (k === 0 ? 'Están todas desde el comienzo (A: cuando quieras)' : 'Se enciende sola (A: cuando quieras)'),
-            marcada: (t) => `Marcada en ${t}`
+            sola: () => 'Se enciende sola (A: cuando la nombra)',
+            marcada: (t) => `Se enciende en ${t}`
         },
         preparar: (r) => prepararParejas(r),
         dibujar: (c, t, r) => dibujarParejasCancha(c, t, r, r.aciertos),
         // Mientras falta alguna, la que sigue queda sin marcar (1e9), así se ve encendida.
         ronda: ({ n, aciertos, final, marcados = {} }) => {
-            const pide = (k) => (k > 0 && Number.isFinite(marcados[k]) ? { aparece: marcados[k] } : {});
+            const pide = (k) => (Number.isFinite(marcados[k]) ? { aparece: marcados[k] } : {});
             const marcas = aciertos.map((a) => ({ k: O[a.k], cat: ['i', 'd', 'n'].indexOf(a.tipo), toque: a.toque, momento: a.momento, movido: false, ...pide(a.k) }));
-            if (marcas.length < n) marcas.push({ k: O[marcas.length], cat: 0, toque: 1e9, momento: 1e9, movido: false, ...pide(marcas.length) });
-            // Sin marcar cuándo aparecen, están desde el primer cuadro del video.
-            const r = { ...base, entra: Number.isFinite(marcados[0]) ? marcados[0] : 0 };
+            if (marcas.length < n) marcas.push({ k: O[marcas.length], cat: 0, toque: 1e9, momento: 1e9, movido: false, espera: !marcas.length, ...pide(marcas.length) });
+            const r = { ...base, entra: 0 }; // están todas desde el primer cuadro del video
             r.aciertos = conMomentos(r, marcas);
             const van = r.aciertos.filter((x) => x.momento < 1e8);
             // Con todas contestadas, la ola va enseguida, salvo que se haya marcado TERMINÓ en otro momento (sin marcarlo, la pantalla pasa el

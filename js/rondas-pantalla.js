@@ -13,7 +13,7 @@
 
 import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { listaDeRondas, DE_ENTRADA, recordarEncuadreDe, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
-import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
+import { juegoDe, tituloDe, conoceJuego, valorRetoque, ponerRetoque } from './juegos-ronda.js';
 import { megas, cajaEspacio, pintarEspacio } from './espacio.js';
 import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { banderasParaRonda, pintarMuestraFlecha } from './duelos.js';
@@ -304,7 +304,7 @@ function picos(audio, paso) {
 function pintar(app) {
     const r = m.ronda;
     const juego = juegoDe(r);
-    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.entrada || juego.final || juego.aspecto || conFotos(r));
+    const conAjustes = !!(juego.encuadre || juego.woosh || juego.transiciones || juego.carteles || juego.tonos || juego.flechas || juego.entrada || juego.final || juego.retoques || juego.aspecto || conFotos(r));
     // Los pasos, en pestañas (PF, 22/12/2026): una cosa a la vez, en vez de una columna larga.
     const pasos = [juego.presentacion && ['presentacion', 'Presentación'], ['respuestas', 'Respuestas'], conAjustes && ['ajustes', 'Ajustes'], ['video', 'Video']].filter(Boolean);
     const mm = juego.ancho / juego.alto;
@@ -393,7 +393,18 @@ function pintar(app) {
     pintarFotos();
     document.getElementById('ronda-foto-archivo').onchange = elegirFoto;
     const extra = document.getElementById('ronda-extra');
+    // Una barra de los retoques: se ve mientras se mueve y se guarda al soltarla.
+    extra.addEventListener('input', (e) => {
+        const campo = e.target.dataset?.retoqueBarra;
+        if (!campo || !m) return;
+        const juego = juegoDe(m.ronda), b = juego.retoques.barras(m.ronda).find((x) => x.campo === campo);
+        ponerRetoque(juego, m.ronda, campo, e.target.value);
+        extra.querySelector(`[data-dice="${campo}"]`).textContent = b.dice(valorRetoque(m.ronda, b));
+        dibujarTodo();
+    });
     extra.addEventListener('change', (e) => {
+        const barra = e.target.dataset?.retoqueBarra;
+        if (barra && m) return void vestirRonda({ [barra]: m.ronda[barra] });
         if (e.target.dataset?.nombreDe !== undefined && m) return ponerNombre(e.target.dataset.nombreDe, e.target.value);
         const campo = e.target.closest?.('[data-campo]')?.dataset.campo;
         if (campo === 'wooshCrece' && m) return ponerCampo(campo, e.target.checked ? 1 : 0);
@@ -802,6 +813,8 @@ function tocar(e) {
     const final = e.target.closest('[data-final]')?.dataset.final;
     if (final && juegoDe(m.ronda).final) return tocarFinal(final);
     if (e.target.closest('[data-final-mas]') && juegoDe(m.ronda).final?.mas) return tocarFinal(null);
+    const retoque = e.target.closest('[data-retoque]')?.dataset.retoque;
+    if (retoque && juegoDe(m.ronda).retoques) return void vestirRonda({ [juegoDe(m.ronda).retoques.opciones.campo]: retoque });
     if (e.target.closest('[data-traer-aspecto]') && juegoDe(m.ronda).aspecto) return traerAspecto();
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
@@ -1034,7 +1047,7 @@ function apareceAca() {
 // una se empieza de nuevo (olvidarPasos), porque lo de antes apuntaba a la foto vieja.
 const SE_DESHACE = ['aciertos', 'presentacion', 'desde', 'cuadros', 'entra', 'fin', 'jugadores', 'flecha', 'flechas', 'placa', 'placas', 'escala', 'posY', 'woosh', 'filas', 'wooshCrece', 'transicion', 'tonos', 'carteles', 'ordenar', 'promedio', 'repasos', 'consigna', 'cierra', 'banco', 'zoom', 'carreras', 'marco', 'bandera', 'fondo', 'fondoAcerto', 'opacidad', 'encuadre',
     // Lo que se trae de la edición (o de los datos de la app) después de grabar.
-    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta', 'parejas', 'texto'];
+    'equipos', 'duelos', 'items', 'titulo', 'partido', 'otros', 'colores', 'escudos', 'club', 'lista', 'estilo', 'estadio', 'pais', 'propio', 'porFila', 'max', 'meta', 'parejas', 'texto', 'tituloK', 'tituloY'];
 const comoEsta = (r) => Object.fromEntries(SE_DESHACE.map((k) => [k, k === 'aciertos' ? r.aciertos.map((a) => ({ ...a })) : Array.isArray(r[k]) ? [...r[k]] : r[k]]));
 const mismaLista = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
 const mismo = (k, a, b) => (k === 'carteles' ? JSON.stringify(a ?? []) === JSON.stringify(b ?? []) : k === 'aciertos' ? a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])) : Array.isArray(a) && Array.isArray(b) ? mismaLista(a, b) : (a ?? null) === (b ?? null));
@@ -1863,7 +1876,7 @@ function pintarExtra() {
     if (!caja || !m) return;
     const juego = juegoDe(m.ronda);
     const r = m.ronda;
-    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.entrada ? 'entrada' : juego.final ? 'final' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : 'aspecto']);
+    m.abiertas ??= new Set([juego.flechas ? 'flechas' : juego.entrada ? 'entrada' : juego.final ? 'final' : juego.retoques ? 'retoques' : juego.transiciones ? 'transicion' : juego.encuadre ? 'encuadre' : 'aspecto']);
     const abierta = (id) => (m.abiertas.has(id) ? ' open' : '');
     let html = '';
     if (juego.transiciones) {
@@ -1908,6 +1921,14 @@ ${segun && r.jugadores.some((j) => j.flecha) ? '<button class="ronda-texto" data
         html += `<details class="ronda-caja" data-caja="final"${abierta('final')}><summary><b>${esc(F.titulo)}</b><small>${esc(F.lista.find((x) => x.id === ya)?.texto.toLowerCase() ?? '')}</small></summary>
 <div class="ronda-opciones${F.lista.length === 2 ? ' ronda-entrada' : ''}">${F.lista.map((x) => `<button class="ronda-opcion${x.id === ya ? ' activo' : ''}" data-final="${x.id}">${esc(x.texto)}</button>`).join('')}</div>${F.mas ? `
 <div class="ronda-opciones ronda-final-mas"><button class="ronda-opcion${F.mas.de(r) ? ' activo' : ''}" data-final-mas aria-pressed="${F.mas.de(r)}">${esc(F.mas.texto)}</button></div>` : ''}
+</details>`;
+    }
+    if (juego.retoques) {
+        // Lo que se cambia a ojo (el título de «¿Quién es más grande?»).
+        const R = juego.retoques, ya = R.opciones.de(r), T = R.opciones.lista.find(([k]) => k === ya)?.[1] ?? '';
+        html += `<details class="ronda-caja" data-caja="retoques"${abierta('retoques')}><summary><b>${esc(R.titulo)}</b><small>${esc(T.toLowerCase())}</small></summary>
+<div class="ronda-opciones">${R.opciones.lista.map(([k, t]) => `<button class="ronda-opcion${k === ya ? ' activo' : ''}" data-retoque="${k}">${esc(t)}</button>`).join('')}</div>
+${R.barras(r).map((b) => `<label class="cam-barra"><span>${b.rotulo} <b data-dice="${b.campo}">${b.dice(valorRetoque(r, b))}</b></span><input type="range" data-retoque-barra="${b.campo}" min="${b.min}" max="${b.max}" step="${b.paso}" value="${valorRetoque(r, b)}"></label>`).join('')}
 </details>`;
     }
     if (juego.encuadre) {

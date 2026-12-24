@@ -3017,6 +3017,10 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 .parejas-ayuda.ya { padding: 10px 12px; border-radius: 10px; background: rgba(25, 224, 101, .14); color: var(--texto); }
 .parejas-cuerpo > .duelos-uno { margin-top: 24px; }
 .parejas-rotulo { margin-top: 16px; }
+.parejas-barras { margin-top: 10px; }
+[data-caja="retoques"] .cam-barra { margin-top: 10px; }
+[data-caja="retoques"] .ronda-opciones { display: grid; grid-template-columns: 1fr 1fr; }
+#cam-retoques .cam-chips { margin-bottom: 8px; }
 .parejas-ofrece { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .parejas-par { display: flex; gap: 4px; padding: 7px 9px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; cursor: pointer; }
 .parejas-par img { width: 34px; height: 34px; object-fit: contain; }
@@ -3068,3 +3072,4 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 @media (min-width: 1500px) and (pointer: fine) {
     .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 340px); }
 }
+#cam-retoques > .ronda-rotulo { display: block; }

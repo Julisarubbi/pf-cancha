@@ -2,12 +2,14 @@
 // tres por renglón, y el hincha dice en cada una cuál es más grande. El que elige crece y pasa adelante; el otro queda en gris, más
 // chico y atrás. Lo que PF aprobó en la muestra:
 //   - Tres parejas por renglón, con el mismo espacio y centradas (nunca una sola); ver `renglones`.
-//   - En qué orden se preguntan se elige aparte de dónde está cada una (ver `ordenDe`). La que se pregunta se enciende.
+//   - En qué orden se preguntan se elige aparte de dónde está cada una (ver `ordenDe`). La que se pregunta se enciende, de a poco.
+//   - Está todo puesto desde el primer cuadro, siempre (PF: «la presentación ya tiene que estar; no puede aparecer así de golpe»).
 //   - Todos los escudos ocupan más o menos lo mismo (por superficie, no por alto) y van tal cual: sin borde agregado.
 //   - Con «Iguales», los dos quedan en color.
 //   - Al terminar, los elegidos hacen una ola: el repaso.
 //   - El título (r.titulo): 'chico' (arranca grande y queda chico arriba, así el que entra a mitad del video sabe de qué se trata),
-//     'grande' (siempre grande), 'sale' (se va a los dos segundos, como en su ejemplo) o 'no'.
+//     'grande' (siempre grande), 'sale' (se va a los dos segundos, como en su ejemplo) o 'no'. Se achica antes de que se encienda la
+//     primera. El tamaño y la altura se cambian a mano (r.tituloK y r.tituloY).
 //
 // El mismo dibujo va en dos lugares: la cancha (dibujarParejasCancha, 1920 × 1080, sobre un fondo oscuro) y el video sin fondo
 // (dibujarParejasVideo, transparente o magenta, en 4K, con su escala y su altura).
@@ -106,9 +108,9 @@ export async function prepararParejas(r) {
 
 // ---------- Los tiempos ----------
 export const PREVIA = 0.35; // si no arranca con el video, entra todo junto en estos segundos de antes
-const OLA = { de: 0.15, cada: 0.05, dura: 0.45 }; // el saltito del comienzo, de la primera a la última
-const TITULO = { queda: 2, dura: 0.5 }; // cuánto queda grande y lo que tarda en achicarse (o en irse)
-const ELIGE = 0.42, SE_ENCIENDE = 0.3, ANTES = 0.35, DESPUES = 0.7;
+const OLA = { de: 0, cada: 0.02, dura: 0.35 }; // el saltito del comienzo, de la primera a la última
+const TITULO = { queda: 2, dura: 0.35 }; // cuánto queda grande, como mucho, y lo que tarda en achicarse (o en irse)
+const ELIGE = 0.42, SE_ENCIENDE = 0.45, ANTES = 0.35, DESPUES = 0.7;
 export const PRIMERA = 0.8; // lo menos entre que está todo puesto y la primera respuesta
 export const ENTRE = 0.5; // y entre una respuesta y la siguiente
 const REPASO = { cada: 0.07, dura: 0.45 };
@@ -122,17 +124,24 @@ export function tiemposParejas(r, marcas = r.aciertos) {
     const e0 = r.entra ?? 0, out = [], A = marcadas(r, marcas);
     const cuando = (a, m) => {
         const antes = out.at(-1)?.m, piso = (antes ?? e0) + 0.05;
-        const solo = antes === undefined ? e0 + (r.titulo === 'chico' || r.titulo === 'sale' ? TITULO.queda + 0.3 : 1.2) : antes + DESPUES;
+        // La primera, sola: enseguida, o un ratito antes de la respuesta si el video arranca mucho antes.
+        const solo = antes === undefined ? Math.max(e0 + 0.6, m < Infinity ? m - 2.2 : 0) : antes + DESPUES;
         return Math.max(piso, Math.min(finito(a?.aparece) ? a.aparece : solo, m - (finito(a?.aparece) ? 0.1 : ANTES)));
     };
     for (const a of A) out.push({ k: a.k, de: cuando(a, a.momento), m: a.momento, a });
     if (!finito(r.fin)) {
         const ya = new Set(A.map((a) => a.k)), abierta = (marcas ?? []).find((a) => !finito(a.momento) && !ya.has(a.k));
         const k = abierta?.k ?? ordenDe(cuantas(r), r.orden).find((i) => !ya.has(i)) ?? -1;
-        if (k >= 0 && k < cuantas(r)) out.push({ k, de: cuando(abierta, Infinity), m: Infinity, a: null });
+        // `espera`: al cargar un video, la primera no se enciende hasta que se marca.
+        if (k >= 0 && k < cuantas(r) && !(abierta?.espera && !finito(abierta.aparece))) out.push({ k, de: cuando(abierta, Infinity), m: Infinity, a: null });
     }
     return out;
 }
+// Cuándo se achica el título: a los dos segundos o, si la primera se enciende antes, justo antes de eso.
+const achicaEn = (r, marcas) => {
+    const e0 = r.entra ?? 0, de = tiemposParejas(r, marcas)[0]?.de ?? Infinity;
+    return Math.max(e0 + 0.2, Math.min(e0 + TITULO.queda, de - 0.25));
+};
 // Las respuestas con sus momentos de verdad: después de que está todo puesto y sin pisarse.
 export function conMomentos(r, marcas) {
     let piso = (r.entra ?? 0) + PRIMERA;
@@ -202,15 +211,29 @@ function escudo(c, src, x, y, k, gris, alfa) {
     if (gris < 1) poner(e.color, alfa);
     poner(e.gris, alfa * gris);
 }
-function titulo(c, t, r, arriba, lugares) {
-    const modo = r.titulo ?? 'chico', q = modo === 'grande' ? 0 : frena(tramo(t, (r.entra ?? 0) + TITULO.queda, TITULO.dura));
+// Los límites de lo que se le cambia a mano al título: el tamaño (1: como viene) y cuánto se corre para arriba.
+export const TITULO_A_MANO = { tituloK: { min: 0.5, max: 1.5 }, tituloY: { min: -100, max: 500 } };
+const entreTitulo = (k, x, normal) => (Number.isFinite(x) ? Math.max(TITULO_A_MANO[k].min, Math.min(TITULO_A_MANO[k].max, x)) : normal);
+// Dónde va: pegado al primer renglón (los elegidos crecen, y no lo tapan). q: 0, grande; 1, chico.
+function dondeTitulo(r, arriba, lugares, q) {
+    const tam = lugares[0]?.[2] ?? 1, k = entreTitulo('tituloK', r.tituloK, 1), chico = 1 - 0.46 * q;
+    return { y: arriba - 100 * tam - 60 * k * chico - entreTitulo('tituloY', r.tituloY, 0), k, chico };
+}
+// Lo que ocupa en la vista previa (de 0 a 1), para agarrarlo: { y, alto }.
+export function tituloEn(r) {
+    if (r.titulo === 'no') return null;
+    const { lugares, arriba } = reparto(cuantas(r)), { y, k, chico } = dondeTitulo(r, arriba, lugares, r.titulo === 'chico' ? 1 : 0);
+    return { y: (y - (CENTRO - 75)) / VISTA_PAREJAS.alto + 0.5, alto: (100 * k * chico) / VISTA_PAREJAS.alto };
+}
+function titulo(c, t, r, arriba, lugares, marcas) {
+    const modo = r.titulo ?? 'chico', q = modo === 'grande' || modo === 'no' ? 0 : frena(tramo(t, modo === 'sale' ? (r.entra ?? 0) + TITULO.queda : achicaEn(r, marcas), TITULO.dura));
     if (modo === 'no' || (modo === 'sale' && q >= 1)) return;
-    const texto = String(r.texto || TEXTO).toLocaleUpperCase('es'), achica = modo === 'chico' ? 0.46 * q : 0;
+    const texto = String(r.texto || TEXTO).toLocaleUpperCase('es'), { y, k, chico } = dondeTitulo(r, arriba, lugares, modo === 'chico' ? q : 0);
     c.save();
     c.font = LETRA;
-    const tam = Math.min(92, (960 / Math.max(1, c.measureText(texto).width)) * 100) * (1 - achica);
+    const ancho = Math.max(1, c.measureText(texto).width), tam = Math.min(Math.min(92, (960 / ancho) * 100) * k * chico, (1050 / ancho) * 100);
     if (modo === 'sale') c.globalAlpha *= 1 - q;
-    c.translate(ANCHO / 2, arriba - 212 - (lugares[0]?.[2] > 1 ? 22 : 0) + (modo === 'chico' ? 60 * q : 0));
+    c.translate(ANCHO / 2, y);
     c.transform(1, 0, -0.16, 1, 0, 0);
     c.scale(tam / 100, tam / 100);
     c.textAlign = 'center';
@@ -234,7 +257,7 @@ function escena(c, t, r, marcas) {
         c.scale(s, s);
         c.translate(-ANCHO / 2, -CENTRO);
     }
-    titulo(c, t, r, arriba, lugares);
+    titulo(c, t, r, arriba, lugares, marcas);
     const T = new Map(tiemposParejas(r, marcas).map((x) => [x.k, x])), cierra = finito(r.fin) ? r.fin : Infinity;
     let orden = 0;
     const turno = r.parejas.map((_, k) => (T.get(k)?.a ? orden++ : 0));
