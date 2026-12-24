@@ -818,6 +818,12 @@ sonido» y con el video ya armado, «Bajar solo los efectos» (en el celular, «
 arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, el principio elegido y el volumen de los efectos; con
 «Sin efectos», para que el video salga solo con la voz, van al 100 % (`soloLosEfectos`, en `js/camara-pantalla.js`).
 
+- **Lo que cuida el armado** (PF, 24/12/2026): la pantalla queda prendida mientras arma, y si se sale un momento se vuelve a
+  pedir al volver (`mantenerDespierto`, en `js/limpio.js`). Si el celular cierra la página en el medio (en el iPhone, cuando
+  el 4K no entra en la memoria) no hay error que atajar: queda anotado en `pfc:camara:armando` y, al volver a entrar, se
+  avisa y se ofrece «Armarlo en 1080», que no cambia lo elegido para los próximos. El mismo botón sale si el 4K falla con
+  un error. Y el cursor vuelve al segundo donde estaba (`pfc:camara:cursor`) al recargar o al volver a entrar con el mismo video.
+
 ## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
 
 En «El video», al final de la ronda, se elige el formato: **Transparente** (para CapCut de la Mac: cada cuadro en PNG
@@ -1104,6 +1110,9 @@ repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en lo
 4K con su fondo y el transparente), y en falta con las cuatro transiciones. Dice cuántos cuadros dan idénticos y en qué
 segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
 
+Las demás pruebas (cada pantalla y cada juego, de punta a punta, con Playwright) están en `pruebas/`: ver
+`pruebas/LEEME.md`. No son parte de la app ni entran en la lista para andar sin señal.
+
 ## Cargar video en todos los juegos
 
 «Solo el sonido» (PF, 21/12/2026), en Cargar video y en la pantalla del video de los formatos de categorías: sin la
@@ -1185,6 +1194,14 @@ siguen guardando y leyendo como data URL; las que estaban como texto se leen igu
 
 Mientras se arma el video, abajo de la barra dice cuánto va y cuánto falta («45 % · faltan unos 2 minutos»),
 calculado por lo que tardó hasta ahora (PF, 17/12/2026).
+
+## Reportar un problema
+
+`#/reporte` (`js/reporte.js`; PF, 24/12/2026: de viaje sin la compu, si algo falla en el iPhone no hay cómo ver qué pasó). La
+app anota sola los errores del navegador, lo que avisa por la consola y las últimas pantallas por las que se pasó
+(`pfc:reporte:errores`, los últimos 20, y `pfc:reporte:pasos`, las últimas 12). La pantalla muestra todo junto, con la
+versión, el equipo y el espacio usado, y se copia o se envía para pegarlo en el chat. No sale del equipo. Se llega desde el
+inicio, en «Para la edición». El archivo se carga primero en `js/app.js`, así anota también lo que falle al cargar los demás.
 
 ## Papelera
 

@@ -11,6 +11,7 @@
 //   Rondas guardadas: #/rondas · #/rondas/<id> (marcar y armar el video limpio) · #/rondas/<id>/camara (sobre la cámara)
 //   Taller de gráficas: #/taller (la biblioteca) · #/taller/subir · #/taller/ajustar · #/taller/tanda (ver js/taller.js)
 
+import { pantallaReporte } from './reporte.js'; // primero: anota los errores, también los de cargar lo que sigue
 import './nitidez.js'; // las imágenes chiquitas, sin serrucho
 import './sombras.js'; // antes que nada se dibuje: en el iPhone arregla las sombras a medio borrar
 import { PLANTELES } from './planteles.js';
@@ -654,6 +655,11 @@ function ir() {
     if (partes[0] === 'papelera') {
         salirDelJuego();
         return pantallaPapelera(app);
+    }
+    // Reportar un problema (js/reporte.js): lo que la app anotó, para copiarlo.
+    if (partes[0] === 'reporte') {
+        salirDelJuego();
+        return pantallaReporte(app);
     }
     if (partes[0] !== 'svsq') return inicio();
     if (!partes[1]) return clubes();

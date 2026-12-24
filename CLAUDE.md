@@ -75,6 +75,8 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   transiciones). Tiene que dar «Exportación idéntica a HEAD», salvo que el cambio sea justamente a la gráfica: entonces
   tienen que cambiar solo los formatos y momentos tocados, y se dice cuáles. Las rondas, una de cada juego, guardadas
   con «Guardar en Archivos» (si no hay, se juegan con Playwright y se guardan así). Corre `git worktree`: solo en la nube.
+- **Las pruebas de siempre** están en `pruebas/` (ver `pruebas/LEEME.md`): `bash pruebas/preparar.sh` las deja en `/tmp`, donde
+  esperan estar. Una prueba nueva o corregida se guarda ahí también, en el mismo commit.
 - **El md5 de cada archivo**, medido después de escribirlo.
 - Cada número que se le dice a PF sale de un script, no de memoria.
 

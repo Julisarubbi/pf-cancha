@@ -1,0 +1,52 @@
+# Las pruebas de PF Cancha
+
+Son las pruebas que se corren antes de subir cada cambio (ver «Antes de dar algo por terminado», en `CLAUDE.md`). Hasta el
+24/12/2026 vivían solo en la máquina de trabajo de Claude, que se borra sola con el tiempo: acá quedan guardadas.
+
+No son parte de la app: no entran en la lista para andar sin señal y nadie las abre desde PF Cancha.
+
+## Cómo están guardadas
+
+Cada prueba es un archivo de Playwright que abre la app en un navegador y comprueba cosas. Tienen escritas las carpetas de
+`/tmp` donde se corren, así que acá están con esa misma forma, en `pruebas/tmp/`:
+
+| Carpeta | Qué prueba |
+|---|---|
+| `tmp/v5/t/` | La pantalla de cortes (el video de la cámara): cortes, zoom, subtítulos, cartel LED, nombres, lo que queda al recargar. |
+| `tmp/f343/` | Todos los juegos en Rondas, los juegos nuevos, deshacer, las pantallas de cada tamaño y las fotos del taller. |
+| `tmp/v11/` | «¿Quién es más grande?»: el juego entero, cargar video, el respaldo y el video final. |
+| `tmp/v12/` | Los subtítulos generales, en todos los juegos. |
+| `tmp/v13/` | La velocidad 1,5x y 2x. |
+| `tmp/v15/` | «5, 4, 3, 2, 1»: el juego entero, el taller, las medidas y el video final. |
+| `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
+| `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
+
+## Cómo se corren
+
+1. `bash pruebas/preparar.sh`: copia todo a `/tmp` y arma el video de prueba (`/tmp/vert.mp4`, con ffmpeg).
+2. Dos servidores: uno en el repo (puerto 8791) y otro en una copia con el cambio a probar (puertos 8770 y 8793):
+   `python3 -m http.server 8791`.
+3. `bash /tmp/v7/corre3.sh`, o una sola: `PU=8770 node /tmp/v5/t/led.mjs`.
+
+Hace falta Playwright con Chromium. Las pruebas lo buscan en `/home/claude/.npm-global/lib/node_modules/playwright/index.mjs`.
+
+## Lo que no está acá
+
+El repo es público, así que no se sube nada con gente de verdad:
+
+- `/tmp/cam/dc.mp4` y `/tmp/v5/dc709.mp4`: 24 segundos de una grabación real de PF con un hincha. Los usan casi todas las
+  pruebas de la pantalla de cortes. Si se pierden, sirve cualquier video vertical de unos 25 segundos con alguien hablando;
+  puede hacer falta ajustar los números que esperan las pruebas de subtítulos.
+- `/tmp/cam/demo.s16`, `/tmp/cam/camara.mov`, `/tmp/v5/vert60.mp4` y `/tmp/v6/ef4.wav`: sonido y videos de prueba que no se
+  comprobó de dónde salieron.
+- El audio de las rondas de muestra: una trae la voz de un hincha. Para comparar la exportación no hace falta.
+
+## Dos que fallan siempre, y no son de la app
+
+- `version.mjs`, en «es la publicada»: compara con la versión que está en internet.
+- `sup-pantallas.mjs`, en «un solo botón»: quedó vieja.
+
+## Al tocar un video en una prueba
+
+Mover el video y mirar la pantalla enseguida falla en una máquina lenta: el video todavía no llegó. Se espera a que llegue
+(`seeked`) y a que se dibuje, como hace `a()` en `tmp/v5/t/led.mjs` (corregido el 24/12/2026: fallaba dos de cada tres).

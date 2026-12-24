@@ -67,6 +67,15 @@ const VOLUMEN_MAX = 2; // el doble de como se grabó
 const CLAVE_TABLERO = 'pfc:camara:tablero', CLAVE_TEXTO = 'pfc:camara:texto'; // el del texto: { tam, y, frases: { <juego>: [...] } }
 const NOMBRES = { abierto: 'Abierto', cerca: 'Cerca' };
 const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_RAYA = 'pfc:camara:linea', CLAVE_COSTADOS = 'pfc:camara:costados', CLAVE_LOGO = 'pfc:camara:logo', CLAVE_VOLUMEN = 'pfc:camara:volumen', CLAVE_COLOR = 'pfc:camara:color', CLAVE_CALIDAD = 'pfc:camara:calidad';
+// Qué se estaba armando (por si el celular cerró la página en el medio) y dónde quedó el cursor de cada ronda (para volver ahí al recargar).
+const CLAVE_ARMANDO = 'pfc:camara:armando', CLAVE_CURSOR = 'pfc:camara:cursor';
+const borrarClave = (clave) => {
+    try {
+        localStorage.removeItem(clave);
+    } catch {
+        /* no se puede tocar lo guardado: no pasa nada */
+    }
+};
 const leerClave = (clave) => {
     try {
         return JSON.parse(localStorage.getItem(clave) ?? 'null');
@@ -86,6 +95,8 @@ let s = null;
 
 export function salirDeCamara() {
     if (!s) return;
+    recordarCursor();
+    if (s.armando) borrarClave(CLAVE_ARMANDO); // se fue a propósito: no es que se cortó
     s.cortado = true; // si estaba armando, se corta
     cancelAnimationFrame(s.vuelta);
     clearTimeout(s.guardarLuego);
@@ -263,7 +274,11 @@ async function elegir(archivo) {
     if (sigue && antes.gancho?.hasta <= s.dura + 0.01) s.gancho = antes.gancho;
     if (!sigue) Object.assign(s, { sub: null, guardados: [], frasesPuestas: [] }); // es otro video: la frase del comienzo queda escrita y se reparte de nuevo
     if (!s.sub && s.frase) repartirFrase();
-    irA(sigue ? primera() : 0);
+    irA(dondeEstaba() ?? (sigue ? primera() : 0));
+    // Si la última vez el armado en 4K no terminó (el celular cerró la página), se avisa: en el celular, en «Más», que es donde se ve.
+    const cortado = leerClave(CLAVE_ARMANDO);
+    s.seCorto = cortado?.id === s.id && cortado.calidad === '4k';
+    if (s.seCorto) irASolapa('mas');
     pintarPanel();
     try {
         s.camara = await abrirCamara(archivo);
@@ -399,7 +414,7 @@ async function ubicar({ parte = false } = {}) {
     if (parte && s.frase && (!s.sub || s.sub.sola)) repartirFrase();
     ponerFrasesDelJuego();
     guardarLuego();
-    irA(primera());
+    irA(dondeEstaba() ?? primera());
     pintarPanel();
 }
 
@@ -725,7 +740,8 @@ ${s.hecho.forma === 'directo' ? '<p class="ronda-nota">¿Los colores de la cáma
     ${s.audio && s.como !== 'solo' ? '<button class="ronda-texto" data-cam="ubicar">Ubicarla de nuevo con el sonido</button>' : ''}` : '', clase === 'mal');
     const urge = clase === 'mal' || !conLugar, corrido = corridoLineas();
     caja.innerHTML = `
-${s.error ? `<p class="ronda-nota rojo cam-falla">${esc(s.error)}</p>` : ''}
+${s.error ? `<p class="ronda-nota rojo cam-falla">${esc(s.error)}</p>${s.calidad === '4k' && s.error4k ? '<button class="ronda-chico cam-en-1080" data-cam="armar-1080">Armarlo en 1080</button>' : ''}` : ''}
+${!s.error && s.seCorto ? `<div class="cam-falla cam-se-corto"><p class="ronda-nota rojo">La última vez, el armado en 4K no llegó a terminar. Suele pasar cuando el celular se queda sin memoria: cerrá las otras apps y probá de nuevo, o armalo en 1080.</p><div class="ronda-botones"><button class="ronda-chico" data-cam="armar-1080">Armarlo en 1080</button><button class="ronda-texto" data-cam="olvidar-corte">Ya está, no avisar más</button></div></div>` : ''}
 ${urge ? ubicar : ''}
 <div class="cam-bloque" id="cam-pedazo" data-en="camara"></div>
 <div class="cam-bloque" data-en="grafica">
@@ -2552,8 +2568,14 @@ const guardarYa = () => {
     clearTimeout(s.guardarLuego);
     guardar(true);
 };
-addEventListener('pagehide', guardarYa);
-document.addEventListener('visibilitychange', () => document.hidden && guardarYa());
+// Y dónde quedó el cursor, para volver ahí con el mismo video (PF, 24/12/2026: al recargar, que no arranque de nuevo desde el principio).
+function dondeEstaba() {
+    const dejado = leerClave(CLAVE_CURSOR);
+    return dejado?.id === s.id && dejado.peso === s.archivo?.size && Number.isFinite(dejado.t) ? entre(dejado.t, 0, Math.max(0, s.dura - 0.05)) : null;
+}
+const recordarCursor = () => s?.archivo && s.dura && !s.armando && guardarClave(CLAVE_CURSOR, { id: s.id, peso: s.archivo.size, t: s.t });
+addEventListener('pagehide', () => (guardarYa(), recordarCursor()));
+document.addEventListener('visibilitychange', () => document.hidden && (guardarYa(), recordarCursor()));
 // Los del comienzo van donde siempre, así una ronda de antes se lee igual; los demás, aparte.
 function losTextos() {
     const B = losBloques().filter((b) => b.sub), primero = B.find((b) => b.id === null), otros = B.filter((b) => b.id !== null);
@@ -2751,6 +2773,13 @@ function tocar(e) {
     }
     if (d.cam === 'sin-gancho') return sinGancho();
     if (d.cam === 'armar') return void armar();
+    // Sin tocar lo elegido para las próximas: solo este video sale en 1080.
+    if (d.cam === 'armar-1080') return (s.calidad = '1080'), void armar();
+    if (d.cam === 'olvidar-corte') {
+        s.seCorto = false;
+        borrarClave(CLAVE_ARMANDO);
+        return pintarPanel();
+    }
     if (d.cam === 'otro-camino') return void armar({ otroCamino: true });
     if (d.cam === 'cancelar') return void (s.cancelar = true);
     if (d.cam === 'cambiar') return volverAAjustar();
@@ -2910,7 +2939,10 @@ async function armar({ otroCamino = false } = {}) {
     const yo = s, { ronda: r, juego } = s;
     if (s.hecho) volverAAjustar();
     s.video.pause();
-    Object.assign(s, { armando: true, cancelar: false, avance: 0, falta: null, empezo: performance.now(), error: '' });
+    Object.assign(s, { armando: true, cancelar: false, avance: 0, falta: null, empezo: performance.now(), error: '', error4k: false, seCorto: false });
+    // Si el celular cierra la página en el medio (en el iPhone, cuando el 4K no entra en la memoria), no hay error que atajar: queda
+    // anotado que se estaba armando, y al volver a entrar se avisa y se ofrece el 1080.
+    guardarClave(CLAVE_ARMANDO, { id: s.id, calidad: s.calidad, hora: Date.now() });
     document.getElementById('cam-caja').classList.add('armando');
     pintarPanel();
     try {
@@ -2941,7 +2973,7 @@ async function armar({ otroCamino = false } = {}) {
                 if (barra) barra.style.width = `${Math.round(x * 100)}%`;
                 if (texto) texto.textContent = textoFalta(yo);
             }
-        });
+        }).finally(() => borrarClave(CLAVE_ARMANDO));
         if (s !== yo) return;
         s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}` };
         r.video = true;
@@ -2951,12 +2983,14 @@ async function armar({ otroCamino = false } = {}) {
         const v = Object.assign(document.createElement('video'), { id: 'cam-hecho', controls: true, playsInline: true, preload: 'auto', src: s.urlHecho });
         document.getElementById('cam-caja').append(v);
     } catch (e) {
+        borrarClave(CLAVE_ARMANDO);
         if (s !== yo) return;
         if (e?.codigo !== MOTIVO.CANCELADO) {
             console.warn('No se pudo armar el video con la cámara.', e);
             s.error = e?.codigo === MOTIVO.NO_PUEDE && s.calidad === '4k'
-                ? 'Este equipo no pudo armarlo en 4K. Cerrá otras apps y probá de nuevo, o elegí 1080.'
+                ? 'Este equipo no pudo armarlo en 4K. Cerrá otras apps y probá de nuevo, o armalo en 1080.'
                 : 'No se pudo armar el video. Cerrá otras apps, fijate que haya lugar y probá de nuevo.';
+            s.error4k = s.calidad === '4k';
         }
     }
     s.armando = false;

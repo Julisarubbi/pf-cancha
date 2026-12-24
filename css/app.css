@@ -3212,3 +3212,12 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
     .cuenta-otros { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); }
     .cuenta-otros .cat-categoria { min-height: 40px; font-size: 16px; gap: 2px; }
 }
+
+/* ---------- Reportar un problema (PF, 24/12/2026) ---------- */
+.reporte-botones { display: flex; gap: 10px; margin: 16px 0 8px; }
+.reporte-botones .boton { flex: 1; margin: 0; }
+.reporte-texto { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 14px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; color: var(--suave); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow: auto; resize: vertical; }
+/* El armado en 4K que no terminó: el aviso y el botón del 1080. */
+.cam-se-corto { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--va); border-radius: 12px; }
+.cam-se-corto .ronda-nota { margin: 0 0 8px; }
+.cam-en-1080 { margin: 0 0 10px; }

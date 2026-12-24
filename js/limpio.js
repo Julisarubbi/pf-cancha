@@ -722,13 +722,28 @@ async function grabarEnTiempoReal({ lienzo, dibujar, duracion, audio, nombre, al
     return new File(partes, `${nombre}.${mp4 ? 'mp4' : 'webm'}`, { type: mp4 ? 'video/mp4' : 'video/webm' });
 }
 
-// Que la pantalla no se apague mientras se arma el video (si el celular lo permite).
+// Que la pantalla no se apague mientras se arma el video (si el celular lo permite). El celular suelta el permiso solo cuando se sale de
+// la pantalla un momento (llega un aviso, se mira otra app): al volver se pide de nuevo, hasta que se termina (`release`).
 export async function mantenerDespierto() {
-    try {
-        return await navigator.wakeLock?.request('screen');
-    } catch {
-        return null;
-    }
+    if (!navigator.wakeLock) return null;
+    let traba = null, hace = true;
+    const pedir = async () => {
+        try {
+            traba = await navigator.wakeLock.request('screen');
+        } catch {
+            traba = null;
+        }
+    };
+    const alVolver = () => hace && document.visibilityState === 'visible' && pedir();
+    document.addEventListener('visibilitychange', alVolver);
+    await pedir();
+    return {
+        release: async () => {
+            hace = false;
+            document.removeEventListener('visibilitychange', alVolver);
+            await traba?.release?.().catch(() => {});
+        }
+    };
 }
 
 // ---------- Para dibujar ----------

@@ -205,6 +205,7 @@ export function htmlInicio() {
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/respaldo"><span><b>Respaldo</b><small>Para guardar todo o pasarlo de la compu al celular</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/papelera"><span><b>Papelera</b><small>Lo que borraste, por 30 días: lo podés recuperar</small></span>${seguir}</a>
+  <a class="enlace-pistas" href="#/reporte"><span><b>Reportar un problema</b><small>Si algo falló: copiás lo que la app anotó y lo pegás en el chat</small></span>${seguir}</a>
   </div></div>
   <p class="nota" id="sin-senal"></p>
 </section>`;

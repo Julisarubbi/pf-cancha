@@ -1,0 +1,8 @@
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const B='http://localhost:8791/index.html',b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('MAL',q,JSON.stringify(d)));};
+for(const [W,H] of [[1152,560],[393,759]]){const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H}})).newPage(),w=(n)=>p.waitForTimeout(n);p.on('pageerror',e=>ok('error',false,e.stack));
+await p.goto(B+'#/categorias/clubes');await p.waitForSelector('[data-escudo]');for(const n of (await p.$$eval('[data-escudo]',x=>x.map(y=>y.dataset.escudo))).slice(0,3))await p.click(`[data-escudo="${n}"]`);
+await p.setInputFiles('#cat-archivo','/tmp/vert.mp4');await p.waitForFunction(()=>document.querySelector('video')?.readyState>=2,null,{timeout:20000});await w(1500);
+const bt='[data-accion="velocidad"]',mide=()=>p.evaluate(async()=>{const v=document.querySelector('video'),a=v.currentTime,t=performance.now();await new Promise(r=>setTimeout(r,1500));return (v.currentTime-a)/((performance.now()-t)/1000);});
+await p.click(bt);await p.click(bt);await p.click('#cat-play');await w(400);let r=await mide();ok(W+' 2x',await p.locator(bt).innerText()==='2x'&&Math.abs(r-2)<.35,r);if(W>1000){await p.keyboard.press('v');await w(300);r=await mide();ok('V vuelve a 1x',Math.abs(r-1)<.2,r);}await p.click('#cat-play');ok('entra',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/v13/cat-${W}.png`});await p.context().close();}
+console.log(`bien ${bien} · mal ${mal}`);await b.close();
