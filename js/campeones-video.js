@@ -4,6 +4,7 @@
 // aunque después cambie la lista.
 
 import { CAMPEONES } from './listas.js';
+import { quietoAsi } from './nitidez.js';
 import { cargarImagen, enGris, rebote } from './limpio.js';
 
 const W = 694;
@@ -21,7 +22,7 @@ export async function prepararTablero(items = CAMPEONES.items) {
     const faltan = [...new Set(items.map((x) => x.escudo))].filter((src) => !escudos.has(src));
     await Promise.all(faltan.map(async (src) => {
         const im = await cargarImagen(src);
-        escudos.set(src, { im, gris: enGris(im) });
+        escudos.set(src, { im, gris: quietoAsi(enGris(im)) });
     }));
     if (preparado) return preparado;
     try {

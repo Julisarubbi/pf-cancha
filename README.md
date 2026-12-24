@@ -30,6 +30,14 @@ queda?» con su plantel, la carrera con su estadio y sus primeras carreras, la t
 top con su lista); en el celular van una por fila, con la portada a la izquierda. En la compu, los de «Para la
 edición» van uno al lado del otro.
 
+**Las gráficas, nítidas** (PF, 23/12/2026: «que no pierda píxeles, que se lea bien»; `js/nitidez.js`). Achicar mucho una imagen de un solo
+golpe saltea puntos: en la barra de Mejor o peor, a los nombres les faltaban pedazos. Ahora se achica de a mitades, en todos los juegos, y
+en esa barra cada gráfica se arma a su medida justa, con el nombre escrito a ese tamaño (`conSuNombre`, con `justo`).
+
+**La barra de Mejor o peor arranca grande** (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»). Ocupa
+siempre todo el ancho y mide de entrada lo que antes medía recién al final (`ALTO_MEJOR`, en `js/escala-video.js`); los primeros equipos van
+más grandes y pasan a dos filas desde el cuarto. Con muchísimos baja un poco, para que se sigan leyendo. Más grande o más chico sigue igual.
+
 **Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
 del círculo se centra por su peso (`corrimientoDe`, como mucho un 6 % de su alto); los rivales, con su cuadrado tal cual.
@@ -579,7 +587,7 @@ Los pasos van en pestañas (PF, 22/12/2026), iguales en todos los juegos; cada u
 
 Las marcas arrancan 0,8 s antes de cada toque. El micrófono anda solo mientras se está en la pantalla del juego: se
 prende al tocar «A jugar» y se apaga al salir, una vez guardada la última ronda. ARMAR VIDEO saca
-`limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 1920 × 1080 a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
+`limpio-campeones-<fecha>-<hora>.mp4`, el tablero en 4K (3840 × 2160; desde el 23/12/2026, todos los tableros salen al doble) a 60 cuadros por segundo, con cada escudo en su marca y, de audio, el del
 micrófono (para Sincronizar con la cámara en CapCut), y `…-efectos.wav`, la pista con cada «correcto» en su marca,
 desde el mismo segundo 0. «Guardar en Archivos» saca la ronda entera en un `.json`, que se vuelve a abrir desde
 «Rondas guardadas» (por ejemplo, en otro celular). Las rondas van en IndexedDB, no en localStorage, por el audio.
@@ -684,8 +692,9 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    otro (o al final, si es uno solo). **Volver a partirla sola** lo deja como al principio.
 9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
-10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en su calidad (4K si grabó en 4K, o 1080), con más
-   peso si la cámara grabó con más.
+10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en 4K, aunque la cámara haya grabado en 1080: así la gráfica
+   sale en la mayor resolución (PF, 23/12/2026: «la gráfica tiene que salir en la mayor resolución posible… en todas las rondas»). En
+   Más se puede elegir 1080, que pesa menos, y queda así para la próxima (`pfc:camara:calidad`). Con más peso si la cámara grabó con más.
 
 **Cómo está ordenada. En la compu** (PF, 23/12/2026: «más grande la línea de tiempo… darle más espacio a lo que es la edición»,
 «está todo medio confuso, muy amontonado»): el video a la izquierda, de arriba a abajo; al lado, en todo el ancho, la línea de

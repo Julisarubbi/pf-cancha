@@ -2498,7 +2498,8 @@ ${m.error ? `<p class="ronda-nota rojo">${esc(m.error)}</p>${m.ofrecer1080 ? '<b
 const puertaCamara = () => `<a class="ronda-camara" href="#/rondas/${encodeURIComponent(m.id)}/camara"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg><span><b>Con el video de la cámara</b><small>La gráfica ya puesta encima: mirá cómo queda y sacá el video terminado, sin CapCut.</small></span></a>`;
 
 // ---------- El video ----------
-// Los formatos con fondo magenta salen en 4K (juego.salida), en un lienzo aparte (la vista previa es chica). Si el equipo
+// Todos salen en 4K (PF, 23/12/2026: «la gráfica tiene que salir en la mayor resolución posible… en todos los juegos»), en un lienzo
+// aparte: los de fondo magenta, en juego.salida; los tableros, al doble de su tamaño. Si el equipo
 // no puede, avisa y ofrece «Armar en 1080 igual»: nunca baja solo (puede convenir liberar espacio o pasar a la compu).
 // Cada cuadro lo dibuja el juego sin fondo ({ recorte: true }) y el fondo va en bloques de 2 × 2, magenta o verde según
 // los colores de la gráfica (conFondoEnBloques y elegirFondo, en motor-magenta.js).
@@ -2518,7 +2519,8 @@ async function armarVideo({ en1080 = false } = {}) {
     m.ofrecer1080 = false;
     const png = formatoDe(juego) === 'png';
     m.formatoArmando = png ? 'png' : 'magenta';
-    const tam = png ? juego.transparente : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : null;
+    const tam = png ? juego.transparente : juego.salida ? (en1080 ? { ancho: juego.salida.ancho / 2, alto: juego.salida.alto / 2 } : juego.salida) : en1080 ? null : { ancho: juego.ancho * 2, alto: juego.alto * 2 };
+    const tablero4k = !png && !juego.salida && tam; // los tableros (campeones, carrera, falta, el top…): al doble, con todo dibujado a esa medida
     const lienzo = tam ? Object.assign(document.createElement('canvas'), { width: tam.ancho, height: tam.alto }) : document.getElementById('ronda-tablero');
     // El tablero de la vista puede estar achicado (ver contextoDeVista): para armar el video vuelve a su tamaño entero,
     // y queda así mientras se arma (dibujarTodo no lo toca); al terminar, la vista se vuelve a achicar sola.
@@ -2527,13 +2529,14 @@ async function armarVideo({ en1080 = false } = {}) {
         lienzo.height = juego.alto;
         m.vista = null;
     }
-    m.tamano = png ? '1080 × 1920' : tam ? (en1080 ? '1080 × 1920' : '4K (2160 × 3840)') : '';
+    m.tamano = png ? '1080 × 1920' : tam ? (en1080 ? '1080 × 1920' : `4K (${tam.ancho} × ${tam.alto})`) : '';
     pintarSalida();
     const yo = m;
     try {
         await juegoDe(r).preparar(r);
         const recorte = (c, t) => juego.dibujar(c, t + inicio, r, r.aciertos, { recorte: true });
         const fondo = !png && juego.magenta && tam ? elegirFondo(recorte, dur) : null;
+        const grande = tablero4k && escalado(lienzo.getContext('2d'), 2, juego.ancho, juego.alto);
         const base = `limpio-${r.juego}-${sello(r.fecha)}${png ? '-transparente' : tam ? (en1080 ? '-1080' : '-4k') : ''}${fondo === 'verde' ? '-verde' : ''}`;
         // De audio, el del micrófono (o el del video de la cámara) desde donde arranca el video, para Sincronizar en
         // CapCut; si no hubo, los efectos.
@@ -2577,7 +2580,7 @@ async function armarVideo({ en1080 = false } = {}) {
             duracion: dur,
             audio,
             nombre: base,
-            dibujar: fondo ? (c, t) => conFondoEnBloques(c, FONDOS[fondo], (x) => recorte(x, t)) : (c, t) => juegoDe(r).dibujar(c, t + inicio, r),
+            dibujar: fondo ? (c, t) => conFondoEnBloques(c, FONDOS[fondo], (x) => recorte(x, t)) : (c, t) => juego.dibujar(grande || c, t + inicio, r),
             alAvanzar: avanzar
         });
         const efectos = await archivoDePista({ eventos }, { eventos, duracion: dur, nombre: `${base}-efectos.wav` });

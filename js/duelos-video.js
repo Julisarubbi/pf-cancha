@@ -35,6 +35,7 @@
 // terminó, si quedó un duelo sin elegir).
 
 import { MAGENTA } from './motor-magenta.js';
+import { quietoAsi } from './nitidez.js';
 import { aroLimpio, pintarDibujoAro, dibujoDeColores } from './dibujos-aro.js';
 
 // ---------- Las imágenes ----------
@@ -398,7 +399,7 @@ export function lienzoFlecha(f, abre) {
         lienzo.width = lienzo.height = 1;
         flechas.delete(vieja);
     }
-    flechas.set(clave, cv);
+    flechas.set(clave, quietoAsi(cv));
     return cv;
 }
 export function flecha(c, f, abre, x, y, { escala = 1, giro = 0, alfa = 1 } = {}) {

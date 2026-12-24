@@ -80,6 +80,11 @@ const BX0 = Math.round(ANCHO * 0.0424), BX1 = ANCHO - BX0; // los bordes de la p
 const ARRIBA = 1115; // dónde empieza la barra
 const LUGAR_MAX = 124; // lo más que mide el lugar de cada escudo
 const LUGAR_MIN = 97; // por debajo de esto, pasa a dos filas
+// «Mejor o peor» (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»): la barra arranca del alto que
+// antes tenía recién al final y mide siempre lo mismo de ancho, y los que ya fueron ocupan todo el lugar que hay. Con pocos van más grandes; pasan a dos filas
+// cuando así quedan igual o más grandes que en una.
+const ALTO_MEJOR = 240, ALTO_MEJOR_MIN = 168; // con muchísimos, baja: así los equipos se siguen leyendo
+const AIRE_MEJOR = 15;
 const HUECO = 13; // entre los escudos y el círculo
 const MINIMO_LADO = 2; // lugares de cada lado al arrancar
 const LETRA = 38; // MÁS CHICO / MÁS GRANDE
@@ -93,7 +98,7 @@ function punta(s, bh) {
     return Math.max(13, hueco + 13 - (s / 2 - s * 0.42));
 }
 // izq, der, igu: los índices de los items, en el orden en que llegaron. El último que llegó queda pegado al círculo.
-export function armar(izq, der, igu) {
+export function armar(izq, der, igu, mejor = false) {
     const nl = izq.length, nr = der.length, ne = igu.length;
     let filas = 1, cl = MINIMO_LADO, cr = MINIMO_LADO, s = LUGAR_MAX;
     for (filas of [1, 2]) {
@@ -106,9 +111,25 @@ export function armar(izq, der, igu) {
         }
         if (filas === 2 || s >= LUGAR_MIN) break;
     }
-    let bh, rb, eqw, cap, tot;
+    let bh, rb, eqw, cap, tot, altoBarra = 0;
+    if (mejor) {
+        const lugar = (f, alto) => {
+            const A = Math.ceil(nl / f), D = Math.ceil(nr / f), a = Math.max(D > 2 ? 1 : MINIMO_LADO, A), b = Math.max(A > 2 ? 1 : MINIMO_LADO, D); // con muchos de un lado, el otro cede lugar
+            const sobra = (z) => BX1 - BX0 - 2 * punta(z, alto) - alto * (1 + ne * 0.31) - 2 * HUECO - (a + b) * z;
+            let v = (alto - (f + 1) * AIRE_MEJOR) / f / 0.8;
+            while (v > 20 && sobra(v) < 0) v -= 0.5;
+            return { f, a, b, v, alto };
+        };
+        // Siempre del mismo alto; solo si los equipos quedan chicos (menos de 82 de ancho), baja hasta que se lean.
+        let asi = null;
+        for (let alto = ALTO_MEJOR; alto >= ALTO_MEJOR_MIN && !(asi?.v * 0.8 >= 82); alto -= 12) {
+            const una = lugar(1, alto), dos = lugar(2, alto), x = una.v > dos.v * 1.02 ? una : dos;
+            if (!asi || x.v > asi.v) asi = x;
+        }
+        ({ f: filas, a: cl, b: cr, v: s, alto: altoBarra } = asi);
+    }
     for (;;) {
-        bh = altoDe(filas, s);
+        bh = altoBarra || altoDe(filas, s);
         rb = bh / 2;
         eqw = rb * 0.62;
         cap = 2 * rb + ne * eqw;
@@ -116,7 +137,7 @@ export function armar(izq, der, igu) {
         if (tot + 2 * punta(s, bh) <= BX1 - BX0 || s < 20) break;
         s -= 0.5;
     }
-    const x = ANCHO / 2 - tot / 2, P = punta(s, bh), by = ARRIBA + bh / 2, g = aire(s), d = s * 0.8;
+    const x = ANCHO / 2 - tot / 2, P = punta(s, bh), by = ARRIBA + bh / 2, d = s * 0.8, g = mejor ? (bh - filas * d) / (filas + 1) : aire(s);
     const fy = (f) => by - bh / 2 + g + d / 2 + f * (d + g);
     const pos = new Map();
     // En una fila, el último que llegó va pegado al círculo y los demás se corren hacia afuera. En dos filas, cada uno
@@ -134,7 +155,7 @@ export function armar(izq, der, igu) {
     igDer.forEach((k, i) => pos.set(k, { x: cb + rb + (i + 0.5) * eqw - rb * 0.32, y: by, d: rb * 0.6 }));
     igIzq.forEach((k, i) => pos.set(k, { x: cb - rb - (i + 0.5) * eqw + rb * 0.32, y: by, d: rb * 0.6 }));
     ubicar(der, (j) => c0 + cap + HUECO + j * s + s / 2);
-    return { x0: x - P, x1: x + tot + P, by, bh, rb, cb, c0, cap, pos };
+    return { x0: mejor ? BX0 : x - P, x1: mejor ? BX1 : x + tot + P, by, bh, rb, cb, c0, cap, pos };
 }
 const mezcla = (a, b, p) => a + (b - a) * p;
 function entre(A, B, q) {
@@ -273,8 +294,9 @@ function dibujarPalabra(c, S, liso, texto, x, base, alinear) {
     });
 }
 // Un escudo encima de la barra (no toca el magenta): bordes suaves.
-function dibujarAdentro(c, S, im, x, y, f, optico = false) {
+function dibujarAdentro(c, S, im, x, y, f, optico = false, justa = false) {
     if (!im) return;
+    if (justa) return c.drawImage(im, Math.round(x * S - im.width / 2), Math.round(y * S - im.height / 2)); // ya está a su medida
     const s0 = Math.min(f / im.naturalWidth, f / im.naturalHeight);
     const w = im.naturalWidth * s0 * S, h = im.naturalHeight * s0 * S;
     // El del círculo, centrado por su peso: un escudo ancho arriba y en punta abajo (Ecuador) se ve subido aunque su
@@ -326,7 +348,8 @@ export async function prepararEscala(r) {
 // ---------- Dibujar ----------
 // «Mejor o peor», las armadas en PF Cancha (it.placa): con el nombre abajo, más grande en proporción cuando están chiquitas en
 // la barra (js/grafica-nombre.js). `k` agranda el lugar: la imagen trae aire alrededor del círculo. Las demás van tal cual.
-const gr = (it, modo) => conSuNombre(imagen(it?.src), it ?? {}, modo);
+// `justo`: el círculo quieto va a medir eso, en píxeles: se arma a esa medida.
+const gr = (it, modo, justo = 0) => conSuNombre(imagen(it?.src), it ?? {}, modo, justo);
 const ENTRA = 13; // cuadros: el rival entra seco, de derecha a izquierda (como en los videos de PF)
 const lado = (cat) => (cat === 0 ? 'der' : cat === 2 ? 'izq' : 'igu');
 // Cómo está la barra en el segundo t: con los que ya llegaron (A) y con los que vienen volando (B), y entre una y otra.
@@ -342,9 +365,9 @@ function barraEn(t, r, marcas) {
         if (q < 1) vuelan.push({ k, q });
         else quietos[lado(a.cat)].push(k);
     });
-    const B = armar(todos.izq, todos.der, todos.igu);
+    const mejor = r.estilo === 'mejor', B = armar(todos.izq, todos.der, todos.igu, mejor);
     if (!vuelan.length) return { L: B, A: B, B, vuelan };
-    const A = armar(quietos.izq, quietos.der, quietos.igu);
+    const A = armar(quietos.izq, quietos.der, quietos.igu, mejor);
     return { L: entre(A, B, Math.min(...vuelan.map((v) => v.q))), A, B, vuelan };
 }
 
@@ -373,19 +396,20 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
     const tonos = tonosDe(r);
     const palabras = palabrasDe(r);
     const { L, A, B, vuelan } = barraEn(t, r, marcas);
+    const quieta = !vuelan.length; // la barra no se está acomodando
     dibujarBarra(c, S, liso, L, tonos);
     const base = L.by - L.bh / 2 - 13;
     dibujarPalabra(c, S, liso, palabras[2], L.x0 + 24, base, 'left');
     dibujarPalabra(c, S, liso, palabras[0], L.x1 - 24, base, 'right');
     const volando = new Set(vuelan.map((v) => v.k));
     for (const [k, p] of L.pos) if (!volando.has(k)) {
-        const g = gr(r.items[k], 'barra');
-        dibujarAdentro(c, S, g.im, p.x, p.y, p.d * g.k);
+        const g = gr(r.items[k], 'barra', quieta ? p.d * S : 0);
+        dibujarAdentro(c, S, g.im, p.x, p.y, p.d * g.k, false, quieta && g.k !== 1);
     }
-    const medio = gr(r.propio, 'centro');
+    const medio = gr(r.propio, 'centro', quieta ? L.rb * 2 * EN_EL_MEDIO * S : 0);
     // Un escudo deja aire alrededor; una gráfica con su nombre llena el círculo: queda un borde blanco parejo (PF, 23/12/2026: con
     // más aire, el nombre se salía por los costados y parecía corrida).
-    dibujarAdentro(c, S, medio.im, L.cb, L.by, L.rb * (medio.k === 1 ? 1.5 : 2 * EN_EL_MEDIO) * medio.k, medio.k === 1);
+    dibujarAdentro(c, S, medio.im, L.cb, L.by, L.rb * (medio.k === 1 ? 1.5 : 2 * EN_EL_MEDIO) * medio.k, medio.k === 1, quieta && medio.k !== 1);
     // El rival de turno, abajo de la barra: entra de derecha a izquierda y espera la respuesta.
     const ti = tiempos(r);
     const yc = debajo(L);
@@ -395,7 +419,7 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
         if (!Number.isFinite(ti.entra[k]) || t < ti.entra[k]) return;
         const f = (t - ti.entra[k]) * 60;
         const p = k === 0 ? suave(tramo(f, 0, T.mover * ti.ritmos[k])) : frena(tramo(f, 0, ENTRA * ti.ritmos[k]));
-        const g = gr(it, 'grande');
+        const g = gr(it, 'grande', GR * S);
         dibujarSuelto(c, S, g.im, E.derecha + (CX - E.derecha) * p, yc, GR * g.k, p >= 1);
     });
     // El que contestó: de abajo, grande, a su lugar en la barra.
@@ -411,7 +435,7 @@ export function dibujarEscala(c, t, r, marcas = r.aciertos, { fondo = true, reco
     presentacionQuePasa(r).forEach((src, k) => {
         const px = xPresentacion(k, f0, E);
         if (px === null || t < ti.desde) return;
-        const g = gr(r.items.find((it) => it.src === src) ?? { src }, 'grande');
+        const g = gr(r.items.find((it) => it.src === src) ?? { src }, 'grande', GR * S);
         dibujarSuelto(c, S, g.im, px, yc, GR * g.k, true);
     });
     c.restore();

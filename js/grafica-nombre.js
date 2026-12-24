@@ -7,6 +7,7 @@
 // grande en proporción: se lee. Una gráfica sin `placa` (un PNG de Canva, que ya trae su nombre) va tal cual.
 
 import { pintarDibujoAro } from './dibujos-aro.js';
+import { quietoAsi } from './nitidez.js';
 
 export const ARO = 0.07; // el grueso del aro, en radios
 const FUENTE = "Anton, Impact, 'Arial Narrow', sans-serif";
@@ -109,11 +110,15 @@ export function pintarVolando(c, im, { nombre, placa }, x, y, R, q) {
 }
 
 // La gráfica con su placa, lista para el video: { im, k } (k: cuánto más que el círculo mide la imagen). `im` null si la foto
-// todavía no cargó. Se arma una vez por cada una; el que la dibuja la trata como a cualquier imagen.
+// todavía no cargó. Se arma una vez por cada una; el que la dibuja la trata como a cualquier imagen. `justo`: lo que va a medir la
+// imagen, en píxeles del video: se arma de ese tamaño, con las letras escritas a esa medida, y no hay que achicarla (PF, 23/12/2026: en
+// la barra a los nombres les faltaban pedazos).
 const armadas = new Map();
-export function conSuNombre(im, { src, nombre, placa }, modo) {
+let cuantas = 0;
+export function conSuNombre(im, { src, nombre, placa }, modo, justo = 0) {
     if (!im || !placa) return { im, k: 1 };
-    const M = MODOS[modo], clave = `${modo}|${nombre}|${placa.fondo}${placa.letra}${placa.sombra}`;
+    const M = MODOS[modo], lado = justo ? 2 * Math.max(4, Math.round((justo * M.marco) / 2)) : Math.round(2 * M.radio * M.marco), radio = justo ? lado / 2 / M.marco : M.radio;
+    const clave = `${modo}|${lado}|${nombre}|${placa.fondo}${placa.letra}${placa.sombra}`;
     let suyas = armadas.get(src);
     if (!suyas) {
         armadas.set(src, (suyas = new Map()));
@@ -121,19 +126,18 @@ export function conSuNombre(im, { src, nombre, placa }, modo) {
     }
     let cv = suyas.get(clave);
     if (!cv) {
-        const lado = Math.round(2 * M.radio * M.marco);
-        cv = Object.assign(document.createElement('canvas'), { width: lado, height: lado, naturalWidth: lado, naturalHeight: lado });
-        const c = cv.getContext('2d'), k = (2 * M.radio) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+        cv = quietoAsi(Object.assign(document.createElement('canvas'), { width: lado, height: lado, naturalWidth: lado, naturalHeight: lado, src: `armada-${++cuantas}` }));
+        const c = cv.getContext('2d'), k = (2 * radio) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
         c.imageSmoothingQuality = 'high';
         if (M.filo) {
             c.fillStyle = '#FFFFFF';
             c.beginPath();
-            c.arc(lado / 2, lado / 2, M.radio * (1 + M.filo), 0, Math.PI * 2);
+            c.arc(lado / 2, lado / 2, radio * (1 + M.filo), 0, Math.PI * 2);
             c.fill();
         }
         c.drawImage(im, (lado - w) / 2, (lado - h) / 2, w, h);
-        pintarPlaca(c, lado / 2, lado / 2, M.radio, nombre, placa, modo);
-        if (suyas.size > 12) suyas.clear(); // se está escribiendo el nombre
+        pintarPlaca(c, lado / 2, lado / 2, radio, nombre, placa, modo);
+        if (suyas.size > 24) suyas.clear(); // se está escribiendo el nombre
         suyas.set(clave, cv);
     }
     return { im: cv, k: M.marco };

@@ -65,7 +65,7 @@ const VOLUMEN_MAX = 2; // el doble de como se grabó
 // abajo, para no taparle la cara al hincha. Se acuerda del último lugar que se usó.
 const CLAVE_TABLERO = 'pfc:camara:tablero', CLAVE_TEXTO = 'pfc:camara:texto'; // el del texto: { tam, y, frases: { <juego>: [...] } }
 const NOMBRES = { abierto: 'Abierto', cerca: 'Cerca' };
-const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_RAYA = 'pfc:camara:linea', CLAVE_COSTADOS = 'pfc:camara:costados', CLAVE_LOGO = 'pfc:camara:logo', CLAVE_VOLUMEN = 'pfc:camara:volumen', CLAVE_COLOR = 'pfc:camara:color';
+const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_RAYA = 'pfc:camara:linea', CLAVE_COSTADOS = 'pfc:camara:costados', CLAVE_LOGO = 'pfc:camara:logo', CLAVE_VOLUMEN = 'pfc:camara:volumen', CLAVE_COLOR = 'pfc:camara:color', CLAVE_CALIDAD = 'pfc:camara:calidad';
 const leerClave = (clave) => {
     try {
         return JSON.parse(localStorage.getItem(clave) ?? 'null');
@@ -249,7 +249,8 @@ async function elegir(archivo) {
     if (s !== yo || s.archivo !== archivo) return;
     s.dura = v.duration;
     s.sobra = CO.sobraDe(s.video.videoWidth, s.video.videoHeight);
-    s.calidad = grande() ? '4k' : '1080';
+    // En 4K aunque la cámara haya grabado en 1080: la gráfica sale en la mayor resolución (PF, 23/12/2026). Si se eligió 1080, queda así.
+    s.calidad = leerClave(CLAVE_CALIDAD) === '1080' ? '1080' : '4k';
     // Otra copia del mismo video (más liviana, por WhatsApp, por ejemplo): dura lo mismo, así que los cortes le sirven.
     if (!sigue && antes?.tramos?.length && Math.abs(antes.tramos.at(-1).hasta - s.dura) < 0.12) {
         sigue = true;
@@ -718,7 +719,7 @@ ${desplegable('efectos', 'El sonido', datoSonido(), `<label class="cam-barra"><s
 ${desplegable('color', 'Corrección de color', datoColor(), `<label class="cam-barra"><span>Intensidad <b id="cam-color-dato">${Math.round(s.color)}</b></span><input type="range" data-barra="color" min="0" max="100" step="1" value="${Math.round(s.color)}"></label>
   <div class="cam-chips" role="radiogroup" aria-label="Corrección de color">${[[0, 'Sin corrección'], [COMO_CAPCUT, `${COMO_CAPCUT}, como en CapCut`]].map(([v, x]) => `<button class="chip${s.color === v ? ' activo' : ''}" role="radio" aria-checked="${s.color === v}" data-color="${v}">${x}</button>`).join('')}</div>
   <p class="ronda-nota">Solo a la cámara: la gráfica y el logo no cambian.</p>`)}
-${desplegable('sale', 'El video que sale', `${s.calidad === '4k' ? '4K' : '1080'} · ${cps} cuadros · ${pesoDe(peso)}`, `${grande() ? `<div class="cam-chips" role="radiogroup" aria-label="Calidad">${[['4k', '4K, como la cámara'], ['1080', '1080, pesa menos']].map(([id, x]) => `<button class="chip${s.calidad === id ? ' activo' : ''}" role="radio" aria-checked="${s.calidad === id}" data-calidad="${id}">${x}</button>`).join('')}</div>` : ''}
+${desplegable('sale', 'El video que sale', `${s.calidad === '4k' ? '4K' : '1080'} · ${cps} cuadros · ${pesoDe(peso)}`, `<div class="cam-chips" role="radiogroup" aria-label="Calidad">${[['4k', grande() ? '4K, como la cámara' : '4K, la gráfica más nítida'], ['1080', '1080, pesa menos']].map(([id, x]) => `<button class="chip${s.calidad === id ? ' activo' : ''}" role="radio" aria-checked="${s.calidad === id}" data-calidad="${id}">${x}</button>`).join('')}</div>
   <p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '2160 × 3840' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}`)}
 ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas" href="${esc(dondeSeMarco(s.id))}" data-marcas>Corregir las marcas</a>` : ''}`;
@@ -854,7 +855,7 @@ function pintarClaves() {
 }
 // Cuántos puntos de la cámara hay por cada punto del video que sale: con menos de 0,6 se nota.
 function textoEscala(z) {
-    const v = s.video, [w, h] = s.calidad === '4k' ? [2160, 3840] : [1080, 1920];
+    const v = s.video, [w, h] = s.calidad === '4k' && grande() ? [2160, 3840] : [1080, 1920];
     const nitidez = 1 / (Math.max(w / v.videoWidth, h / v.videoHeight) * z);
     if (nitidez < 0.6 && z > 1) return `Empieza a perder nitidez: la cámara grabó en ${Math.min(v.videoWidth, v.videoHeight) >= 2000 ? '4K' : '1080'}.${grande() ? ' En 1080 se ve más nítida.' : ''}`;
     if (s.sobra.x > 1.02 && z === 1) return 'La cámara grabó acostada: arrastrala en el video para elegir qué parte se ve.';
@@ -2309,6 +2310,7 @@ function tocar(e) {
     }
     if (d.calidad) {
         s.calidad = d.calidad;
+        guardarClave(CLAVE_CALIDAD, s.calidad);
         return pintarPanel();
     }
     if (d.ir) return irASolapa(d.ir);
