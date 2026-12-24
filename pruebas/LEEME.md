@@ -18,6 +18,7 @@ Cada prueba es un archivo de Playwright que abre la app en un navegador y compru
 | `tmp/v12/` | Los subtítulos generales, en todos los juegos. |
 | `tmp/v13/` | La velocidad 1,5x y 2x. |
 | `tmp/v15/` | «5, 4, 3, 2, 1»: el juego entero, el taller, las medidas y el video final. |
+| `tmp/v16/` | «De tu taller» en «¿Dónde jugaron juntos?» (`tanda2.mjs`) y «5, 4, 3, 2, 1» en vivo en la cancha (`tanda3.mjs`, con el micrófono falso). |
 | `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
 | `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
 

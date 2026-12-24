@@ -29,7 +29,7 @@ import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo, guardarFoto, bo
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { encajarRotulos } from './pantalla.js';
 import { seMuestra, SELLOS, botonesRespuesta } from './respuestas.js';
-import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, opcion } from './ajustes.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, fichaReloj, abrirRelojFijo, abrirAjusteComun, abrirHoja, cerrarHoja, opcion } from './ajustes.js';
 import { archivoDeEdiciones, nombreDeArchivo, leerEdiciones, conOtroId, nombreDeCopia } from './falta-archivo.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { entregar as entregarArchivo } from './compartir.js';
@@ -1415,6 +1415,22 @@ export async function faltaJugador(app, id, jid) {
         }
         if (d.comoEdicion) return volverAEdicion(d.comoEdicion, null, { marco: 'El marco volvió al de la edición', placa: 'La placa volvió a la de la edición', flecha: 'El cartel volvió al de la edición' }[d.comoEdicion]);
         if (d.estiloCero !== undefined) return volverAEdicion();
+        // ¿Dónde jugaron juntos?: la foto de uno de la biblioteca del taller (PF, 24/12/2026: «todos los juegos tienen que tener acceso al
+        // taller»). Va su foto original, entera, como una subida: acá se encuadra en la figurita.
+        if (d.delTaller) {
+            const dos = d.delTaller === '2';
+            return elegirDelTaller(app, dos ? 2 : 1, async (x, original) => {
+                const foto = await achicar(original, { lado: 1800 });
+                const clave = dos ? claveFoto2(id, jid) : claveFoto(id, jid);
+                await guardarFoto(clave, foto, { fecha: Date.now() });
+                imgs.set(clave, foto);
+                cambiar((j) => {
+                    delete j[dos ? 'cuadro2' : 'cuadro']; // una foto nueva arranca en el medio
+                    if (!String(j[dos ? 'nombre2' : 'nombre'] ?? '').trim()) j[dos ? 'nombre2' : 'nombre'] = String(x.nombre ?? '').slice(0, 30);
+                });
+                pintar();
+            });
+        }
         if (d.sacarFoto2 !== undefined) {
             borrarFoto(claveFoto2(id, jid)).catch(() => {});
             imgs.delete(claveFoto2(id, jid));
@@ -1887,6 +1903,46 @@ export function htmlMoverFoto(k = '', z = 1) {
 <p class="falta-mover-nota">${k === '' ? 'En la compu, también: tocá la foto en el cuadro y movela con las flechas del teclado (con Shift, de a 10); con + y − la agrandás o la achicás.' : 'En la compu, también: con «Mover» abierto, las flechas del teclado corren la foto (con Shift, de a 10) y + y − la agrandan o la achican.'}</p>`;
 }
 
+// La biblioteca del taller de gráficas, para elegir la foto de un jugador. El taller se carga recién acá. usar(jugador, su foto original).
+async function elegirDelTaller(app, n, usar) {
+    const [{ jugadoresDelTaller, pintarMiniDelTaller }, { fotoComoImagen }] = await Promise.all([import('./taller.js'), import('./rondas.js')]);
+    const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
+    let ocupado = false;
+    abrirHoja(app, {
+        armar: () => ({
+            titulo: `Jugador ${n}: de tu taller`,
+            cuerpo: biblioteca.length
+                ? `<input type="search" class="pyq-buscar" id="falta-taller-buscar" placeholder="Buscar un jugador" autocomplete="off">
+<div class="colores-lista"><div class="colores-grilla">${biblioteca.map((x) => `<button type="button" class="colores-uno fv-uno" data-taller="${esc(x.id)}" data-clave="${esc(sinTildes(x.nombre))}"><canvas aria-hidden="true"></canvas><span>${esc(x.nombre)}</span></button>`).join('')}</div></div>
+<p class="hoja-nota" id="falta-taller-estado" role="status">Va su foto entera, sin el círculo: la encuadrás en la figurita.</p>`
+                : '<p class="hoja-nota">Tu biblioteca está vacía. Los jugadores que subas al <a href="#/taller">taller de gráficas</a> aparecen acá.</p><button type="button" class="boton" data-cerrar>Volver</button>'
+        }),
+        tocar: (e) => {
+            const x = biblioteca.find((y) => y.id === e.target.closest('[data-taller]')?.dataset.taller), estado = document.getElementById('falta-taller-estado');
+            if (!x || ocupado) return;
+            ocupado = true;
+            estado.textContent = 'Preparando la foto…';
+            fotoComoImagen(`taller:${x.id}`).then((original) => {
+                if (!original) throw new Error('sin foto');
+                cerrarHoja();
+                return usar(x, original).catch((err) => alert(err?.message || 'No se pudo usar esa foto.'));
+            }).catch(() => {
+                ocupado = false;
+                estado.textContent = 'No se pudo usar esa foto. Probá con otra.';
+            });
+        }
+    });
+    const hoja = app.querySelector('.hoja-fondo'), campo = document.getElementById('falta-taller-buscar');
+    hoja.querySelector('.hoja').classList.add('hoja-colores');
+    for (const b of hoja.querySelectorAll('[data-taller]')) pintarMiniDelTaller(b.querySelector('canvas'), b.dataset.taller);
+    if (!campo) return;
+    campo.oninput = () => {
+        for (const b of hoja.querySelectorAll('.fv-uno')) b.hidden = !b.dataset.clave.includes(sinTildes(campo.value));
+    };
+    if (matchMedia('(pointer: fine)').matches) campo.focus();
+}
+
 // ---------- ¿Dónde jugaron juntos?: los dos jugadores de una pareja (PF, 20/12/2026) ----------
 // Cada uno con su nombre y su foto (cualquiera, no hace falta PNG), encuadrada en su figurita (PF, 20/12/2026: «más
 // movilidad, poder rotar, que el agrande no sea tan fuerte»): se arrastra con un dedo o con el mouse; con dos dedos se
@@ -1909,7 +1965,7 @@ function htmlPareja(ed, j, imgs) {
     <div class="juntos-ajuste-botones"><button class="ronda-texto" data-carta="${n}" data-zoom="derecho">Enderezar</button><button class="ronda-texto" data-carta="${n}" data-zoom="centrar">Como entró</button></div>
   </div>`;
     })() : ''}
-  <div class="juntos-foto-botones"><label class="boton falta-subir">${f ? 'Cambiar la foto' : '+ Subir su foto'}<input id="falta-j-foto${sufijo}" type="file" accept="image/*" hidden></label>${f ? `<button class="ronda-texto" data-sacar-foto${sufijo}>Sacar</button>` : ''}</div>
+  <div class="juntos-foto-botones"><label class="boton falta-subir">${f ? 'Cambiar la foto' : '+ Subir su foto'}<input id="falta-j-foto${sufijo}" type="file" accept="image/*" hidden></label><button type="button" class="boton gris falta-subir" data-del-taller="${n}">De tu taller</button>${f ? `<button class="ronda-texto" data-sacar-foto${sufijo}>Sacar</button>` : ''}</div>
 </div>`;
     };
     return `<section class="cat-bloque">

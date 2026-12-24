@@ -488,7 +488,7 @@ function avisarSinSenal() {
 let versionNueva = false;
 const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 const enJuego = (p) =>
-    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && ['jugar', 'armar'].includes(p[3])) || (['panyqueso', 'ideal', 'duelos', 'parejas', 'calificar'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
+    (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && ['jugar', 'armar'].includes(p[3])) || (['panyqueso', 'ideal', 'duelos', 'parejas', 'cuenta', 'calificar'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
     ['categorias', 'grilla', 'escala', 'piramide'].includes(p[0]) || (p[0] === 'editar' && Boolean(p[1]));
 function avisarVersionNueva() {
     const ya = document.getElementById('version-nueva');
@@ -515,7 +515,7 @@ function ir() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).
-    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'formacion' && ['jugar', 'armar'].includes(partes[3])) || (['panyqueso', 'ideal', 'duelos', 'parejas', 'calificar'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
+    const acostado = (partes[0] === 'carrera' && partes[2] === 'jugar') || (['falta', 'quien', 'pase', 'juntos'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'formacion' && ['jugar', 'armar'].includes(partes[3])) || (['panyqueso', 'ideal', 'duelos', 'parejas', 'cuenta', 'calificar'].includes(partes[0]) && partes[2] === 'jugar') || (partes[0] === 'campeones' && partes[1] === 'jugar');
     document.body.dataset.orientacion = acostado ? 'acostado' : 'parado';
     acomodarGiro();
     if (versionNueva && !partes.length) return location.reload();
@@ -634,7 +634,7 @@ function ir() {
         salirDelJuego();
         return pantallaParejas(app, partes);
     }
-    // 5, 4, 3, 2, 1 (js/cuenta.js): las ediciones, cada edición, sumar gráficas del taller y cargar el video.
+    // 5, 4, 3, 2, 1 (js/cuenta.js): las ediciones, cada edición, sumar gráficas del taller, el juego y cargar el video.
     if (partes[0] === 'cuenta') {
         salirDelJuego();
         return pantallaCuenta(app, partes);

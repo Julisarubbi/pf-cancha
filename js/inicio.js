@@ -94,7 +94,7 @@ const GRUPOS = [
             ['#/juntos', 'juntos', '¿Dónde jugaron juntos?', SI],
             ['#/formacion', 'formacion', 'Adivina la formación', [['LO DIJO', 'var(--queda)'], ['NO LO DIJO', '#5A6075']]],
             ['#/campeones', 'campeones', 'Los últimos 7 campeones', [['7 CASILLEROS', '#75aadb', '#0a0f0c']]],
-            ['#/cuenta', 'cuenta', '5, 4, 3, 2, 1', [['PARA EDITAR', '#E8112D', '#fff']]]
+            ['#/cuenta', 'cuenta', '5, 4, 3, 2, 1', [['BIEN', '#19E065', '#0a0f0c'], ['NO SUPO', '#E5243B']]]
         ]
     },
     {

@@ -1,9 +1,9 @@
 // «5, 4, 3, 2, 1» (PF, 24/12/2026): la pirámide de 15 círculos, con una consigna por fila. El dibujo y las cuentas, en
-// js/cuenta-video.js. Es un formato aparte, con su motor completo. Es para editar: el video ya está grabado y se marca mirándolo.
+// js/cuenta-video.js. Es un formato aparte, con su motor completo. Se marca sobre un video ya grabado o se juega en la cancha.
 //
 // Direcciones: #/cuenta (las ediciones) · #/cuenta/<edición> (los círculos de cada fila y la gráfica de cada respuesta, con la vista
 // previa) · #/cuenta/<edición>/taller (sumar varias gráficas de la biblioteca del taller) · #/cuenta/<edición>/video (cargar el video:
-// js/cargar-video.js, con su propio panel).
+// js/cargar-video.js, con su propio panel) · #/cuenta/<edición>/jugar (el juego, con el celular acostado).
 //
 // Se guarda en este celular: las ediciones (pfc:cuenta:ediciones: [{ id, nombre, filas: [5, de abajo a arriba: cómo es el círculo de la
 // fila], consignas: [5: lo que se dice en cada fila, que sale solo como subtítulo], solos: { <lugar>: el círculo de un lugar que no va como su fila }, jugadores: [{ id, k (el lugar, de 0 a 14, en el orden en que
@@ -17,7 +17,12 @@ import { DIBUJOS_ARO, EQUIPOS_ARO, aroLimpio, dibujoDeColores } from './dibujos-
 import { pantallasDeGraficas, graficaDeArchivo } from './graficas-edicion.js';
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, circuloDeArchivo, ajustadosDesdeJuego } from './taller.js';
 import { guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
-import { abrirHoja } from './ajustes.js';
+import { abrirHoja, htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
+import { mostrarMarca } from './marca.js';
+import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, archivoDePista, inicioDePista, puedeCompartir, soloEnviar, compartirArchivo, bajarArchivo } from './sonidos.js';
+import { soloSiSeMueve } from './pantalla.js';
+import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
+import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 
@@ -26,13 +31,19 @@ const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
 const seguir = icono('<path d="M9 6l6 6-6 6"/>');
+const iconoVolver = icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>', 22);
+const iconoFin = icono('<path d="M5 4v16M5 4h11l-2 4 2 4H5"/>', 24, 2.6);
+const iconoOtro = icono('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>', 24, 2.6);
+const iconoBajar = icono('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', 24, 2.6);
+const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/>', 24, 2.6);
+const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 const iconoPlay = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
 const TITULO = '5, 4, 3, 2, 1';
 // Para mostrar cómo se escribe la consigna de cada fila.
 const EJEMPLOS = ['Cinco jugadores que…', 'Cuatro estadios donde…', 'Tres que jugaron en…', 'Dos técnicos que…', 'Un jugador que…'];
 const ROTULO = '5, 4, 3, 2, 1';
-const BAJADA = 'Una pirámide de 15 círculos: 5 abajo y 1 arriba. Cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…) y cada respuesta llena un círculo con su gráfica. Es para un video ya grabado: se marca mirándolo.';
+const BAJADA = 'Una pirámide de 15 círculos: 5 abajo y 1 arriba. Cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…) y cada respuesta llena un círculo con su gráfica. Se marca sobre un video ya grabado, o se juega en la cancha.';
 
 // ---------- Lo guardado ----------
 const CLAVE = 'pfc:cuenta:ediciones';
@@ -230,6 +241,7 @@ export function pantallaCuenta(app, partes) {
     const ed = edicionDe(decodeURIComponent(id));
     if (!ed) return (location.hash = '#/cuenta');
     if (que === 'video') return cargarVideo(app, ed);
+    if (que === 'jugar') return jugar(app, ed);
     if (que === 'taller') return pantallaSumarDelTaller(app, ed);
     return pantallaEdicion(app, ed);
 }
@@ -239,6 +251,13 @@ export function salirDeCuenta() {
     salirDeCargarVideo();
     soltar?.();
     soltar = null;
+    if (!juego) return;
+    cancelAnimationFrame(juego.cuadro ?? 0);
+    removeEventListener('resize', acomodar);
+    visualViewport?.removeEventListener('resize', acomodar);
+    document.body.style.overflow = '';
+    juego = null;
+    apagarSiSeFue();
 }
 // Las pantallas de js/graficas-edicion.js: sumar varios de la biblioteca del taller y abrir «Ajustar» con la gráfica de uno.
 const { ajustar: ajustarGrafica, sumar: sumarDelTaller, pantallaSumar: pantallaSumarDelTaller } = pantallasDeGraficas({ base: 'cuenta', rotulo: ROTULO, maximo: PUESTOS, edicionDe, cambiarEdicion, claveFoto, fotosDe, nuevoId });
@@ -389,9 +408,11 @@ function pantallaEdicion(app, ed0) {
   </div>
 </section>
 <div class="barra-abajo"><div class="barra-tanda">
+  ${htmlFichas([fichaSonidos(), fichaMicrofono()])}
   <div class="barra-fila">
     <p class="contador"><b>${n}</b><br>de ${PUESTOS} gráficas</p>
-    <a class="boton" href="#/cuenta/${ed.id}/video">Cargar video</a>
+    <a class="boton gris" href="#/cuenta/${ed.id}/video">Cargar video</a>
+    <a class="boton" href="#/cuenta/${ed.id}/jugar" data-jugar>A jugar</a>
   </div>
 </div></div>`;
         for (const cv of app.querySelectorAll('[data-muestra-fila]')) pintarFondo(cv, ed, primeroDe(Number(cv.dataset.muestraFila)), true);
@@ -735,6 +756,12 @@ function pantallaEdicion(app, ed0) {
             if (k < 0) return;
             return modo === 'circulos' ? abrirCirculo(k) : abrirRespuesta(k);
         }
+        if (e.target.closest('[data-jugar]')) {
+            if (conMicrofono()) prenderMicrofono();
+            return;
+        }
+        const ajuste = e.target.closest('[data-ajuste]')?.dataset.ajuste;
+        if (ajuste) return abrirAjusteComun(app, ajuste, pintar);
         const b = e.target.closest('button');
         if (!b || b.disabled) return;
         const d = b.dataset;
@@ -774,6 +801,231 @@ function pantallaEdicion(app, ed0) {
     app.onchange = null;
 }
 
+// ---------- Las marcas: lo que comparten «Cargar video» y el juego en la cancha ----------
+// Cada marca es { q, momento }: q 'n' (dice un número), 'f' (empieza una fila), 'b' (bien) o 'x' (no supo), en orden.
+// Lo que ya pasó hasta un momento: cuántos números, cuántas respuestas y si la fila que sigue ya se marcó.
+function hasta(marcas, t = Infinity) {
+    let nums = 0, resp = 0, fila = -1;
+    for (const m of marcas) {
+        if (m.momento > t + 0.001) break;
+        if (m.q === 'n') nums += 1;
+        else if (m.q === 'f') fila = resp;
+        else resp += 1;
+    }
+    return { nums: Math.min(FILAS.length, nums), resp: Math.min(PUESTOS, resp), marcada: fila === resp };
+}
+// Lo que sigue: un número de la cuenta ('n'), que empiece la fila ('f') o una respuesta ('b'). null: ya están las 15.
+const sigue = (H, sinCuenta = false) => (H.resp >= PUESTOS ? null : !H.resp && !H.marcada && H.nums < FILAS.length && !sinCuenta ? 'n' : primeroDe(filaDe(H.resp)) === H.resp && !H.marcada ? 'f' : 'b');
+// La ronda que sale de esas marcas. `final`: cuándo termina (1e9: todavía no).
+function rondaDeMarcas(base, lista, final) {
+    const cuenta = [], marcas = [], pide = {};
+    for (const m of lista) {
+        if (m.q === 'n') {
+            if (cuenta.length < FILAS.length && !marcas.length) cuenta.push(m.momento);
+        } else if (m.q === 'f') {
+            if (primeroDe(filaDe(Math.min(marcas.length, PUESTOS - 1))) === marcas.length) pide[marcas.length] = m.momento;
+        } else if (marcas.length < PUESTOS) marcas.push({ k: marcas.length, cat: m.q === 'x' ? 1 : 0, toque: m.toque ?? m.momento, momento: m.momento, movido: false });
+    }
+    for (const a of marcas) if (Number.isFinite(pide[a.k])) a.aparece = Math.min(pide[a.k], a.momento - 0.1);
+    const r = { ...base, cuenta }; // está todo desde el primer cuadro
+    r.aciertos = conMomentos(r, marcas);
+    // Mientras se marca, la fila que ya arrancó y todavía no tiene respuesta queda encendida (1e9: sin marcar).
+    const k = marcas.length;
+    if (final >= 1e8 && k < PUESTOS && Number.isFinite(pide[k])) r.aciertos.push({ k, cat: 0, toque: 1e9, momento: 1e9, movido: false, aparece: pide[k] });
+    // Con las 15, la ola va enseguida, salvo que se haya marcado TERMINÓ en otro momento (sin marcarlo, la pantalla de cargar video pasa
+    // el de la última marca más 3 s).
+    const ultima = marcas.at(-1)?.momento ?? 0, solo = final - ultima > 2.99 && final - ultima < 3.01;
+    r.fin = k === PUESTOS ? (final < 1e8 && !solo ? Math.max(final, ultima + 0.1) : finCompleto(r, r.aciertos)) : final < 1e8 ? Math.max(final, ultima + 0.1) : Infinity;
+    return r;
+}
+const ordinal = (k) => `${k - primeroDe(filaDe(k)) + 1}.ª de la fila de ${FILAS[filaDe(k)]}`;
+
+// ---------- El juego en la cancha (acostado) ----------
+// (PF, 24/12/2026.) Como «Cargar video», pero en vivo: a la derecha, un botón grande que dice lo que sigue («5», «4»… «EMPIEZA LA FILA
+// DE 5», «BIEN») y NO SUPO; abajo, VOLVER y TERMINAR. Las respuestas son libres, así que mientras se juega cada una sale con la gráfica
+// que tenga la edición en ese lugar o, si no tiene, con el tilde: después se cargan en la edición y se traen desde Rondas.
+let juego = null;
+let guardando = 0;
+function apagarSiSeFue() {
+    if (!juego && !guardando) apagarMicrofono();
+}
+const anotacionNueva = () => ({ marcas: [], fin: 0, ronda: null });
+async function jugar(app, ed) {
+    const fotos = await fotosDe(ed.id);
+    if (location.hash !== `#/cuenta/${ed.id}/jugar`) return;
+    const g = { ed, base: { ...rondaDe(ed, fotos), entra: 0 }, anota: anotacionNueva(), t0: performance.now(), listo: false, efectos: null };
+    juego = g;
+    if (conMicrofono()) {
+        prenderMicrofono();
+        empezarRondaMicrofono();
+    }
+    document.body.style.overflow = 'hidden';
+    app.onchange = app.oninput = app.onpointermove = null;
+    app.innerHTML = `
+<div class="escena-h formacion-juego pyq-juego">
+  <div class="lienzo-h" id="lienzo-h">
+    <div class="placa-video" style="background-color:#070a08">
+      <canvas class="tablero-vivo" id="tablero-vivo" width="1920" height="1080" aria-label="La pirámide"></canvas>
+    </div>
+    <div class="costado izq" id="izq"></div>
+    <div class="costado der formacion-control pyq-control cuenta-control" id="der"></div>
+  </div>
+  <div class="girar" id="girar">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 8a9 9 0 0 1 2-3.5M22 16a9 9 0 0 1-2 3.5"/></svg>
+    <p>Girá el celular</p>
+    <small>Este juego se graba con el celular acostado.</small>
+    <a href="#/cuenta/${ed.id}">Volver a la edición</a>
+  </div>
+</div>`;
+    app.onclick = tocar;
+    addEventListener('resize', acomodar);
+    visualViewport?.addEventListener('resize', acomodar);
+    acomodar();
+    empezarPista('cuenta');
+    mostrarMarca();
+    pintarCostados();
+    prepararCuenta(g.base).catch(() => {}).then(() => {
+        if (juego !== g) return;
+        g.listo = true;
+        g.t0 = performance.now();
+        pintarCostados();
+    });
+    const mueve = soloSiSeMueve(4); // la batería: quieto, casi no se dibuja
+    const cuadro = () => {
+        if (juego !== g) return;
+        g.cuadro = requestAnimationFrame(cuadro);
+        const lienzo = document.getElementById('tablero-vivo');
+        if (!g.listo || !lienzo) return;
+        const r = rondaViva(g), t = (performance.now() - g.t0) / 1000;
+        if (mueve(t, r)) dibujarCuentaCancha(lienzo.getContext('2d'), t, r, r.aciertos);
+    };
+    g.cuadro = requestAnimationFrame(cuadro);
+}
+function acomodar() {
+    const lienzo = document.getElementById('lienzo-h'), girar = document.getElementById('girar');
+    if (!juego || !lienzo) return;
+    const W = visualViewport?.width ?? innerWidth, H = visualViewport?.height ?? innerHeight, parado = H > W;
+    girar.hidden = !parado;
+    lienzo.style.visibility = parado ? 'hidden' : 'visible';
+    const s = Math.min(W / 844, H / 390);
+    lienzo.style.transform = `translate(${(W - 844 * s) / 2}px, ${(H - 390 * s) / 2}px) scale(${s})`;
+}
+// Las marcas hasta ahora, en segundos desde `desde` (en vivo, desde que arrancó; al guardar, desde que arrancó la pista de efectos).
+const marcasEn = (g, desde, corre = 0) => g.anota.marcas.map((m) => ({ q: m.q, toque: (m.hora - desde) / 1000, momento: (m.hora - desde) / 1000 - corre }));
+function rondaViva(g) {
+    return rondaDeMarcas(g.base, marcasEn(g, g.t0), g.anota.fin ? (g.anota.fin - g.t0) / 1000 : 1e9);
+}
+function tocar(e) {
+    const g = juego;
+    if (!g) return;
+    const accion = e.target.closest('[data-accion]')?.dataset.accion, fin = Boolean(g.anota.fin);
+    if ((accion === 'va' || accion === 'no') && !fin && g.listo) {
+        const ahora = performance.now(), antes = g.anota.marcas.at(-1)?.hora ?? g.t0, H = hasta(marcasEn(g, g.t0)), va = sigue(H);
+        // Ni dos veces por un doble toque (los números sí van seguidos), ni antes de que se vea todo.
+        if (!va || ahora - antes < (va === 'n' ? 60 : 250)) return;
+        if (accion === 'no' && va === 'n') return;
+        const q = accion === 'no' ? 'x' : va;
+        g.anota.marcas.push({ q, hora: ahora });
+        if (q !== 'f') sonar(q === 'x' ? 'no' : 'pop');
+        if (hasta(marcasEn(g, g.t0)).resp === PUESTOS) terminar(g, true);
+        return pintarCostados();
+    }
+    if (accion === 'volver' && !fin && g.anota.marcas.length) {
+        if (g.anota.marcas.pop().q !== 'f') deshacerSonido();
+        return pintarCostados();
+    }
+    if (accion === 'terminar' && !fin && g.listo) {
+        terminar(g, false);
+        return pintarCostados();
+    }
+    if (accion === 'otro' && fin) {
+        if (conMicrofono()) {
+            prenderMicrofono();
+            empezarRondaMicrofono();
+        }
+        empezarPista('cuenta');
+        mostrarMarca();
+        Object.assign(g, { anota: anotacionNueva(), t0: performance.now(), efectos: null });
+        return pintarCostados();
+    }
+    if (accion === 'bajar' || accion === 'compartir') {
+        const archivo = g.efectos?.archivo;
+        if (archivo) accion === 'bajar' ? bajarArchivo(archivo) : compartirArchivo(archivo);
+    }
+}
+function terminar(g, completo) {
+    g.anota.fin = completo ? g.t0 + finCompleto(rondaViva(g)) * 1000 : performance.now();
+    anotarResultado(`${g.anota.marcas.filter((m) => m.q === 'b').length} de ${PUESTOS}`);
+    guardarLaRonda(g);
+    prepararPista(g);
+}
+// A la izquierda: volver y, al final, MARCAR y la pista de efectos. A la derecha, el botón grande con lo que sigue, NO SUPO, VOLVER y
+// TERMINAR; al final, OTRO HINCHA.
+function pintarCostados() {
+    const g = juego;
+    if (!g) return;
+    const fin = Boolean(g.anota.fin), ef = g.efectos, ronda = g.anota.ronda, H = hasta(marcasEn(g, g.t0)), va = sigue(H), k = Math.min(H.resp, PUESTOS - 1), f = filaDe(k);
+    const bien = g.anota.marcas.filter((m) => m.q === 'b').length; // el tanteo cuenta las que supo
+    const marcar = ronda?.estado === 'guardada' ? `<a class="grande marcar" href="#/rondas/${encodeURIComponent(ronda.id)}">${iconoOnda}MARCAR<small>Y VIDEO</small></a>`
+        : ronda?.estado === 'guardando' ? `<button class="grande marcar" disabled>${iconoOnda}<small>GUARDANDO</small></button>` : '';
+    const izq = fin
+        ? marcar + (ef?.archivo
+            ? `<p class="club-corto">EFECTOS</p>${soloEnviar(ef.archivo) ? '' : `<button class="grande efectos" data-accion="bajar">${iconoBajar}BAJAR</button>`}${puedeCompartir(ef.archivo) ? `<button class="grande efectos" data-accion="compartir">${iconoCompartir}ENVIAR</button>` : ''}`
+            : '<span class="relleno"></span>')
+        : '<span class="relleno"></span>';
+    document.getElementById('izq').innerHTML = `
+<a class="cuadrado" href="#/cuenta/${g.ed.id}" aria-label="Volver a la edición">${flecha}</a>
+<p class="tanteo bien">${bien}/${PUESTOS}</p>${conMicrofono() ? htmlIndicador() : ''}${izq}`;
+    const no = g.listo ? '' : ' disabled', consigna = g.base.consignas[f];
+    const grande = va === 'n' ? [String(FILAS[H.nums]), 'cuando lo dice'] : va === 'f' ? [`EMPIEZA\nLA FILA DE ${FILAS[f]}`, consigna ? `«${consigna}»` : 'cuando arranca la consigna'] : ['BIEN', ordinal(k)];
+    document.getElementById('der').innerHTML = fin
+        ? `<p class="formacion-cuenta"><b>${bien} DE ${PUESTOS}</b></p><span class="relleno"></span><div class="formacion-botones"><button class="grande si" data-accion="otro">${iconoOtro}OTRO HINCHA</button></div>`
+        : `<p class="formacion-cuenta"><b>${va === 'n' ? 'LA CUENTA' : `FILA DE ${FILAS[f]}`}</b></p>
+<button class="cuenta-ya cuenta-va-${va}" data-accion="va"${no}><b>${esc(grande[0]).replace('\n', '<br>')}</b><small>${esc(grande[1])}</small></button>
+<button class="cuenta-ya chica cuenta-va-x" data-accion="no"${va === 'n' ? ' disabled' : no}>NO SUPO</button>
+<div class="formacion-botones pyq-botones"><button class="grande volver" data-accion="volver"${g.anota.marcas.length ? '' : ' disabled'}>${iconoVolver}VOLVER</button><button class="grande sigue" data-accion="terminar"${no}>${iconoFin}TERMINAR</button></div>`;
+}
+function guardarLaRonda(g) {
+    const a = g.anota;
+    if (a.ronda) return;
+    const inicio = inicioDePista(), seg = (h) => Math.round(h - inicio) / 1000, p = pistaActual(), fecha = p?.fecha ?? Date.now();
+    // Cada marca, cuando se dijo: el toque, menos lo que tarda el dedo.
+    const base = { ...g.base, entra: Math.max(0, seg(g.t0)) }, lista = marcasEn(g, inicio, ADELANTO);
+    const r = rondaDeMarcas(base, lista, 1e9), completa = r.aciertos.length === PUESTOS;
+    const aciertos = r.aciertos.filter((x) => x.momento < 1e8);
+    const fin = completa ? finCompleto(base, aciertos) : Math.max(seg(a.fin), (lista.at(-1)?.momento ?? 0) + 0.1);
+    const eventos = (p?.eventos ?? []).map((e) => ({ ...e })), esta = { estado: 'guardando' };
+    a.ronda = esta;
+    guardando += 1;
+    const finHora = a.fin;
+    setTimeout(async () => {
+        const audio = conMicrofono() ? audioEntre(inicio - 4000, finHora + 4500) : null;
+        if (!juego || juego.anota === a) terminarRondaMicrofono();
+        guardando -= 1;
+        apagarSiSeFue();
+        const ronda = { ...base, id: `cuenta-${fecha}`, fecha, pista: p?.id ?? null, nombre: await nombreNuevo(fecha), cuenta: r.cuenta, aciertos, fin, eventos, video: false };
+        try {
+            await guardarRonda(conEncuadre(ronda), audio ? comprimirAudio({ ...audio, desde: -4 }) : null);
+            Object.assign(esta, { estado: 'guardada', id: ronda.id });
+        } catch {
+            esta.estado = 'no';
+        }
+        if (juego === g && g.anota === a) pintarCostados();
+    }, Math.max(4600, finHora - performance.now() + 4600));
+}
+function prepararPista(g) {
+    const p = pistaActual();
+    if (g.efectos || !p) return;
+    g.efectos = { estado: 'armando' };
+    archivoDePista(p)
+        .catch(() => null)
+        .then((archivo) => {
+            if (juego !== g || g.efectos?.estado !== 'armando') return;
+            g.efectos = archivo ? { estado: 'listo', archivo } : { estado: 'no' };
+            pintarCostados();
+        });
+}
+
 // ---------- Cargar el video ----------
 // La pantalla de js/cargar-video.js, con su propio panel (PF, 24/12/2026: la cuenta a su ritmo y cada fila cuando arranca su consigna). Un
 // botón grande dice lo que sigue y se toca en el momento: «5», «4», «3», «2», «1» (cada número, cuando lo dice), «EMPIEZA LA FILA DE 5»
@@ -782,28 +1034,16 @@ function pantallaEdicion(app, ed0) {
 async function cargarVideo(app, ed) {
     const fotos = await fotosDe(ed.id);
     if (location.hash !== `#/cuenta/${ed.id}/video`) return;
-    const base = rondaDe(ed, fotos);
+    const base = { ...rondaDe(ed, fotos), entra: 0 };
     let sinCuenta = false;
     const tipo = (m) => m.d?.q;
-    // Lo que ya pasó hasta un momento: cuántos números, cuántas respuestas y si la fila que sigue ya se marcó.
-    const hasta = (marcas, t = Infinity) => {
-        let nums = 0, resp = 0, fila = -1;
-        for (const m of marcas) {
-            if (m.momento > t + 0.001) break;
-            if (tipo(m) === 'n') nums += 1;
-            else if (tipo(m) === 'f') fila = resp;
-            else resp += 1;
-        }
-        return { nums: Math.min(FILAS.length, nums), resp: Math.min(PUESTOS, resp), marcada: fila === resp };
-    };
-    const sigue = (H) => (H.resp >= PUESTOS ? null : !H.resp && !H.marcada && H.nums < FILAS.length && !sinCuenta ? 'n' : primeroDe(filaDe(H.resp)) === H.resp && !H.marcada ? 'f' : 'b');
+    const lasDe = (marcas) => marcas.map((m) => ({ q: tipo(m), momento: m.momento }));
     const marcar = (q, ctx) => {
-        const H = hasta(ctx.marcas, ctx.t);
+        const H = hasta(lasDe(ctx.marcas), ctx.t);
         if (q !== 'n' && q !== 'f' && H.resp >= PUESTOS) return ctx.avisar('Ya están las 15 respuestas.');
         ctx.marcar({ q });
     };
     const nombreDe = (k) => base.puestos[k]?.nombre || `Respuesta ${k + 1}`;
-    const ordinal = (k) => `${k - primeroDe(filaDe(k)) + 1}.ª de la fila de ${FILAS[filaDe(k)]}`;
     return abrirCargarVideo(app, {
         juego: 'cuenta',
         rotulo: ROTULO,
@@ -815,7 +1055,7 @@ async function cargarVideo(app, ed) {
         libre: {
             pegada: 0.06, // los cinco números se dicen muy seguido
             html: (ctx) => {
-                const H = hasta(ctx.marcas, ctx.t), va = sigue(H), k = Math.min(H.resp, PUESTOS - 1), f = filaDe(k);
+                const H = hasta(lasDe(ctx.marcas), ctx.t), va = sigue(H, sinCuenta), k = Math.min(H.resp, PUESTOS - 1), f = filaDe(k);
                 const grande = va === 'n' ? [String(FILAS[H.nums]), 'Cuando dice el número'] : va === 'f' ? [`EMPIEZA LA FILA DE ${FILAS[f]}`, base.consignas[f] ? `Cuando arranca: «${base.consignas[f]}»` : f || !H.nums ? 'Cuando arranca su consigna: se enciende' : 'Cuando arranca su consigna: se van los números'] : va === 'b' ? ['BIEN', `${nombreDe(k)} · ${ordinal(k)}`] : null;
                 return `<div class="cuenta-panel">
   ${grande ? `<button type="button" class="cat-categoria cuenta-sigue cuenta-va-${va}" data-va="${va}"><kbd>1</kbd><b>${esc(grande[0])}</b><small>${esc(grande[1])}</small></button>` : '<p class="arma-va">Ya están las 15 respuestas. Tocá «Guardar y ajustar».</p>'}
@@ -833,13 +1073,13 @@ async function cargarVideo(app, ed) {
             },
             tecla: (k, ctx) => {
                 if (k !== '1' && k !== '2') return false;
-                const va = sigue(hasta(ctx.marcas, ctx.t));
+                const va = sigue(hasta(lasDe(ctx.marcas), ctx.t), sinCuenta);
                 if (k === '1' && va) marcar(va, ctx);
                 else if (k === '2' && va && va !== 'n') marcar('x', ctx);
                 return true;
             },
             de: (m, marcas = []) => {
-                const H = hasta(marcas, m.momento - 0.002);
+                const H = hasta(lasDe(marcas), m.momento - 0.002);
                 if (tipo(m) === 'n') return { texto: H.nums < FILAS.length && !H.resp ? `Dice «${FILAS[H.nums]}»` : 'Un número de más', detalle: 'La cuenta', color: '#FFE600' };
                 if (tipo(m) === 'f') return primeroDe(filaDe(Math.min(H.resp, PUESTOS - 1))) === H.resp && H.resp < PUESTOS ? { texto: `Empieza la fila de ${FILAS[filaDe(H.resp)]}`, detalle: 'Se enciende', color: '#FFFFFF' } : { texto: 'Empieza la fila', detalle: 'No va: está en el medio de una fila', color: '#8a96a0' };
                 return H.resp < PUESTOS ? { texto: nombreDe(H.resp), detalle: `${tipo(m) === 'x' ? 'No supo' : 'Bien'} · ${ordinal(H.resp)}`, color: tipo(m) === 'x' ? '#E5243B' : '#19E065' } : { texto: 'Una respuesta de más', detalle: '', color: '#8a96a0' };
@@ -854,33 +1094,13 @@ async function cargarVideo(app, ed) {
             paso1: 'Tocá el botón grande en cada momento',
             teclas: '<kbd>1</kbd> lo que sigue · <kbd>2</kbd> no supo',
             va: (marcas) => {
-                const H = hasta(marcas);
+                const H = hasta(lasDe(marcas));
                 return !marcas.length ? 'Ninguna todavía' : H.resp ? `${H.resp} de ${PUESTOS} respuestas` : `La cuenta: ${H.nums} de ${FILAS.length}`;
             },
             sola: () => 'Si no marcás una fila, se enciende sola'
         },
         preparar: (r) => prepararCuenta(r),
         dibujar: (c, t, r) => dibujarCuentaCancha(c, t, r, r.aciertos),
-        ronda: ({ aciertos, final }) => {
-            const cuenta = [], marcas = [], pide = {};
-            for (const m of aciertos) {
-                if (m.d.q === 'n') {
-                    if (cuenta.length < FILAS.length && !marcas.length) cuenta.push(m.momento);
-                } else if (m.d.q === 'f') {
-                    if (primeroDe(filaDe(Math.min(marcas.length, PUESTOS - 1))) === marcas.length) pide[marcas.length] = m.momento;
-                } else if (marcas.length < PUESTOS) marcas.push({ k: marcas.length, cat: m.d.q === 'x' ? 1 : 0, toque: m.toque, momento: m.momento, movido: false });
-            }
-            for (const a of marcas) if (Number.isFinite(pide[a.k])) a.aparece = Math.min(pide[a.k], a.momento - 0.1);
-            const r = { ...base, entra: 0, cuenta }; // está todo desde el primer cuadro del video
-            r.aciertos = conMomentos(r, marcas);
-            // Mientras se marca, la fila que ya arrancó y todavía no tiene respuesta queda encendida (1e9: sin marcar).
-            const k = marcas.length;
-            if (final >= 1e8 && k < PUESTOS && Number.isFinite(pide[k])) r.aciertos.push({ k, cat: 0, toque: 1e9, momento: 1e9, movido: false, aparece: pide[k] });
-            // Con las 15, la ola va enseguida, salvo que se haya marcado TERMINÓ en otro momento (sin marcarlo, la pantalla pasa el de la última
-            // marca más 3 s).
-            const ultima = marcas.at(-1)?.momento ?? 0, solo = final - ultima > 2.99 && final - ultima < 3.01;
-            r.fin = k === PUESTOS ? (final < 1e8 && !solo ? Math.max(final, ultima + 0.1) : finCompleto(r, r.aciertos)) : final < 1e8 ? Math.max(final, ultima + 0.1) : Infinity;
-            return r;
-        }
+        ronda: ({ aciertos, final }) => rondaDeMarcas(base, aciertos.map((m) => ({ q: m.d.q, momento: m.momento, toque: m.toque })), final)
     });
 }

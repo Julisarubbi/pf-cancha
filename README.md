@@ -384,8 +384,12 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   la pantalla con el video de la cámara (`retoques`, en `js/juegos-ronda.js`: barras y opciones que cada juego puede tener).
 - **5, 4, 3, 2, 1** (`#/cuenta`, PF, 24/12/2026, con un video suyo de ejemplo): una pirámide de 15 círculos, 5 abajo y 1 arriba. El
   que pregunta dice «cinco, cuatro, tres, dos, uno» y cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…): cada
-  respuesta llena un círculo con su gráfica. Es un formato aparte, con su motor completo, y es para editar: el video ya está
-  grabado y se marca mirándolo (no tiene juego en la cancha). Pantallas en `js/cuenta.js`: las ediciones; cada edición, con dos
+  respuesta llena un círculo con su gráfica. Es un formato aparte, con su motor completo. Se marca sobre un video ya
+  grabado, mirándolo, o se juega en la cancha (`#/cuenta/<edición>/jugar`, con el celular acostado, desde el 24/12/2026): a la
+  derecha, un botón grande dice lo que sigue («5», «4»… «EMPIEZA LA FILA DE 5», con su consigna, y «BIEN») y NO SUPO; abajo,
+  VOLVER y TERMINAR; con las 15, termina solo. El tanteo cuenta las que supo. Las respuestas son libres: mientras se juega, cada
+  una sale con la gráfica que tenga la edición en ese lugar o, si no tiene, con el tilde; después se cargan en la edición y se
+  traen desde Rondas. Las marcas de las dos formas pasan por las mismas cuentas (`hasta`, `sigue` y `rondaDeMarcas`). Pantallas en `js/cuenta.js`: las ediciones; cada edición, con dos
   cosas para editar sobre la misma vista previa: **los círculos** (el diseño de cada fila: un club, con sus colores o con su
   escudo; una bandera; un color, con los dibujos del aro del taller, `js/dibujos-aro.js`; o una imagen propia; un círculo puede
   ir distinto al resto de su fila, y «Poner este diseño en todas las filas»; y la consigna de la fila, lo que se dice en ella) y
@@ -500,7 +504,8 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `fonts/montserrat-titulos.woff2` (Montserrat 900, mayúsculas, números y signos).
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
-  `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado) encuadradas en su figurita (`j.cuadro` y
+  `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado; se suben o, con «De tu taller», se trae la
+  foto original de un jugador de la biblioteca del taller de gráficas, sin el círculo: `elegirDelTaller`) encuadradas en su figurita (`j.cuadro` y
   `j.cuadro2`: `{ x, y, z }`, ver `recorteDe`) y un solo club, el que hay que adivinar, con su color (`j.color`; si no
   se elige, sale del escudo). El dibujo, en `js/juntos-video.js`: dos figuritas inclinadas una hacia la otra y un
   escudo negro con «?»; con ACERTÓ se acercan, el escudo gira como una moneda y aparece el del club, los bordes se
