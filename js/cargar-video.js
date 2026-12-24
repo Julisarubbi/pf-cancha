@@ -61,6 +61,7 @@
 // La ronda guardada lleva `fin`: el que trae la del motor o, si no trae, 4 s después de `final`.
 // }
 
+import { htmlVelocidad, ponerVelocidad, cambiarVelocidad } from './velocidad.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { guardarRonda, conEncuadre, leerRonda, comprimirAudio, nombreNuevo, leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
@@ -617,6 +618,9 @@ function teclasVideo(e) {
     } else if (k === 'Backspace' || k === 'Delete') {
         e.preventDefault();
         deshacerV();
+    } else if (k === 'v' || k === 'V') {
+        e.preventDefault();
+        cambiarVelocidad(fv.video);
     } else if (k === ' ') {
         e.preventDefault();
         alternarV();
@@ -1181,6 +1185,7 @@ function pintarPantallaVideo() {
         <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
         <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
         <button class="ronda-chico fuerte" data-accion="play" id="fv-play">${iconoPlayV}Reproducir</button>
+        ${htmlVelocidad('data-accion="velocidad"')}
         <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="fv-reloj">00:00:00</span>
@@ -1190,7 +1195,7 @@ function pintarPantallaVideo() {
       </div>
       <canvas class="cat-lejos" id="fv-lejos" aria-label="Todo el video: clic para ir a ese momento"></canvas>
       <canvas class="cat-cerca" id="fv-cerca" aria-label="De cerca: arrastrá para moverte, o arrastrá una marca para correrla"></canvas>
-      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · ${M.queAparece ? `<kbd>A</kbd> ${M.aparece?.marca ?? 'aparece'} ${esc(M.queAparece)} · ` : ''}${M.libre ? M.textos.teclas ?? '' : M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')}${(M.momentos ?? []).map((x) => ` · <kbd>${x.tecla}</kbd> ${esc(x.linea ?? x.texto.toLowerCase())}`).join('')}${M.cartel ? ` · <kbd>${M.cartel.tecla}</kbd> ${esc(M.cartel.atajo)}` : ''}${M.termina ? ' · <kbd>T</kbd> terminó' : ''}${M.presentacion ? ' · <kbd>P</kbd> arranca la presentación' : ''} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
+      <p class="ronda-teclas">Arriba, todo el video: clic para ir ahí. Abajo, de cerca: arrastrá para moverte (o con el trackpad), arrastrá una marca para correrla. Teclado: <kbd>←</kbd> <kbd>→</kbd> un cuadro (con <kbd>Mayús</kbd>, 1 s) · <kbd>↑</kbd> <kbd>↓</kbd> la marca anterior o la siguiente · <kbd>⌘+</kbd> <kbd>⌘−</kbd> acercar o alejar · <kbd>Espacio</kbd> reproducir o pausar · <kbd>V</kbd> más rápido · ${M.queAparece ? `<kbd>A</kbd> ${M.aparece?.marca ?? 'aparece'} ${esc(M.queAparece)} · ` : ''}${M.libre ? M.textos.teclas ?? '' : M.elegir ? `<kbd>1</kbd> a <kbd>${Math.min(fv.lista.length, 10) % 10}</kbd> ${esc(M.textos.tecla)}` : M.botones.map((b) => `<kbd>${b.tecla}</kbd> ${esc(b.texto.toLowerCase())}`).join(' · ')}${(M.momentos ?? []).map((x) => ` · <kbd>${x.tecla}</kbd> ${esc(x.linea ?? x.texto.toLowerCase())}`).join('')}${M.cartel ? ` · <kbd>${M.cartel.tecla}</kbd> ${esc(M.cartel.atajo)}` : ''}${M.termina ? ' · <kbd>T</kbd> terminó' : ''}${M.presentacion ? ' · <kbd>P</kbd> arranca la presentación' : ''} · <kbd>⌫</kbd> deshacer · <kbd>⌘Z</kbd> deshacer y <kbd>⌘⇧Z</kbd> rehacer.</p>
     </div>
     <div class="cat-der">
       <p class="ronda-nota" id="fv-estado"></p>
@@ -1233,6 +1238,7 @@ function pintarPantallaVideo() {
         if (!(fv.video instanceof ReproductorSonido) || fv.video.muestras !== fv.audio?.muestras) {
             fv.video?.cerrar?.();
             fv.video = fv.audio ? new ReproductorSonido(fv.audio) : null;
+            ponerVelocidad(fv.video);
         }
         if (fv.video) fv.video.onplay = fv.video.onpause = () => pintarPlayV();
         if (fv.video && fv.volverA) {
@@ -1243,6 +1249,7 @@ function pintarPantallaVideo() {
         fv.video?.cerrar?.();
         const video = document.getElementById('fv-video');
         fv.video = video;
+        ponerVelocidad(video);
         video.src = fv.url;
         video.onloadedmetadata = () => {
             fv.lineaDibujada = '';
@@ -1301,6 +1308,7 @@ function pintarPantallaVideo() {
         else if (zoom) acercarV(Number(zoom));
         else if (ir !== undefined) irAV(Number(ir));
         else if (accion === 'play') alternarV();
+        else if (accion === 'velocidad') cambiarVelocidad(fv.video);
         else if (accion === 'ver') return cambiarSoloSonido();
         else if (accion === 'aparece') apareceV();
         else if (accion === 'termina') terminaV();

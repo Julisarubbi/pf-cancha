@@ -2790,6 +2790,9 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
    alcance del pulgar, las herramientas de la solapa elegida (PF, 23/12/2026: «que no esté todo tan abajo para elegir»). */
 .cam-celu { display: none; }
 .cam-hora { display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* 1x, 1,5x o 2x (js/velocidad.js). */
+.ronda-chico.velocidad { flex: none; min-width: 52px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.ronda-chico.velocidad.activo, .cam-mandos .ronda-chico.velocidad.activo { border-color: var(--queda); background: #14301f; color: var(--queda); }
 .cam-logo-lado { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cam-arriba-dato { font-size: 13px; font-weight: 600; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .cam-arriba-armar { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--queda); color: var(--fondo); font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
@@ -3127,3 +3130,10 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 #cam-retoques > .ronda-rotulo { display: block; }
 .cam-der .cam-barra.cam-medida, .cam-barra.cam-medida { grid-template-columns: 132px 1fr; }
 .cam-der .cam-barra .ronda-campo { height: 30px; }
+/* La velocidad, en la pantalla con el video de la cámara: en la compu, con deshacer; en el celular, sobre el video, como los otros dos. */
+.cam-hora .ronda-chico { white-space: nowrap; }
+.cam-lupa .ronda-chico.velocidad { width: auto; min-width: 48px; margin-right: 6px; font-size: 13px; }
+.cam-caja .ronda-chico.velocidad.cam-celu { display: none; position: absolute; left: 8px; bottom: 8px; min-width: 42px; min-height: 34px; height: 34px; padding: 0 6px; border: 0; border-radius: 10px; background: rgba(10,15,12,0.6); color: #fff; font-size: 13px; touch-action: manipulation; }
+.cam-caja .ronda-chico.velocidad.cam-celu.activo { background: var(--queda); color: var(--fondo); }
+@media (max-width: 959px) { .cam-caja .ronda-chico.velocidad.cam-celu { display: inline-flex; align-items: center; justify-content: center; } }
+.cam-caja.armando .velocidad, .cam-caja:has(#cam-hecho) .velocidad, .cam-fija.entera .velocidad { display: none !important; }

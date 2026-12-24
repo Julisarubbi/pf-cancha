@@ -7,6 +7,8 @@
 // Tiene lo que la pantalla le pide a un video: currentTime (leer y poner), duration, paused, readyState, play(), pause(),
 // onplay y onpause. El sonido arranca solo desde un toque (play u oir), como pide el iPhone.
 
+import { apurar } from './velocidad.js';
+
 const PEDACITO = 0.12; // segundos que suena al moverse de a un cuadro
 const SUAVE = 0.006; // la subida y la bajada del pedacito, para que no haga «clic»
 
@@ -23,6 +25,8 @@ export class ReproductorSonido {
         this.buffer = null;
         this.fuente = null;
         this.pedazo = null;
+        this.vel = 1; // a cuánto suena; más rápido, con el sonido ya apurado (sin que se agude)
+        this.rapidos = new Map();
         this.onplay = null;
         this.onpause = null;
     }
@@ -39,7 +43,7 @@ export class ReproductorSonido {
     }
     get currentTime() {
         if (this.paused || !this.ctx) return this.t0;
-        return Math.min(this.duration, this.t0 + (this.ctx.currentTime - this.inicio));
+        return Math.min(this.duration, this.t0 + (this.ctx.currentTime - this.inicio) * this.vel);
     }
     set currentTime(t) {
         const sonaba = !this.paused;
@@ -47,13 +51,35 @@ export class ReproductorSonido {
         this.t0 = Math.max(0, Math.min(this.duration, Number(t) || 0));
         if (sonaba) this.arrancar();
     }
+    get playbackRate() {
+        return this.vel;
+    }
+    set playbackRate(vel) {
+        if (vel === this.vel) return;
+        const t = this.currentTime, sonaba = !this.paused;
+        if (sonaba) this.parar();
+        this.vel = vel;
+        this.t0 = t;
+        if (sonaba) this.arrancar();
+    }
+    // El sonido a la velocidad de ahora.
+    aEsaVelocidad(ctx) {
+        if (this.vel === 1) return this.buffer;
+        if (!this.rapidos.has(this.vel)) {
+            const m = apurar(this.muestras, this.frecuencia, this.vel), b = ctx.createBuffer(1, m.length, this.frecuencia);
+            b.getChannelData(0).set(m);
+            this.rapidos.clear(); // una sola: en el celular, la memoria
+            this.rapidos.set(this.vel, b);
+        }
+        return this.rapidos.get(this.vel);
+    }
     arrancar() {
         const ctx = this.contexto();
         const f = ctx.createBufferSource();
-        f.buffer = this.buffer;
+        f.buffer = this.aEsaVelocidad(ctx);
         f.connect(ctx.destination);
         this.inicio = ctx.currentTime;
-        f.start(0, Math.min(this.t0, Math.max(0, this.duration - 0.001)));
+        f.start(0, Math.min(this.t0, Math.max(0, this.duration - 0.001)) / this.vel);
         f.onended = () => {
             if (this.fuente !== f) return; // la cortó un salto o una pausa
             this.t0 = this.duration;

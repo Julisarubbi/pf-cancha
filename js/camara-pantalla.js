@@ -12,6 +12,7 @@
 // que arma el video de siempre.
 // Ruta: #/rondas/<id>/camara
 
+import { htmlVelocidad, ponerVelocidad, cambiarVelocidad, velocidad } from './velocidad.js';
 import { leerRonda, leerAudio, cambiarRonda, dejarPendiente, sinPendiente, audioComoNumeros, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { rondaEnOtroTiempo, juegoDe, tituloDe, camposRetoques, valorRetoque, ponerRetoque } from './juegos-ronda.js';
 import { htmlNombres, duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
@@ -535,7 +536,7 @@ function pintar() {
   ${cabeza(true)}
   <div class="cam-cuerpo">
     <div class="cam-izq">
-      <div class="cam-fija" id="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video>${conDos() ? '<video id="cam-video-b" class="cam-atras" playsinline webkit-playsinline preload="auto" muted aria-hidden="true"></video>' : ''}<canvas id="cam-color" aria-hidden="true" hidden></canvas><canvas id="cam-logo" aria-hidden="true"></canvas><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><div class="cam-guias${leerClave(CLAVE_GUIAS) ? ' puestas' : ''}" id="cam-guias" aria-hidden="true"><i class="t"></i><i class="v"></i><i class="h"></i></div><div class="cam-costados" id="cam-costados" aria-hidden="true"${s.costados ? '' : ' hidden'}><i></i><i></i></div><div class="cam-raya" id="cam-raya" hidden><i title="La línea del logo: arrastrala para arriba o para abajo"></i><span>${iconoSubeBaja}Logo</span><button data-cam="raya-cero" title="Volver abajo del logo" aria-label="Volver la línea abajo del logo" hidden>${iconoDeshacer}</button></div><button class="cam-boton-guias" data-cam="guias" title="Guías: el centro y los tercios (no salen en el video)" aria-label="Guías" aria-pressed="${Boolean(leerClave(CLAVE_GUIAS))}">${iconoGuias}</button><button class="cam-boton-guias cam-ampliar" data-cam="entera" title="Pantalla completa: cómo va quedando (F)" aria-label="Pantalla completa">${iconoAmpliar}</button></div>
+      <div class="cam-fija" id="cam-fija"><div class="cam-caja" id="cam-caja"><video id="cam-video" playsinline webkit-playsinline preload="auto"></video>${conDos() ? '<video id="cam-video-b" class="cam-atras" playsinline webkit-playsinline preload="auto" muted aria-hidden="true"></video>' : ''}<canvas id="cam-color" aria-hidden="true" hidden></canvas><canvas id="cam-logo" aria-hidden="true"></canvas><canvas id="cam-grafica" aria-label="La gráfica y la cámara: arrastralas para acomodarlas"></canvas><div class="cam-guias${leerClave(CLAVE_GUIAS) ? ' puestas' : ''}" id="cam-guias" aria-hidden="true"><i class="t"></i><i class="v"></i><i class="h"></i></div><div class="cam-costados" id="cam-costados" aria-hidden="true"${s.costados ? '' : ' hidden'}><i></i><i></i></div><div class="cam-raya" id="cam-raya" hidden><i title="La línea del logo: arrastrala para arriba o para abajo"></i><span>${iconoSubeBaja}Logo</span><button data-cam="raya-cero" title="Volver abajo del logo" aria-label="Volver la línea abajo del logo" hidden>${iconoDeshacer}</button></div><button class="cam-boton-guias" data-cam="guias" title="Guías: el centro y los tercios (no salen en el video)" aria-label="Guías" aria-pressed="${Boolean(leerClave(CLAVE_GUIAS))}">${iconoGuias}</button>${htmlVelocidad('data-cam="velocidad"', ' cam-celu')}<button class="cam-boton-guias cam-ampliar" data-cam="entera" title="Pantalla completa: cómo va quedando (F)" aria-label="Pantalla completa">${iconoAmpliar}</button></div>
         <div class="cam-entera-mandos" id="cam-entera-mandos"><button data-cam="play" id="cam-entera-play" aria-label="Reproducir o pausar">${iconoPlay}</button><span id="cam-entera-reloj"></span><div class="cam-entera-linea" id="cam-entera-linea"><i></i></div><button data-cam="entera" aria-label="Salir de la pantalla completa" title="Salir (Esc)">${iconoCerrar}</button></div></div>
       <div class="cam-tiempo">
       <div class="cam-linea" id="cam-linea" role="slider" tabindex="0" aria-label="El momento del video" aria-valuemin="0"></div>
@@ -549,7 +550,7 @@ function pintar() {
           <button class="ronda-redondo" data-cuadro="1" title="Un cuadro para adelante (→)" aria-label="Un cuadro para adelante">${iconoCuadro(1)}</button>
           <button class="ronda-redondo" data-cam="corte-sigue" title="Ir al corte que sigue (↓)" aria-label="Ir al corte siguiente">${iconoSalto(1)}</button>
         </div>
-        <div class="cam-lupa"><button class="ronda-redondo" data-cam="deshacer" id="cam-deshacer" title="Deshacer (⌘Z)" aria-label="Deshacer">${iconoDeshacer}</button><button class="ronda-redondo" data-cam="rehacer" id="cam-rehacer" title="Rehacer (⌘⇧Z)" aria-label="Rehacer">${iconoRehacer}</button><button class="ronda-chico cam-compu" data-lupa="2" title="Alejar (−)" aria-label="Alejar">−</button><button class="ronda-chico cam-compu" data-lupa="0.5" title="Acercar (+)" aria-label="Acercar">+</button></div>
+        <div class="cam-lupa">${htmlVelocidad('data-cam="velocidad"', ' cam-compu')}<button class="ronda-redondo" data-cam="deshacer" id="cam-deshacer" title="Deshacer (⌘Z)" aria-label="Deshacer">${iconoDeshacer}</button><button class="ronda-redondo" data-cam="rehacer" id="cam-rehacer" title="Rehacer (⌘⇧Z)" aria-label="Rehacer">${iconoRehacer}</button><button class="ronda-chico cam-compu" data-lupa="2" title="Alejar (−)" aria-label="Alejar">−</button><button class="ronda-chico cam-compu" data-lupa="0.5" title="Acercar (+)" aria-label="Acercar">+</button></div>
       </div>
       <p class="cam-avisito" id="cam-aviso" role="status"></p>
       <div class="cam-cortes" id="cam-cortes"></div>
@@ -561,6 +562,7 @@ function pintar() {
 </section>`;
     const v = (s.video = document.getElementById('cam-video'));
     Object.assign(s, { otro: document.getElementById('cam-video-b'), sigue: null, corrector: null });
+    ponerVelocidad(v, s.otro);
     for (const x of [v, s.otro]) if (x) {
         x.src = s.url;
         atender(x);
@@ -2058,6 +2060,11 @@ function irAlCorte(lado) {
     s.video.pause();
     if (u !== null) irAPista(u);
 }
+// 1x, 1,5x o 2x, para mirar: los efectos que estén por sonar se vuelven a acomodar.
+function masRapido() {
+    cambiarVelocidad(s.video, s.otro);
+    if (!s.video.paused) sonarEfectos();
+}
 function reproducir() {
     const v = s.video;
     if (!v.paused) return v.pause();
@@ -2651,6 +2658,7 @@ function tocar(e) {
     }
     if (d.cam?.startsWith('sub-')) return tocarTexto(d.cam.slice(4));
     if (d.cam === 'play') return reproducir();
+    if (d.cam === 'velocidad') return masRapido();
     if (d.cam === 'entera') return ampliar(!s.entera);
     if (d.cam === 'primera') return irA(primera());
     if (d.cam === 'corte-antes' || d.cam === 'corte-sigue') return irAlCorte(d.cam === 'corte-antes' ? -1 : 1);
@@ -2721,6 +2729,7 @@ function teclas(e) {
     else if (e.altKey || (con && !masOMenos)) return;
     else if (tecla === 'q' || tecla === 'w') cortar(tecla === 'q' ? 'izquierda' : 'derecha');
     else if (e.code === 'Space') reproducir();
+    else if (tecla === 'v') masRapido();
     else if (tecla === 'f') ampliar(!s.entera);
     else if (e.key === 'Escape' && s.entera) ampliar(false);
     else if (tecla === 's') cortar('dividir');
@@ -2803,7 +2812,7 @@ function sonarEfectos() {
     for (const e of eventosDelVideo(X.r)) {
         const cuando = e.t - ahora, x = s.sonidos[e.tipo];
         if (e.t < X.inicio - X.previa || cuando < -0.02 || e.t >= hasta - 1e-6 || !x) continue;
-        sonarUno(x, e.vol ?? 1, t0 + Math.max(0, cuando));
+        sonarUno(x, e.vol ?? 1, t0 + Math.max(0, cuando) / velocidad());
     }
 }
 function callar() {

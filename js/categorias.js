@@ -10,6 +10,7 @@
 // Lo elegido en el paso 1 queda en el celular (pfc:categorias). El video no se guarda: solo su audio, desde un rato
 // antes de la presentación hasta un rato después de la última respuesta.
 
+import { htmlVelocidad, ponerVelocidad, cambiarVelocidad } from './velocidad.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { BANDERAS } from './banderas.js';
 import { elegirColoresDe, paletaDe, htmlTomarColores, prepararTomarColores } from './colores-de.js';
@@ -1529,6 +1530,7 @@ function ponerSonido() {
     if (!(v.video instanceof ReproductorSonido) || v.video.muestras !== v.audio?.muestras) {
         v.video?.cerrar?.();
         v.video = v.audio ? new ReproductorSonido(v.audio) : null;
+        ponerVelocidad(v.video);
     }
     if (v.video) v.video.onplay = v.video.onpause = () => pintarPlay();
     const cartel = document.getElementById('cat-sin-video');
@@ -1578,6 +1580,7 @@ function pintarVideo() {
         <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
         <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
         <button class="ronda-chico fuerte" data-accion="play" id="cat-play">${iconoPlay}Reproducir</button>
+        ${htmlVelocidad('data-accion="velocidad"')}
         <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="cat-reloj">00:00:00</span>
@@ -1655,6 +1658,7 @@ ${M().achica ? `
     if (v.soloSonido) ponerSonido();
     else {
         v.video = video;
+        ponerVelocidad(video);
         video.src = v.url;
         video.onloadedmetadata = () => {
             v.dibujado = '';
@@ -2374,6 +2378,7 @@ function tocarVideoAdentro(e) {
         pintarMarcas();
     } else if (ir !== undefined && v.video) irA(Number(ir));
     else if (accion === 'play') alternar();
+    else if (accion === 'velocidad') cambiarVelocidad(v.video);
     else if (accion === 'ver') cambiarSoloSonido();
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
@@ -2472,6 +2477,9 @@ function teclasDelVideo(e) {
     } else if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         deshacer();
+    } else if ((e.key === 'v' || e.key === 'V') && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        cambiarVelocidad(v.video);
     } else if (e.key === ' ') {
         e.preventDefault();
         alternar();

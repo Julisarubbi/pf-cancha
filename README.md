@@ -706,6 +706,9 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
      sobrepase esos límites»): los márgenes de «Plantilla PORTADA.png», 143 de sus 3375 puntos de cada lado (46 de 1080). Fijas,
      prendidas hasta que se apaguen (`pfc:camara:costados`). Con el video parado, la línea que pasa la gráfica o el texto se
      pone roja (también la del logo), y al soltar la gráfica avisa. No salen en el video.
+   - **La velocidad** (PF, 24/12/2026; `js/velocidad.js`): 1x, 1,5x o 2x, con el botón o la tecla V. La misma acá, en «Cargar un
+     video» y en la de las categorías; queda guardada (`pfc:velocidad`). La voz no se aguda: el navegador lo hace solo y, en «Solo el
+     sonido», `apurar`. Es para mirar: el video armado sale siempre a su velocidad.
 8. **Los subtítulos del comienzo** (PF, 23/12/2026: «es lo último que me faltaría como para que quede 100% completo. Así ya no
    tengo que volver a CapCut»; `js/subtitulos.js`): la frase con la que arranca, «¿SE VA O | SE QUEDA | DE BOCA?», y después ninguno. Se
    escribe una vez (o se toca una ya usada en ese juego): se parte sola en líneas cortas (`partir`; un año va siempre con lo que tiene
