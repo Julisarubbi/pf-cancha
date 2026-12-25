@@ -828,6 +828,14 @@ arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, e
   el 4K no entra en la memoria) no hay error que atajar: queda anotado en `pfc:camara:armando` y, al volver a entrar, se
   avisa y se ofrece «Armarlo en 1080», que no cambia lo elegido para los próximos. El mismo botón sale si el 4K falla con
   un error. Y el cursor vuelve al segundo donde estaba (`pfc:camara:cursor`) al recargar o al volver a entrar con el mismo video.
+- **Cambiar solo el sonido** (PF, 24/12/2026): con el video ya armado, abajo de «BAJAR EL VIDEO» quedan las dos barras del
+  sonido (Video y Efectos) y «Cambiar solo el sonido», que se prende cuando una barra quedó distinta de como salió el video.
+  Tarda segundos en lugar de minutos, porque la imagen no se vuelve a armar: `js/mp4-sonido.js` (`conOtroSonido`) arma un
+  MP4 nuevo con los cuadros del terminado tal cual están, los mismos bytes y la misma descripción de la pista, sin volver a
+  comprimir ninguno (van por referencia: no se leen a la memoria), y la pista de sonido nueva al lado; del sonido viejo no
+  queda nada adentro del archivo. El sonido se arma igual que al armar el video entero (`sonidoDelTerminado` y `ponerSonido`,
+  en `js/camara.js`, que usan los dos caminos; el de solo sonido es `cambiarSonido`). Si el terminado no tiene la forma
+  esperada, no se toca: avisa, y queda «Cambiar algo y armar de nuevo». Se puede cambiar las veces que haga falta.
 
 ## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
 

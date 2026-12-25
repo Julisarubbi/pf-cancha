@@ -513,6 +513,87 @@ export function sujetar(canales, tope = 0.97) {
 }
 export const MOTIVO = { NO_PUEDE: 'NO_PUEDE', CANCELADO: 'CANCELADO' };
 const falla = (codigo, texto) => Object.assign(new Error(texto), { codigo });
+// El sonido del terminado. Sin efectos ni cortes y con su volumen, el de la cámara va copiado (`copia`); si no, se arma (`pcm`) y se
+// comprime de nuevo (`conSonido`: cómo). `como`: si salió sin los efectos o mudo.
+async function sonidoDelTerminado({ archivo, camara, partes, efectos, volumen, sujeta, dura }) {
+    const comprime = await configDeSonido(2);
+    const copia = (!efectos && partes.length === 1 && volumen === 1) || !comprime ? sonidoComoEsta(camara) : null;
+    let deCamara = null;
+    if (!copia) try {
+        deCamara = camara?.sonido ? await sonidoDePartes(camara, partes, SONIDO, camara.sonido.cfg.canales >= 2 ? 2 : 1) : null;
+        if (!camara?.sonido) {
+            const todo = await leerAudioDeArchivo(archivo);
+            const f = todo.frecuencia;
+            const oac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.max(1, Math.round(dura * SONIDO)), SONIDO);
+            let va = 0;
+            for (const { desde, hasta } of partes) {
+                const a = Math.round(desde * f), b = oac.createBuffer(1, Math.max(1, Math.round((hasta - desde) * f)), f), s = oac.createBufferSource();
+                b.copyToChannel(todo.muestras.subarray(a, a + b.length), 0);
+                s.buffer = b;
+                s.connect(oac.destination);
+                s.start(va);
+                va += hasta - desde;
+            }
+            deCamara = [(await oac.startRendering()).getChannelData(0)];
+        }
+    } catch {
+        deCamara = null; // un video sin sonido: van solo los efectos
+    }
+    const pcm = copia ? null : await mezclar(deCamara, efectos, dura, volumen, sujeta || volumen > 1);
+    const conSonido = pcm && comprime ? await configDeSonido(pcm.length) : null;
+    const como = { sinEfectos: Boolean((efectos || volumen !== 1) && !conSonido), mudo: !copia && !conSonido };
+    return { copia, pcm, conSonido, como };
+}
+// Pone ese sonido en el archivo que se está armando. mal(error): si el compresor falla.
+async function ponerSonido(muxer, { copia, pcm, conSonido }, partes, mal) {
+    await copia?.copiar(muxer, partes);
+    if (conSonido) {
+        const ch = conSonido.numberOfChannels;
+        const arreglar = (meta) => {
+            if (!meta?.decoderConfig) return meta;
+            const asc = configAAC(meta.decoderConfig.description);
+            // Si no se encontró la de adentro, configAAC da la de un canal: con dos, 0x11 0x90.
+            return { ...meta, decoderConfig: { ...meta.decoderConfig, description: ch === 2 && asc[0] === 0x11 && asc[1] === 0x88 ? new Uint8Array([0x11, 0x90]) : asc } };
+        };
+        const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, arreglar(meta)), error: mal });
+        enc.configure(conSonido);
+        const TROZO = 4800, n = pcm[0].length;
+        for (let i = 0; i < n; i += TROZO) {
+            const m = Math.min(TROZO, n - i), datos = new Float32Array(m * ch);
+            for (let c = 0; c < ch; c++) datos.set(pcm[Math.min(c, pcm.length - 1)].subarray(i, i + m), c * m);
+            const trozo = new AudioData({ format: 'f32-planar', sampleRate: SONIDO, numberOfFrames: m, numberOfChannels: ch, timestamp: Math.round((i / SONIDO) * 1e6), data: datos });
+            enc.encode(trozo);
+            trozo.close();
+            while (enc.encodeQueueSize > 40) await respirar();
+        }
+        await enc.flush();
+        enc.close();
+    }
+}
+// Le cambia solo el sonido a un terminado (PF, 24/12/2026): la imagen queda como está, sin volver a comprimir un cuadro (js/mp4-sonido.js),
+// y el sonido se arma igual que al armar el video entero. Tarda segundos. Devuelve { archivo, sinEfectos, mudo }.
+//   terminado: el MP4 que salió de armarSobreCamara, con los mismos `partes`. Lo demás, como en armarSobreCamara.
+export async function cambiarSonido({ terminado, archivo, camara, partes, efectos = null, volumen = 1, sujeta = false, nombre }) {
+    const dura = partes.reduce((s, x) => s + x.hasta - x.desde, 0);
+    const sonido = await sonidoDelTerminado({ archivo, camara, partes, efectos, volumen, sujeta, dura });
+    const { copia, conSonido } = sonido;
+    let pista = null; // un MP4 de solo sonido, en la memoria: un minuto pesa alrededor de 1 MB
+    if (copia || conSonido) {
+        const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.js');
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({
+            target, fastStart: false, firstTimestampBehavior: 'offset',
+            audio: copia ? { codec: 'aac', sampleRate: copia.frecuencia, numberOfChannels: copia.canales } : { codec: 'aac', sampleRate: SONIDO, numberOfChannels: conSonido.numberOfChannels }
+        });
+        let error = null;
+        await ponerSonido(muxer, sonido, partes, (e) => (error ??= e));
+        if (error) throw error;
+        muxer.finalize();
+        pista = new Uint8Array(target.buffer);
+    }
+    const { conOtroSonido } = await import('./mp4-sonido.js');
+    return { ...sonido.como, archivo: await conOtroSonido(terminado, pista, `${nombre}.mp4`) };
+}
 const respirar = () => new Promise((ok) => setTimeout(ok, 0));
 
 // ¿El navegador pasó los niveles de la cámara al lienzo tal cual? Se compara la luz del cuadro con la del lienzo: si alguno los
@@ -559,33 +640,9 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
     if (!config) throw falla(MOTIVO.NO_PUEDE, 'no puede comprimir un video de ese tamaño');
     const despierto = await mantenerDespierto();
     try {
-        // El sonido, primero. Sin efectos ni cortes y con su volumen, el de la cámara va copiado; si no, se arma y se comprime de nuevo.
-        const comprime = await configDeSonido(2);
-        const copia = (!efectos && partes.length === 1 && volumen === 1) || !comprime ? sonidoComoEsta(camara) : null;
-        let deCamara = null;
-        if (!copia) try {
-            deCamara = camara?.sonido ? await sonidoDePartes(camara, partes, SONIDO, camara.sonido.cfg.canales >= 2 ? 2 : 1) : null;
-            if (!camara?.sonido) {
-                const todo = await leerAudioDeArchivo(archivo);
-                const f = todo.frecuencia;
-                const oac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.max(1, Math.round(dura * SONIDO)), SONIDO);
-                let va = 0;
-                for (const { desde, hasta } of partes) {
-                    const a = Math.round(desde * f), b = oac.createBuffer(1, Math.max(1, Math.round((hasta - desde) * f)), f), s = oac.createBufferSource();
-                    b.copyToChannel(todo.muestras.subarray(a, a + b.length), 0);
-                    s.buffer = b;
-                    s.connect(oac.destination);
-                    s.start(va);
-                    va += hasta - desde;
-                }
-                deCamara = [(await oac.startRendering()).getChannelData(0)];
-            }
-        } catch {
-            deCamara = null; // un video sin sonido: van solo los efectos
-        }
-        const pcm = copia ? null : await mezclar(deCamara, efectos, dura, volumen, sujeta || volumen > 1);
-        const conSonido = pcm && comprime ? await configDeSonido(pcm.length) : null;
-        const como = { sinEfectos: Boolean((efectos || volumen !== 1) && !conSonido), mudo: !copia && !conSonido };
+        // El sonido, primero.
+        const sonido = await sonidoDelTerminado({ archivo, camara, partes, efectos, volumen, sujeta, dura });
+        const { copia, conSonido, como } = sonido;
         const corregir = color > 0 ? correctorDeLienzo(ancho, alto) : null;
         const { Muxer, StreamTarget } = await import('./vendor/mp4-muxer.js');
         const pasada = async (directo) => {
@@ -598,29 +655,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
             });
             let error = null;
             const mal = (e) => (error ??= e);
-            await copia?.copiar(muxer, partes);
-            if (conSonido) {
-                const ch = conSonido.numberOfChannels;
-                const arreglar = (meta) => {
-                    if (!meta?.decoderConfig) return meta;
-                    const asc = configAAC(meta.decoderConfig.description);
-                    // Si no se encontró la de adentro, configAAC da la de un canal: con dos, 0x11 0x90.
-                    return { ...meta, decoderConfig: { ...meta.decoderConfig, description: ch === 2 && asc[0] === 0x11 && asc[1] === 0x88 ? new Uint8Array([0x11, 0x90]) : asc } };
-                };
-                const enc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, arreglar(meta)), error: mal });
-                enc.configure(conSonido);
-                const TROZO = 4800, n = pcm[0].length;
-                for (let i = 0; i < n; i += TROZO) {
-                    const m = Math.min(TROZO, n - i), datos = new Float32Array(m * ch);
-                    for (let c = 0; c < ch; c++) datos.set(pcm[Math.min(c, pcm.length - 1)].subarray(i, i + m), c * m);
-                    const trozo = new AudioData({ format: 'f32-planar', sampleRate: SONIDO, numberOfFrames: m, numberOfChannels: ch, timestamp: Math.round((i / SONIDO) * 1e6), data: datos });
-                    enc.encode(trozo);
-                    trozo.close();
-                    while (enc.encodeQueueSize > 40) await respirar();
-                }
-                await enc.flush();
-                enc.close();
-            }
+            await ponerSonido(muxer, sonido, partes, mal);
             let suCurva = false; // el terminado se muestra con la curva de luz de la cámara
             const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta)), error: mal });
             enc.configure(config);

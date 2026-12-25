@@ -2768,6 +2768,11 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-accion.resalta { border-color: var(--queda); color: var(--queda); }
 @media (hover: hover) { .cam-tapa:hover, .cam-sub-botones button:hover { background: #24362b; } .cam-tapa.activo:hover { background: #14301f; } .cam-suma:hover { background: #14301f; } .cam-accion:hover { color: var(--texto); background: #18261d; } .cam-accion.resalta:hover { color: var(--queda); } .cam-sub-sacar:hover { color: #FF8A93; } }
 .cam-solo-efectos { width: 100%; min-height: 40px; }
+/* Con el video ya armado: cambiarle solo el sonido. */
+.cam-solo-sonido { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: rgba(255, 255, 255, .03); }
+.cam-solo-sonido-titulo { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.cam-solo-sonido-boton { width: 100%; min-height: 44px; }
+.cam-solo-sonido .ronda-nota { margin: 0; }
 /* Qué palabras van en cada uno: la tijera separa (en el elegido) y el + junta con el que sigue. */
 .cam-lineas { align-items: center; }
 .cam-lineas .chip.activo { gap: 0; cursor: pointer; }

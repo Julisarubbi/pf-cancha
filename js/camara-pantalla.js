@@ -17,7 +17,7 @@ import { leerRonda, leerAudio, cambiarRonda, dejarPendiente, sinPendiente, audio
 import { rondaEnOtroTiempo, juegoDe, tituloDe, camposRetoques, valorRetoque, ponerRetoque } from './juegos-ronda.js';
 import { htmlNombres, duracionDeRonda, eventosDelVideo, escalado, inicioDe, sello, textoFalta, recordarEncuadre } from './rondas-pantalla.js';
 import { sincronizar } from './sincronizar.js';
-import { abrirCamara, armarSobreCamara, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
+import { abrirCamara, armarSobreCamara, cambiarSonido, sonidoParaSincronizar, a8000, pesoPorSegundo, camaraDe, recordarCamara, ultimaCamara, MOTIVO } from './camara.js';
 import * as CO from './camara-cortes.js';
 import { cuadrosDe, cuadrosDeRonda } from './cuadros.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado, recuerdaVideos, enCompu } from './elegir-video.js';
@@ -725,8 +725,9 @@ function pintarPanel() {
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
 ${s.hecho.mudo ? '<p class="ronda-nota rojo">Salió sin sonido: no se pudo leer el de este video.</p>' : ''}
+${htmlSoloSonido()}
 ${botonEfectos()}
-<button class="ronda-texto" data-cam="cambiar">Cambiar algo y armar de nuevo</button>
+<button class="ronda-texto" data-cam="cambiar"${s.cambiandoSonido ? ' disabled' : ''}>Cambiar algo y armar de nuevo</button>
 ${s.hecho.forma === 'directo' ? '<p class="ronda-nota">¿Los colores de la cámara no quedaron como en el original? <button class="ronda-texto cam-en-linea" data-cam="otro-camino">Armalo por el otro camino</button> (tarda más).</p>' : ''}`;
         return;
     }
@@ -777,6 +778,29 @@ ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas
 }
 
 const porciento = (v) => `${Math.round(v * 100)} %`;
+// Con el video ya armado: las dos barras del sonido y «Cambiar solo el sonido» (PF, 24/12/2026). La imagen no se vuelve a armar: tarda
+// segundos (js/mp4-sonido.js). El botón se prende cuando una barra quedó distinta de como salió el video (s.hecho.vol).
+const sonidoCambio = () => Boolean(s.hecho?.vol) && (Math.abs(s.vol.camara - s.hecho.vol.camara) > 0.001 || Math.abs(s.vol.efectos - s.hecho.vol.efectos) > 0.001);
+const notaSoloSonido = () => (s.cambiandoSonido ? 'Cambiando el sonido…' : s.errorSonido ? s.errorSonido : s.hecho?.sonidoCambiado && !sonidoCambio() ? 'Listo: el video ya tiene el sonido nuevo. La imagen es la misma.' : 'Mové una barra y tocá el botón: tarda unos segundos y la imagen queda igual, sin armarla de nuevo.');
+function htmlSoloSonido() {
+    if (!s.hecho?.vol) return '';
+    const no = s.cambiandoSonido ? ' disabled' : '';
+    return `<div class="cam-solo-sonido">
+<p class="cam-solo-sonido-titulo">El sonido de este video</p>
+<label class="cam-barra"><span>Video <b id="cam-vol-camara">${porciento(s.vol.camara)}</b></span><input type="range" data-barra="vol-camara" min="0" max="${VOLUMEN_MAX * 100}" step="5" value="${Math.round(s.vol.camara * 100)}"${no}></label>
+<label class="cam-barra"><span>Efectos <b id="cam-vol-efectos">${porciento(s.vol.efectos)}</b></span><input type="range" data-barra="vol-efectos" min="0" max="${VOLUMEN_MAX * 100}" step="5" value="${Math.round(s.vol.efectos * 100)}"${no}></label>
+<button class="ronda-chico cam-solo-sonido-boton" data-cam="solo-sonido"${s.cambiandoSonido || !sonidoCambio() ? ' disabled' : ''}>${s.cambiandoSonido ? 'CAMBIANDO…' : 'Cambiar solo el sonido'}</button>
+<p class="ronda-nota${s.errorSonido && !s.cambiandoSonido ? ' rojo' : ''}" id="cam-sonido-nota" role="status">${esc(notaSoloSonido())}</p>
+</div>`;
+}
+function pintarSoloSonido() {
+    const boton = document.querySelector('[data-cam="solo-sonido"]'), nota = document.getElementById('cam-sonido-nota');
+    if (!boton || s.cambiandoSonido) return;
+    s.errorSonido = '';
+    boton.disabled = !sonidoCambio();
+    nota.classList.remove('rojo');
+    nota.textContent = notaSoloSonido();
+}
 const datoSonido = () => `Video ${porciento(s.vol.camara)} · Efectos ${porciento(s.vol.efectos)}`;
 const datoColor = () => (s.color ? String(Math.round(s.color)) : 'No');
 // Lo que dice un desplegable cerrado, y cuál de sus botones está elegido, mientras se mueve su barra.
@@ -2546,6 +2570,7 @@ function cambiarVolumen(cual, v) {
         for (const f of s.sonando) f.gain.gain.value = v * f.propio; // lo que ya está sonando
         if (!s.video.paused && !s.sonando.length) sonarEfectos();
     } else ponerVolumen();
+    pintarSoloSonido();
     guardarLuego();
 }
 function cambiarColor(v) {
@@ -2780,10 +2805,11 @@ function tocar(e) {
         borrarClave(CLAVE_ARMANDO);
         return pintarPanel();
     }
-    if (d.cam === 'otro-camino') return void armar({ otroCamino: true });
+    if (d.cam === 'otro-camino') return s.cambiandoSonido ? undefined : void armar({ otroCamino: true });
     if (d.cam === 'cancelar') return void (s.cancelar = true);
-    if (d.cam === 'cambiar') return volverAAjustar();
+    if (d.cam === 'cambiar') return s.cambiandoSonido ? undefined : volverAAjustar();
     if (d.cam === 'solo-efectos') return void soloLosEfectos();
+    if (d.cam === 'solo-sonido') return void soloElSonido();
     if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo);
     if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo);
 }
@@ -2975,7 +3001,7 @@ async function armar({ otroCamino = false } = {}) {
             }
         }).finally(() => borrarClave(CLAVE_ARMANDO));
         if (s !== yo) return;
-        s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}` };
+        s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}`, vol: { ...s.vol } };
         r.video = true;
         cambiarRonda(s.id, { video: true }).catch(() => {});
         // El terminado, para mirarlo ahí mismo.
@@ -3003,9 +3029,46 @@ function pintarPagina() {
     document.querySelector('.cam-pagina')?.classList.toggle('hecho', Boolean(s.hecho));
     pintarPanel();
 }
+// Con el video ya armado, le cambia solo el sonido (el volumen de la cámara y el de los efectos): la imagen queda como está. Lo demás
+// no puede haber cambiado: con el video armado, la pantalla no deja tocar nada más.
+async function soloElSonido() {
+    if (!s.hecho?.vol || s.armando || s.cambiandoSonido || !sonidoCambio()) return;
+    const yo = s, antes = s.hecho, r = s.ronda;
+    Object.assign(s, { cambiandoSonido: true, errorSonido: '' });
+    document.getElementById('cam-hecho')?.pause();
+    pintarPanel();
+    try {
+        await s.juego.preparar(r);
+        const vol = s.vol.efectos, camara = s.vol.camara, partes = loQueVa(), { eventos, dura } = efectosDelTerminado(vol);
+        const pista = vol && eventos.length ? await muestrasDePista(eventos, dura) : null;
+        const hecho = await cambiarSonido({
+            terminado: antes.archivo, archivo: s.archivo, camara: s.camara, partes, nombre: antes.archivo.name.replace(/\.mp4$/, ''),
+            efectos: pista && { ...pista, t: 0 }, volumen: camara, sujeta: vol > 1
+        });
+        if (s !== yo || s.hecho !== antes) return;
+        // Sin compresor de sonido (pasa en algunos navegadores) no hay mezcla nueva: el video queda como estaba, y se dice.
+        if (hecho.sinEfectos) throw Object.assign(new Error('sin compresor de sonido'), { sinCompresor: true });
+        s.hecho = { ...antes, ...hecho, vol: { camara, efectos: vol }, sonidoCambiado: true };
+        const v = document.getElementById('cam-hecho'), t = v?.currentTime ?? 0;
+        if (s.urlHecho) URL.revokeObjectURL(s.urlHecho);
+        s.urlHecho = URL.createObjectURL(hecho.archivo);
+        if (v) {
+            v.src = s.urlHecho;
+            if (t) v.currentTime = t;
+        }
+    } catch (e) {
+        if (s !== yo) return;
+        if (!e?.sinCompresor) console.warn('No se pudo cambiar solo el sonido.', e);
+        s.errorSonido = e?.sinCompresor ? 'Este navegador no puede mezclar el sonido: el video quedó como estaba. En el iPhone hace falta el sistema al día.'
+            : 'No se pudo cambiar solo el sonido. El video quedó como estaba: para cambiarlo, tocá «Cambiar algo y armar de nuevo».';
+    }
+    if (s !== yo) return;
+    s.cambiandoSonido = false;
+    pintarPanel();
+}
 function volverAAjustar() {
     document.getElementById('cam-hecho')?.remove();
     if (s.urlHecho) URL.revokeObjectURL(s.urlHecho);
-    Object.assign(s, { hecho: null, urlHecho: null, sinDibujar: true });
+    Object.assign(s, { hecho: null, urlHecho: null, sinDibujar: true, errorSonido: '' });
     pintarPagina();
 }
