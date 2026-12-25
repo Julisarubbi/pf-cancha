@@ -27,7 +27,7 @@ const PARTES = C.partes.map((p, i) => ({ ...p, orden: i + 1 }));          // 1, 
 const PANTALLA = { archivo: FUENTE, orden: PARTES.length + 1, pantalla: true };
 const BASE = { archivo: C.base.archivo, orden: 0, base: true };
 for (const p of PARTES) for (const t of p.secciones) {
-    const c = cabezas.filter((x) => x.titulo === t || x.titulo.startsWith(t));
+    const justas = cabezas.filter((x) => x.titulo === t), c = justas.length ? justas : cabezas.filter((x) => x.titulo.startsWith(t)); // el título entero o cómo empieza
     if (c.length !== 1) falla(`la sección «${t}» aparece ${c.length} veces`);
     if (c[0].de) falla(`la sección «${t}» está en dos partes`);
     c[0].de = p;

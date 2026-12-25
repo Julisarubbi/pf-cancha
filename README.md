@@ -306,7 +306,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `pfc:panyqueso:ediciones` y las fotos, ya recortadas en su círculo (768 px), con las claves
   `panyqueso:<edición>:<puesto>:<a|b>`. **Ajustar la foto ahí mismo** (PF, 22/12/2026, también en el 11 ideal):
   `pantallaFoto` muestra la ficha como sale en el video y la foto se arrastra, se agranda y se gira (`montarAjuste`, en
-  `js/taller.js`, con las cuentas del taller); se guarda sola. Al lado del círculo queda su encuadre
+  `js/taller-juegos.js`, con las cuentas del taller); se guarda sola. Al lado del círculo queda su encuadre
   (`ajuste: { w, h, A, A0, luz, taller?, recortada? }`) y la subida entera, en `entera:<clave>`. La de la biblioteca no se
   copia: `taller` dice de quién es, y lo que se ajusta acá no toca la del taller. Las guardadas antes tienen solo el
   círculo (`recortada`): se ajustan a partir de él. La papelera se lleva las dos. El dibujo, en `js/panyqueso-video.js` (lo aprobado en las maquetas): desde el
@@ -424,7 +424,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   una gráfica del taller, y el color del borde; los nombres, cada uno con los colores del aro de su gráfica, que se
   leen de la imagen (`placaDeGrafica`) y se pueden cambiar de a uno, o iguales para todos; y cuántas tandas de a dos pasan en
   la presentación, con la vista previa); sumar varios de la biblioteca del taller de una vez, en el orden en que se
-  tocan (o desde el taller, La tanda › «Usar en un juego»: a una edición nueva o a una que ya está); la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller.js`, tal cual: la foto con su aro, o
+  tocan (o desde el taller, La tanda › «Usar en un juego»: a una edición nueva o a una que ya está); la gráfica de uno (de la biblioteca, `graficaDelTaller` en `js/taller-juegos.js`, tal cual: la foto con su aro, o
   subida: el PNG del taller o de Canva); el juego acostado (a la derecha, un botón por cada uno, con su gráfica, VOLVER
   y TERMINAR) y cargar video (1, el de la izquierda; 2, el de la derecha; A, cuándo entra el de la derecha). Se guardan
   en `pfc:duelos:ediciones` y las gráficas (768 px, transparentes afuera del aro) con las claves
@@ -448,7 +448,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   jugador); la de la edición queda para la presentación. En una ronda ya guardada se cambia
   en Rondas («La flecha»), donde también se trae lo que cambió en la edición, sin tocar las marcas. Los colores se le pueden poner a varios nombres (o flechas) a la vez (Cmd o Shift + clic; en el celular, «Elegir varios»). La foto
   de cada uno se ajusta sin salir: abre «Ajustar» del taller con los de la edición (`ajustarDesdeJuego`, en
-  `js/taller.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
+  `js/taller-ajustar.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
   Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En
   «Franjas», `franjas` dice cuántas (de 2 a 12, alternando los colores; sin elegir, una por color), acá y en el taller.
 - **Calificá del 1 al 10** (`#/calificar`, PF, 22/12/2026), para «calificá a los argentinos que pasaron por Nacional»:
@@ -1034,7 +1034,7 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   «Duplicar» hace una copia con la misma foto y el mismo ajuste («Nombre 2»), para tener las dos versiones. En la tanda,
   «Cambiar el aro de todos» lo pone a toda la tanda de una vez. El aro viaja en «Compartir biblioteca».
 - **Cambiar la foto** (PF, 19/12/2026: la misma foto mejorada con Gemini): en Ajustar, «Cambiar la foto» reemplaza la
-  foto y deja el mismo ajuste (`conOtraFoto`, en `js/taller.js`): si tiene la misma forma, más grande o más chica, queda
+  foto y deja el mismo ajuste (`conOtraFoto`, en `js/taller-base.js`): si tiene la misma forma, más grande o más chica, queda
   exactamente igual; si cambió la forma, se encima por la cara (la automática en las dos fotos) o, sin cara, por el centro.
 - **La automática** (`js/automatica.js`, PF 19/12/2026): al subir, cada foto se acomoda sola («Acomodando 3 de 8…»),
   con la regla de la «fila 1» de las pruebas: la cabeza del tamaño de las 14 gráficas de Canva de PF y centrada, sin
@@ -1421,17 +1421,19 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (en `js/categorias-motores.js`, con la lista de todo lo que se puede pedir). En las pantallas compartidas no queda ningún
   `GR.`, `PI.` ni `ES.`. Lo que sigue eligiendo por estilo es la lectura de lo guardado (`leerEscala` y `leerGrilla`, en
   `js/categorias-elegido.js`), que tiene que leer lo de todos.
-- **Los cuatro archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
-  ahora ninguno pasa de 700). Los cuatro quedaron armados igual:
-  - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`): el estado y las piezas chicas que usan todas
+- **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
+  ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
+  - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,
+    `js/taller-base.js`): el estado y las piezas chicas que usan todas
     las partes. Lo que cambia mientras se usa vive acá, cada cosa con su «poner» (`ponerEstado`, `ponerMotor`…), porque un
     archivo no le puede cambiar una variable a otro;
   - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
     `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
     `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
     `-pareja`, `-jugador`, `-jugar` y `-lista`; de los formatos de categorías, `js/categorias-fotos.js`, `-elegido`,
-    `-grilla`, `-piramide`, `-motores`, `-paso1`, `-pantalla-video` y `-marcas`. Cada una dice arriba de todo qué tiene;
-  - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`, `js/categorias.js`): lo que queda, que
+    `-grilla`, `-piramide`, `-motores`, `-paso1`, `-pantalla-video` y `-marcas`; del taller, `js/taller-imagenes.js`, `-juegos`,
+    `-biblioteca`, `-ajustar`, `-editar` y `-usar`. Cada una dice arriba de todo qué tiene;
+  - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`, `js/categorias.js`, `js/taller.js`): lo que queda, que
     carga las partes.
     Los demás archivos siguen importando de acá, igual que antes: lo que vivía acá y se mudó, se vuelve a exportar.
   La regla, para que no se crucen: una parte importa de la base y de las partes de más abajo, nunca de una de más arriba ni de
