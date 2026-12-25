@@ -1,0 +1,71 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/falta.js",
+ "registro": "pantalla",
+ "familia": [],
+ "base": {
+  "archivo": "js/falta-base.js",
+  "cabecera": "// La base de los juegos de ediciones (js/falta.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// js/falta.js se partió el 25/12/2026 (PF: «hacelo el 9 completo»; había llegado a 3000 líneas en un solo archivo). Cada parte\n// (js/falta-ediciones.js, -marco, -vista, -pareja, -jugador, -jugar y -lista) importa de acá y de las partes de más abajo, nunca de una de\n// más arriba: lo que necesita de más arriba lo pide por `pantalla`, el registro. Lo que cambia mientras se usa (el juego abierto `M`, la\n// pipeta, el buscador…) vive acá, cada cosa con su «poner», porque un archivo no puede cambiarle una variable a otro."
+ },
+ "partes": [
+  {
+   "archivo": "js/falta-ediciones.js",
+   "secciones": [
+    "Las ediciones",
+    "Los juegos de ediciones"
+   ],
+   "cabecera": "// Los juegos de ediciones (¿Qué equipo falta?, ¿Quién es?, Adivinar la transferencia, ¿Dónde jugaron juntos?): las ediciones guardadas\n// y lo que cambia de un juego a otro (el motor de cada uno).\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-marco.js",
+   "secciones": [
+    "El marco y los colores de un jugador",
+    "El bloque del marco y los colores"
+   ],
+   "cabecera": "// Los juegos de ediciones: el marco y los colores, de la edición y de cada jugador.\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-vista.js",
+   "secciones": [
+    "La vista previa",
+    "Encuadrar el fondo"
+   ],
+   "cabecera": "// Los juegos de ediciones: la vista previa (el tablero como va a salir en el video) y encuadrar el fondo.\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-pareja.js",
+   "secciones": [
+    "¿Dónde jugaron juntos?"
+   ],
+   "cabecera": "// ¿Dónde jugaron juntos?: los dos jugadores de una pareja.\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-jugador.js",
+   "secciones": [
+    "Un jugador"
+   ],
+   "cabecera": "// Los juegos de ediciones: la pantalla de un jugador (el nombre, la foto y los equipos).\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-jugar.js",
+   "secciones": [
+    "El juego",
+    "El tablero dibujado"
+   ],
+   "cabecera": "// Los juegos de ediciones: el juego en la cancha y el tablero dibujado.\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/falta-lista.js",
+   "secciones": [
+    "Lista de ediciones",
+    "La papelera",
+    "Compartir y recibir ediciones",
+    "Una edición"
+   ],
+   "cabecera": "// Los juegos de ediciones: la lista de ediciones, la papelera, compartir y recibir, y la pantalla de una edición.\n// Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las\n// partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ],
+ "poner": {
+  "M": "ponerMotor"
+ }
+}

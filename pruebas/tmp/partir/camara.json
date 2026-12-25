@@ -1,0 +1,70 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/camara-pantalla.js",
+ "registro": "pantalla",
+ "familia": [
+  "./camara-logo.js"
+ ],
+ "base": {
+  "archivo": "js/camara-base.js"
+ },
+ "partes": [
+  {
+   "archivo": "js/camara-elegir.js",
+   "secciones": [
+    "Elegir el video",
+    "Ubicarla con el sonido",
+    "En el celular",
+    "Los dos videos"
+   ],
+   "cabecera": "// La pantalla de cortes: elegir el video de la cámara, ubicarlo con el sonido de la ronda, el aviso del celular y los dos videos\n// (el de la cámara y el que se ve).\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-grafica.js",
+   "secciones": [
+    "Dibujar",
+    "La gráfica, en el tiempo del terminado"
+   ],
+   "cabecera": "// La pantalla de cortes: la gráfica del juego, en el tiempo del video terminado (qué se ve en cada momento, con los cortes puestos).\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-cartel.js",
+   "secciones": [
+    "El cartel LED",
+    "Los nombres"
+   ],
+   "cabecera": "// La pantalla de cortes: el cartel LED y los nombres.\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-subtitulos.js",
+   "secciones": [
+    "Los subtítulos"
+   ],
+   "cabecera": "// La pantalla de cortes: los subtítulos (los bloques, sus frases, dónde va cada palabra y el panel para escribirlos).\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-completa.js",
+   "secciones": [
+    "La pantalla completa",
+    "Moverse"
+   ],
+   "cabecera": "// La pantalla de cortes: la pantalla completa (ver el video entero, mover la gráfica con el dedo) y moverse por el video.\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-cambiar.js",
+   "secciones": [
+    "Deshacer",
+    "Cambiar"
+   ],
+   "cabecera": "// La pantalla de cortes: lo que se toca y lo que se cambia (los botones, las barras, el teclado), y deshacer.\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/camara-armar.js",
+   "secciones": [
+    "El sonido, al mirar",
+    "Armar"
+   ],
+   "cabecera": "// La pantalla de cortes: el sonido al mirar (los efectos encima del video) y armar el video terminado, o cambiarle solo el sonido.\n// Es una parte de la pantalla de cortes (js/camara-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ]
+}

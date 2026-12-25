@@ -1401,11 +1401,25 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   `armaGrafica`, `wooshExplica`, `wooshOpcion`, `filas.de`, y `tambien` y `rehace` en los extras). Quedan por pasar las de
   `js/categorias.js` y `js/categorias-cancha.js`. `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
-  ubicarla con el sonido). La pantalla se está partiendo de a poco (había llegado a 3000 líneas): `js/camara-base.js` tiene
-  su estado (`s`, que pone la pantalla con `ponerEstado`) y las piezas chicas que usan todas las partes (`guardarLuego`,
-  `avisito`, `deslizar`, lo guardado en `localStorage`), y `js/camara-logo.js`, el logo, su línea y los costados. Cada parte
-  que salga importa de la base y nunca de la pantalla: la pantalla importa las partes, y las partes, la base. `js/mp4-sonido.js`:
+  ubicarla con el sonido). `js/mp4-sonido.js`:
   cambiarle solo el sonido a un video ya armado.
+- **Los tres archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
+  ahora ninguno pasa de 700). Los tres quedaron armados igual:
+  - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`): el estado y las piezas chicas que usan todas
+    las partes. Lo que cambia mientras se usa vive acá, cada cosa con su «poner» (`ponerEstado`, `ponerMotor`…), porque un
+    archivo no le puede cambiar una variable a otro;
+  - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
+    `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
+    `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
+    `-pareja`, `-jugador`, `-jugar` y `-lista`. Cada una dice arriba de todo qué tiene;
+  - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`): lo que queda, que carga las partes.
+    Los demás archivos siguen importando de acá, igual que antes: lo que vivía acá y se mudó, se vuelve a exportar.
+  La regla, para que no se crucen: una parte importa de la base y de las partes de más abajo, nunca de una de más arriba ni de
+  la pantalla. Lo que necesita de más arriba lo pide por `pantalla`, el registro de la base: cada archivo anota ahí, al
+  cargarse, las funciones suyas que piden los de abajo (`Object.assign(pantalla, { … })`, al final del archivo).
+  Se partieron con una herramienta (`pruebas/tmp/partir/partir.mjs`, con una configuración por archivo), que mueve las
+  secciones enteras sin tocar una línea de lo que hace cada función: lo único que cambia son los imports, los `export`, los
+  «poner» y los pedidos por el registro. Sirve para partir el próximo que crezca.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.

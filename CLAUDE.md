@@ -54,6 +54,10 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   rearma un archivo a partir de lo que mostró una herramienta, que puede venir cortado.
 - `node --check` en cada `.js` que se tocó.
 - **Un `.js` nuevo** se suma a `BASE` en `scripts/preparar-imagenes.py`, para que ande sin señal.
+- **Las pantallas partidas** (la de cortes, Rondas y los juegos de ediciones: ver «Los tres archivos grandes, partidos» en
+  `README.md`): una parte importa de su base y de las partes de más abajo, nunca de la pantalla ni de una parte de más arriba;
+  lo que necesita de más arriba lo pide por `pantalla`, el registro de la base. Después de tocarlas, `bash
+  pruebas/tmp/partir/revisar.sh` y `node pruebas/tmp/partir/cruces.mjs` (ver `pruebas/tmp/partir/LEEME.md`).
 - **Una pantalla nueva que se use con el celular acostado** se suma en `ir()`, en `js/app.js`; si no, en el
   celular acostado se gira y queda como parada. Una pantalla que se acomoda al tamaño de la pantalla usa
   `medidas()`, de `js/pantalla.js`, que con el contenido girado da las medidas de parado.

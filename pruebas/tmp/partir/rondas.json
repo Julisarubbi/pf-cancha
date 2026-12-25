@@ -1,0 +1,83 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/rondas-pantalla.js",
+ "registro": "pantalla",
+ "familia": [],
+ "poner": {
+  "m": "ponerEstado"
+ },
+ "base": {
+  "archivo": "js/rondas-base.js",
+  "cabecera": "// La base de la pantalla de Rondas (js/rondas-pantalla.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// La pantalla se partió el 25/12/2026 (PF: «hacelo el 9 completo»; había llegado a 2700 líneas en un solo archivo). Cada parte\n// (js/rondas-*.js) importa de acá y de las partes de más abajo, nunca de la pantalla ni de una parte de más arriba: lo que necesita\n// de más arriba lo pide por `pantalla`, el registro. El estado de la ronda abierta es `m` (null: no hay); lo pone la pantalla, con\n// ponerEstado, y las partes lo leen y le cambian lo de adentro."
+ },
+ "partes": [
+  {
+   "archivo": "js/rondas-lista.js",
+   "secciones": [
+    "La lista",
+    "Guardar en Archivos"
+   ],
+   "cabecera": "// Rondas: la lista de rondas guardadas y «Guardar en Archivos».\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-vista.js",
+   "secciones": [
+    "Dibujar",
+    "La vista previa"
+   ],
+   "cabecera": "// Rondas: dibujar la ronda y la vista previa, al tamaño en que se ve.\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-fotos.js",
+   "secciones": [
+    "Las caritas de las respuestas",
+    "Las fotos",
+    "Correr la foto"
+   ],
+   "cabecera": "// Rondas: las caritas de las respuestas, las fotos (en los juegos que las usan) y correr la foto.\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-escuchar.js",
+   "secciones": [
+    "Escuchar"
+   ],
+   "cabecera": "// Rondas: escuchar la ronda, con sus efectos.\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-presentacion.js",
+   "secciones": [
+    "1 · La presentación"
+   ],
+   "cabecera": "// Rondas: la presentación (en los formatos de categorías).\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-led.js",
+   "secciones": [
+    "El cartel LED"
+   ],
+   "cabecera": "// Rondas: el cartel LED.\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-video.js",
+   "secciones": [
+    "Lo que falta",
+    "El video"
+   ],
+   "cabecera": "// Rondas: lo que falta para armar el video, y el video.\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-deshacer.js",
+   "secciones": [
+    "Deshacer"
+   ],
+   "cabecera": "// Rondas: deshacer (Cmd + Z).\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/rondas-tocar.js",
+   "secciones": [
+    "Lo que se toca"
+   ],
+   "cabecera": "// Rondas: lo que se toca (los botones, el cursor, las marcas).\n// Es una parte de la pantalla de Rondas (js/rondas-pantalla.js), que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la\n// base (js/rondas-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ]
+}
