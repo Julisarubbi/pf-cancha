@@ -15,12 +15,9 @@ import { rondaALaPapelera, recuperarRonda, avisarBorrado, DIAS_EN_PAPELERA } fro
 import { listaDeRondas, DE_ENTRADA, recordarEncuadreDe, leerRonda, leerAudio, cambiarRonda, borrarRonda, guardarRonda, estadoDe, audioComoNumeros, archivoDeRonda, leerArchivoDeRonda, pesoDeRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { juegoDe, tituloDe, conoceJuego, valorRetoque, ponerRetoque } from './juegos-ronda.js';
 import { megas, cajaEspacio, pintarEspacio } from './espacio.js';
-import { grillaDeRonda, otrosDe, OTROS, SRC_OTROS } from './grilla-video.js';
 import { banderasParaRonda, pintarMuestraFlecha } from './duelos.js';
 import { elegirColoresDe } from './colores-de.js';
 import { dibujoDeColores } from './dibujos-aro.js';
-import { esEscalon as esEscalonPiramide } from './piramide-video.js';
-const GR = { otrosDe, OTROS, SRC_OTROS };
 import { puedeGrabarVideo, grabarVideo, armarTransparente, modoParaSonar, ultimaForma } from './limpio.js';
 import { FONDOS, conFondoEnBloques, elegirFondo } from './motor-magenta.js';
 import { cuadrosDeRonda } from './cuadros.js';
@@ -407,7 +404,7 @@ function pintar(app) {
         if (barra && m) return void vestirRonda({ [barra]: m.ronda[barra] });
         if (e.target.dataset?.nombreDe !== undefined && m) return ponerNombre(e.target.dataset.nombreDe, e.target.value);
         const campo = e.target.closest?.('[data-campo]')?.dataset.campo;
-        if (campo === 'wooshCrece' && m) return ponerCampo(campo, e.target.checked ? 1 : 0);
+        if (e.target.type === 'checkbox' && campo && m) return ponerCampo(campo, e.target.checked ? 1 : 0); // una casilla: prendida o no
         if (campo && m) ponerCampo(campo, e.target.value);
     });
     extra.addEventListener('toggle', (e) => {
@@ -493,47 +490,10 @@ function pintarFotos() {
         caja.innerHTML = '';
         return;
     }
-    // La grilla: cada uno con sus dos gráficas, la de antes y la del SÍ (la segunda, si no está, va en verde con el nombre).
-    if (r.juego === 'grilla') {
-        const segunda = r.botones === 'respondio' ? 'la de la respuesta' : 'la del SÍ';
-        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">Las gráficas</p>
-${r.items.map((it, k) => {
-            // Si contestó NO (o NO SABE), la segunda gráfica no aparece nunca: no se ofrece (PF, 15/12/2026).
-            const a = r.aciertos.find((x) => x.i === k);
-            const sinSegunda = a && a.cat !== 0;
-            const otros = GR.otrosDe(r, a);
-            return `<div class="ronda-foto">
-  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
-  ${sinSegunda ? '' : `<span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>`}
-  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}${sinSegunda ? ` · <small>${esc(juegoDe(r).opciones?.(r)?.[a.cat]?.texto ?? 'NO')}</small>` : ''}</span>
-  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
-  ${sinSegunda ? '' : `<button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? `Cambiar ${segunda}` : `Poner ${segunda}`}</button>`}
-</div>${otros.map((_, j) => {
-                const src = it[GR.SRC_OTROS[j]];
-                const cual = ['el otro', 'el tercero', 'el cuarto'][j];
-                return `<div class="ronda-foto">
-  <span class="ronda-foto-cara">${src ? `<img src="${src}" alt="">` : '+'}</span>
-  <span class="ronda-foto-nombre">${esc(it.nombre)} · <small>${cual} que nombró</small></span>
-  <button class="ronda-chico${src ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="${j + 3}">${src ? `Cambiar ${cual}` : `Poner ${cual}`}</button>
-</div>`;
-            }).join('')}`;
-        }).join('')}
-<p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
-        return;
-    }
-    // Leyenda, Ídolo, Crack: cada jugador con su foto (o con solo el nombre, si se armó en la cancha sin las fotos). Y
-    // «Mejor o peor»: cada rival con su gráfica.
-    if (r.juego === 'categorias' || r.juego === 'escala' || r.juego === 'piramide') {
-        const graficas = r.juego === 'escala' || r.juego === 'piramide';
-        caja.innerHTML = `<p class="rotulo" style="margin: 6px 0 2px">${graficas ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
-${r.estilo === 'mejor' ? `<div class="filtros ronda-nombres"><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? ' activo' : ''}" data-nombres-ronda="si">Con el nombre abajo</button><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? '' : ' activo'}" data-nombres-ronda="no">Sin nombre</button></div>` : ''}
-${r.items.map((it, k) => (r.juego === 'piramide' && esEscalonPiramide(it) ? '' : `<div class="ronda-foto">
-  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
-  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
-  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (graficas ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
-</div>`)).join('')}
-${r.juego === 'piramide' ? `<button class="ronda-chico" data-sumar-arriba>+ Sumar uno de arriba, en el cursor</button>` : ''}
-<p class="ronda-nota">${r.estilo === 'mejor' ? 'Una foto (se arma sola, con su aro) o tu PNG ya hecho. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
+    // Los juegos con una foto por cada uno de la tanda arman su lista (fotosHtml, en js/juegos-ronda.js).
+    const propias = juegoDe(r).fotosHtml?.(r, esc);
+    if (propias != null) {
+        caja.innerHTML = propias;
         return;
     }
     const mover = juegoDe(r).moverFoto;
@@ -619,7 +579,7 @@ function moverFotoRonda(k, dx, dy, { centrar = false, dz = 0, tam = null } = {})
 // (juegoDe(r).guardarFoto, como «¿Qué equipo falta?», que la deja en la edición), no se vuelve a guardar.
 async function ponerFoto(k, foto, { deshacer = false } = {}) {
     const r = m.ronda;
-    if (r.juego === 'categorias' || r.juego === 'grilla' || r.juego === 'escala' || r.juego === 'piramide') return ponerFotoJugador(k, foto);
+    if (juegoDe(r).fotosDeItems) return ponerFotoJugador(k, foto);
     const cc = r.carreras[k];
     const J = juegoDe(r);
     cc.foto = foto;
@@ -646,13 +606,11 @@ async function ponerFotoJugador(k, foto) {
     const r = m.ronda;
     const it = r.items[k];
     if (!it || !foto) return;
-    const segunda = r.juego === 'grilla' && m.fotoCual === 2;
-    // 3, 4 y 5: el segundo, el tercero y el cuarto jugador que nombró (src3…src5, foto3…foto5).
-    const tercera = r.juego === 'grilla' && m.fotoCual >= 3 && m.fotoCual <= 5;
-    if (segunda) {
-        it.src2 = foto;
-    } else if (tercera) {
-        it[`src${m.fotoCual}`] = foto;
+    // Si el juego tiene más de una gráfica por cada uno (la grilla: la del SÍ y los jugadores de más), cuál es esta: va en src<n> y,
+    // guardada, en foto<n>. Si no, es la foto de siempre.
+    const otra = juegoDe(r).otraGrafica?.(m.fotoCual) ?? null;
+    if (otra) {
+        it[`src${otra}`] = foto;
     } else {
         const viejo = it.src;
         it.src = foto;
@@ -667,10 +625,9 @@ async function ponerFotoJugador(k, foto) {
         // Lo que había en el celular para ese jugador, con la foto nueva (en la grilla, las dos gráficas).
         const antes = (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave) ?? {};
         const { clave: _c, foto: f1, ...resto } = antes;
-        const nueva = segunda || tercera ? f1 ?? it.src : foto;
+        const nueva = otra ? f1 ?? it.src : foto;
         const extra = { ...resto, nombre: it.nombre, fecha: antes.fecha ?? Date.now() };
-        if (segunda) extra.foto2 = foto;
-        else if (tercera) extra[`foto${m.fotoCual}`] = foto;
+        if (otra) extra[`foto${otra}`] = foto;
         else delete extra.sinFoto;
         await guardarFoto(it.clave, nueva, extra).catch(() => {});
     }
@@ -727,7 +684,7 @@ async function elegirFoto(e) {
         return;
     }
     try {
-        const r = m.ronda, k = m.fotoK, it = r.juego === 'escala' && r.estilo === 'mejor' ? r.items[k] : null;
+        const r = m.ronda, k = m.fotoK, it = juegoDe(r).armaGrafica?.(r) ? r.items[k] : null;
         if (it?.clave) {
             // «Mejor o peor»: la foto se arma como en el paso 1, con su aro y el nombre abajo (js/armar-grafica.js).
             const { guardarSubida } = await import('./armar-grafica.js'), suya = async () => (await fotosQueEmpiezan(it.clave)).find((x) => x.clave === it.clave);
@@ -819,13 +776,13 @@ function tocar(e) {
     if (extra !== undefined) {
         if (!sePuedeMover()) return;
         parar();
-        const [que, como] = extra.split(':');
+        const [que, como] = extra.split(':'), esa = extrasDe(juegoDe(m.ronda)).find((x) => x.que === que);
         if (como === 'solo') {
-            const deRonda = extrasDe(juegoDe(m.ronda)).find((x) => x.que === que)?.campo;
+            const deRonda = esa?.campo;
             if (deRonda) delete m.ronda[deRonda];
             else delete m.ronda.aciertos[m.sel][que];
-            // Sin el segundo jugador no hay tercero (ni cuarto).
-            if (GR.OTROS.includes(que)) GR.OTROS.slice(GR.OTROS.indexOf(que)).forEach((q) => delete m.ronda.aciertos[m.sel][q]);
+            // Las que no pueden quedar sin esta (en la grilla, sin el segundo jugador no hay tercero ni cuarto).
+            for (const q of esa?.tambien ?? []) delete m.ronda.aciertos[m.sel][q];
             m.ronda.aciertos[m.sel].movido = true;
             pintarExtra();
         } else {
@@ -833,7 +790,7 @@ function tocar(e) {
         }
         guardarMarcas();
         m.ventana = null;
-        if (GR.OTROS.includes(que)) {
+        if (esa?.rehace) {
             m.video = null;
             m.efectos = null;
             juegoDe(m.ronda).preparar(m.ronda).then(() => (pintarFotos(), pintarSalida(), dibujarTodo())).catch(() => {});
@@ -1943,7 +1900,7 @@ ${R.barras(r).map((b) => `<label class="cam-barra"><span>${b.rotulo} <b data-dic
 <div class="ronda-fila"><label class="ronda-etq" for="campo-escala">Escala</label><input class="ronda-campo" id="campo-escala" type="number" step="1" min="${juego.encuadre.escala.min * 100}" max="${juego.encuadre.escala.max * 100}" value="${k}" data-campo="escala"><span class="ronda-unidad">%</span></div>
 <div class="ronda-fila"><label class="ronda-etq" for="campo-posy">Posición Y</label><input class="ronda-campo" id="campo-posy" type="number" step="1" min="${juego.encuadre.posY.min}" max="${juego.encuadre.posY.max}" value="${y}" data-campo="posY"><span class="ronda-unidad">más es más arriba</span></div>
 ${juego.filas ? (() => {
-    const G = juego.filas.de ? { fila: juego.filas.de(r) } : grillaDeRonda(r);
+    const G = { fila: juego.filas.de(r) };
     return `<div class="ronda-fila"><label class="ronda-etq" for="campo-filas">Filas</label><input class="ronda-campo" id="campo-filas" type="number" step="1" min="0" max="6" value="${Number.isInteger(r.filas) ? r.filas : 0}" data-campo="filas"><span class="ronda-unidad">0 es automático · hoy: ${G.fila.join(' + ')}</span></div>`;
 })() : ''}
 ${k !== normal || y !== 0 ? `<button class="ronda-texto" data-campo-cero="encuadre">Volver a como viene (${normal} % y 0)</button>` : ''}
@@ -1964,8 +1921,8 @@ ${punta(i, 'desde', 'Sale', x.desde)}${punta(i, 'hasta', 'Se va', x.hasta, Numbe
     if (juego.woosh) {
         const n = Number(r.woosh) || 0;
         html += `<details class="ronda-caja" data-caja="woosh"${abierta('woosh')}><summary><b>Woosh</b><small>${n === 0 ? 'normal' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'cuadro' : 'cuadros'} ${n > 0 ? 'después' : 'antes'}`}</small></summary>
-<p class="ronda-explica">${r.juego === 'grilla' ? `Normal: en la presentación, cuando asoma cada uno y cuando sale el último${r.wooshCrece === true ? '; en el juego, a mitad de camino de cada uno que crece' : ''}.` : 'Normal: suena cuando ya se ve un tercio del escudo que entra.'} Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
-${r.juego === 'grilla' ? `<label class="pres-sola"><input type="checkbox" data-campo="wooshCrece"${r.wooshCrece === true ? ' checked' : ''}> También cuando crece cada jugador (si no, en el juego suenan solo las respuestas)</label>` : ''}
+<p class="ronda-explica">${juego.wooshExplica?.(r) ?? 'Normal: suena cuando ya se ve un tercio del escudo que entra.'} Si lo sentís temprano, sumale cuadros; si lo sentís tarde, restale.</p>
+${juego.wooshOpcion ? `<label class="pres-sola"><input type="checkbox" data-campo="${juego.wooshOpcion.campo}"${r[juego.wooshOpcion.campo] === true ? ' checked' : ''}> ${juego.wooshOpcion.texto}</label>` : ''}
 <div class="ronda-fila"><label class="ronda-etq" for="campo-woosh">Correrlo</label><input class="ronda-campo" id="campo-woosh" type="number" step="1" min="${juego.woosh.min}" max="${juego.woosh.max}" value="${n}" data-campo="woosh"><span class="ronda-unidad">cuadros (más es más tarde)</span></div>
 </details>`;
     }
@@ -2190,9 +2147,9 @@ function ponerCampo(campo, texto) {
         r.posY = entre(Math.round(n), juego.encuadre.posY.min, juego.encuadre.posY.max);
     } else if (campo === 'woosh' && juego.woosh) {
         r.woosh = entre(Math.round(n), juego.woosh.min, juego.woosh.max);
-    } else if (campo === 'wooshCrece' && juego.filas) {
-        if (n) r.wooshCrece = true;
-        else delete r.wooshCrece;
+    } else if (campo === juego.wooshOpcion?.campo) {
+        if (n) r[campo] = true;
+        else delete r[campo];
     } else if (campo === 'filas' && juego.filas) {
         const f = entre(Math.round(n), 0, 6);
         if (f) r.filas = f;
@@ -2361,11 +2318,10 @@ function ponerTono(cual, valor) {
     dibujarTodo();
 }
 
-const DE_CATEGORIAS = new Set(['categorias', 'grilla', 'escala', 'piramide']); // comparten el último que se usó (js/categorias.js)
 const guardarEncuadreUsado = () => recordarEncuadre(m.ronda);
 export function recordarEncuadre(r) {
     if (juegoDe(r).encuadre?.normal) return; // el de ¿Se va o se queda? es suyo: no cambia el de los demás formatos
-    if (!DE_CATEGORIAS.has(r.juego)) return recordarEncuadreDe(r.juego, r); // cada juego, el suyo
+    if (!juegoDe(r).encuadreComun) return recordarEncuadreDe(r.juego, r); // cada juego, el suyo; los de js/categorias.js comparten el último que se usó
     try {
         localStorage.setItem('pfc:categorias:encuadre', JSON.stringify({ escala: r.escala ?? 1, posY: r.posY ?? 0 }));
     } catch {

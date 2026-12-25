@@ -33,6 +33,16 @@
 //   frases?(r) → [{ id, texto, desde, hasta? }] (lo que se dice en otros momentos de la ronda: al cortar el video se ponen solas como
 //   subtítulos, cada una en su momento; la consigna de cada fila de «5, 4, 3, 2, 1»),
 //   cuadros?: true (sus tiempos se cuentan en cuadros del video, 30 o 60: r.cuadros, js/cuadros.js),
+//   Lo que antes estaba escrito con el nombre del juego en la pantalla compartida (hasta el 24/12/2026; PF, 15/12/2026: «un formato
+//   es un formato»), ahora lo dice cada juego:
+//   fotosHtml?(r, esc) → el HTML de la lista de fotos en Rondas, si el juego arma la suya (los que tienen una por cada uno de la tanda);
+//   fotosDeItems?: true (sus fotos van en r.items y no en r.carreras); encuadreComun?: true (comparte el último tamaño y altura usados
+//   con los otros formatos de js/categorias.js, en lugar de recordar el suyo);
+//   otraGrafica?(cual) → n o null (si cada uno tiene más de una gráfica, cuál es la que se está poniendo: va en src<n> y foto<n>);
+//   armaGrafica?(r) (la foto que se sube en Rondas se arma con su aro y su nombre, js/armar-grafica.js);
+//   wooshExplica?(r) → cuándo suena el woosh, si no es lo de siempre; wooshOpcion?: { campo, texto } (una casilla más en esa caja);
+//   filas?: { de(r) → cuántas filas quedan si se dejan solas } (el campo «Filas» del tamaño y lugar);
+//   en cada uno de los extras: tambien? (las otras marcas que se van con esta) y rehace? (cambia qué gráficas hay: se preparan de nuevo),
 //   aspecto: { de(r) → lo que cambia (o null si la edición no está), trae, datos? } («Traer lo que cambié en la edición»,
 //   para una ronda ya grabada; PF, 22/12/2026: en todos los juegos. Con `datos`, el juego no tiene ediciones y trae lo que
 //   cambió en la app). Uno nuevo lo trae también }
@@ -1186,6 +1196,20 @@ const svsq = {
 
 // Los formatos de categorías (grande-mediano-chico, leyenda-ídolo-crack…): gráfica para poner encima de la cámara,
 // con fondo magenta, en 4K (ver docs/formatos-magenta.md). La vista previa muestra solo la parte de la placa.
+// En Rondas, la lista de fotos de los juegos que tienen una por cada uno de la tanda (r.items): Leyenda, Ídolo, Crack (la foto de
+// cada jugador), «Más grande o más chico» y la pirámide (su gráfica). Cada juego dice lo suyo: `graficas` (se llaman gráficas, no
+// fotos), `saltea(it)` (los que no llevan) y `abajo` (lo que va al final de la lista).
+function fotosDeItems(r, esc, { graficas = false, saltea = () => false, abajo = '' } = {}) {
+    return `<p class="rotulo" style="margin: 6px 0 2px">${graficas ? 'Las gráficas' : 'Fotos de los jugadores'}</p>
+${r.estilo === 'mejor' ? `<div class="filtros ronda-nombres"><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? ' activo' : ''}" data-nombres-ronda="si">Con el nombre abajo</button><button class="chip${r.items.some((it) => it.placa) || r.propio?.placa ? '' : ' activo'}" data-nombres-ronda="no">Sin nombre</button></div>` : ''}
+${r.items.map((it, k) => (saltea(it) ? '' : `<div class="ronda-foto">
+  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}</span>
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? (graficas ? 'Poner la gráfica' : 'Poner foto') : 'Cambiar'}</button>
+</div>`)).join('')}
+${abajo}
+<p class="ronda-nota">${r.estilo === 'mejor' ? 'Una foto (se arma sola, con su aro) o tu PNG ya hecho. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : graficas ? 'Tu PNG, con el nombre. Va en la ronda y queda en este equipo: la próxima vez ya sale con su gráfica.' : 'Tu PNG en círculo, con el nombre. Va en la ronda y queda en este equipo para ese jugador: la próxima vez ya sale con foto.'}</p>`;
+}
 const categorias = {
     titulo: 'Grande, mediano o chico',
     tituloDe: (r) => r.titulo ?? palabrasDe(r).map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '),
@@ -1222,6 +1246,9 @@ const categorias = {
     woosh: WOOSH,
     encuadre: ENCUADRE,
     fotos: (r) => r.tipo === 'jugadores', // Leyenda, Ídolo, Crack: la foto de cada jugador se pone o se cambia acá
+    fotosHtml: (r, esc) => fotosDeItems(r, esc),
+    fotosDeItems: true, // las fotos van en r.items, una por cada uno
+    encuadreComun: true, // comparte el último tamaño y altura usados con los otros formatos de js/categorias.js
     // Lo que falta antes de armar el video: en Leyenda, Ídolo, Crack, las fotos de los que quedaron solo con el nombre.
     faltan: (r) => (r.tipo === 'jugadores' ? r.items.slice(0, r.aciertos.length + 1).filter((it) => it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la foto' })) : []),
     aparece: {
@@ -1258,6 +1285,34 @@ const top = {
 
 // La grilla de gráficas («¿Te hubiese gustado que juegue en…?» y parecidos): cada respuesta es SÍ (cambia a la
 // segunda gráfica) o NO (la X); cada jugador crece desde su lugar, contesta y vuelve (ver js/grilla-video.js).
+// En Rondas, «Las gráficas» de la grilla: cada uno con sus dos gráficas, la de antes y la del SÍ (la segunda, si no está, va en verde
+// con el nombre), y los jugadores de más que nombró. (Hasta el 24/12/2026 esto estaba escrito en la pantalla compartida.)
+function fotosDeGrilla(r, esc) {
+    const segunda = r.botones === 'respondio' ? 'la de la respuesta' : 'la del SÍ';
+    return `<p class="rotulo" style="margin: 6px 0 2px">Las gráficas</p>
+${r.items.map((it, k) => {
+        // Si contestó NO (o NO SABE), la segunda gráfica no aparece nunca: no se ofrece (PF, 15/12/2026).
+        const a = r.aciertos.find((x) => x.i === k);
+        const sinSegunda = a && a.cat !== 0;
+        const otros = GR.otrosDe(r, a);
+        return `<div class="ronda-foto">
+  <span class="ronda-foto-cara"><img src="${it.src}" alt=""></span>
+  ${sinSegunda ? '' : `<span class="ronda-foto-cara">${it.src2 ? `<img src="${it.src2}" alt="">` : '+'}</span>`}
+  <span class="ronda-foto-nombre">${esc(it.nombre)}${it.sinFoto ? ' · <small>solo el nombre</small>' : ''}${sinSegunda ? ` · <small>${esc(juegoDe(r).opciones?.(r)?.[a.cat]?.texto ?? 'NO')}</small>` : ''}</span>
+  <button class="ronda-chico${it.sinFoto ? ' fuerte' : ''}" data-foto="${k}">${it.sinFoto ? 'Poner' : 'Cambiar'}</button>
+  ${sinSegunda ? '' : `<button class="ronda-chico${it.src2 ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="2">${it.src2 ? `Cambiar ${segunda}` : `Poner ${segunda}`}</button>`}
+</div>${otros.map((_, j) => {
+            const src = it[GR.SRC_OTROS[j]];
+            const cual = ['el otro', 'el tercero', 'el cuarto'][j];
+            return `<div class="ronda-foto">
+  <span class="ronda-foto-cara">${src ? `<img src="${src}" alt="">` : '+'}</span>
+  <span class="ronda-foto-nombre">${esc(it.nombre)} · <small>${cual} que nombró</small></span>
+  <button class="ronda-chico${src ? '' : ' fuerte'}" data-foto="${k}" data-foto-cual="${j + 3}">${src ? `Cambiar ${cual}` : `Poner ${cual}`}</button>
+</div>`;
+        }).join('')}`;
+    }).join('')}
+<p class="ronda-explica">Tus PNG en círculo. La primera es la de antes; ${segunda}, la que aparece cuando ${r.botones === 'respondio' ? 'responde (la de lo que nombró)' : 'contesta que sí'}. Quedan en la ronda y en este equipo, para la próxima.</p>`;
+}
 const grilla = {
     titulo: 'Grilla de gráficas',
     tituloDe: (r) => r.titulo || 'Grilla de gráficas',
@@ -1283,8 +1338,16 @@ const grilla = {
     cuadros: true,
     woosh: GR.WOOSH,
     encuadre: GR.ENCUADRE,
-    filas: true,
+    filas: { de: (r) => GR.grillaDeRonda(r).fila }, // cuántas filas quedan si se dejan solas
     fotos: () => true,
+    fotosHtml: fotosDeGrilla,
+    fotosDeItems: true,
+    encuadreComun: true,
+    // Las gráficas de más de cada uno: la 2 es la del SÍ; la 3, la 4 y la 5, el segundo, el tercero y el cuarto jugador que nombró
+    // (van en src2…src5 y, guardadas en el celular, en foto2…foto5).
+    otraGrafica: (cual) => (cual >= 2 && cual <= 5 ? cual : null),
+    wooshExplica: (r) => `Normal: en la presentación, cuando asoma cada uno y cuando sale el último${r.wooshCrece === true ? '; en el juego, a mitad de camino de cada uno que crece' : ''}.`,
+    wooshOpcion: { campo: 'wooshCrece', texto: 'También cuando crece cada jugador (si no, en el juego suenan solo las respuestas)' },
     // Lo que falta antes de armar el video: la gráfica de antes de los que quedaron solo con el nombre; la del SÍ (o el
     // jugador que nombró, con RESPONDIÓ) de los que contestaron que sí; y los jugadores de más, si se marcó OTRO.
     faltan: (r) => r.items.flatMap((it, k) => {
@@ -1331,7 +1394,9 @@ const grilla = {
             nada: j ? `no nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'no nombró a otro',
             solo: () => '',
             aca: `Nombró a ${j ? `un ${['', 'tercero', 'cuarto'][j]}` : 'otro'}: aparece en el cursor`,
-            volver: j ? `No nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'No nombró a otro'
+            volver: j ? `No nombró a un ${['', 'tercero', 'cuarto'][j]}` : 'No nombró a otro',
+            tambien: GR.OTROS.slice(j + 1), // sin este no hay los que siguen: se van con él
+            rehace: true // cambia qué gráficas hay: se preparan de nuevo
         }))
     ],
     aspecto: { de: deCategorias, trae: 'Trae las gráficas y los nombres como están ahora y, si en el paso 1 siguen elegidos los mismos, el título. Las marcas no se tocan.' }
@@ -1345,6 +1410,10 @@ const escala = {
     titulo: 'Más grande o más chico',
     tituloDe: (r) => `${r.estilo === 'mejor' ? 'Mejor o peor' : 'Más grande o más chico'} · ${r.propio?.nombre ?? ''}`,
     fotos: (r) => r.estilo === 'mejor',
+    fotosHtml: (r, esc) => fotosDeItems(r, esc, { graficas: true }),
+    fotosDeItems: true,
+    encuadreComun: true,
+    armaGrafica: (r) => r.estilo === 'mejor', // «Mejor o peor»: la foto que se sube se arma con su aro y su nombre (js/armar-grafica.js)
     faltan: (r) => (r.estilo === 'mejor' ? r.items.filter((it) => it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })) : []),
     frase: (r) => (r.estilo === 'mejor' && r.propio?.nombre ? `${r.propio.nombre}, ¿mejor o peor que…?` : ''), // para los subtítulos del comienzo
     ancho: ES.VISTA.ancho,
@@ -1398,6 +1467,9 @@ const piramide = {
     duracion: (r) => PI.duracionPiramide(r),
     eventos: (r) => PI.eventosPiramide(r),
     fotos: () => true,
+    fotosHtml: (r, esc) => fotosDeItems(r, esc, { graficas: true, saltea: PI.esEscalon, abajo: '<button class="ronda-chico" data-sumar-arriba>+ Sumar uno de arriba, en el cursor</button>' }),
+    fotosDeItems: true,
+    encuadreComun: true,
     faltan: (r) => r.items.filter((it) => !PI.esEscalon(it) && it.sinFoto).map((it) => ({ nombre: it.nombre, que: 'la gráfica' })),
     mini: (r, a) => (PI.esEscalon(r.items[a.i]) ? {} : { src: r.items[a.i]?.src }),
     etiqueta: (r, a) => {

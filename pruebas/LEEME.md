@@ -18,7 +18,7 @@ Cada prueba es un archivo de Playwright que abre la app en un navegador y compru
 | `tmp/v12/` | Los subtítulos generales, en todos los juegos. |
 | `tmp/v13/` | La velocidad 1,5x y 2x. |
 | `tmp/v15/` | «5, 4, 3, 2, 1»: el juego entero, el taller, las medidas y el video final. |
-| `tmp/v16/` | «De tu taller» en «¿Dónde jugaron juntos?» (`tanda2.mjs`) y «5, 4, 3, 2, 1» en vivo en la cancha (`tanda3.mjs`, con el micrófono falso). «Cambiar solo el sonido»: `tanda4.mjs` (con `OPUS=1` la mezcla se prueba de verdad: el Chromium de las pruebas no comprime AAC, y la prueba le sirve a la página `js/camara.js` con el sonido en Opus) y `mp4/unidad.mjs` (con Node y ffmpeg, sin navegador). |
+| `tmp/v16/` | «De tu taller» en «¿Dónde jugaron juntos?» (`tanda2.mjs`) y «5, 4, 3, 2, 1» en vivo en la cancha (`tanda3.mjs`, con el micrófono falso). «Cambiar solo el sonido»: `tanda4.mjs` (con `OPUS=1` la mezcla se prueba de verdad: el Chromium de las pruebas no comprime AAC, y la prueba le sirve a la página `js/camara.js` con el sonido en Opus) y `mp4/unidad.mjs` (con Node y ffmpeg, sin navegador). `iguales.mjs`: la pantalla de Rondas tiene que quedar igual después de mudar código de lugar; hace lo mismo en la versión de antes (un servidor con el commit anterior, puerto `ANTES`) y en la nueva (`PU`) y compara lo que se ve y lo que queda guardado. `logo.mjs`: lo mismo para el logo, su línea y los costados de la pantalla de cortes, que pasaron a `js/camara-logo.js`. |
 | `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
 | `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
 

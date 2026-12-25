@@ -1393,9 +1393,17 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   video. `js/categorias-cancha.js`: Grande, Mediano, Chico en la cancha. `js/grilla-video.js`: la grilla de
   gráficas. `js/cuadros.js`: a cuántos cuadros está el video y a qué ritmo va la gráfica. `js/escala-video.js`: Más grande o más chico. `js/piramide-video.js`: la pirámide. `js/foto-nombre.js`: el círculo con el nombre de un jugador sin foto. `js/sombras.js`: lo que se borra de a poco y tiene sombra (en el iPhone, una forma con sombra y `globalAlpha` queda entera: se arregla ahí para todos los juegos; una ficha a medio borrar se dibuja aparte y se borra toda junta, `enGrupo`). `js/color-camara.js`: la corrección de color de la cámara. `js/grafica-nombre.js` y `js/armar-grafica.js`: las gráficas en círculo de Mejor o peor, cómo se dibujan y la pantalla para armarlas. `js/escudos-pf.js`: los escudos de `escudos-pf/` por carpeta (lo arma `preparar-imagenes.py`, no se edita a
   mano). `js/rondas.js`: cómo se guardan las
-  rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. `js/camara-pantalla.js`, `js/camara.js`,
+  rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. Desde el 24/12/2026 no tiene ninguna regla
+  escrita con el nombre de un juego (tenía 16, de la grilla, la pirámide y Grande, Mediano, Chico): lo que cambia de un juego
+  a otro lo dice su adaptador en `js/juegos-ronda.js` (`fotosHtml`, `fotosDeItems`, `encuadreComun`, `otraGrafica`,
+  `armaGrafica`, `wooshExplica`, `wooshOpcion`, `filas.de`, y `tambien` y `rehace` en los extras). Quedan por pasar las de
+  `js/categorias.js` y `js/categorias-cancha.js`. `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
-  ubicarla con el sonido).
+  ubicarla con el sonido). La pantalla se está partiendo de a poco (había llegado a 3000 líneas): `js/camara-base.js` tiene
+  su estado (`s`, que pone la pantalla con `ponerEstado`) y las piezas chicas que usan todas las partes (`guardarLuego`,
+  `avisito`, `deslizar`, lo guardado en `localStorage`), y `js/camara-logo.js`, el logo, su línea y los costados. Cada parte
+  que salga importa de la base y nunca de la pantalla: la pantalla importa las partes, y las partes, la base. `js/mp4-sonido.js`:
+  cambiarle solo el sonido a un video ya armado.
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.
