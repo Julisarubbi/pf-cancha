@@ -10,6 +10,8 @@ import { dibujarCategorias, prepararCategorias, tiempos, minimoRespuesta, maximo
 import * as GR from './grilla-video.js';
 import * as ES from './escala-video.js';
 import * as PI from './piramide-video.js';
+import { LO_DE_LA_GRILLA } from './categorias-grilla.js';
+import { LO_DE_LA_PIRAMIDE } from './categorias-piramide.js';
 import { v, s, CLAVE, esc, lindo, srcDe, fotos, tcCorto, sinBlanco, botonesDeLaPlaca, avisoTaller, rutaDeGrafica, armarOtra, LAPIZ, pantalla } from './categorias-base.js';
 import { palabrasJuego, propioDe, tonosAhora, opciones, src, sinTildes, suPlaca, queFotos, nombreDe, extraEscala, PALABRAS_MEJOR, mismosDelPaso1, tonosDeImagen, esJugadores, esGrilla, esEscala, esMejor, esPiramide } from './categorias-fotos.js';
 import { CLAVE_GRILLA, estiloGrilla, loDeGrilla, CLAVE_ESCALA, loDeEscala, leer, ESTILOS_GRILLA, leerGrilla, leerEscala } from './categorias-elegido.js';
@@ -592,6 +594,44 @@ const motorDeRonda = (r) => (r.juego === 'categorias' ? (r.tipo === 'jugadores' 
     : r.juego === 'grilla' ? MOTOR_GRILLA
     : r.juego === 'piramide' ? MOTOR_PIRAMIDE
     : r.estilo === 'mejor' ? MOTOR_MEJOR : MOTOR_ESCALA);
+// Lo que solo tiene un formato en las pantallas (un botón, una tecla, una sección, una marca de más): las pantallas lo piden siempre, y
+// el que no tiene nada propio contesta esto. Lo de la grilla está en js/categorias-grilla.js y lo de la pirámide, en js/categorias-piramide.js.
+const NADA_PROPIO = {
+    htmlSecciones: null, // (palabras, colorDe) → sus secciones en la pantalla del video, si no son las de siempre
+    htmlBotonesDeMas: () => '', // los botones de más al marcar
+    pasoDeGuardar: 3, // el número del paso «Guardá y armá el video»
+    marcasDeMas: () => [], // (r) → sus marcas de más en la línea de tiempo
+    moverMarcaDeMas: () => false, // (r, que, t) → si movió una de esas
+    enchufarLoSuyo: () => {}, // los controles propios de la pantalla del video
+    enchufarColores: () => {}, // (repintar) los colores propios del paso 1
+    pintarLoSuyo: () => {}, // lo propio, cada vez que se pintan las marcas
+    teclaPropia: () => false, // (tecla) → si era suya
+    accionPropia: () => false, // (accion, e) → si el toque era de un botón suyo
+    deshacerPrimero: () => false, // lo que deshace antes que nada
+    deshacerEnLaUltima: () => false, // (a) → si deshizo algo de más de la última respuesta
+    enLaPrimera: (a) => a, // lo que le suma a la primera respuesta de la ronda
+    deMasEnRonda: () => ({}), // lo que le suma a la ronda
+    ordenar: (juego) => juego, // el orden de los elegidos al guardar
+    conTerceras: () => false, // si hay gráficas de jugadores de más
+    cambiarEstilo: () => false // (estilo, repintar) → si era un estilo suyo y lo cambió
+};
+Object.assign(MOTOR_CATEGORIAS, NADA_PROPIO);
+Object.assign(MOTOR_GRILLA, NADA_PROPIO, LO_DE_LA_GRILLA);
+Object.assign(MOTOR_ESCALA, NADA_PROPIO, {
+    // Los colores de la barra, a mano.
+    enchufarColores(repintar) {
+        for (const cual of ['barra', 'circulo']) {
+            const campo = document.getElementById(`cat-tono-${cual}`);
+            if (campo) campo.onchange = (e) => {
+                const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
+                t[cual] = e.target.value.toUpperCase();
+                s.tonos = t;
+                repintar();
+            };
+        }
+    }
+});
+Object.assign(MOTOR_PIRAMIDE, NADA_PROPIO, LO_DE_LA_PIRAMIDE);
 // El motor del formato que está abierto. Con motorDeRonda, son los dos únicos lugares que miran cuál es.
 export const M = () => (esGrilla() ? MOTOR_GRILLA : esPiramide() ? MOTOR_PIRAMIDE : esMejor() ? MOTOR_MEJOR : esEscala() ? MOTOR_ESCALA : esJugadores() ? MOTOR_JUGADORES : MOTOR_CATEGORIAS);
 

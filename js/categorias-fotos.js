@@ -409,7 +409,7 @@ const SEGUNDA = /[\s_-]+s[ií]$/i;
 // Y con RESPONDIÓ / NO SABE, «-si2», «-si3» y «-si4» son el segundo, el tercero y el cuarto que nombró para ese país:
 // Brasil.png la bandera, Brasil-si.png el primero que nombró, Brasil-si2.png el segundo… (van en foto3, foto4 y foto5).
 const TERCERA = /[\s_-]+s[ií][\s_-]*([2-4])$/i;
-const esTercera = (base) => pantalla.M().variasGraficas && s.botones === 'respondio' && TERCERA.test(base);
+const esTercera = (base) => pantalla.M().conTerceras() && TERCERA.test(base);
 const campoDe = (base) => `foto${Number(TERCERA.exec(base)[1]) + 1}`;
 export const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export async function subirFotos(archivos, { pintar = true } = {}) {

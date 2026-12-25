@@ -6,12 +6,10 @@ import { cambiarVelocidad } from './velocidad.js';
 import { seg, entraPrimero } from './motor-magenta.js';
 import { ritmoDe } from './cuadros.js';
 import { ESPERA } from './categorias-video.js';
-import { guardarFoto, guardarRonda, comprimirAudio } from './rondas.js';
+import { guardarRonda, comprimirAudio } from './rondas.js';
 import { recordarCamara } from './camara.js';
-import * as GR from './grilla-video.js';
-import * as PI from './piramide-video.js';
 import { esc, seg1, s, v, tcCorto, anotar, MARGEN, pantalla } from './categorias-base.js';
-import { palabrasJuego, src, nombreDe, cargarFotos, achicarFoto } from './categorias-fotos.js';
+import { palabrasJuego } from './categorias-fotos.js';
 import { ronda, pintarElegir } from './categorias-paso1.js';
 import { palabraDeMarca, M } from './categorias-motores.js';
 import { colorDe, pintarPool, ahora, irA, CUADRO, cambiarSoloSonido, acercar, marcasDeLinea, duracion } from './categorias-pantalla-video.js';
@@ -63,11 +61,7 @@ function pintarMarcas() {
         b.hidden = !!propios && propios[c] == null;
         b.innerHTML = `<kbd>${c + 1}</kbd>${esc(propios?.[c] ?? palabras[c])}`;
     });
-    pintarArriba();
-    const notaAchica = document.getElementById('cat-achica-nota');
-    if (notaAchica) notaAchica.textContent = Number.isFinite(v.achica)
-        ? `El jugador arranca grande y se achica en ${tcCorto(v.achica)}. Tocalo de nuevo para correrlo; «Deshacer» lo saca.`
-        : 'Tocalo cuando dice «top 100»: el jugador arranca grande al lado de la pirámide y ahí se achica a su lugar. Si no lo tocás, arranca chico.';
+    M().pintarLoSuyo(); // lo que solo tiene su formato (en la pirámide, los de arriba y la nota de SE ACHICA)
     const ap = document.getElementById('cat-aparece');
     if (ap) ap.disabled = k >= n;
     const g = document.getElementById('cat-guardar');
@@ -88,58 +82,7 @@ function pintarMarcas() {
     v.dibujado = '';
 }
 
-// La pirámide: los de arriba, en el orden en que van (el 1 en la punta, el 2 a la izquierda, el 3 a la derecha), con
-// cuándo aparece cada uno y para cambiarle la gráfica o sacarlo (PF, 16/12/2026: «si me equivoqué de gráfica…»).
-function pintarArriba() {
-    const caja = document.getElementById('cat-arriba');
-    if (!caja) return;
-    const arriba = s.juego.map((n, j) => ({ n, j })).filter(({ n }) => !PI.esEscalon({ nombre: nombreDe(n) }));
-    caja.innerHTML = `${arriba.length
-        ? arriba.map(({ n, j }, k) => {
-            const a = v.marcas[j];
-            return `<div class="cat-arriba-fila">
-  <span class="cat-arriba-num">${k + 1}</span><img src="${src(n)}" alt="">
-  <span class="cat-arriba-datos"><b title="${esc(nombreDe(n))}">${esc(nombreDe(n))}</b><small>${a ? `aparece en ${tcCorto(a.momento)}` : j === v.marcas.length ? 'va ahora: APARECE ARRIBA (1)' : 'todavía no'}</small></span>
-  <span class="cat-arriba-botones"><button class="ronda-chico" data-mover-arriba="${esc(n)}|-1" aria-label="Subir" title="Que vaya antes"${k ? '' : ' disabled'}>↑</button><button class="ronda-chico" data-mover-arriba="${esc(n)}|1" aria-label="Bajar" title="Que vaya después"${k < arriba.length - 1 ? '' : ' disabled'}>↓</button><label class="ronda-chico" title="Cambiarle la gráfica">Cambiar<input type="file" accept="image/*" data-cambiar-arriba="${esc(n)}" hidden></label><button class="ronda-chico" data-sacar-arriba="${esc(n)}" title="Sacarlo">Sacar</button></span>
-</div>`;
-        }).join('')
-        : ''}<p class="ronda-explica">${arriba.length ? 'En el orden en que los nombra: el 1 va en la punta, el 2 a la izquierda y el 3 a la derecha. Con ↑ ↓ cambiás el orden (las marcas quedan donde están).' : 'Si al final nombra a los de arriba (el top 3), sumalos acá, en el orden en que los nombra.'}</p>`;
-}
-// Cambia de lugar a uno de arriba con el de al lado: las marcas quedan en su momento, cambia quién aparece en cada una.
-function moverArriba(n, paso) {
-    const j = s.juego.indexOf(n), k = j + paso;
-    if (j < 0 || k < 0 || k >= s.juego.length || PI.esEscalon({ nombre: nombreDe(s.juego[k]) })) return;
-    [s.juego[j], s.juego[k]] = [s.juego[k], s.juego[j]];
-    guardar();
-    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
-    pintarMarcas();
-}
-// Saca a uno de arriba: con su marca, si ya la tenía (las de los que siguen quedan, corridas un lugar).
-function sacarArriba(n) {
-    const j = s.juego.indexOf(n);
-    if (j < 0 || !confirm(`¿Sacar a ${nombreDe(n)} de los de arriba?`)) return;
-    if (j < v.marcas.length) {
-        v.marcas.splice(j, 1);
-        v.marcas.forEach((a, k) => (a.i = k));
-    }
-    s.juego.splice(j, 1);
-    guardar();
-    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
-    pintarMarcas();
-}
-// Le cambia la gráfica (y el nombre, el del archivo nuevo) a uno de arriba: la marca queda como estaba.
-async function cambiarArriba(n, archivo) {
-    try {
-        const foto = await achicarFoto(archivo, true);
-        await guardarFoto(n, foto, { nombre: archivo.name.replace(/\.[^.]+$/, '').trim() || nombreDe(n), fecha: Date.now() });
-        await cargarFotos();
-    } catch {
-        alert('No se pudo abrir esa imagen.');
-        return;
-    }
-    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
-    pintarMarcas();
-}
+
 
 function marcar(cat) {
     const r = ronda();
@@ -160,24 +103,12 @@ function marcar(cat) {
 }
 
 // Deshace lo último: si el escudo que va ahora ya tenía marcado cuándo aparece, eso; si no, la última respuesta.
-// SE ACHICA (P), en la pirámide: el jugador grande de la presentación se achica y va a su lugar en este momento (antes
-// de la primera respuesta). Tocándolo de nuevo, se corre.
-function achicaAhora() {
-    if (!M().achica) return;
-    const [min, max] = PI.limitesAchica(ronda());
-    v.achica = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
-    pintarMarcas();
-}
-
 function deshacer() {
     const k = v.marcas.length;
-    if (!k && Number.isFinite(v.achica)) {
-        delete v.achica;
-        return pintarMarcas();
-    }
+    if (M().deshacerPrimero()) return pintarMarcas(); // lo que su formato deshace antes que nada (en la pirámide, SE ACHICA)
     if (k > 0 && Number.isFinite(v.aparece[k])) delete v.aparece[k];
     else if (k && Number.isFinite(v.marcas[k - 1].vuelve)) delete v.marcas[k - 1].vuelve;
-    else if (k && Number.isFinite(v.marcas[k - 1].otro)) delete v.marcas[k - 1][[...GR.OTROS].reverse().find((q) => Number.isFinite(v.marcas[k - 1][q]))];
+    else if (k && M().deshacerEnLaUltima(v.marcas[k - 1])) void 0; // lo de más de la última respuesta (en la grilla, el último jugador que sumó)
     else if (k) v.marcas.pop();
     else return;
     pintarMarcas();
@@ -222,25 +153,6 @@ function vuelveAhora() {
     const [min, max] = M().limitesVuelve(ronda(), k);
     v.marcas[k].vuelve = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
     const b = document.getElementById('cat-vuelve');
-    if (b) {
-        b.classList.remove('toco');
-        void b.offsetWidth;
-        b.classList.add('toco');
-    }
-    pintarMarcas();
-}
-
-// OTRO JUGADOR (O): el último que contestó nombró a uno más del mismo país; desde acá aparecen todos juntos. Cada vez
-// se suma uno (hasta 4 en total).
-function otroAhora() {
-    const k = v.marcas.length - 1;
-    if (k < 0 || !M().limitesOtro || v.marcas[k].cat !== 0) return;
-    const j = GR.otrosDe(ronda(), v.marcas[k]).length;
-    if (j >= GR.OTROS.length) return;
-    const [min, max] = M().limitesOtro(ronda(), k, j);
-    v.marcas[k][GR.OTROS[j]] = Math.round(Math.max(min, Math.min(max, ahora())) * 60) / 60;
-    M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
-    const b = document.getElementById('cat-otro');
     if (b) {
         b.classList.remove('toco');
         void b.offsetWidth;
@@ -310,14 +222,8 @@ function tocarVideoAdentro(e) {
     else if (accion === 'ver') cambiarSoloSonido();
     else if (accion === 'deshacer') deshacer();
     else if (accion === 'aparece') apareceAhora();
-    else if (accion === 'achica') achicaAhora();
-    else if (e.target.closest('[data-sacar-arriba]')) sacarArriba(e.target.closest('[data-sacar-arriba]').dataset.sacarArriba);
-    else if (e.target.closest('[data-mover-arriba]')) {
-        const [n, paso] = e.target.closest('[data-mover-arriba]').dataset.moverArriba.split('|');
-        moverArriba(n, Number(paso));
-    }
+    else if (M().accionPropia(accion, e)) void 0; // un botón que solo tiene su formato
     else if (accion === 'vuelve') vuelveAhora();
-    else if (accion === 'otro') otroAhora();
     else if (accion === 'presentacion') presentacionAca();
     else if (accion === 'sin-pres') {
         if (s.presentacion.length) {
@@ -404,18 +310,14 @@ function teclasDelVideo(e) {
         e.preventDefault();
         v.video?.pause();
         irA(e.key === 'Home' ? 0 : duracion());
-    } else if ((e.key === 'p' || e.key === 'P') && M().achica) {
+    } else if (M().teclaPropia(e.key)) { // una tecla que solo tiene su formato (P en la pirámide, O en la grilla)
         e.preventDefault();
-        achicaAhora();
     } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         presentacionAca();
     } else if (e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         apareceAhora();
-    } else if ((e.key === 'o' || e.key === 'O') && M().limitesOtro) {
-        e.preventDefault();
-        otroAhora();
     } else if ((e.key === 'v' || e.key === 'V') && M().limitesVuelve) {
         e.preventDefault();
         vuelveAhora();
@@ -492,4 +394,4 @@ async function guardarYAjustar({ cortar = false } = {}) {
 }
 
 // Lo que las partes de más abajo le piden a este archivo (ver «pantalla» en ./categorias-base.js).
-Object.assign(pantalla, { pintarMarcas, cambiarArriba, limitesApareceVideo, tocarVideo, teclas, pasanAhora, hacerLugarEnLaPresentacion });
+Object.assign(pantalla, { pintarMarcas, limitesApareceVideo, tocarVideo, teclas, pasanAhora, hacerLugarEnLaPresentacion });

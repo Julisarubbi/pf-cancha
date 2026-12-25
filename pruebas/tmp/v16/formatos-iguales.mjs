@@ -49,6 +49,7 @@ async function pasada(puerto){
     if(await p.locator('#cat-titulo').count()){await p.fill('#cat-titulo','Un título de prueba');await p.locator('#cat-titulo').blur();await w(500);await anota('con título');}
     if(await elige('#cat-propio',1))await anota('otro propio');
     if(await toca('[data-catalogo]'))await anota('uno del catálogo');
+    for(const sel of ['#cat-pira-si','#cat-pira-base','#cat-tono-barra','#cat-tono-circulo'])if(await p.locator(sel).count()){await p.evaluate((sel)=>{const x=document.querySelector(sel);x.value='#123456';x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}));},sel);await w(600);await anota('color a mano en '+sel);}
     if(await toca('[data-nombres="no"]')){await w(2500);await anota('sin nombres');await toca('[data-nombres="si"]');await w(2500);await anota('con nombres');}
     for(const sel of ['[data-tomar-de="bandera"]','[data-tonos-cero]','[data-cero]'])if(await toca(sel)){await w(300);if(await p.locator('.hoja [data-cerrar], .hoja-fondo').count())await p.keyboard.press('Escape');await w(300);await anota('tocado '+sel);}
     // 2. la cancha y la ronda (los tiempos cambian de una vez a otra: de la ronda se compara todo lo demás)
@@ -61,11 +62,21 @@ async function pasada(puerto){
     await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&v.readyState>=2&&v.duration>0;},null,{timeout:15000});
     const ir=async(t)=>{await p.evaluate((t)=>{document.querySelector('video').currentTime=t;},t);await p.waitForFunction((t)=>{const v=document.querySelector('video');return !v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-t)<0.05;},t,{timeout:15000});await p.evaluate(()=>new Promise(l=>requestAnimationFrame(()=>requestAnimationFrame(l))));await w(300);};
     await ir(1);await anota('video: al arranque');await ir(2);await p.keyboard.press('p');await ir(4);await anota('video: con la presentación');
+    if(F.escalones){await toca('[data-accion="deshacer"]');await anota('pirámide: deshecho SE ACHICA');await ir(2.5);await toca('[data-accion="achica"]');await ir(4);await anota('pirámide: SE ACHICA con el botón');}
     await ir(9);await p.keyboard.press('1');await ir(9.6);await anota('video: una respuesta');
-    if(F.respondio){await p.keyboard.press('o');await ir(9.9);await w(1500);await anota('video: otro jugador');}
+    if(F.respondio){await p.keyboard.press('o');await ir(9.9);await w(1500);await anota('video: otro jugador');await ir(10.3);await toca('[data-accion="otro"]');await w(1200);await anota('grilla: un tercero, con el botón');await toca('[data-accion="deshacer"]');await w(800);await anota('grilla: deshecho el tercero');
+      // arrastrar la marca del otro jugador en la línea de cerca: prueba en varios lugares hasta agarrarla
+      const caja=await p.locator('#cat-cerca').boundingBox();if(caja){for(let x=caja.x+6;x<caja.x+caja.width;x+=7){await p.mouse.move(x,caja.y+caja.height-6);}
+        await p.mouse.move(caja.x+caja.width/2+2,caja.y+caja.height-6);await p.mouse.down();await p.mouse.move(caja.x+caja.width/2+40,caja.y+caja.height-6,{steps:5});await p.mouse.up();await w(600);await anota('grilla: arrastre en la línea de cerca');}}
     await ir(12);await p.keyboard.press('2');await ir(12.6);await anota('video: otra respuesta');
     for(const sel of ['[data-accion="aparece"]','[data-accion="vuelve"]','[data-accion="achica"]','[data-accion="sola"]','[data-accion="sin-pres"]','[data-accion="deshacer"]'])if(await p.locator(sel+':not([disabled])').count()){await toca(sel);await anota('video: '+sel);}
     await ir(15);await p.keyboard.press('1');await ir(15.6);await anota('video: la tercera');
+    if(F.escalones){await p.setInputFiles('#cat-sumar-arriba',['/tmp/v16/fa/Alfa Uno.jpg','/tmp/v16/fa/Beta Dos.jpg']);await w(6000);await anota('pirámide: dos de arriba sumados');
+      if(await p.locator('[data-mover-arriba]:not([disabled])').count()){await toca('[data-mover-arriba]:not([disabled])');await w(800);await anota('pirámide: movido uno de arriba');}
+      if(await p.locator('[data-cambiar-arriba]').count()){await p.locator('[data-cambiar-arriba]').first().setInputFiles('/tmp/v16/fa/Alfa Uno-si.jpg');await w(4000);await anota('pirámide: cambiada una gráfica de arriba');}
+      await ir(18);await p.keyboard.press('1');await ir(18.6);await anota('pirámide: APARECE ARRIBA');
+      if(await toca('[data-sacar-arriba]')){await w(900);await anota('pirámide: sacado uno de arriba');}
+      await toca('[data-accion="deshacer"]');await anota('pirámide: deshacer después');}
     if(await p.locator('#cat-cortar:not([disabled])').count()){await p.click('#cat-cortar');await p.waitForFunction(()=>/^#\/rondas\/.+\/camara$/.test(location.hash),null,{timeout:15000});await p.waitForSelector('#cam-arriba-armar:not([disabled])',{timeout:30000});await w(800);await anota('video: la ronda al cortar','con tiempos');}
     await ctx.close();
   }

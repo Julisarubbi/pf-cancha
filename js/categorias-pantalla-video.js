@@ -8,12 +8,10 @@ import { cuadrosDelArchivo, cuadrosDeRonda } from './cuadros.js';
 import { ENCUADRE } from './categorias-video.js';
 import { leerAudioDeArchivo } from './rondas.js';
 import { ReproductorSonido } from './reproductor-sonido.js';
-import * as GR from './grilla-video.js';
-import { leerEncuadre, PESADO, pesoTexto, v, ponerVideo, anotar, guardarEncuadre, esc, flecha, iconoPlay, fotos, s, app, tc, tcCorto, iconoPausa, pantalla } from './categorias-base.js';
+import { leerEncuadre, PESADO, pesoTexto, v, ponerVideo, anotar, guardarEncuadre, esc, flecha, iconoPlay, s, app, tc, tcCorto, iconoPausa, pantalla } from './categorias-base.js';
 import { ronda } from './categorias-paso1.js';
 import { M, palabraDeMarca } from './categorias-motores.js';
-import { palabrasJuego, palabrasDelTipo, subirFotos, src, nombreDe } from './categorias-fotos.js';
-import { guardar } from './categorias-elegido.js';
+import { palabrasJuego, palabrasDelTipo, src, nombreDe } from './categorias-fotos.js';
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -148,33 +146,12 @@ function pintarVideo() {
         <p class="cat-pool-titulo">Los que pueden pasar (tocá para sumar o sacar):</p>
         <div class="cat-pool" id="cat-pool"></div>
       </div>
-${M().achica ? `
-      <div class="cat-seccion">
-        <h2><span>1</span>Presentación <small class="cat-opcional">opcional</small></h2>
-        <p class="ronda-explica" id="cat-achica-nota"></p>
-        <button class="ronda-chico cat-aparece" data-accion="achica" id="cat-achica">SE ACHICA <kbd>P</kbd></button>
-      </div>
-      <div class="cat-seccion">
-        <h2><span>2</span>Las respuestas</h2>
-        <div class="cat-ahora" id="cat-ahora"></div>
-        <div class="cat-botones cat-botones-dos">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
-        <div class="cat-dos">
-          <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
-          <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>
-        </div>
-        <div class="ronda-aciertos" id="cat-marcas"></div>
-      </div>
-      <div class="cat-seccion">
-        <h2><span>3</span>Los de arriba <small class="cat-opcional">si los nombra</small></h2>
-        <div class="cat-arriba" id="cat-arriba"></div>
-        <label class="ronda-chico cat-sumar-arriba">+ Sumar uno de arriba<input type="file" id="cat-sumar-arriba" accept="image/*" multiple hidden></label>
-      </div>
-` : `
+${M().htmlSecciones ? M().htmlSecciones(palabras, colorDe) : `
       <div class="cat-seccion">
         <h2>${M().sinAparece ? `<span>1</span>Mirá el video: cuando contesta, tocá ${palabrasJuego().join(' (1) o ')} (2). Si al final nombra a los de arriba, tocá APARECE ARRIBA (1) cuando nombra a cada uno` : `<span>2</span>Cuando el entrevistador nombra al ${palabrasDelTipo().uno}, tocá APARECE; cuando el hincha dice la categoría, tocá la categoría`}</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
         ${M().sinAparece ? '' : '<button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>'}
-        ${M().limitesOtro ? '<button class="ronda-chico cat-aparece" data-accion="otro" id="cat-otro">OTRO JUGADOR <kbd>O</kbd></button><p class="ronda-explica">Si nombra a otro del mismo país: desde acá aparecen juntos, uno al lado del otro. Cada vez que lo tocás se suma uno más (hasta 4). Sus gráficas son «-si2», «-si3» y «-si4»; si no las subiste, se ponen en Rondas.</p>' : ''}
+        ${M().htmlBotonesDeMas()}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
         <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
@@ -191,7 +168,7 @@ ${M().achica ? `
         <div class="ronda-fila"><label class="ronda-etq" for="cat-posy">Posición Y</label><input class="ronda-campo" id="cat-posy" type="number" step="1" min="${ENCUADRE.posY.min}" max="${ENCUADRE.posY.max}" data-encuadre="posY"><span class="ronda-unidad">más es más arriba</span></div>
       </details>
       <div class="cat-seccion">
-        <h2><span>${M().achica ? 4 : 3}</span>Guardá y armá el video</h2>
+        <h2><span>${M().pasoDeGuardar}</span>Guardá y armá el video</h2>
         <button class="boton" data-accion="guardar" id="cat-guardar">GUARDAR Y AJUSTAR</button>
         <p class="ronda-nota">Se abre la ronda: si algo quedó corrido lo corregís ahí, y tocás ARMAR VIDEO.</p>
       </div>
@@ -225,26 +202,7 @@ ${M().achica ? `
         guardarEncuadre(v.encuadre);
         pantalla.pintarMarcas();
     });
-    document.getElementById('cat-arriba')?.addEventListener('change', (e) => {
-        const n = e.target.dataset?.cambiarArriba;
-        const archivo = e.target.files?.[0];
-        if (!n || !archivo || !v) return;
-        e.target.value = '';
-        pantalla.cambiarArriba(n, archivo);
-    });
-    const sumar = document.getElementById('cat-sumar-arriba');
-    if (sumar) sumar.onchange = async (e) => {
-        const archivos = [...(e.target.files ?? [])];
-        e.target.value = '';
-        if (!archivos.length || !v) return;
-        const antes = new Set(fotos.keys());
-        for (const archivo of archivos) await subirFotos([archivo], { pintar: false }); // de a uno, en el orden en que se eligieron
-        const nuevas = [...fotos.keys()].filter((n) => !antes.has(n));
-        s.juego.push(...nuevas);
-        guardar();
-        M().preparar(ronda()).then(() => v && (v.dibujado = '')).catch(() => {});
-        pantalla.pintarMarcas();
-    };
+    M().enchufarLoSuyo(); // los controles que solo tiene su formato
     manejarLejos(document.getElementById('cat-lejos'));
     manejarCerca(document.getElementById('cat-cerca'));
     addEventListener('keydown', pantalla.teclas);
@@ -318,7 +276,7 @@ export function marcasDeLinea() {
     if (v.desde != null || r.aciertos.length) lista.push({ que: 'p', t: M().tiempos(r).desde, color: AZUL, texto: v.desde == null ? 'Presentación (sola)' : 'Arranca la presentación', sola: v.desde == null });
     v.marcas.forEach((a, k) => lista.push({ que: k, t: a.momento, color: colorDe(a.cat), texto: `${r.items[a.i]?.nombre ?? ''} · ${palabraDeMarca(r, a)}` }));
     // Cuándo vuelve a su lugar, si se marcó (punteada blanca, como «aparece»).
-    if (M().limitesOtro) v.marcas.forEach((a, k) => GR.otrosDe(r, a).forEach((t, j) => lista.push({ que: `o${k}.${j}`, t, color: '#FFFFFF', texto: `${['otro', 'tercero', 'cuarto'][j]} de ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true })));
+    lista.push(...M().marcasDeMas(r)); // las que solo tiene su formato (en la grilla, los jugadores de más)
     if (M().limitesVuelve) v.marcas.forEach((a, k) => Number.isFinite(a.vuelve) && lista.push({ que: `v${k}`, t: a.vuelve, color: '#FFFFFF', texto: `vuelve ${r.items[a.i]?.nombre ?? ''}`, sola: true, abajo: true }));
     // Cuándo aparece cada escudo, si se marcó (punteada blanca).
     Object.entries(v.aparece).forEach(([k, t]) => {
@@ -558,10 +516,8 @@ function moverMarca(que, t) {
         const pasaban = pantalla.pasanAhora(r);
         v.aparece[k] = redondo(Math.max(min, Math.min(max, t)));
         if (k === 0) pantalla.hacerLugarEnLaPresentacion(pasaban);
-    } else if (String(que).startsWith('o')) {
-        const [k, j] = String(que).slice(1).split('.').map(Number);
-        const [min, max] = M().limitesOtro(r, k, j);
-        v.marcas[k][GR.OTROS[j]] = redondo(Math.max(min, Math.min(max, t)));
+    } else if (M().moverMarcaDeMas(r, que, t)) {
+        /* era una de las que solo tiene su formato */
     } else if (String(que).startsWith('v')) {
         const k = Number(String(que).slice(1));
         const [min, max] = M().limitesVuelve(r, k);
@@ -625,4 +581,4 @@ export function pintarPool() {
 }
 
 // Lo que las partes de más abajo le piden a este archivo (ver «pantalla» en ./categorias-base.js).
-Object.assign(pantalla, { empezarVideo });
+Object.assign(pantalla, { empezarVideo, ahora });

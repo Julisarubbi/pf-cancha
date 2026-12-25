@@ -10,14 +10,12 @@ import { campoDeVideo } from './elegir-video.js';
 import { aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { notaEn } from './compartir.js';
 import { pantallaCancha } from './categorias-cancha.js';
-import * as ES from './escala-video.js';
-import * as PI from './piramide-video.js';
 import { pintarPlaca } from './grafica-nombre.js';
 import { ponerNombres } from './armar-grafica.js';
 import { M } from './categorias-motores.js';
 import { s, esc, flecha, TIPOS, fotos, app, editar, ponerElegido, armarOtra, leerEncuadre, v, pantalla } from './categorias-base.js';
-import { opciones, src, nombreDe, palabrasJuego, tonosAhora, calcularTonosAuto, propioPorDefecto, cargarFotos, compartirFotos, recibirFotos, agregarPorNombre, filtrar, catalogo, claveDeNombre, delCatalogo, completarConCatalogo, palabrasDelTipo, sinTildes, subirFotos, prefijo, tocarCatalogo, itemDe } from './categorias-fotos.js';
-import { estiloGrilla, guardar, leerEscala, ESTILOS_GRILLA, leerGrilla } from './categorias-elegido.js';
+import { opciones, src, nombreDe, palabrasJuego, calcularTonosAuto, propioPorDefecto, cargarFotos, compartirFotos, recibirFotos, agregarPorNombre, filtrar, catalogo, claveDeNombre, delCatalogo, completarConCatalogo, palabrasDelTipo, sinTildes, subirFotos, prefijo, tocarCatalogo, itemDe } from './categorias-fotos.js';
+import { estiloGrilla, guardar, leerEscala } from './categorias-elegido.js';
 
 // ---------- Paso 1: los escudos (o los jugadores) ----------
 // Qué se le preguntó, en orden. La presentación no se elige acá: en la cancha nadie la mira; se ajusta después, en la
@@ -234,22 +232,7 @@ export function pintarElegir() {
         if (cual) cual.textContent = lugaresPipeta().find(([k]) => k === pipeta.a)[1];
     });
     prepararPipeta();
-    for (const cual of ['si', 'no', 'base']) {
-        const campo = document.getElementById(`cat-pira-${cual}`);
-        if (campo) campo.onchange = (e) => {
-            s.tonos = { ...PI.tonosDe({ tonos: s.tonos }), [cual]: e.target.value.toUpperCase() };
-            repintar();
-        };
-    }
-    for (const cual of ['barra', 'circulo']) {
-        const campo = document.getElementById(`cat-tono-${cual}`);
-        if (campo) campo.onchange = (e) => {
-            const t = ES.tonosDe({ pais: s.pais, tonos: tonosAhora() });
-            t[cual] = e.target.value.toUpperCase();
-            s.tonos = t;
-            repintar();
-        };
-    }
+    M().enchufarColores(repintar); // los colores que elige su formato
     const tit = document.getElementById('cat-titulo');
     if (tit) tit.oninput = tit.onchange = (e) => {
         s.titulo = e.target.value.trim();
@@ -456,19 +439,8 @@ function tocarElegir(e) {
     const escudo = e.target.closest('[data-escudo]')?.dataset.escudo;
     const tipo = e.target.closest('[data-tipo]')?.dataset.tipo;
     const estilo = e.target.closest('[data-estilo]')?.dataset.estilo;
-    if (estilo && ESTILOS_GRILLA[estilo]) {
-        // Otro estilo: sus botones, su título, sus elegidos y sus gráficas.
-        if (estilo === s.estilo) return;
-        guardar();
-        ponerElegido({ ...leerGrilla(estilo), modo: 'juego' });
-        guardar();
-        cargarFotos().then(completarConCatalogo).catch(() => {}).then(() => {
-            if (!s) return;
-            s.juego = s.juego.filter((n) => fotos.has(n));
-            repintar();
-        });
-        return;
-    } else if (escudo) {
+    if (estilo && M().cambiarEstilo(estilo, repintar)) return; // los estilos que tiene su formato
+    if (escudo) {
         const k = s.juego.indexOf(escudo);
         if (k >= 0) s.juego.splice(k, 1);
         else s.juego.push(escudo);
@@ -535,11 +507,11 @@ export function ronda() {
         ...(M().sinPresentacion ? {} : { ...(v?.cuadros ? { cuadros: v.cuadros } : {}), ...(Number.isFinite(v?.primero) && v.desde != null ? { primero: v.primero } : {}) }), // js/cuadros.js
         escala: v?.encuadre.escala ?? 1,
         posY: v?.encuadre.posY ?? 0,
-        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)).map((a, k) => (k === 0 && M().achica && Number.isFinite(v?.achica) ? { ...a, achica: v.achica } : a)),
+        aciertos: (v?.marcas ?? []).map((a, k) => ((k > 0 || M().primeroPasa) && Number.isFinite(v.aparece[k]) ? { ...a, aparece: v.aparece[k] } : a)).map((a, k) => (k === 0 ? M().enLaPrimera(a) : a)),
         aparece: v?.aparece ?? {},
-        ...(M().achica && Number.isFinite(v?.achica) ? { achica: v.achica } : {})
+        ...M().deMasEnRonda() // lo que su formato le suma a la ronda
     };
 }
 
 // Lo que las partes de más abajo le piden a este archivo (ver «pantalla» en ./categorias-base.js).
-Object.assign(pantalla, { figura, losRivales, repintar });
+Object.assign(pantalla, { figura, losRivales, repintar, ronda });

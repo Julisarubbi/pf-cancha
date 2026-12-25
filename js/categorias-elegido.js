@@ -7,7 +7,7 @@ import { PALABRAS, paisesConPlaca } from './placas.js';
 import { RENOMBRADOS, T, seg, entraPrimero } from './motor-magenta.js';
 import * as PI from './piramide-video.js';
 import { CLAVE, TIPOS, s, pantalla } from './categorias-base.js';
-import { propioPorDefecto, nombreDe } from './categorias-fotos.js';
+import { propioPorDefecto } from './categorias-fotos.js';
 
 // ---------- Lo elegido en el paso 1: leerlo y guardarlo ----------
 export function leer(clave = CLAVE) {
@@ -163,11 +163,7 @@ export function loDeGrilla() {
     return { estilo: s.estilo, titulo: s.titulo, botones: s.botones, juego: s.juego, porEstilo: s.porEstilo };
 }
 export function guardar() {
-    // En la pirámide, los escalones van antes que los de arriba (cada marca es del que le toca, en orden).
-    if (pantalla.M().escalonesPrimero) {
-        const esc = (k) => PI.esEscalon({ nombre: nombreDe(k) });
-        s.juego = [...s.juego.filter(esc), ...s.juego.filter((k) => !esc(k))];
-    }
+    s.juego = pantalla.M().ordenar(s.juego); // el orden que pide su formato
     try {
         // Dónde se guarda y qué: lo dice cada formato.
         const [clave, datos] = pantalla.M().dondeYQueSeGuarda();

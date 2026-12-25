@@ -1413,9 +1413,14 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   dos únicos lugares que miran qué formato es son `M()` (el que está abierto) y `motorDeRonda(r)` (el de una ronda
   guardada). La cancha (`js/categorias-cancha.js`) tampoco nombra juegos: lo que cambia le llega en `base.enLaCancha`, del
   motor. Se pasó con una herramienta (`pruebas/tmp/partir/motores.mjs`) que calcula sola lo que vale cada lugar en cada
-  formato, con la tabla de qué es cada uno; a mano fueron solo los nombres. Lo que queda escrito en las pantallas y es de
-  un solo formato (los jugadores de más de la grilla, los de arriba de la pirámide) ya estaba detrás de una marca de su
-  motor (`M().limitesOtro`, `M().sumarArriba`, `M().achica`): no pregunta qué formato es, pero todavía vive ahí.
+  formato, con la tabla de qué es cada uno; a mano fueron solo los nombres. Lo que es de un solo formato también salió de las
+  pantallas (25/12/2026): lo de la grilla (OTRO JUGADOR y sus estilos) está en `js/categorias-grilla.js` y lo de la pirámide
+  (SE ACHICA, los de arriba, sus secciones del video y los colores de los escalones), en `js/categorias-piramide.js`. Las
+  pantallas no los nombran: piden siempre lo propio del formato (`M().pintarLoSuyo()`, `M().teclaPropia(tecla)`,
+  `M().accionPropia(accion, e)`, `M().marcasDeMas(r)`, `M().htmlSecciones`…), y el que no tiene nada contesta `NADA_PROPIO`
+  (en `js/categorias-motores.js`, con la lista de todo lo que se puede pedir). En las pantallas compartidas no queda ningún
+  `GR.`, `PI.` ni `ES.`. Lo que sigue eligiendo por estilo es la lectura de lo guardado (`leerEscala` y `leerGrilla`, en
+  `js/categorias-elegido.js`), que tiene que leer lo de todos.
 - **Los cuatro archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700). Los cuatro quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`): el estado y las piezas chicas que usan todas
@@ -1425,7 +1430,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
     `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
     `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
     `-pareja`, `-jugador`, `-jugar` y `-lista`; de los formatos de categorías, `js/categorias-fotos.js`, `-elegido`,
-    `-motores`, `-paso1`, `-pantalla-video` y `-marcas`. Cada una dice arriba de todo qué tiene;
+    `-grilla`, `-piramide`, `-motores`, `-paso1`, `-pantalla-video` y `-marcas`. Cada una dice arriba de todo qué tiene;
   - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`, `js/categorias.js`): lo que queda, que
     carga las partes.
     Los demás archivos siguen importando de acá, igual que antes: lo que vivía acá y se mudó, se vuelve a exportar.
