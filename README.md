@@ -1421,6 +1421,14 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (en `js/categorias-motores.js`, con la lista de todo lo que se puede pedir). En las pantallas compartidas no queda ningún
   `GR.`, `PI.` ni `ES.`. Lo que sigue eligiendo por estilo es la lectura de lo guardado (`leerEscala` y `leerGrilla`, en
   `js/categorias-elegido.js`), que tiene que leer lo de todos.
+- **Los tamaños de pantalla** (`css/app.css`). Tres diseños, por el ancho: el del **celular** (una columna de 480; hasta 699
+  de ancho, y cualquier pantalla de menos de 600 de alto, que es un celular acostado y gira su contenido); el del **iPad
+  parado** (de 700 a 1023 de ancho: la misma columna, de 720, con las tarjetas en más columnas; está al final del archivo) y
+  el **ancho**, el de la compu y el del iPad acostado (de 1024 para arriba; algunas pantallas ya se abren desde 960). Hasta el
+  25/12/2026 el diseño ancho pedía además mouse (`pointer: fine`), y en el iPad acostado quedaba a medias: la columna de 480
+  con reglas de pantalla ancha adentro (PF: «que también se adapten al formato del iPad»). Ahora lo que es del diseño se pide
+  solo por el ancho; `pointer` queda para lo que de verdad depende del mouse o del dedo (las teclas a la vista, arrastrar,
+  compartir o bajar). El iPad grande parado (1024 de ancho) usa el diseño ancho, justo en su ancho mínimo.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,

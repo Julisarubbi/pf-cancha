@@ -77,6 +77,10 @@ a { color: inherit; }
     display: flex;
     flex-direction: column;
 }
+/* El iPad parado (de 700 a 1023 de ancho; PF, 25/12/2026: «que también se adapten al formato del iPad»): la columna del celular, más
+   ancha. Acostado, y en la compu, va el diseño ancho (de 1024 para arriba, con mouse o con el dedo: antes pedía mouse, y el iPad acostado
+   quedaba a medias). Con menos de 600 de alto no: es un celular acostado, que gira su contenido. Lo demás del iPad parado, al final. */
+@media (min-width: 700px) and (max-width: 1023px) and (min-height: 600px) { .pagina { max-width: 720px; padding-left: 28px; padding-right: 28px; } }
 .arriba { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .marca { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 18px; letter-spacing: 1px; }
 .volver { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--suave); text-decoration: none; padding: 10px 0; }
@@ -134,7 +138,7 @@ a { color: inherit; }
 .juegos-club .con-portada .juego-cabeza { padding-top: 9px; }
 .juegos-club .con-portada .juego-cabeza h2 { font-size: 17px; }
 .juegos-club .con-portada .juego-pie { padding-bottom: 9px; }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .inicio-cuerpo .juegos-formatos:has(.con-portada) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .con-portada .juego-cabeza { padding: 12px 14px 0; align-items: center; }
     .con-portada .juego-cabeza h2 { font-size: 22px; }
@@ -1388,7 +1392,7 @@ button.pres-escudo { cursor: pointer; }
 a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--queda); outline-offset: 2px; }
 .ronda-mini { display: none; }
 .cat-orden { display: none; }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .pagina.inicio { max-width: 1280px; padding: 36px 48px 56px; }
     .inicio .paso { margin-top: 34px; }
     .inicio .titulo { font-size: 68px; }
@@ -1982,10 +1986,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
    firme»). GUARDAR Y AJUSTAR también está arriba de la línea de tiempo, al lado de CORTAR EL VIDEO: siempre a la vista. */
 .fv-pasos { display: contents; }
 .guardar-video { display: none; }
-@media (min-width: 1400px) and (pointer: fine) {
+@media (min-width: 1400px) {
     .pagina.fv-marcar { max-width: 1840px; }
 }
-@media (min-width: 1100px) and (pointer: fine) {
+@media (min-width: 1100px) {
     .censo-marcar .cat-der { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; }
     .fv-marcar:not(.censo-marcar) .cat-der { --alto: max(320px, calc(100dvh - 330px)); display: grid; grid-template-columns: minmax(0, 1fr) clamp(370px, 42%, 500px); grid-template-rows: auto minmax(0, 1fr); gap: 10px 14px; height: var(--alto); max-height: none; overflow: hidden; padding-right: 0; }
     .fv-marcar .cat-der > #fv-estado { grid-column: 1 / -1; }
@@ -2066,7 +2070,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .falta-vista-modo span { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .falta-vista-modo .chip { flex: none; white-space: nowrap; }
 #falta-vista { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #0b0b0b; }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .pagina.falta-pagina { max-width: 1240px; padding: 36px 40px 190px; } /* como las demás pantallas de la compu */
     .pagina.falta-jugador-pagina { padding-bottom: 48px; }
     .pagina.falta-pagina + .barra-abajo > div { max-width: 1160px; } /* como las demás: las fichas no quedan apretadas */
@@ -2252,7 +2256,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 
 /* El inicio en la compu, con las portadas: lo de la edición, en su fila (PF, 21/12/2026: «no me gustó cómo quedó a la
    derecha»), uno al lado del otro. La página de cada club, con las portadas arriba. */
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .bloque-edicion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
     .bloque-edicion > .rotulo { grid-column: 1 / -1; }
     .bloque-edicion .enlace-pistas { margin: 0; }
@@ -2371,7 +2375,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cat-bloques.duelos-uno { margin-bottom: 0; }
 .cat-bloques.duelos-otros { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--borde); }
 .duelos-solo-compu, .chip.duelos-solo-compu { display: none; }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .pagina.edicion-ancha, .pagina.sumar-ancha { max-width: 1240px; padding: 28px 40px 150px; }
     .pagina.lista-ancha { max-width: 980px; padding: 36px 40px 56px; }
     /* La formación (PF, 22/12/2026: «formato de computadora y que no quede vertical»): los clubes en columnas; un club,
@@ -2436,7 +2440,7 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
     .sumar-ancha .pyq-grilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px 14px; }
     .sumar-ancha .pyq-buscar { max-width: 440px; }
 }
-@media (min-width: 1500px) and (pointer: fine) {
+@media (min-width: 1500px) {
     .pagina.edicion-ancha { max-width: 1840px; }
     .pagina.formacion-ancha { max-width: 1560px; }
     .formacion-ancha .formacion-lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3106,7 +3110,7 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
     .parejas-grupo .filtros { gap: 6px; }
     .parejas-grupo .chip { flex: 1 0 auto; padding-left: 9px; padding-right: 9px; text-align: center; }
 }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .parejas-lista { display: block; }
     .parejas-cuerpo > .duelos-uno { margin-top: 0; }
     .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); }
@@ -3130,7 +3134,7 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
     .cat-botones.cat-botones-dos.fv-parejas .cat-categoria[data-cat="n"] { grid-column: auto; height: 92px; }
     .fv-parejas .cat-categoria img { width: 34px; height: 34px; }
 }
-@media (min-width: 1500px) and (pointer: fine) {
+@media (min-width: 1500px) {
     .duelos-cuerpo.parejas-cuerpo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) minmax(0, 340px); }
 }
 #cam-retoques > .ronda-rotulo { display: block; }
@@ -3201,7 +3205,7 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 .cuenta-otros { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .cuenta-otros .cat-categoria { min-height: 56px; font-size: 17px; }
 .cuenta-panel .ronda-texto { align-self: flex-start; }
-@media (min-width: 1024px) and (pointer: fine) {
+@media (min-width: 1024px) {
     .cuenta-cuerpo .parejas-control .cuenta-acciones { flex-direction: column; }
     /* En la compu, la hoja va a la izquierda, sobre las listas: la vista previa queda a la vista mientras se cambia. */
     .hoja-fondo:has(.cuenta-hoja) { justify-content: flex-start; align-items: center; padding-left: 40px; background: rgba(0, 0, 0, 0.3); }
@@ -3236,3 +3240,18 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
 .cam-se-corto { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--va); border-radius: 12px; }
 .cam-se-corto .ronda-nota { margin: 0 0 8px; }
 .cam-en-1080 { margin: 0 0 10px; }
+
+/* ---------- El iPad parado (de 700 a 1023 de ancho) ---------- */
+/* La columna, más ancha (arriba, al lado de .pagina), y acá lo que la acompaña: las tarjetas en más columnas, las hojas y las barras de abajo. */
+@media (min-width: 700px) and (max-width: 1023px) and (min-height: 600px) {
+    .hoja { max-width: 720px; }
+    .barra-abajo > div { max-width: 664px; }
+    .cancha { max-width: 720px; }
+    .inicio .titulo { font-size: 52px; }
+    .inicio-clubes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .inicio-club:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: flex-start; }
+    .juegos-formatos, .juegos-editar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .inicio-cuerpo .juegos-formatos:has(.con-portada) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .juegos-editar .juego-pie { flex-wrap: wrap; }
+    .juego-tarjeta .etiquetas span { white-space: nowrap; }
+}

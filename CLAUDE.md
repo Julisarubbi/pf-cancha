@@ -68,6 +68,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   `sw-archivos.js` solo cambie la versión.
 - **Probarlo en el navegador**, con un servidor local (`python3 -m http.server`) y Playwright:
   - con el celular parado, 390 × 844, y acostado, 844 × 390, en los juegos que se juegan acostados;
+  - en el iPad, con el dedo: acostado, 1180 × 820 (va el diseño ancho, el de la compu), y parado, 820 × 1180 (la columna del
+    celular, más ancha). Lo que es del diseño ancho se pide por el ancho (`min-width`), nunca por el mouse (`pointer: fine`): el
+    iPad no tiene mouse. `node pruebas/tmp/v18/ipad.mjs` lo revisa, y que el celular y la compu salgan idénticos a antes;
   - lo que usa el micrófono, con el micrófono falso de Chromium;
   - con 0 errores en la consola.
 - **`node scripts/probar-formatos.mjs <video vertical>`** (con el servidor local) en cada cambio de las pantallas
