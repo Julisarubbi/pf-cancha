@@ -1417,9 +1417,28 @@ export async function faltaJugador(app, id, jid) {
         if (d.estiloCero !== undefined) return volverAEdicion();
         // ¿Dónde jugaron juntos?: la foto de uno de la biblioteca del taller (PF, 24/12/2026: «todos los juegos tienen que tener acceso al
         // taller»). Va su foto original, entera, como una subida: acá se encuadra en la figurita.
+        if (d.delTaller && !M.pareja) {
+            // Los de silueta (¿Qué equipo falta?, ¿Quién es?, Adivinar la transferencia; PF, 25/12/2026: «hacelo»): acá el jugador va
+            // recortado, sin fondo. Si su foto del taller es un PNG sin fondo, va esa; si tiene fondo, quedaría un rectángulo negro de
+            // silueta, así que va su gráfica del taller, que es transparente afuera del círculo.
+            return elegirDelTaller(app, {
+                titulo: 'De tu taller',
+                nota: 'Si su foto es un PNG sin fondo, va recortada. Si tiene fondo, va su gráfica del taller, en círculo.'
+            }, async (x, original, taller) => {
+                const fuente = (await tieneTransparencia(original)) ? original : await (await fetch(await taller.graficaDelTaller(x.id, 1024))).blob();
+                const foto = await achicar(fuente, { lado: 700, recortar: true });
+                await guardarFoto(claveFoto(id, jid), foto, { fecha: Date.now() });
+                imgs.set(claveFoto(id, jid), foto);
+                cambiar((j) => {
+                    delete j.mover; // una foto nueva arranca en el medio
+                    if (!String(j.nombre ?? '').trim()) j.nombre = String(x.nombre ?? '').slice(0, 30);
+                });
+                pintar();
+            });
+        }
         if (d.delTaller) {
             const dos = d.delTaller === '2';
-            return elegirDelTaller(app, dos ? 2 : 1, async (x, original) => {
+            return elegirDelTaller(app, { titulo: `Jugador ${dos ? 2 : 1}: de tu taller`, nota: 'Va su foto entera, sin el círculo: la encuadrás en la figurita.' }, async (x, original) => {
                 const foto = await achicar(original, { lado: 1800 });
                 const clave = dos ? claveFoto2(id, jid) : claveFoto(id, jid);
                 await guardarFoto(clave, foto, { fecha: Date.now() });
@@ -1903,19 +1922,36 @@ export function htmlMoverFoto(k = '', z = 1) {
 <p class="falta-mover-nota">${k === '' ? 'En la compu, también: tocá la foto en el cuadro y movela con las flechas del teclado (con Shift, de a 10); con + y − la agrandás o la achicás.' : 'En la compu, también: con «Mover» abierto, las flechas del teclado corren la foto (con Shift, de a 10) y + y − la agrandan o la achican.'}</p>`;
 }
 
-// La biblioteca del taller de gráficas, para elegir la foto de un jugador. El taller se carga recién acá. usar(jugador, su foto original).
-async function elegirDelTaller(app, n, usar) {
-    const [{ jugadoresDelTaller, pintarMiniDelTaller }, { fotoComoImagen }] = await Promise.all([import('./taller.js'), import('./rondas.js')]);
+// Si una imagen tiene partes transparentes (un PNG recortado, sin fondo): más del 3 % de lo que mide.
+async function tieneTransparencia(blob) {
+    const im = await createImageBitmap(blob), k = Math.min(1, 200 / Math.max(im.width, im.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(im.width * k));
+    cv.height = Math.max(1, Math.round(im.height * k));
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(im, 0, 0, cv.width, cv.height);
+    im.close?.();
+    const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    let vacios = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 16) vacios++;
+    return vacios > (d.length / 4) * 0.03;
+}
+
+// La biblioteca del taller de gráficas, para elegir la foto de un jugador. El taller se carga recién acá.
+// usar(jugador, su foto original, el taller): el taller, por si hace falta su gráfica (graficaDelTaller).
+async function elegirDelTaller(app, { titulo, nota }, usar) {
+    const [taller, { fotoComoImagen }] = await Promise.all([import('./taller.js'), import('./rondas.js')]);
+    const { jugadoresDelTaller, pintarMiniDelTaller } = taller;
     const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const biblioteca = jugadoresDelTaller().sort((a, b) => sinTildes(a.nombre).localeCompare(sinTildes(b.nombre)));
     let ocupado = false;
     abrirHoja(app, {
         armar: () => ({
-            titulo: `Jugador ${n}: de tu taller`,
+            titulo,
             cuerpo: biblioteca.length
                 ? `<input type="search" class="pyq-buscar" id="falta-taller-buscar" placeholder="Buscar un jugador" autocomplete="off">
 <div class="colores-lista"><div class="colores-grilla">${biblioteca.map((x) => `<button type="button" class="colores-uno fv-uno" data-taller="${esc(x.id)}" data-clave="${esc(sinTildes(x.nombre))}"><canvas aria-hidden="true"></canvas><span>${esc(x.nombre)}</span></button>`).join('')}</div></div>
-<p class="hoja-nota" id="falta-taller-estado" role="status">Va su foto entera, sin el círculo: la encuadrás en la figurita.</p>`
+<p class="hoja-nota" id="falta-taller-estado" role="status">${esc(nota)}</p>`
                 : '<p class="hoja-nota">Tu biblioteca está vacía. Los jugadores que subas al <a href="#/taller">taller de gráficas</a> aparecen acá.</p><button type="button" class="boton" data-cerrar>Volver</button>'
         }),
         tocar: (e) => {
@@ -1926,7 +1962,7 @@ async function elegirDelTaller(app, n, usar) {
             fotoComoImagen(`taller:${x.id}`).then((original) => {
                 if (!original) throw new Error('sin foto');
                 cerrarHoja();
-                return usar(x, original).catch((err) => alert(err?.message || 'No se pudo usar esa foto.'));
+                return usar(x, original, taller).catch((err) => alert(err?.message || 'No se pudo usar esa foto.'));
             }).catch(() => {
                 ocupado = false;
                 estado.textContent = 'No se pudo usar esa foto. Probá con otra.';
@@ -2196,6 +2232,7 @@ function pintarJugador(app, ed, j, imgs, de) {
       <div class="falta-foto-fila">
         <span class="falta-foto">${foto ? `<img src="${foto}" alt="">` : ''}</span>
         <label class="boton falta-subir">${foto ? 'Cambiar el PNG' : '+ Subir su PNG'}<input id="falta-j-foto" type="file" accept="image/png,image/webp,image/*" hidden></label>
+        <button type="button" class="boton gris falta-subir" data-del-taller="0">De tu taller</button>
       </div>
       <p class="cat-bloque-nota">${M.enLienzo ? 'Un PNG sin fondo: va arriba, como silueta negra hasta que acierta. Sin foto no hay silueta.' : 'Un PNG sin fondo, como en la carrera: va arriba, encima del nombre.'}</p>
     </section>`}

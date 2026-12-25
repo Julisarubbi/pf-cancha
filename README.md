@@ -505,7 +505,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
 - **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado; se suben o, con «De tu taller», se trae la
-  foto original de un jugador de la biblioteca del taller de gráficas, sin el círculo: `elegirDelTaller`) encuadradas en su figurita (`j.cuadro` y
+  foto original de un jugador de la biblioteca del taller de gráficas, sin el círculo: `elegirDelTaller`; en los otros tres, que
+  llevan al jugador recortado, «De tu taller» trae su PNG sin fondo si lo tiene o, si su foto tiene fondo, su gráfica del
+  taller en círculo, desde el 25/12/2026) encuadradas en su figurita (`j.cuadro` y
   `j.cuadro2`: `{ x, y, z }`, ver `recorteDe`) y un solo club, el que hay que adivinar, con su color (`j.color`; si no
   se elige, sale del escudo). El dibujo, en `js/juntos-video.js`: dos figuritas inclinadas una hacia la otra y un
   escudo negro con «?»; con ACERTÓ se acercan, el escudo gira como una moneda y aparece el del club, los bordes se
