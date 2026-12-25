@@ -63,7 +63,7 @@ entrada es el que más lugar ocupa en el escudo. La banda va para los dos lados,
 con su cantidad, como en el taller. En la compu la gráfica acompaña al bajar; en el celular, una chiquita arriba (`ag-mini`).
 
 **Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
-50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias.js`, su
+50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias-motores.js`, su
 adaptador en `js/juegos-ronda.js` y `js/piramide-video.js`); en el paso 1 comparte lo de subir gráficas con «Mejor o
 peor» (clave `piramide:<id>`, lo suyo en `piramide` adentro de `pfc:escala`). Los escalones se escriben, varios juntos
 si hace falta («100, 75, 50, 25»): su nombre es el número y van en el orden del audio. La gráfica del jugador se sube y
@@ -100,7 +100,7 @@ Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su pas
 Cada formato es uno aparte, con su tarjeta y su dirección, y desde su paso 1 no se puede pasar a otro (PF, 16/12/2026):
 `#/grilla` es ¿te hubiese gustado…?, `#/grilla/pais` y `#/grilla/equipo` los otros dos estilos de la grilla, `#/escala`
 Más grande o más chico, `#/escala/mejor` Mejor o peor y `#/piramide` la pirámide.
-El paso 1 de cada formato va en bloques numerados, de arriba hacia abajo (`bloquesPaso1` en `js/categorias.js`). En
+El paso 1 de cada formato va en bloques numerados, de arriba hacia abajo (`bloquesPaso1` en `js/categorias-paso1.js`). En
 Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal (el equipo del hincha, la gráfica del
 círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
 escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
@@ -199,7 +199,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
 - **¿Quién es? Por su carrera** (`#/quien`) y **Adivinar la transferencia** (`#/pase`) (PF, 19/12/2026): juegos de
   ediciones como «¿Qué equipo falta?», con las mismas pantallas (las ediciones, el fondo, el marco y los colores, cada
   jugador, el juego acostado y «Cargar video», en `js/falta.js`), pero cada uno con su motor (`MOTOR_FALTA`,
-  `MOTOR_QUIEN` y `MOTOR_PASE`, en `js/falta.js`; sus rondas, en `js/juegos-ronda.js`; su dibujo, en
+  `MOTOR_QUIEN` y `MOTOR_PASE`, en `js/falta-ediciones.js`; sus rondas, en `js/juegos-ronda.js`; su dibujo, en
   `js/quien-video.js` y `js/pase-video.js`, que usan el fondo, el marco, las transiciones, la placa y el reloj de
   `js/falta-video.js` con sus propias piezas: `dibujarTablero`). La edición dice de qué juego es (`ed.juego`: `quien` o
   `pase`; sin juego, falta) y se guarda con las demás en `pfc:falta:ediciones`. En los dos, el jugador va como silueta
@@ -231,7 +231,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   dibujo del video, en vivo (`enLienzo`): una ronda armada con lo que se va anotando, dibujada mientras algo se mueve.
   **Desde cada club** (`#/transferencias/<club>` y `…/compras`, PF, 20/12/2026): las ventas y las compras más caras de
   MapaFut, por nivel, en `js/transferencias-club.js`. Se tocan los pases en orden y «Armar la edición» arma una edición
-  de la transferencia (`edicionDeClub`, en `js/falta.js`) con los dos escudos, el monto y el año: las fotos las pone PF
+  de la transferencia (`edicionDeClub`, en `js/falta-ediciones.js`) con los dos escudos, el monto y el año: las fotos las pone PF
   después. La edición recuerda de qué club y qué lista es (`ed.origen`, «el-merengue:ventas»); si ya existe, se le suman
   los pases que no tenía (`j.deMapaFut`, el id de MapaFut). Lo elegido queda en `pfc:transferencias:<club>:<lista>`.
   Los datos salen de `transferencias-clubes.ts` de MapaFut con `node --experimental-strip-types
@@ -273,7 +273,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   puso, aunque se haya borrado algo del medio (`enOtroTiempo`); si dos quedan pegados son uno solo. En la pantalla de corte, en
   «Gráfica» y en un carril lila de la línea de tiempo, se pone en el cursor (5 segundos, o con la tecla L), se corre, se estira
   y se saca, en los segundos del terminado; queda en `r.carteles`, así que en Rondas es el mismo (`ponerLed`, en
-  `js/camara-pantalla.js`).
+  `js/camara-cartel.js`).
   **Los que entraron** (PF, 22/12/2026) vienen con su pista en 69 de los 71 partidos (6 como mucho). Son los de MapaFut y,
   en los partidos argentinos, donde MapaFut trae solo a los que fueron clave, se completaron con las síntesis de los
   diarios (`SUPLENTES_APARTE`, en `scripts/importar-formaciones.mjs`, con la fuente de cada uno). Van
@@ -408,7 +408,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   círculo rojo con la cruz blanca; sin gráfica, la bola con un tilde. Arriba no va nada: la consigna va en los subtítulos, y
   sale sola: al cortar el video, la de cada fila se pone como subtítulo general donde empieza la fila, repartida con el sonido
   y, como mucho, hasta su primera respuesta (`frases`, en `js/juegos-ronda.js`, y `ponerFrasesDelJuego`, en
-  `js/camara-pantalla.js`: una sola vez; la que se saca no vuelve, `camara.frasesPuestas`; sin lugar para leerla, no se pone).
+  `js/camara-subtitulos.js`: una sola vez; la que se saca no vuelve, `camara.frasesPuestas`; sin lugar para leerla, no se pone).
   Después se corrige como cualquier subtítulo. La
   ronda (juego `cuenta`) lleva `bolas` (15: cómo es el círculo de cada lugar), `puestos` (15: la gráfica y el nombre de cada
   respuesta, o null), `consignas` (5: lo que dice en cada fila), `cuenta` (cuándo dice cada número), `salen` (cuándo se van; sin marcar, con la primera fila), `entra` y
@@ -502,7 +502,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   gráficas con las claves `versus:<versus>:<a|b>`. La ronda (juego `versus`) lleva `jugadores`, `titulo`, `meta`, `entra`
   y `fin`; cada marca es `{ k, cat }`: la persona y a quién eligió (0 izquierda, 1 derecha). La pregunta usa
   `fonts/montserrat-titulos.woff2` (Montserrat 900, mayúsculas, números y signos).
-- **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta.js`),
+- **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta-ediciones.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado; se suben o, con «De tu taller», se trae la
   foto original de un jugador de la biblioteca del taller de gráficas, sin el círculo: `elegirDelTaller`; en los otros tres, que
@@ -532,12 +532,12 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   un grupo y «Volver a los de la edición», todo, con «Deshacer». En la ronda, `cc.estilo` ya resuelto con su bandera, y lo
   dibuja `deCarrera` (`js/falta-video.js`). En la cancha de falta, el marco es el color liso, como siempre.
   En una ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae el marco, los colores, los fondos, las fotos y
-  los nombres como están ahora en la edición (`aspectoDeFalta`, en `js/falta.js`; `aspecto`, en `js/juegos-ronda.js`): las
+  los nombres como están ahora en la edición (`aspectoDeFalta`, en `js/falta-ediciones.js`; `aspecto`, en `js/juegos-ronda.js`): las
   marcas y el equipo que se tapó no se tocan, y se puede deshacer.
 - **Traer lo que cambió, en todos los juegos** (PF, 22/12/2026: «sumalo a todos los juegos, a todas las ediciones»): en una
   ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae lo que se ve (colores, letras, fotos, gráficas,
   nombres, títulos) como está ahora. Las marcas no se tocan, y se puede deshacer (`SE_DESHACE`, en
-  `js/rondas-pantalla.js`). Es `aspecto` en `js/juegos-ronda.js`: cada juego trae lo suyo con su función
+  `js/rondas-base.js`). Es `aspecto` en `js/juegos-ronda.js`: cada juego trae lo suyo con su función
   (`aspectoDeOnce`, `aspectoDeFormacion`, `aspectoDeCenso`, `aspectoDeVersus`, `aspectoDeCategorias`…), que se carga
   recién al tocar el botón. Los que no tienen ediciones (campeones, carreras, el Top y ¿Se va o se queda?, con `datos`)
   traen lo de la app: «Traer lo que cambió». En el Top, si con los números nuevos cambia el orden, la lista se acomoda y
@@ -765,7 +765,7 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    desarma (`seguirEscribiendo`) y queda para la próxima vez que se use esa frase: partida a mano, `frase` lleva un Enter entre uno y
    otro (o al final, si es uno solo). **Volver a partirla sola** lo deja como al principio.
    **Subtítulo general** (PF, 24/12/2026: «que uno lo ubica donde quiera, con las mismas funciones»): en todos los juegos,
-   los que se quieran a lo largo del video. Cada frase es un bloque (`losBloques` en `js/camara-pantalla.js`): la del
+   los que se quieran a lo largo del video. Cada frase es un bloque (`losBloques` en `js/camara-base.js`): la del
    comienzo se guarda en `camara.subtitulos`, como siempre, y las demás en `camara.otrosSubtitulos` ({ id, frase, lineas,
    marcas, tam, y, pareja, cortos }). No se pisan entre ellas y las generales comparten tamaño y altura.
    El tamaño y la altura se leen y se escriben en números (los de CapCut), y «Poner todos así» iguala también el del comienzo.
@@ -823,7 +823,7 @@ con ese video».
 **Solo los efectos** (PF, 23/12/2026: con mucho ruido ambiente separa las voces en CapCut «y se me pierden los efectos»). En «El
 sonido» y con el video ya armado, «Bajar solo los efectos» (en el celular, «Enviar») da un WAV que dura lo mismo que el terminado y
 arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, el principio elegido y el volumen de los efectos; con
-«Sin efectos», para que el video salga solo con la voz, van al 100 % (`soloLosEfectos`, en `js/camara-pantalla.js`).
+«Sin efectos», para que el video salga solo con la voz, van al 100 % (`soloLosEfectos`, en `js/camara-base.js`).
 
 - **Lo que cuida el armado** (PF, 24/12/2026): la pantalla queda prendida mientras arma, y si se sale un momento se vuelve a
   pedir al volver (`mantenerDespierto`, en `js/limpio.js`). Si el celular cierra la página en el medio (en el iPhone, cuando
@@ -941,7 +941,7 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   grilla. Con RESPONDIÓ / NO SABE, «Brasil-si2.png» es el segundo que nombró para ese país (ver OTRO JUGADOR, abajo).
   Quedan en el celular (almacén `fotos`, clave `grilla:<id>`, con `foto`, `foto2` y, si hay, `foto3`); lo elegido, en
   `pfc:grilla`, aparte de Grande, Mediano, Chico.
-- **Estilos** (en el paso 1, arriba; `ESTILOS_GRILLA` en `js/categorias.js`). Cada uno trae sus botones (`botones`
+- **Estilos** (en el paso 1, arriba; `ESTILOS_GRILLA` en `js/categorias-elegido.js`). Cada uno trae sus botones (`botones`
   en la ronda), sus palabras (jugadores, países o equipos), su título de ejemplo y sus gráficas aparte en el celular,
   para que no se mezclen; el título y los elegidos se guardan por estilo (`porEstilo` en `pfc:grilla`):
   - **¿Te hubiese gustado…?** (`grilla:`): SÍ / NO. SÍ cambia a la gráfica del SÍ, NO le pone la X.
@@ -949,7 +949,7 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
     gráfica de antes es la bandera o el escudo; RESPONDIÓ pasa al jugador que nombró (que se pone después, en Rondas:
     «Poner la de la respuesta») y NO SABE la deja como está, sin X y sin sonido.
 
-  **Banderas y escudos para tocar** (`catalogo()` en `js/categorias.js`): en «El mejor, por país» están las banderas
+  **Banderas y escudos para tocar** (`catalogo()` en `js/categorias-fotos.js`): en «El mejor, por país» están las banderas
   de `banderas/` (37, de las PNG de PF, en `js/banderas.js`); en «El mejor, por equipo», los escudos de PF de la
   carpeta que se elige en «Escudos de». Se tocan como los escudos de Grande, Mediano, Chico: al tocar uno se guarda
   como una gráfica más del estilo (la de antes) y queda elegido. Si ya estaba solo con el nombre, se le pone la
@@ -1167,7 +1167,7 @@ de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón
 ## Batería
 
 Quietas, las pantallas no redibujan nada. Las dos que sí tienen un redibujo seguido, la de cargar video
-(`vueltaV` en `js/cargar-video.js`) y la compartida de los otros formatos (`vuelta` en `js/categorias.js`), lo hacen 60
+(`vueltaV` en `js/cargar-video.js`) y la compartida de los otros formatos (`vuelta` en `js/categorias-pantalla-video.js`), lo hacen 60
 veces por segundo solo mientras el video suena, se lee su audio o se acaba de tocar algo; en pausa y sin tocar nada,
 se fijan 4 veces por segundo, y cualquier toque, tecla, ruedita o cambio del video las despierta al instante. El reloj
 se reescribe solo cuando cambia. En 5 s en pausa, la de falta pasó de 807 ms de trabajo y 300 rearmados de la página
@@ -1356,7 +1356,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   punteada «aparece» de su respuesta (`a.aparece`; si no está, `r.pasos`, como se pasó en la cancha): `pasosDe(r)`
   da los dos juntos y `limitesPaso` no lo deja antes de la respuesta anterior ni después de la suya. La tecla A la
   pone en el cursor (también mientras suena), en el jugador al que le toca ese momento (`apareceAca`, en
-  `js/rondas-pantalla.js`, igual para todos los formatos que tienen la marca «aparece»). El escudo que
+  `js/rondas-tocar.js`, igual para todos los formatos que tienen la marca «aparece»). El escudo que
   acierta entra ya con su sombra; el brillo va aparte. Lo de antes se dibuja en una capa aparte que se apaga entera
   (en la Mac, Chrome no apagaba los escudos con sombra).
   La fila de escudos, flechas y años (igual en `js/carrera-video.js`, cada una en su motor) va en `TY + FILA_Y` (233),
@@ -1398,21 +1398,36 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   rondas. `js/rondas-pantalla.js`: las pantallas «Rondas guardadas» y la de marcar. Desde el 24/12/2026 no tiene ninguna regla
   escrita con el nombre de un juego (tenía 16, de la grilla, la pirámide y Grande, Mediano, Chico): lo que cambia de un juego
   a otro lo dice su adaptador en `js/juegos-ronda.js` (`fotosHtml`, `fotosDeItems`, `encuadreComun`, `otraGrafica`,
-  `armaGrafica`, `wooshExplica`, `wooshOpcion`, `filas.de`, y `tambien` y `rehace` en los extras). Quedan por pasar las de
-  `js/categorias.js` y `js/categorias-cancha.js`. `js/camara-pantalla.js`, `js/camara.js`,
+  `armaGrafica`, `wooshExplica`, `wooshOpcion`, `filas.de`, y `tambien` y `rehace` en los extras). `js/camara-pantalla.js`, `js/camara.js`,
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
   ubicarla con el sonido). `js/mp4-sonido.js`:
   cambiarle solo el sonido a un video ya armado.
-- **Los tres archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
-  ahora ninguno pasa de 700). Los tres quedaron armados igual:
-  - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`): el estado y las piezas chicas que usan todas
+- **Un formato es un formato, completo** (PF, 25/12/2026: «hacelo el 10 completo»). Las pantallas que comparten Grande,
+  Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o más chico; Mejor o peor y la pirámide preguntaban en 85
+  lugares cuál de los formatos era («¿es la grilla?», «¿es la pirámide?»). No queda ninguno: cada lugar le pide al motor
+  del formato abierto lo que necesita (`M().tituloDeLaLista()`, `M().htmlAgregar(P, fino)`, `M().conPropio`) y no nombra a
+  ningún formato. Los seis motores están en `js/categorias-motores.js`, cada uno con su bloque (`EN_CLUBES`,
+  `EN_JUGADORES`, `EN_GRILLA`, `EN_ESCALA`, `EN_MEJOR`, `EN_PIRAMIDE`): los seis tienen las mismas 68 cosas, en el mismo
+  orden; las de sí o no dicen lo que el formato tiene o hace. Leyenda, Ídolo, Crack y Mejor o peor pasaron a tener su
+  motor (`MOTOR_JUGADORES`, `MOTOR_MEJOR`), hecho sobre el de Grande, Mediano, Chico y el de Más grande o más chico. Los
+  dos únicos lugares que miran qué formato es son `M()` (el que está abierto) y `motorDeRonda(r)` (el de una ronda
+  guardada). La cancha (`js/categorias-cancha.js`) tampoco nombra juegos: lo que cambia le llega en `base.enLaCancha`, del
+  motor. Se pasó con una herramienta (`pruebas/tmp/partir/motores.mjs`) que calcula sola lo que vale cada lugar en cada
+  formato, con la tabla de qué es cada uno; a mano fueron solo los nombres. Lo que queda escrito en las pantallas y es de
+  un solo formato (los jugadores de más de la grilla, los de arriba de la pirámide) ya estaba detrás de una marca de su
+  motor (`M().limitesOtro`, `M().sumarArriba`, `M().achica`): no pregunta qué formato es, pero todavía vive ahí.
+- **Los cuatro archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
+  ahora ninguno pasa de 700). Los cuatro quedaron armados igual:
+  - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`): el estado y las piezas chicas que usan todas
     las partes. Lo que cambia mientras se usa vive acá, cada cosa con su «poner» (`ponerEstado`, `ponerMotor`…), porque un
     archivo no le puede cambiar una variable a otro;
   - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
     `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
     `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
-    `-pareja`, `-jugador`, `-jugar` y `-lista`. Cada una dice arriba de todo qué tiene;
-  - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`): lo que queda, que carga las partes.
+    `-pareja`, `-jugador`, `-jugar` y `-lista`; de los formatos de categorías, `js/categorias-fotos.js`, `-elegido`,
+    `-motores`, `-paso1`, `-pantalla-video` y `-marcas`. Cada una dice arriba de todo qué tiene;
+  - **la pantalla** (`js/camara-pantalla.js`, `js/rondas-pantalla.js`, `js/falta.js`, `js/categorias.js`): lo que queda, que
+    carga las partes.
     Los demás archivos siguen importando de acá, igual que antes: lo que vivía acá y se mudó, se vuelve a exportar.
   La regla, para que no se crucen: una parte importa de la base y de las partes de más abajo, nunca de una de más arriba ni de
   la pantalla. Lo que necesita de más arriba lo pide por `pantalla`, el registro de la base: cada archivo anota ahí, al

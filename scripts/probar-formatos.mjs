@@ -1,7 +1,7 @@
 // Prueba cada formato de la pantalla compartida (Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o
 // más chico; Mejor o peor; la pirámide) por todos lados: el paso 1, la cancha con el micrófono falso, la ronda guardada y la pantalla del video.
 // Un formato es un formato: lo que se arregla en uno no puede romper otro. Se corre antes de publicar cualquier cambio
-// en js/categorias.js, js/categorias-cancha.js, los *-video.js o js/rondas-pantalla.js.
+// en js/categorias*.js (las pantallas y los motores), los *-video.js o js/rondas-*.js.
 //
 //   python3 -m http.server 8765          (en otra terminal, desde la carpeta del repo)
 //   node scripts/probar-formatos.mjs [video vertical, para la pantalla del video]

@@ -1,0 +1,65 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/categorias.js",
+ "registro": "pantalla",
+ "familia": [
+  "./categorias-cancha.js"
+ ],
+ "poner": {
+  "s": "ponerElegido",
+  "v": "ponerVideo",
+  "app": "ponerApp",
+  "fotos": "ponerFotos"
+ },
+ "base": {
+  "archivo": "js/categorias-base.js",
+  "cabecera": "// La base de los formatos de categorías (js/categorias.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// js/categorias.js se partió el 25/12/2026 (PF: «hacelo el 9 completo»: con los motores completos había llegado a 3000 líneas). Cada\n// parte (js/categorias-fotos.js, -elegido, -motores, -paso1, -pantalla-video y -marcas) importa de acá y de las partes de más abajo,\n// nunca de una de más arriba: lo que necesita de más arriba lo pide por `pantalla`, el registro. Lo que cambia mientras se usa (lo\n// elegido `s`, el video `v`, las fotos…) vive acá, cada cosa con su «poner», porque un archivo no puede cambiarle una variable a otro."
+ },
+ "partes": [
+  {
+   "archivo": "js/categorias-fotos.js",
+   "secciones": [
+    "Las fotos de los jugadores",
+    "La papelera y compartir las fotos"
+   ],
+   "cabecera": "// Los formatos de categorías (Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o más chico; Mejor o peor; la\n// pirámide): las fotos y las gráficas que se suben, su papelera y compartirlas.\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/categorias-elegido.js",
+   "secciones": [
+    "Lo elegido en el paso 1"
+   ],
+   "cabecera": "// Los formatos de categorías: lo elegido en el paso 1 (leerlo del celular y guardarlo), de cada formato.\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/categorias-motores.js",
+   "secciones": [
+    "Los motores"
+   ],
+   "cabecera": "// Los formatos de categorías: los motores. Lo que cambia de un formato a otro lo dice su motor, y las pantallas le preguntan a él\n// (M(), el del formato abierto; motorDeRonda(r), el de una ronda guardada). Un formato es un formato: uno nuevo trae su motor completo.\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/categorias-paso1.js",
+   "secciones": [
+    "Paso 1: los escudos",
+    "Paso 1: lo que se ve"
+   ],
+   "cabecera": "// Los formatos de categorías: el paso 1 (lo que se ve y lo que se toca al elegir), y de ahí a la cancha.\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/categorias-pantalla-video.js",
+   "secciones": [
+    "Paso 2: el video",
+    "La pantalla del video"
+   ],
+   "cabecera": "// Los formatos de categorías: el paso 2, la pantalla del video (el video, su sonido, las dos líneas de tiempo y la gráfica encima).\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/categorias-marcas.js",
+   "secciones": [
+    "Las marcas del video"
+   ],
+   "cabecera": "// Los formatos de categorías: en la pantalla del video, las marcas y lo que se toca (marcar, deshacer, el teclado, guardar).\n// Es una parte de js/categorias.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/categorias-base.js) y\n// de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ]
+}

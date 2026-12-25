@@ -18,3 +18,17 @@ ahí `eslint.config.mjs` (las reglas `no-undef`, `no-unused-vars`, `no-import-as
 
 Las configuraciones guardadas son para el archivo como estaba antes de partirlo: no se vuelven a correr sobre el que ya
 está partido.
+
+# Pasar las preguntas «¿es tal formato?» a los motores
+
+`motores.mjs` se usó el 25/12/2026 para `js/categorias.js` (las 85 preguntas de las pantallas de los formatos de categorías).
+Busca cada lugar donde la pantalla pregunta qué formato es, calcula lo que vale en cada formato con la tabla de la
+configuración (`categorias.json`: qué responde cada pregunta en cada formato) y lo pasa al motor de cada uno. A mano van
+solo los nombres (`nombres`, por línea y columna) y su explicación (`ayuda`).
+
+- `node motores.mjs <configuración> --listar`: la lista de lugares, con lo que vale cada uno en cada formato.
+- `node motores.mjs <configuración>`: escribe el archivo.
+
+El orden que se siguió con `js/categorias.js`: `a-mano.py` (dos funciones escritas como elecciones), `motores.mjs
+categorias.json`, `despues.py` (quién elige el motor), `a-mano-2.py` (lo de las rondas guardadas y la cancha), `a-mano-3.py`
+(títulos de sección nuevos) y `partir.mjs categorias-partir.json`. La prueba: `pruebas/tmp/v16/formatos-iguales.mjs`.

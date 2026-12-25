@@ -10,8 +10,6 @@
 
 import { PALABRAS, placaDe } from './placas.js';
 import { minimoRespuesta } from './categorias-video.js';
-import { minimoRespuesta as minimoGrilla } from './grilla-video.js';
-import * as PI from './piramide-video.js';
 import { htmlIndicador, conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 
@@ -106,6 +104,17 @@ function seguir() {
     c.estado = 'jugando';
 }
 
+// Lo que cambia de un formato a otro en la cancha lo trae `base.enLaCancha`, del motor de su formato (js/categorias.js; hasta el
+// 25/12/2026 estaba escrito acá con el nombre de cada juego). Lo que un formato no dice es esto, lo de Grande, Mediano, Chico.
+const DE_SIEMPRE = {
+    camposDeRonda: () => ({}), // lo que la ronda lleva de más
+    items: (items, n) => items.slice(0, n), // los que entran en la ronda: los que se llegaron a contestar
+    minimo: minimoRespuesta, // lo más temprano que puede ir cada respuesta
+    titulo: (base, palabras) => palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '), // el de arriba
+    conLugar: true // arriba dice de dónde es
+};
+const deLaCancha = (base) => ({ ...DE_SIEMPRE, ...(base.enLaCancha ?? {}) });
+
 // Las respuestas, en segundos desde 6 s antes de arrancar. Cada escudo aparece solo (la presentación termina 1 s antes
 // de la primera respuesta; los demás entran medio segundo después de la respuesta anterior).
 export function armarRonda({ base, toques, inicio }) {
@@ -115,10 +124,9 @@ export function armarRonda({ base, toques, inicio }) {
         juego: base.juego ?? 'categorias',
         tipo: base.tipo,
         pais: base.pais,
-        ...(base.juego === 'grilla' ? { titulo: base.titulo ?? '', botones: base.botones ?? 'sino' } : {}),
+        ...deLaCancha(base).camposDeRonda(base), // lo que la ronda lleva de más, de su formato (en la grilla, el título y los botones)
         ...(base.extra ?? {}), // lo propio de cada formato (en «Más grande o más chico», el equipo y los colores)
-        // La grilla, entera; la pirámide, con todos sus escalones (y los de arriba que se tocaron).
-        items: base.juego === 'grilla' ? [...base.items] : base.juego === 'piramide' ? base.items.filter((it, k) => k < cats.length || PI.esEscalon(it)) : base.items.slice(0, cats.length),
+        items: deLaCancha(base).items(base.items, cats.length),
         presentacion: [...base.presentacion],
         desde: null,
         escala: base.escala,
@@ -128,7 +136,7 @@ export function armarRonda({ base, toques, inicio }) {
     cats.forEach((x, k) => {
         const a = { i: k, cat: x.cat, toque: t(x.hora), momento: Math.max(0, t(x.hora) - ADELANTO), movido: false };
         r.aciertos.push(a);
-        a.momento = cuadro(Math.max(a.momento, (r.juego === 'grilla' ? minimoGrilla : r.juego === 'piramide' ? PI.minimoRespuesta : minimoRespuesta)(r, k)));
+        a.momento = cuadro(Math.max(a.momento, deLaCancha(base).minimo(r, k)));
     });
     return r;
 }
@@ -256,7 +264,7 @@ function pintar() {
 <section class="cancha">
   <div class="cancha-arriba">
     <button class="cancha-volver" data-volver aria-label="Volver a la presentación">${flecha}</button>
-    <p>${esc(base.juego === 'grilla' ? base.titulo || 'Grilla de gráficas' : base.juego === 'escala' ? 'Más grande o más chico' : base.juego === 'piramide' ? 'Pirámide' : palabras.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', '))}<small>EN LA CANCHA${base.juego === 'grilla' ? '' : ` · ${esc(base.lugar)}`}</small></p>
+    <p>${esc(deLaCancha(base).titulo(base, palabras))}<small>EN LA CANCHA${deLaCancha(base).conLugar ? ` · ${esc(base.lugar)}` : ''}</small></p>
     ${htmlIndicador('en-pie')}
   </div>
   <div class="cancha-ahora${fin || completo ? ' solo-texto' : ''}">${ahora}</div>

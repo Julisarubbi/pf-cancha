@@ -42,9 +42,10 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   micrófono solo arrancan desde un toque. El micrófono anda solo mientras se está en la pantalla del juego.
 - **Un formato es un formato.** Grande, Mediano, Chico (con Leyenda, Ídolo, Crack), la grilla y «Más grande o más
   chico» comparten pantallas (`js/categorias.js`, `js/categorias-cancha.js`, `js/rondas-pantalla.js`), pero cada uno
-  juega distinto. Lo que cambia la forma de jugar lo dice el motor de cada formato (`MOTOR_…` en `js/categorias.js`,
+  juega distinto. Lo que cambia la forma de jugar lo dice el motor de cada formato (`MOTOR_…` en `js/categorias-motores.js`,
   su adaptador en `js/juegos-ronda.js` y su `*-video.js`), nunca una regla escrita para otro formato en la pantalla
-  compartida. Un formato nuevo trae su motor completo. (El 15/12/2026 la pantalla del video le aplicó a la grilla una
+  compartida: las pantallas le piden al motor lo que necesitan (`M().tituloDeLaLista()`, `M().conPropio`) y no nombran a ningún
+  formato. Un formato nuevo trae su motor completo. (El 15/12/2026 la pantalla del video le aplicó a la grilla una
   regla de Grande, Mediano, Chico y no mostraba la grilla: PF pidió que no vuelva a pasar.)
 
 ## Antes de dar algo por terminado
@@ -54,7 +55,7 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   rearma un archivo a partir de lo que mostró una herramienta, que puede venir cortado.
 - `node --check` en cada `.js` que se tocó.
 - **Un `.js` nuevo** se suma a `BASE` en `scripts/preparar-imagenes.py`, para que ande sin señal.
-- **Las pantallas partidas** (la de cortes, Rondas y los juegos de ediciones: ver «Los tres archivos grandes, partidos» en
+- **Las pantallas partidas** (la de cortes, Rondas, los juegos de ediciones y los formatos de categorías: ver «Los tres archivos grandes, partidos» en
   `README.md`): una parte importa de su base y de las partes de más abajo, nunca de la pantalla ni de una parte de más arriba;
   lo que necesita de más arriba lo pide por `pantalla`, el registro de la base. Después de tocarlas, `bash
   pruebas/tmp/partir/revisar.sh` y `node pruebas/tmp/partir/cruces.mjs` (ver `pruebas/tmp/partir/LEEME.md`).
