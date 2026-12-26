@@ -779,6 +779,12 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    podrían corregir con los nombres que ya tiene la ronda). Pesa demasiado para el iPhone y para guardarlo en GitHub (habría
    que bajarlo una vez de otro lado): serviría para editar en la compu. No se comprobó que corra adentro del navegador. Si se
    retoma, se empieza por ahí.
+   **Sacar los silencios solo: se probó y no rinde** (26/12/2026). La idea era proponer cortar los ratos sin voz. Con el sonido
+   de tres grabaciones de cámara de PF, sin editar (29, 82 y 132 segundos), un detector de voz (Silero VAD) no encontró ningún
+   silencio de 0,6 s o más en las dos primeras, y en la tercera, 13, que suman 10,1 s (de 1 s o más, 2, que suman 2,2 s): en
+   sus videos se habla casi todo el tiempo, y el rato en que el hincha piensa viene con palabras, no con silencio. Buscándolos
+   por el volumen (sin detector de voz, que es lo que podría llevar la app), lo que parece silencio es muchas veces voz baja.
+   No se hizo.
 9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
 10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en 4K, aunque la cámara haya grabado en 1080: así la gráfica
@@ -1223,6 +1229,11 @@ Archivos › Descargas.
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
 En el iPhone conviene agregarla a la pantalla de inicio: en Safari, Compartir → Agregar a inicio.
+Y el inicio lo avisa (PF, 26/12/2026; `js/instalar.js`): en el iPhone y el iPad, abierta desde Safari como una página más, Safari
+le borra a un sitio todo lo que guardó (las rondas, las fotos, los ajustes) a los siete días de usarlo sin entrar a ese sitio;
+desde el ícono de la pantalla de inicio no pasa. El cartel sale solo ahí (no desde el ícono, ni en la compu, ni en Android), no
+se puede cerrar y, si en Safari ya hay rondas, dice que no pasan solas al ícono y lleva al respaldo. La prueba:
+`pruebas/tmp/v19/instalar.mjs`.
 
 Desde el 17/12/2026, al actualizar se baja solo lo que cambió: `sw-archivos.js` lleva la huella de cada archivo
 (`self.HUELLAS`, la arma `scripts/preparar-imagenes.py`) y `sw.js` copia de la versión anterior lo que tiene la misma

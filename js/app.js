@@ -20,6 +20,7 @@ import { carreraClubes, carreraTanda, carreraJugar, carreraVideo, salirDeCarrera
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
+import { avisarInstalar } from './instalar.js';
 import { pantallaTaller } from './taller.js';
 import { pantallaFormacion, salirDeFormacion } from './formacion.js';
 import { pantallaPanYQueso, salirDePanYQueso } from './panyqueso.js';
@@ -87,6 +88,7 @@ function inicio() {
     app.onclick = null;
     app.innerHTML = htmlInicio();
     avisarSinSenal();
+    avisarInstalar();
     recordarRespaldo();
 }
 

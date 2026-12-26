@@ -190,6 +190,7 @@ export function htmlInicio() {
   <div class="arriba"><p class="marca">PF CANCHA</p></div>
   <p class="paso">PUNTO FÚTBOL · EN LA CANCHA</p>
   <h1 class="titulo">¿A qué jugamos?</h1>
+  <div class="recordar-respaldo" id="recordar-instalar" hidden></div>
   <div class="recordar-respaldo" id="recordar-respaldo" hidden></div>
   <div class="inicio-puertas">
     ${puerta('#/editar', pelicula, 'Editar un video', '¿Ya lo grabaste? Lo cargás y marcás todo mirándolo.')}
