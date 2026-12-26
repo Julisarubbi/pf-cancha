@@ -1079,7 +1079,7 @@ de 3375 × 3375 con el fondo transparente, igual a las de Canva. Todo en `js/tal
   (tamaño: ojos a boca, alto de la caja de la cara y raíz del área de la cabeza; altura: entre lo más alto de la cabeza y
   los ojos; costado: un cuarto la cara y tres cuartos la cabeza) y corrige hasta 6 veces. Tarda de 1 a 4 segundos por
   foto. Si no encuentra la cara, la foto entra llenando el círculo con la parte de arriba arriba (`encuadreInicial`) y
-  avisa. El motor y los modelos se sirven de lo guardado (`FIJOS` en `sw.js`), así no gastan datos en cada uso.
+  avisa. El motor y los modelos se sirven de lo guardado (como todo: `sw.js`), así no gastan datos en cada uso.
 - **En la compu, todo el ancho:** la biblioteca y la tanda con todas las columnas que entren; en la tanda, el panel de
   guardar a la derecha; en Ajustar, desde 1280 px, la tanda a la izquierda, el círculo grande al medio y los controles a
   la derecha (de 960 a 1279, el círculo a la izquierda y el resto a la derecha).
@@ -1163,6 +1163,18 @@ segundos difieren. Se corre antes de subir cada cambio, para que la exportación
 Las demás pruebas (cada pantalla y cada juego, de punta a punta, con Playwright) están en `pruebas/`: ver
 `pruebas/LEEME.md`. No son parte de la app ni entran en la lista para andar sin señal.
 
+**La revisión de cada subida** (PF, 26/12/2026) la corre GitHub sola, en cada subida a cualquier rama
+(`.github/workflows/revisar.yml`; gratis, el repo es público; tarda unos 4 minutos; no publica ni cambia nada). Tres partes:
+`node scripts/revisar.mjs` mira el repo sin abrir nada (están todos los archivos de la lista para andar sin señal y cada
+huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión; cada `.js` se puede leer;
+lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó ningún `.js` suelto; LF; la
+base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma); `node scripts/abre.mjs` abre las
+31 pantallas que no necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y
+`pruebas/tmp/v20/red.mjs`, la mala señal y la versión nueva. Las dos últimas corren con Chromium y con **WebKit, el motor de
+Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Para
+probar un cambio antes de publicarlo se sube primero a la rama `revision` (ver `CLAUDE.md`). El resultado se ve en la pestaña
+«Actions» del repo, o con `gh run list -R Julisarubbi/pf-cancha`.
+
 ## Cargar video en todos los juegos
 
 «Solo el sonido» (PF, 21/12/2026), en Cargar video y en la pantalla del video de los formatos de categorías: sin la
@@ -1228,6 +1240,19 @@ Archivos › Descargas.
 ## Sin señal
 
 La primera vez que se abre con internet, el celular guarda todo: pantallas, letras y fotos. Después anda sin señal.
+
+**Y con señal floja abre igual de rápido** (PF, 26/12/2026). Antes las pantallas (el HTML, el CSS y los 140 `.js`) se le pedían
+primero a internet y recién sin señal salían de lo guardado: con la señal floja de una cancha llena se quedaba esperando a
+internet por cada archivo (con cada pedido tardando 1 segundo abría en 26,5 s; con 3, no abría en un minuto), y si el servidor
+contestaba un error, ese error se guardaba encima de la pantalla buena y después no abría ni sin señal. Ahora **todo sale de
+lo guardado, sin preguntarle a internet** (`responder`, en `sw.js`): lo guardado es de una sola versión, entera; lo que no
+estaba guardado se pide y se guarda solo si vino bien (nunca un error); `sw.js` y `sw-archivos.js` no se guardan (son los que
+dicen qué versión hay publicada). **La versión nueva** llega por `sw.js`: el navegador lo mira al abrir, y la app al volver a
+ella o al inicio (a lo sumo una vez por minuto; `mirarSiHayVersion`, en `js/app.js`); se baja aparte (solo lo que cambió) y
+recién completa reemplaza a la anterior: si no termina de bajar, queda la anterior entera. Cuando está lista, en el inicio y sin
+nada abierto encima **se carga sola**; en las demás pantallas aparece «Versión nueva · Actualizar». O sea: al abrir se ve
+primero la versión guardada, y la nueva unos segundos después. La prueba, `pruebas/tmp/v20/red.mjs`, corre también en GitHub
+con WebKit, el motor de Safari.
 En el iPhone conviene agregarla a la pantalla de inicio: en Safari, Compartir → Agregar a inicio.
 Y el inicio lo avisa (PF, 26/12/2026; `js/instalar.js`): en el iPhone y el iPad, abierta desde Safari como una página más, Safari
 le borra a un sitio todo lo que guardó (las rondas, las fotos, los ajustes) a los siete días de usarlo sin entrar a ese sitio;

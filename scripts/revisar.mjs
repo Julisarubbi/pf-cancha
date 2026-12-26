@@ -1,0 +1,125 @@
+// La revisión de cada subida (PF, 26/12/2026). Mira el repo sin abrir nada: que lo que anda sin señal esté completo y sea de
+// esta versión, que no falte ningún archivo que otro pide, y lo que pide CLAUDE.md que se pueda mirar así.
+// La corre GitHub en cada subida (.github/workflows/revisar.yml) y se puede correr a mano:   node scripts/revisar.mjs
+// No necesita instalar nada. Sale con 1 si algo está mal.
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname, relative, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..'), en = (...p) => join(RAIZ, ...p), leer = (p) => readFileSync(en(p), 'utf8');
+const mal = [];
+const ok = (que, si, cuales = []) => {
+    console.log(`${si ? 'bien' : 'MAL '}  ${que}`);
+    if (!si) {
+        mal.push(que);
+        for (const x of cuales.slice(0, 12)) console.log(`        ${x}`);
+        if (cuales.length > 12) console.log(`        … y ${cuales.length - 12} más`);
+    }
+};
+const todos = (carpeta, sirve = () => true) => {
+    const out = [];
+    const andar = (d) => {
+        for (const n of readdirSync(en(d))) {
+            if (n.startsWith('.')) continue;
+            const p = posix.join(d, n);
+            if (statSync(en(p)).isDirectory()) andar(p);
+            else if (sirve(p)) out.push(p);
+        }
+    };
+    if (existsSync(en(carpeta))) andar(carpeta);
+    return out.sort();
+};
+
+// ---------- 1. Lo que anda sin señal: sw-archivos.js y sw.js ----------
+const lista = {};
+new Function('self', leer('sw-archivos.js'))(lista);
+const { VERSION, ARCHIVOS = [], HUELLAS = {} } = lista, archivoDe = (a) => (a === './' ? 'index.html' : a);
+ok('sw-archivos.js trae la versión, la lista y las huellas', /^pfc-\d{14}$/.test(VERSION ?? '') && ARCHIVOS.length > 100 && Object.keys(HUELLAS).length >= ARCHIVOS.length, [`versión ${VERSION}, ${ARCHIVOS.length} archivos, ${Object.keys(HUELLAS).length} huellas`]);
+ok('sw.js dice la misma versión', leer('sw.js').match(/\/\/ versión: (pfc-\d{14})/)?.[1] === VERSION, [leer('sw.js').match(/\/\/ versión: \S+/)?.[0] ?? 'sin versión', VERSION]);
+ok('no hay archivos repetidos en la lista', new Set(ARCHIVOS).size === ARCHIVOS.length, ARCHIVOS.filter((a, i) => ARCHIVOS.indexOf(a) !== i));
+const faltan = ARCHIVOS.filter((a) => !existsSync(en(archivoDe(a))));
+ok(`están los ${ARCHIVOS.length} archivos que se guardan para andar sin señal`, faltan.length === 0, faltan);
+// La huella es de este archivo: si no, no corrió scripts/preparar-imagenes.py después del último cambio, y los celulares
+// se quedarían con el archivo viejo (lo que tiene la misma huella no se vuelve a bajar).
+const huella = (p) => createHash('md5').update(readFileSync(en(p))).digest('hex').slice(0, 12);
+const viejas = Object.keys(HUELLAS).filter((a) => existsSync(en(archivoDe(a))) && huella(archivoDe(a)) !== HUELLAS[a]);
+ok('cada huella es la de su archivo (corrió scripts/preparar-imagenes.py)', viejas.length === 0, viejas);
+const sinHuella = ARCHIVOS.filter((a) => !HUELLAS[a]);
+ok('cada archivo de la lista tiene su huella', sinHuella.length === 0, sinHuella);
+const sinArchivo = Object.keys(HUELLAS).filter((a) => !existsSync(en(archivoDe(a))));
+ok('ninguna huella es de un archivo que ya no está', sinArchivo.length === 0, sinArchivo);
+
+// ---------- 2. Los .js: se pueden leer, lo que piden está, y están en la lista ----------
+const JS = todos('js', (p) => /\.m?js$/.test(p)), propios = JS.filter((p) => !p.startsWith('js/vendor/'));
+const tmp = mkdtempSync(join(tmpdir(), 'revisar-')), rotos = [];
+for (const p of [...propios, 'sw.js', 'sw-archivos.js', ...todos('scripts', (q) => q.endsWith('.mjs'))]) {
+    const copia = join(tmp, 'x.mjs');
+    writeFileSync(copia, readFileSync(en(p)));
+    try {
+        execFileSync(process.execPath, ['--check', copia], { stdio: 'pipe' });
+    } catch (e) {
+        rotos.push(`${p}: ${String(e.stderr).split('\n').find((l) => /Error/.test(l)) ?? 'no se puede leer'}`);
+    }
+}
+ok(`los ${propios.length} .js propios, sw.js y los scripts se pueden leer (node --check)`, rotos.length === 0, rotos);
+// Lo que pide cada uno: import … from './x.js', import('./x.js') y new URL('./x', import.meta.url).
+const pedidosDe = (p) => {
+    const s = leer(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1'), out = new Set();
+    for (const m of s.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\1/g)) out.add(m[2]);
+    for (const m of s.matchAll(/new URL\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*,\s*import\.meta\.url/g)) out.add(m[2]);
+    return [...out].map((x) => posix.normalize(posix.join(posix.dirname(p), x)));
+};
+const noEsta = [], grafo = new Map();
+for (const p of propios) {
+    grafo.set(p, pedidosDe(p));
+    for (const q of grafo.get(p)) if (!existsSync(en(q))) noEsta.push(`${p} pide ${q}`);
+}
+ok('todo lo que un .js le pide a otro archivo, está', noEsta.length === 0, noEsta);
+// Desde js/app.js (lo que carga index.html), todo lo que se llega a pedir tiene que estar guardado para andar sin señal.
+const guardados = new Set(ARCHIVOS), alcanza = new Set(), cola = ['js/app.js'];
+while (cola.length) {
+    const p = cola.pop();
+    if (alcanza.has(p)) continue;
+    alcanza.add(p);
+    for (const q of grafo.get(p) ?? []) if (existsSync(en(q)) && statSync(en(q)).isFile()) cola.push(q);
+}
+const afuera = [...alcanza].filter((p) => !guardados.has(p)).sort();
+ok(`los ${alcanza.size} archivos que la app llega a pedir están en la lista para andar sin señal (BASE, en scripts/preparar-imagenes.py)`, afuera.length === 0, afuera);
+const sueltos = propios.filter((p) => !alcanza.has(p)).sort();
+ok('no quedó ningún .js que nadie pide', sueltos.length === 0, sueltos);
+
+// ---------- 3. La página ----------
+const html = leer('index.html'), enHtml = [...html.matchAll(/(?:href|src)="([^"#:]+)"/g)].map((m) => m[1]);
+ok('lo que pide index.html está y se guarda', enHtml.every((p) => existsSync(en(p)) && guardados.has(p)), enHtml.filter((p) => !existsSync(en(p)) || !guardados.has(p)));
+let manifiesto = null;
+try {
+    manifiesto = JSON.parse(leer('manifest.webmanifest'));
+} catch {
+    /* queda en null */
+}
+ok('manifest.webmanifest se puede leer, abre sola (standalone) y sus íconos están', manifiesto?.display === 'standalone' && (manifiesto.icons ?? []).length > 0 && manifiesto.icons.every((i) => existsSync(en(i.src))), [JSON.stringify(manifiesto)?.slice(0, 200)]);
+
+// ---------- 4. Lo que pide CLAUDE.md ----------
+const TEXTO = /\.(js|mjs|css|html|md|json|py|sh|yml|webmanifest)$/;
+const conCR = [...todos('js', (p) => TEXTO.test(p)), ...todos('css', (p) => TEXTO.test(p)), ...todos('scripts', (p) => TEXTO.test(p)), ...todos('pruebas', (p) => TEXTO.test(p)), 'index.html', 'sw.js', 'sw-archivos.js', 'README.md', 'CLAUDE.md', 'manifest.webmanifest'].filter((p) => existsSync(en(p)) && readFileSync(en(p)).includes(13));
+ok('todos los finales de línea son LF', conCR.length === 0, conCR);
+// Lo guardado en el celular no se renombra: la base y sus tres almacenes.
+const rondas = leer('js/rondas.js');
+ok('la base sigue siendo «pf-cancha», con sus almacenes rondas, audios y fotos', /['"]pf-cancha['"]/.test(rondas) && ['rondas', 'audios', 'fotos'].every((a) => new RegExp(`['"]${a}['"]`).test(rondas)));
+// Sin servidores: la app no le pide nada a otro sitio.
+const afueraDeCasa = propios.flatMap((p) => [...leer(p).matchAll(/\b(?:fetch|import)\s*\(\s*(['"`])(https?:\/\/[^'"`]+)\1/g)].map((m) => `${p}: ${m[2]}`));
+ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCasa);
+// Los commits van sin firma de Claude (los de esta subida: del último commit de antes hasta este).
+try {
+    const DESDE = process.env.DESDE ?? '', rango = /^[0-9a-f]{7,40}$/.test(DESDE) && !/^0+$/.test(DESDE) ? [`${DESDE}..HEAD`] : ['-1'];
+    const textos = execFileSync('git', ['log', '--format=%H%n%B', ...rango], { cwd: RAIZ, stdio: 'pipe' }).toString();
+    ok('los commits van sin firma de Claude', !/co-authored-by:\s*claude|generated with \[?claude code/i.test(textos));
+} catch {
+    console.log('  (no se pudieron leer los commits: se saltea)');
+}
+
+console.log(mal.length ? `\nRevisión: ${mal.length} cosa${mal.length > 1 ? 's' : ''} mal.` : '\nRevisión: todo bien.');
+process.exit(mal.length ? 1 : 0);

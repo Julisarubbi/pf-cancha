@@ -22,6 +22,12 @@ se pone al día sola con «Fetch origin» y «Pull origin».
   de esta copia, o si lo que se va a subir no lo pidió él.
 - Siempre, con la Mac prendida o no, justo antes de subir: `git fetch` y fijarse que nadie más haya subido algo a `main`. Si
   hay un commit que no es de esta copia, frenar y contarle a PF de quién es y qué cambia.
+- **Primero a la rama `revision`, después a `main`** (PF, 26/12/2026: la revisión automática). `git push -f origin
+  HEAD:refs/heads/revision` no publica nada: GitHub corre la revisión (unos 4 minutos; `gh run list -R Julisarubbi/pf-cancha -b
+  revision -L 1`), que prueba también con WebKit, el motor de Safari. Si da bien, se sube ese mismo commit a `main` y se borra la
+  rama (`git push origin --delete revision`). Si da mal, se arregla antes: a `main` no va.
+- Después de subir a `main`, mirar las dos corridas de GitHub de ese commit: «pages build and deployment» (la publicación) y
+  «Revisar».
 - Después de subir, avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
 
 En la Mac de PF nunca se corre git, ni siquiera `git status`: una vez quedó trabado un archivo de bloqueo. Para
@@ -85,6 +91,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   con «Guardar en Archivos» (si no hay, se juegan con Playwright y se guardan así). Corre `git worktree`: solo en la nube.
 - **Las pruebas de siempre** están en `pruebas/` (ver `pruebas/LEEME.md`): `bash pruebas/preparar.sh` las deja en `/tmp`, donde
   esperan estar. Una prueba nueva o corregida se guarda ahí también, en el mismo commit.
+- **`node scripts/revisar.mjs`** (no necesita instalar nada) tiene que dar «Revisión: todo bien», y **`node scripts/abre.mjs`**
+  (con Playwright), «Abre: todo bien». Son las que corre GitHub en cada subida.
+- **Si se toca `sw.js` o cómo llega la versión nueva (`js/app.js`):** `pruebas/tmp/v20/red.mjs` (ver `pruebas/LEEME.md`).
 - **El md5 de cada archivo**, medido después de escribirlo.
 - Cada número que se le dice a PF sale de un script, no de memoria.
 

@@ -1,0 +1,49 @@
+# La revisión de cada subida (PF, 26/12/2026). No publica ni cambia nada: mira y avisa. Es gratis (el repo es público).
+#   1. scripts/revisar.mjs: que lo que anda sin señal esté completo y sea de esta versión, que no falte ningún archivo.
+#   2. scripts/abre.mjs: que cada pantalla abra sin errores, y sin señal, en Chromium y en WebKit (el motor de Safari).
+#   3. pruebas/tmp/v20/red.mjs: que abra con mala señal y que le llegue la versión nueva, en los dos.
+# Lo demás (las pruebas de siempre y la comparación de la exportación) corre antes de subir, como dice CLAUDE.md.
+name: Revisar
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: revisar-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  revisar:
+    name: Que esté completo y que abra
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT: /tmp/pw/node_modules/playwright/index.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: El repo, sin abrir nada
+        env:
+          DESDE: ${{ github.event.before }}
+        run: node scripts/revisar.mjs
+      - name: Los navegadores de prueba
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium webkit
+          python3 -m pip install --quiet pillow
+      - name: Que abra cada pantalla, con y sin señal
+        env:
+          NAVEGADORES: chromium,webkit
+        run: node scripts/abre.mjs
+      - name: Con mala señal, y la versión nueva
+        run: |
+          bash pruebas/tmp/v20/preparar.sh "$PWD"
+          python3 pruebas/tmp/v20/serv.py 8799 &
+          sleep 2
+          NAVEGADOR=chromium node pruebas/tmp/v20/red.mjs
+          NAVEGADOR=webkit node pruebas/tmp/v20/red.mjs
