@@ -90,6 +90,7 @@ function inicio() {
     avisarSinSenal();
     avisarInstalar();
     recordarRespaldo();
+    mirarSiHayVersion();
 }
 
 // ---------- Elegir el club ----------
@@ -488,6 +489,7 @@ function avisarSinSenal() {
 // arriba de la pantalla, en el lugar de la marca, así no tapa nada; se vuelve a poner cada vez que la pantalla se pinta.
 // En las de juego no, porque se ven en el video.
 let versionNueva = false;
+let mirarSiHayVersion = () => {}, ultimaMirada = Date.now(); // al abrir ya miró el navegador
 const partesDe = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 const enJuego = (p) =>
     (['carrera', 'falta', 'quien', 'pase', 'juntos', 'svsq'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'formacion' && ['jugar', 'armar'].includes(p[3])) || (['panyqueso', 'ideal', 'duelos', 'parejas', 'cuenta', 'calificar'].includes(p[0]) && p[2] === 'jugar') || (p[0] === 'campeones' && p[1] === 'jugar') || (p[0] === 'top' && Boolean(p[2])) ||
@@ -681,12 +683,22 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!habia) return (habia = true);
         versionNueva = true;
+        // En el inicio y sin nada abierto encima, se carga sola: ahí no hay nada a medio hacer (PF, 26/12/2026: ahora la app
+        // abre siempre con lo guardado, y la versión nueva llega unos segundos después).
+        if (!partesDe().length && !document.querySelector('.hoja-fondo')) return location.reload();
         avisarVersionNueva();
     });
-    // Al volver a la app (estaba en segundo plano), se fija si hay una versión nueva.
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
+    // Al volver a la app (estaba en segundo plano) y al volver al inicio, se fija si hay una versión nueva.
+    // updateViaCache 'none': sw-archivos.js (la lista y las huellas de la versión) también se pide de nuevo, sin lo que el
+    // navegador tuviera guardado de hace unos minutos.
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        mirarSiHayVersion = () => {
+            if (Date.now() - ultimaMirada < 60000) return; // a lo sumo, una vez por minuto
+            ultimaMirada = Date.now();
+            reg.update().catch(() => {});
+        };
         addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+            if (document.visibilityState === 'visible') mirarSiHayVersion();
         });
     }, () => {});
 }

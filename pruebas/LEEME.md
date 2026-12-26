@@ -23,14 +23,17 @@ Cada prueba es un archivo de Playwright que abre la app en un navegador y compru
 | `tmp/v17/` | Los pasos con que se sacó de las pantallas lo que es solo de la grilla y de la pirámide (`propio.py`) y se partió el taller, y `sin-imports-de-mas.py`, que saca de un archivo los imports que ya no usa. `taller-iguales.mjs`: el taller entero (la biblioteca, subir, ajustar, editar, la tanda, usar en un juego), la versión de antes contra la nueva, en la compu y en el celular. |
 | `tmp/v18/` | El iPad: `ipad.mjs` (el celular y la compu, idénticos a la versión de antes, píxel por píxel; y en el iPad, acostado y parado, cada pantalla con su ancho, sin nada que se salga), y `barrer.mjs`, `adentro.mjs` y `hojas.py`, que recorren todas las pantallas en un tamaño, les sacan una foto y las juntan en hojas para mirarlas. |
 | `tmp/v19/` | El aviso del inicio para agregar PF Cancha a la pantalla de inicio (`instalar.mjs`): va en el iPhone y el iPad desde Safari, y no desde el ícono, en la Mac, en la compu ni en Android. «Para publicar», en la pantalla de cortes (`publicar.mjs`): la portada (el cuadro, ir a un momento, con o sin subtítulos, el recorte del perfil, el título, bajarla) y el texto (los hashtags por equipo, copiar), en la compu, el celular parado y acostado y el iPad; con el video ya armado también. |
+| `tmp/v20/` | Cómo abre con mala señal y cómo llega la versión nueva (`red.mjs`, con `serv.py`, un servidor que tarda, falla o pasa a la versión que sigue, y `preparar.sh`, que arma las dos versiones): abre igual de rápido con cualquier señal, no guarda errores, la versión nueva se carga sola en el inicio y avisa en las demás pantallas, y si no termina de bajar queda la anterior entera. La corre también GitHub en cada subida, con Chromium y con WebKit. |
 | `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
 | `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
 
 ## Cómo se corren
 
 1. `bash pruebas/preparar.sh`: copia todo a `/tmp` y arma el video de prueba (`/tmp/vert.mp4`, con ffmpeg).
-2. Dos servidores: uno en el repo (puerto 8791) y otro en una copia con el cambio a probar (puertos 8770 y 8793):
-   `python3 -m http.server 8791`.
+2. Los servidores: uno en el repo (puerto 8791: `python3 -m http.server 8791`), otro en una copia con el cambio a probar
+   (`/tmp/v1/lote3`, puerto 8770) y otro en una copia de la versión publicada (`/tmp/v1/antes`, puerto 8765). El puerto 8793 lo
+   sirve `python3 /tmp/v7/dos.py`: da la copia con el cambio o, mientras `/tmp/v7/cual` diga «pub», la publicada (lo usa
+   `version.mjs`, que abre en la versión nueva una ronda editada en la publicada).
 3. `bash /tmp/v7/corre3.sh`, o una sola: `PU=8770 node /tmp/v5/t/led.mjs`.
 
 Hace falta Playwright con Chromium. Las pruebas lo buscan en `/home/claude/.npm-global/lib/node_modules/playwright/index.mjs`.
@@ -45,11 +48,6 @@ El repo es público, así que no se sube nada con gente de verdad:
 - `/tmp/cam/demo.s16`, `/tmp/cam/camara.mov`, `/tmp/v5/vert60.mp4` y `/tmp/v6/ef4.wav`: sonido y videos de prueba que no se
   comprobó de dónde salieron.
 - El audio de las rondas de muestra: una trae la voz de un hincha. Para comparar la exportación no hace falta.
-
-## Dos que fallan siempre, y no son de la app
-
-- `version.mjs`, en «es la publicada»: compara con la versión que está en internet.
-- `sup-pantallas.mjs`, en «un solo botón»: quedó vieja.
 
 ## Al tocar un video en una prueba
 
