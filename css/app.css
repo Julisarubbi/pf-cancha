@@ -3255,3 +3255,70 @@ label.encima { outline: 3px solid rgba(25, 224, 101, 0.5); outline-offset: 3px; 
     .juegos-editar .juego-pie { flex-wrap: wrap; }
     .juego-tarjeta .etiquetas span { white-space: nowrap; }
 }
+
+/* «Para publicar», en la pantalla de cortes: la portada del video y el texto que va con él (js/camara-portada.js; PF, 26/12/2026).
+   Una hoja que tapa la pantalla: en el celular y en el iPad parado, una columna; a lo ancho, la portada, sus mandos y el texto, lado a lado. */
+.cam-arriba-publicar { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: none; color: var(--texto); font: 700 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.cam-arriba-publicar:hover { border-color: var(--queda); color: var(--queda); }
+.cam-arriba-publicar:disabled { opacity: 0.4; cursor: default; }
+.ocupada .cam-arriba-publicar { visibility: hidden; }
+.cam-para-publicar { display: flex; flex-direction: column; gap: 8px; }
+.cam-para-publicar .ronda-rotulo { margin: 0; }
+.cam-para-publicar .ronda-chico { min-height: 44px; font-size: 14px; }
+.pub-fondo { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; background: rgba(0, 0, 0, 0.72); color-scheme: dark; animation: hoja-fondo 0.18s ease-out; }
+.pub-hoja { width: 100%; max-width: 720px; height: 100%; display: flex; flex-direction: column; background: var(--fondo); }
+.pub-arriba { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: calc(4px + env(safe-area-inset-top)) 14px 4px; border-bottom: 1px solid var(--borde); }
+.pub-arriba b { font-size: 16px; font-weight: 800; }
+.pub-arriba .volver { border: 0; background: none; padding: 8px 0; font: inherit; font-weight: 700; cursor: pointer; }
+.pub-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 24px; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); }
+.pub-portada { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pub-vista { flex: none; display: flex; justify-content: center; }
+.pub-marco { position: relative; height: min(46vh, 520px); aspect-ratio: 9 / 16; border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; background: #000; touch-action: pan-y; }
+body[data-giro]:not([data-giro='']) .pub-marco { height: min(calc(var(--ancho-real, 100vw) * 0.46), 520px); }
+.pub-marco canvas { display: block; width: 100%; height: 100%; }
+.pub-marco.agarrado { cursor: grabbing; }
+/* El recorte del perfil: de los 1920 de alto se ven los 1440 del medio. */
+.pub-guia { position: absolute; inset: 0; pointer-events: none; }
+.pub-guia[hidden] { display: none; }
+.pub-guia i { position: absolute; left: 0; right: 0; height: 12.5%; background: rgba(0, 0, 0, 0.62); }
+.pub-guia i:first-child { top: 0; border-bottom: 2px dashed rgba(255, 255, 255, 0.9); }
+.pub-guia i:last-child { bottom: 0; border-top: 2px dashed rgba(255, 255, 255, 0.9); }
+.pub-mandos, .pub-texto { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pub-mandos .ronda-rotulo, .pub-texto .ronda-rotulo { margin: 0; }
+.pub-texto .ronda-rotulo.chico { margin-top: 4px; }
+.pub-pasos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pub-pasos .ronda-chico { min-height: 42px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+.pub-ir { display: flex; flex-wrap: wrap; gap: 6px; }
+.pub-ir .chip { min-height: 40px; padding: 0 14px; }
+/* El título es aparte: plegado, y no se pone solo (PF, 26/12/2026: «de portada no le ponemos título, ni nada»). */
+.pub-con-titulo { border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); }
+.pub-con-titulo > summary { display: flex; align-items: baseline; gap: 8px; min-height: 46px; padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.pub-con-titulo > summary::-webkit-details-marker { display: none; }
+.pub-con-titulo > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(45deg); align-self: center; }
+.pub-con-titulo[open] > summary::after { transform: rotate(-135deg); }
+.pub-con-titulo > summary small { font-size: 12.5px; font-weight: 500; color: var(--apagado); }
+.pub-adentro { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+.pub-campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.pub-escrito { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); font: 500 16px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; resize: vertical; }
+.pub-equipo { display: flex; flex-direction: column; gap: 8px; }
+.pub-campo > label { font: inherit; color: inherit; }
+input.pub-escrito { height: 48px; padding: 0 12px; }
+.pub-escrito:focus, .pub-fondo .cam-frase:focus { outline: 2px solid var(--queda); outline-offset: 1px; }
+.pub-queda { margin: 0; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.pub-fondo .limpio-boton { width: 100%; }
+.pub-fondo .limpio-boton:disabled { opacity: 0.4; cursor: default; }
+.pub-fondo .cam-chips .chip[hidden] { display: none; }
+@media (min-width: 960px) {
+  /* En la compu el botón va arriba, al lado de ARMAR: en el panel queda solo con el video ya armado. */
+  .cam-pagina:not(.hecho) .cam-para-publicar { display: none; }
+  .pub-fondo { align-items: center; padding: 20px; }
+  .pub-hoja { max-width: 1080px; height: auto; max-height: 100%; border: 1px solid var(--borde); border-radius: 18px; overflow: hidden; }
+  .pub-arriba { padding: 6px 20px; }
+  .pub-cuerpo { flex-direction: row; align-items: flex-start; gap: 28px; padding: 20px 22px 24px; }
+  .pub-portada { flex: 1.3; flex-direction: row; align-items: flex-start; gap: 20px; }
+  .pub-marco { height: min(60vh, 560px); }
+  .pub-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* la columna es angosta: de a dos */
+  .pub-mandos { flex: 1; }
+  .pub-texto { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .pub-fondo { animation: none; } }

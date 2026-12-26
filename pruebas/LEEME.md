@@ -22,6 +22,7 @@ Cada prueba es un archivo de Playwright que abre la app en un navegador y compru
 | `tmp/partir/` | Las herramientas que partieron los cuatro archivos grandes y pasaron las preguntas por formato a los motores, con su guía (`tmp/partir/LEEME.md`). |
 | `tmp/v17/` | Los pasos con que se sacó de las pantallas lo que es solo de la grilla y de la pirámide (`propio.py`) y se partió el taller, y `sin-imports-de-mas.py`, que saca de un archivo los imports que ya no usa. `taller-iguales.mjs`: el taller entero (la biblioteca, subir, ajustar, editar, la tanda, usar en un juego), la versión de antes contra la nueva, en la compu y en el celular. |
 | `tmp/v18/` | El iPad: `ipad.mjs` (el celular y la compu, idénticos a la versión de antes, píxel por píxel; y en el iPad, acostado y parado, cada pantalla con su ancho, sin nada que se salga), y `barrer.mjs`, `adentro.mjs` y `hojas.py`, que recorren todas las pantallas en un tamaño, les sacan una foto y las juntan en hojas para mirarlas. |
+| `tmp/v19/` | «Para publicar», en la pantalla de cortes (`publicar.mjs`): la portada (el cuadro, ir a un momento, con o sin subtítulos, el recorte del perfil, el título, bajarla) y el texto (los hashtags por equipo, copiar), en la compu, el celular parado y acostado y el iPad; con el video ya armado también. |
 | `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
 | `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
 

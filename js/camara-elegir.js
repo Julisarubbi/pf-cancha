@@ -11,6 +11,7 @@ import { videoRecordado, abrirRecordado, campoDeVideo, soltarVideo, htmlMarco, r
 import * as SU from './subtitulos.js';
 import { s, esc, cabeza, elegidor, entre, graficaEn, CLAVE_TABLERO, leerClave, CLAVE_CALIDAD, CLAVE_ARMANDO, soloEsto, partePorDefecto, textoGuardado, repartirFrase, irA, dondeEstaba, EFECTOS, VOLUMEN_MAX, CLAVE_VOLUMEN, CLAVE_COLOR, guardarLuego, SEGURO, deCerca, altoFrase, comoSeVe, pintarColor, pintarPlay, saltar, sonarEfectos, callar, pista, enElGancho, ponerCamaraEn, pantalla } from './camara-base.js';
 import { cargarLogo, logoGuardado } from './camara-logo.js';
+import { publicarGuardado } from './camara-portada.js';
 
 // ---------- Elegir el video ----------
 // El de esta ronda: con el que se marcó o el que ya se cortó.
@@ -93,7 +94,7 @@ export async function elegir(archivo) {
     Object.assign(s, {
         archivo, url: URL.createObjectURL(archivo), camara: null, dura: 0, error: '', hecho: null, urlHecho: null, armando: false,
         lugar: lugarGuardado(), corre: sigue ? antes.corre : 0, tramos: null, gancho: null, enGancho: false, encuadres: { ...CO.ENCUADRES, ...(antes?.encuadres ?? {}) }, pasos: [], futuros: [], onda: null, ventana: 8, cual: 0, cuadros: null,
-        vol: volumenGuardado(antes), color: colorGuardado(antes), como: sigue ? 'guardado' : 'buscando', calidad: null, ...logoGuardado(antes), ...textoGuardado(antes)
+        vol: volumenGuardado(antes), color: colorGuardado(antes), como: sigue ? 'guardado' : 'buscando', calidad: null, ...logoGuardado(antes), ...textoGuardado(antes), ...publicarGuardado(antes)
     });
     cargarLogo();
     SU.cargarLetra().then(() => s === yo && (s.sinDibujar = true));

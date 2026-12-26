@@ -25,6 +25,7 @@ import { muestrasDeSonido, puedeCompartir, soloEnviar } from './sonidos.js';
 import { COMO_CAPCUT } from './color-camara.js';
 import { alGuardar, s, ponerEstado, borrarClave, CLAVE_ARMANDO, callar, leerClave, flecha, CLAVE_COSTADOS, losBloques, repartirFrase, iconoPlay, iconoCuadro, CLAVE_GUIAS, cabeza, enElGancho, cualSale, pieza, pintarClaves, altoFrase, ponerVolumen, probarEfecto, esc, minutos, pista, EFECTOS, VOLUMEN_MAX, elegidor, grande, cuadro, porciento, datoSonido, datoColor, suLed, loQueVa, sonidoCambio, notaSoloSonido, CLAVE_ATRIBUTOS, camaraAca, pintarFlechas, textoEscala, guardarLuego, ponerCamara, PASO, anotar, pantalla } from './camara-base.js';
 import { leerLogos, leerRaya, manejarRaya, subirLogo, htmlLogo } from './camara-logo.js';
+import { cerrarPublicar, htmlPublicar } from './camara-portada.js';
 import { guardar, recordarCursor, teclas, tocar, alCambiar } from './camara-cambiar.js';
 import { alCambiarTamano, dibujar, dibujarOnda } from './camara-grafica.js';
 import { elDeAntes, pintarElegir, pintarVista, elegir, chica, SOLAPAS, conDos, atender, alistarElQueSigue } from './camara-elegir.js';
@@ -59,6 +60,7 @@ alGuardar((alIrse) => guardar(alIrse)); // js/camara-base.js: guardarLuego guard
 
 export function salirDeCamara() {
     if (!s) return;
+    cerrarPublicar();
     recordarCursor();
     if (s.armando) borrarClave(CLAVE_ARMANDO); // se fue a propósito: no es que se cortó
     s.cortado = true; // si estaba armando, se corta
@@ -309,6 +311,7 @@ function pintarPanel() {
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
 ${s.hecho.mudo ? '<p class="ronda-nota rojo">Salió sin sonido: no se pudo leer el de este video.</p>' : ''}
+${htmlPublicar()}
 ${htmlSoloSonido()}
 ${botonEfectos()}
 <button class="ronda-texto" data-cam="cambiar"${s.cambiandoSonido ? ' disabled' : ''}>Cambiar algo y armar de nuevo</button>
@@ -352,6 +355,7 @@ ${desplegable('color', 'Corrección de color', datoColor(), `<label class="cam-b
 ${desplegable('sale', 'El video que sale', `${s.calidad === '4k' ? '4K' : '1080'} · ${cps} cuadros · ${pesoDe(peso)}`, `<div class="cam-chips" role="radiogroup" aria-label="Calidad">${[['4k', grande() ? '4K, como la cámara' : '4K, la gráfica más nítida'], ['1080', '1080, pesa menos']].map(([id, x]) => `<button class="chip${s.calidad === id ? ' activo' : ''}" role="radio" aria-checked="${s.calidad === id}" data-calidad="${id}">${x}</button>`).join('')}</div>
   <p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '2160 × 3840' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}`)}
+${htmlPublicar()}
 ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas" href="${esc(dondeSeMarco(s.id))}" data-marcas>Corregir las marcas</a>` : ''}`;
     campoDeVideo(document.getElementById('cam-archivo'), elegir);
     pintarPedazo();

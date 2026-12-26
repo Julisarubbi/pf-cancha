@@ -204,3 +204,43 @@ export function dibujarSubtitulo(c, sub, t, ancho, alto) {
     c.globalAlpha = 1;
     c.drawImage(h.cv, Math.round(ancho / 2 - h.x), Math.round(alto / 2 - ((sub.y ?? COMO_CAPCUT_TEXTO.y) / 3840) * alto - h.medio));
 }
+
+// ---------- Un título ----------
+// Un título de varios renglones, con la letra, el trazo y la sombra de los subtítulos (la portada, js/camara-portada.js; PF,
+// 26/12/2026). Cada renglón escrito (con Enter) se parte solo si no entra entre los costados de la plantilla, y una palabra que no
+// entra achica todo el título. `tam`, como el de los subtítulos; `y`, el centro, de 0 (arriba) a 1 (abajo).
+// Devuelve { arriba, abajo }, en puntos del lienzo, o null si no hay nada escrito.
+const ANCHO_TITULO = 0.86, RENGLON = 1.16;
+export function dibujarTitulo(c, texto, { tam, y }, ancho, alto) {
+    const escritos = String(texto ?? '').split('\n').map(enMayuscula).filter(Boolean);
+    if (!escritos.length) return null;
+    const medir = document.createElement('canvas').getContext('2d'), tope = ANCHO_TITULO * ancho;
+    let em = Math.max(8, Math.round(tam * EM * ancho)), lineas = [];
+    for (let vuelta = 0; vuelta < 8; vuelta++) {
+        medir.font = `800 ${em}px "Montserrat Subtitulos", Montserrat, sans-serif`;
+        const mide = (t) => medir.measureText(t).width;
+        lineas = [];
+        let larga = 0;
+        for (const renglon of escritos) {
+            let va = '';
+            for (const p of renglon.split(' ')) {
+                larga = Math.max(larga, mide(p));
+                if (va && mide(`${va} ${p}`) > tope) lineas.push(va), (va = p);
+                else va = va ? `${va} ${p}` : p;
+            }
+            lineas.push(va);
+        }
+        if (larga <= tope || em <= 8) break;
+        em = Math.max(8, Math.floor((em * tope) / larga)); // una palabra sola no entra: todo más chico
+    }
+    const paso = em * RENGLON, primero = y * alto - ((lineas.length - 1) * paso) / 2;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    lineas.forEach((l, i) => {
+        const h = hoja(l, em);
+        c.drawImage(h.cv, Math.round(ancho / 2 - h.x), Math.round(primero + i * paso - h.medio));
+    });
+    c.restore();
+    return { arriba: primero - paso / 2, abajo: primero + (lineas.length - 1) * paso + paso / 2 };
+}

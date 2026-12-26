@@ -30,6 +30,7 @@
 //   transiciones?: { lista: [{ id, texto }], de(r), cambios(r) } (cómo se pasa de una gráfica a la otra, en
 //   r.transicion; cambios: los segundos en que pasa),
 //   frase?(r) → lo que se suele decir al comienzo, para ofrecerlo en los subtítulos (js/camara-pantalla.js),
+//   equipo?(r) → de qué equipo es la ronda, si no alcanza con r.slug y r.club (equipoDe, abajo: para los hashtags de «Para publicar»),
 //   frases?(r) → [{ id, texto, desde, hasta? }] (lo que se dice en otros momentos de la ronda: al cortar el video se ponen solas como
 //   subtítulos, cada una en su momento; la consigna de cada fila de «5, 4, 3, 2, 1»),
 //   cuadros?: true (sus tiempos se cuentan en cuadros del video, 30 o 60: r.cuadros, js/cuadros.js),
@@ -1635,6 +1636,17 @@ export const juegoDe = (r) => JUEGOS[r?.juego] ?? campeones;
 // Si este celular conoce el juego de la ronda (una que llega de otro equipo con una versión más nueva, quizás no).
 export const conoceJuego = (r) => Object.hasOwn(JUEGOS, r?.juego ?? '') || (r?.juego === undefined && Array.isArray(r?.items));
 export const tituloDe = (r) => juegoDe(r).tituloDe?.(r) ?? juegoDe(r).titulo;
+// De qué equipo es la ronda, si es de uno: «Boca», «Rosario Central»… o '' (para los hashtags de «Para publicar», que PF pone por
+// equipo: js/camara-portada.js). Lo dice el juego (`equipo?(r)`) o, si no, la edición (r.slug) o el club (r.club).
+export function equipoDe(r) {
+    const dicho = juegoDe(r).equipo?.(r), club = typeof r?.club === 'object' ? r.club : null;
+    if (typeof dicho === 'string') return dicho;
+    try {
+        return r?.slug ? mayusculaSola(estiloDe(r.slug, club)?.corto ?? '') : String(club?.nombre ?? '');
+    } catch {
+        return String(club?.nombre ?? ''); // una edición que no está en este equipo
+    }
+}
 
 // ---------- La ronda en otro tiempo ----------
 // Al cortar el video de la cámara, la gráfica va en el tiempo del terminado (PF, 23/12/2026: «cuando aparece Tabárez ya aparece

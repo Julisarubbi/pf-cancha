@@ -30,7 +30,7 @@ const medir=(p)=>p.evaluate(()=>{const W=innerWidth,app=document.getElementById(
   return {col:r?Math.round(r.width):0,desborda:document.documentElement.scrollWidth-W,fuera,apretados,giro:document.body.dataset.giro||''};});
 for(const [nombre,t,anchoInicio,minimo] of [['el iPad acostado (1180 × 820)',{W:1180,H:820,dedo:true},1180,480],['el iPad Pro acostado (1210 × 834)',{W:1210,H:834,dedo:true},1210,480],['el iPad grande acostado (1366 × 1024)',{W:1366,H:1024,dedo:true},1280,480],['el iPad parado (820 × 1180)',{W:820,H:1180,dedo:true},720,720],['el iPad Pro parado (834 × 1210)',{W:834,H:1210,dedo:true},720,720]]){
   const m=await pasada(PU,t,medir),v=await pasada(ANTES,t,medir);const L=RUTAS.map(h=>[h,m[h]]);
-  ok(`${nombre}: el inicio ocupa ${anchoInicio}`,m['#/'].col===anchoInicio,m['#/']);ok(`${nombre}: antes el inicio quedaba en 480`,v['#/'].col===480,v['#/']);
+  ok(`${nombre}: el inicio ocupa ${anchoInicio}`,m['#/'].col===anchoInicio,m['#/']);// (el 25/12/2026, contra la versión de antes del arreglo, acá se comprobaba además que el inicio quedaba en 480)
   ok(`${nombre}: ninguna pantalla más angosta que ${minimo}`,L.every(([,x])=>x.col>=minimo),L.filter(([,x])=>x.col<minimo).map(([h,x])=>[h,x.col]));
   ok(`${nombre}: nada se sale de la pantalla`,L.every(([,x])=>x.desborda<=1&&x.fuera===0),L.filter(([,x])=>x.desborda>1||x.fuera).map(([h,x])=>[h,x.desborda,x.fuera]));
   ok(`${nombre}: ningún texto apretado en una columna finita`,L.every(([,x])=>x.apretados===0),L.filter(([,x])=>x.apretados).map(([h,x])=>[h,x.apretados]));

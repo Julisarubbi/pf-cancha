@@ -769,11 +769,40 @@ todos los juegos. Ruta: `#/rondas/<id>/camara`.
    comienzo se guarda en `camara.subtitulos`, como siempre, y las demás en `camara.otrosSubtitulos` ({ id, frase, lineas,
    marcas, tam, y, pareja, cortos }). No se pisan entre ellas y las generales comparten tamaño y altura.
    El tamaño y la altura se leen y se escriben en números (los de CapCut), y «Poner todos así» iguala también el del comienzo.
+   **Subtítulos automáticos: se probó y quedó para más adelante** (PF, 26/12/2026: «dejémoslo por ahora»). Seis reconocedores
+   de voz libres (con sherpa-onnx, en la máquina de trabajo, 2 núcleos), sobre el sonido de 4 videos suyos de verdad, 214 segundos
+   en total, cortados por silencios (Silero VAD). Lo que pesa cada uno y lo que tardó:
+   Whisper tiny (103 MB, 25 s), base (160 MB, 49 s) y small (375 MB, 162 s); NeMo FastConformer CTC en-de-es-fr (461 MB sin
+   achicar, 7 s), Canary 180m flash (207 MB, 49 s) y Parakeet TDT 0.6b v3 (672 MB, 22 s). Los livianos, que son los que podría
+   cargar un iPhone, no sirven con el fútbol hablado rápido y de a dos: confunden casi todos los nombres. El único que se
+   entiende de punta a punta es Parakeet v3, que además da el momento de cada palabra; se equivoca en algunos apellidos (se
+   podrían corregir con los nombres que ya tiene la ronda). Pesa demasiado para el iPhone y para guardarlo en GitHub (habría
+   que bajarlo una vez de otro lado): serviría para editar en la compu. No se comprobó que corra adentro del navegador. Si se
+   retoma, se empieza por ahí.
 9. **Para mirarlo**: **pantalla completa** (el botón de abajo a la derecha del video, o F), como sale, sin guías. En la compu el
    video está dos veces: el segundo espera parado donde sigue después de cada corte, y así no hay tirón al pasarlo.
 10. **ARMAR EL VIDEO**: vertical, a los cuadros por segundo de la cámara y en 4K, aunque la cámara haya grabado en 1080: así la gráfica
    sale en la mayor resolución (PF, 23/12/2026: «la gráfica tiene que salir en la mayor resolución posible… en todas las rondas»). En
    Más se puede elegir 1080, que pesa menos, y queda así para la próxima (`pfc:camara:calidad`). Con más peso si la cámara grabó con más.
+11. **Para publicar** (PF, 26/12/2026; `js/camara-portada.js`): la portada del video y el texto que va con él, en una hoja que se
+   abre con «Portada y texto» (en la compu y en el iPad acostado, arriba, al lado de ARMAR; en el celular, en «Más»; con el video
+   ya armado, en el panel).
+   - **La portada** es el cuadro del video y nada más (PF: «de portada no le ponemos título, ni nada. Es simplemente un recorte
+     del video»): la cámara con su escala y su color, la gráfica y el logo, armados de nuevo en 1080 × 1920 (`dibujarCuadro`, con
+     las mismas piezas que el video: `dibujarCamara`, `graficaEn`, `dibujarLogo`), en JPG. Se va de un toque al comienzo, a la
+     primera respuesta o a la última (`momentos`) y se afina de a un cuadro o de a un segundo; el cursor de atrás va con ella. **Con o
+     sin subtítulos**, a elección (PF: «que yo elija»; queda lo último elegido). «Ver el recorte del perfil» marca lo que se ve en
+     la grilla de Instagram y de TikTok (el medio, en 3:4: 240 de los 1920 quedan afuera arriba y abajo); no sale en la portada.
+     Con el video ya armado es igual: el cuadro se arma con la cámara, en el segundo donde está parado el terminado. El título es
+     aparte, plegado, y no se pone solo: con la letra de los subtítulos (`dibujarTitulo`, en `js/subtitulos.js`), entre los
+     costados de la plantilla, con su tamaño y su altura (también arrastrándolo).
+   - **El texto**: con qué arranca (la frase del comienzo, si está escrita), la pregunta para los comentarios y los hashtags,
+     y «Copiar el texto». La pregunta queda para las próximas rondas de ese juego. **Los hashtags van por equipo** (PF: «siempre
+     son en referencia al equipo»): los de Boca vienen como los pasó él; los de cada equipo nuevo se escriben una vez y quedan.
+     El equipo sale de la ronda (`equipoDe`, en `js/juegos-ronda.js`: la edición, el club o lo que diga el juego) o se elige.
+   - Lo escrito queda en la ronda (`camara.publicar`: `portada` { titulo, tam, y, subs } y `texto` { arranca, pregunta, equipo,
+     hashtags }; solo lo que se tocó) y lo que vale para las próximas, en `pfc:camara:publicar` ({ tam, y, guia, subs, preguntas,
+     equipos }). La prueba: `pruebas/tmp/v19/publicar.mjs`.
 
 **Cómo está ordenada. En la compu** (PF, 23/12/2026: «más grande la línea de tiempo… darle más espacio a lo que es la edición»,
 «está todo medio confuso, muy amontonado»): el video a la izquierda, de arriba a abajo; al lado, en todo el ancho, la línea de
@@ -1435,7 +1464,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
     `js/taller-base.js`): el estado y las piezas chicas que usan todas
     las partes. Lo que cambia mientras se usa vive acá, cada cosa con su «poner» (`ponerEstado`, `ponerMotor`…), porque un
     archivo no le puede cambiar una variable a otro;
-  - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
+  - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-portada`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
     `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
     `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
     `-pareja`, `-jugador`, `-jugar` y `-lista`; de los formatos de categorías, `js/categorias-fotos.js`, `-elegido`,

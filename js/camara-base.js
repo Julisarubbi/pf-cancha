@@ -1,7 +1,7 @@
 // La base de la pantalla de cortes (js/camara-pantalla.js): su estado y las piezas chicas que usan todas sus partes.
 //
 // La pantalla se partió el 25/12/2026 (PF: «hacelo el 9 completo»; había llegado a 3000 líneas en un solo archivo). Cada parte
-// (js/camara-logo.js, -elegir, -grafica, -cartel, -subtitulos, -completa, -cambiar y -armar) importa de acá y de las partes de más abajo,
+// (js/camara-logo.js, -portada, -elegir, -grafica, -cartel, -subtitulos, -completa, -cambiar y -armar) importa de acá y de las partes de más abajo,
 // nunca de la pantalla ni de una parte de más arriba: lo que necesita de más arriba lo pide por `pantalla`, el registro.
 
 import { velocidad } from './velocidad.js';
@@ -111,7 +111,7 @@ export const CLAVE_ARMANDO = 'pfc:camara:armando', CLAVE_CURSOR = 'pfc:camara:cu
 export const cabeza = (corta = false, marcas = dondeSeMarco(s.id)) => {
     const volver = `<a class="volver" href="#/rondas/${encodeURIComponent(s.id)}">${flecha} La ronda</a>`;
     const titulo = `<div class="cam-cabeza"><h1>Con el video de la cámara</h1><p class="ronda-datos">${esc(s.ronda.nombre || 'Hincha')} · ${esc(tituloDe(s.ronda))}</p>${marcas ? `<a class="ronda-texto cam-marcas" href="${esc(marcas)}" data-marcas>Corregir las marcas</a>` : ''}</div>`;
-    return corta ? `<div class="arriba">${volver}${titulo}<span class="cam-arriba-dato" id="cam-arriba-dato"></span><button class="cam-arriba-armar" id="cam-arriba-armar" data-cam="armar">ARMAR<span class="cam-compu">&nbsp;EL VIDEO</span></button></div>` : `<div class="arriba">${volver}<p class="marca">PF CANCHA</p></div>
+    return corta ? `<div class="arriba">${volver}${titulo}<span class="cam-arriba-dato" id="cam-arriba-dato"></span><button class="cam-arriba-publicar cam-compu" id="cam-arriba-publicar" data-cam="publicar" title="La portada del video y el texto para publicarlo">Portada y texto</button><button class="cam-arriba-armar" id="cam-arriba-armar" data-cam="armar">ARMAR<span class="cam-compu">&nbsp;EL VIDEO</span></button></div>` : `<div class="arriba">${volver}<p class="marca">PF CANCHA</p></div>
   ${titulo}`;
 };
 export const elegidor = (texto, clase) => `<label class="${clase}">${texto}<input type="file" id="cam-archivo" accept="video/*" hidden></label>`;

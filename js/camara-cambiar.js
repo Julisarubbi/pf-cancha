@@ -10,6 +10,7 @@ import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { compartirArchivo, bajarArchivo } from './sonidos.js';
 import { s, foto, enElGancho, suLed, irA, guardarLuego, sonarEfectos, callar, entre, guardarClave, pieza, camaraAca, ponerCamara, pintarClaves, textoEscala, anotar, ponerAltura, EFECTOS, CLAVE_VOLUMEN, porciento, pintarSoloSonido, datoSonido, ponerDato, ponerVolumen, CLAVE_COLOR, datoColor, CLAVE_CURSOR, losBloques, CLAVE_TABLERO, losRetoques, cuadro, cualSale, alCuadro, avisito, CLAVE_ATRIBUTOS, leerClave, ponerPieza, clavesEnPista, irAPista, borrarClave, CLAVE_GUIAS, CLAVE_COSTADOS, CLAVE_CALIDAD, CLAVE_ARMANDO, cursor, marcasEnPista, deCerca, reproducir, probarEfecto, soloLosEfectos, PASO, pantalla } from './camara-base.js';
 import { CLAVE_LOGO, borrarLogo, elegirLogo, pintarBloqueLogo, ponerRaya } from './camara-logo.js';
+import { abrirPublicar, publicarParaGuardar } from './camara-portada.js';
 import { vestirNombres, tocarLed } from './camara-cartel.js';
 import { dibujarOnda } from './camara-grafica.js';
 import { escribirFrase, ponerTexto, elegirBloque, ponerFrase, irALinea, cortarTexto, tocarTexto } from './camara-subtitulos.js';
@@ -140,7 +141,7 @@ export function guardar(alIrse = false) {
     s.guardarLuego = null;
     if (!s.archivo || !s.tramos) return;
     const { ronda: r, juego, archivo, corre, tramos, gancho, encuadres, vol, color, lugar } = s, efectos = vol.efectos ? (vol.efectos < 0.75 ? 'bajos' : 'si') : 'no', sale = CO.loQueSale(tramos);
-    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...losTextos(), ...(s.frasesPuestas?.length ? { frasesPuestas: s.frasesPuestas } : {}), ...(lugar ?? {}) };
+    r.camara = { archivo: archivo.name, peso: archivo.size, corre, desde: sale[0].desde, hasta: sale.at(-1).hasta, tramos, gancho, encuadres, efectos, volumen: { ...vol }, color, logo: s.logo, logoTam: s.logoTam, ...losTextos(), ...(s.frasesPuestas?.length ? { frasesPuestas: s.frasesPuestas } : {}), ...publicarParaGuardar(), ...(lugar ?? {}) };
     const cambios = { camara: r.camara, ...(juego.encuadre ? { escala: r.escala, posY: r.posY } : {}), ...(r.cuadros ? { cuadros: r.cuadros } : {}), ...(juego.carteles && r.carteles ? { carteles: r.carteles } : {}), ...losRetoques(r) };
     if (alIrse) dejarPendiente(s.id, cambios);
     cambiarRonda(s.id, cambios).then(() => alIrse && sinPendiente(), () => {});
@@ -331,6 +332,7 @@ export function tocar(e) {
     if (d.cam === 'cambiar') return s.cambiandoSonido ? undefined : pantalla.volverAAjustar();
     if (d.cam === 'solo-efectos') return void soloLosEfectos();
     if (d.cam === 'solo-sonido') return void pantalla.soloElSonido();
+    if (d.cam === 'publicar') return abrirPublicar();
     if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo);
     if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo);
 }
