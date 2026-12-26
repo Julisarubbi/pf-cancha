@@ -31,10 +31,17 @@ jobs:
           DESDE: ${{ github.event.before }}
         run: node scripts/revisar.mjs
       - name: Los navegadores de prueba
+        timeout-minutes: 18
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium webkit
+          # A veces la descarga se queda colgada (pasó el 27/12/2026: más de 12 minutos): con límite de tiempo y hasta tres intentos.
+          for i in 1 2 3; do
+            if timeout 300 npx playwright install --with-deps chromium webkit; then break; fi
+            echo "Intento $i: no terminó."
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep 5
+          done
           python3 -m pip install --quiet pillow
       - name: Que abra cada pantalla, con y sin señal
         env:

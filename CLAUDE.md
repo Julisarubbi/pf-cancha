@@ -24,8 +24,9 @@ se pone al día sola con «Fetch origin» y «Pull origin».
   hay un commit que no es de esta copia, frenar y contarle a PF de quién es y qué cambia.
 - **Primero a la rama `revision`, después a `main`** (PF, 26/12/2026: la revisión automática). `git push -f origin
   HEAD:refs/heads/revision` no publica nada: GitHub corre la revisión (unos 4 minutos; `gh run list -R Julisarubbi/pf-cancha -b
-  revision -L 1`), que prueba también con WebKit, el motor de Safari. Si da bien, se sube ese mismo commit a `main` y se borra la
-  rama (`git push origin --delete revision`). Si da mal, se arregla antes: a `main` no va.
+  revision -L 1`), que prueba también con WebKit, el motor de Safari. Si da bien, se sube ese mismo commit a `main`. Si da mal,
+  se arregla antes: a `main` no va. La rama `revision` queda siempre (desde la nube no se puede borrar una rama) y se pisa en
+  cada subida: no es para trabajar en ella. PF, en GitHub Desktop, se queda en `main`.
 - Después de subir a `main`, mirar las dos corridas de GitHub de ese commit: «pages build and deployment» (la publicación) y
   «Revisar».
 - Después de subir, avisarle a PF que en GitHub Desktop haga «Fetch origin» y «Pull origin» antes de tocar nada.
