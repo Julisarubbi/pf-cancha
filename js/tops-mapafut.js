@@ -1,5 +1,5 @@
 // Las listas de «El top» que salen de MapaFut: GENERADO por scripts/importar-tops.mjs, no se edita a mano.
-// Origen: src/js/data/goles-partidos-clubes.ts de MapaFut (generado allá el 09/12/2026). Para actualizarlas, se vuelve
+// Origen: src/js/data/goles-partidos-clubes.ts de MapaFut (generado allá el 21/12/2026). Para actualizarlas, se vuelve
 // a correr el script con el MapaFut al día. Las hechas a mano están en js/listas.js.
 
 export const TOPS_MAPAFUT = {
@@ -7,7 +7,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – noviembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2026",
             unidad: "goles",
@@ -16,7 +16,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Adrián Martínez",
                     corto: "MARTÍNEZ",
-                    valor: 12
+                    valor: 13
                 },
                 {
                     puesto: 2,
@@ -47,7 +47,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Era Costas",
-            fechas: "enero 2024 – mayo 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero 2024 – mayo 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ERA COSTAS",
             unidad: "goles",
@@ -129,7 +129,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -144,7 +144,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Adrián Martínez",
                     corto: "A. MARTÍNEZ",
-                    valor: 64
+                    valor: 65
                 },
                 {
                     puesto: 3,
@@ -199,7 +199,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · El Equipo de José",
-            fechas: "septiembre 1965 – diciembre 1969 · de MapaFut (09/12/2026)",
+            fechas: "septiembre 1965 – diciembre 1969 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "EL EQUIPO DE JOSÉ",
             unidad: "goles",
@@ -275,7 +275,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1908 · de MapaFut (09/12/2026)",
+            fechas: "desde 1908 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -345,7 +345,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – noviembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2026",
             unidad: "partidos",
@@ -354,38 +354,38 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Facundo Cambeses",
                     corto: "CAMBESES",
-                    valor: 40
+                    valor: 42
                 },
                 {
                     puesto: 2,
                     nombre: "Tomás Conechny",
                     corto: "CONECHNY",
-                    valor: 39
+                    valor: 41
                 },
                 {
                     puesto: 3,
                     nombre: "Adrián Martínez",
                     corto: "MARTÍNEZ",
-                    valor: 34
+                    valor: 35
                 },
                 {
-                    puesto: 4,
+                    puesto: 3,
                     nombre: "Matías Zaracho",
                     corto: "ZARACHO",
-                    valor: 33
+                    valor: 35
                 },
                 {
-                    puesto: 4,
+                    puesto: 3,
                     nombre: "Ezequiel Cannavo",
                     corto: "CANNAVO",
-                    valor: 33
+                    valor: 35
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Era Costas",
-            fechas: "enero 2024 – mayo 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero 2024 – mayo 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ERA COSTAS",
             unidad: "partidos",
@@ -455,7 +455,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -525,7 +525,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · El Equipo de José",
-            fechas: "septiembre 1965 – diciembre 1969 · de MapaFut (09/12/2026)",
+            fechas: "septiembre 1965 – diciembre 1969 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "EL EQUIPO DE JOSÉ",
             unidad: "partidos",
@@ -595,7 +595,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1908 · de MapaFut (09/12/2026)",
+            fechas: "desde 1908 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -667,7 +667,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2026",
             unidad: "goles",
@@ -676,44 +676,38 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Miguel Merentiel",
                     corto: "MERENTIEL",
-                    valor: 15
+                    valor: 17
                 },
                 {
                     puesto: 2,
                     nombre: "Santiago Ascacíbar",
                     corto: "ASCACIBAR",
-                    valor: 8
+                    valor: 10
                 },
                 {
                     puesto: 3,
                     nombre: "Adam Bareiro",
                     corto: "BAREIRO",
-                    valor: 6
+                    valor: 7
+                },
+                {
+                    puesto: 3,
+                    nombre: "Enner Valencia",
+                    corto: "VALENCIA",
+                    valor: 7
                 },
                 {
                     puesto: 3,
                     nombre: "Alan Velasco",
                     corto: "VELASCO",
-                    valor: 6
-                },
-                {
-                    puesto: 5,
-                    nombre: "Enner Valencia",
-                    corto: "VALENCIA",
-                    valor: 5
-                },
-                {
-                    puesto: 5,
-                    nombre: "Leonel Flores",
-                    corto: "FLORES",
-                    valor: 5
+                    valor: 7
                 }
             ]
         },
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "goles",
@@ -728,7 +722,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Miguel Merentiel",
                     corto: "MERENTIEL",
-                    valor: 65
+                    valor: 67
                 },
                 {
                     puesto: 3,
@@ -752,7 +746,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Sebastián Villa",
                     corto: "VILLA",
-                    valor: 30
+                    valor: 32
                 },
                 {
                     puesto: 7,
@@ -789,7 +783,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -820,15 +814,15 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 5,
-                    nombre: "Juan Román Riquelme",
-                    corto: "RIQUELME",
-                    valor: 66
+                    nombre: "Miguel Merentiel",
+                    corto: "MERENTIEL",
+                    valor: 67
                 },
                 {
                     puesto: 6,
-                    nombre: "Miguel Merentiel",
-                    corto: "MERENTIEL",
-                    valor: 65
+                    nombre: "Juan Román Riquelme",
+                    corto: "RIQUELME",
+                    valor: 66
                 },
                 {
                     puesto: 7,
@@ -859,7 +853,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Dirigidos por Bianchi",
-            fechas: "1998–2001, 2003–2004 y 2013–2014 · de MapaFut (09/12/2026)",
+            fechas: "1998–2001, 2003–2004 y 2013–2014 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "DIRIGIDOS POR BIANCHI",
             unidad: "goles",
@@ -941,7 +935,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1908 · de MapaFut (09/12/2026)",
+            fechas: "desde 1908 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -1011,7 +1005,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2026",
             unidad: "partidos",
@@ -1020,44 +1014,44 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Miguel Merentiel",
                     corto: "MERENTIEL",
-                    valor: 44
+                    valor: 52
                 },
                 {
-                    puesto: 1,
+                    puesto: 2,
                     nombre: "Lautaro Blanco",
                     corto: "BLANCO",
-                    valor: 44
+                    valor: 50
                 },
                 {
-                    puesto: 3,
+                    puesto: 2,
                     nombre: "Milton Delgado",
                     corto: "DELGADO",
-                    valor: 43
+                    valor: 50
                 },
                 {
                     puesto: 4,
                     nombre: "Santiago Ascacíbar",
                     corto: "ASCACIBAR",
-                    valor: 42
+                    valor: 49
                 },
                 {
                     puesto: 5,
                     nombre: "Lautaro Di Lollo",
                     corto: "DI LOLLO",
-                    valor: 38
+                    valor: 46
                 },
                 {
                     puesto: 5,
                     nombre: "Leandro Paredes",
                     corto: "PAREDES",
-                    valor: 38
+                    valor: 46
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "partidos",
@@ -1072,19 +1066,19 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Sebastián Villa",
                     corto: "VILLA",
-                    valor: 194
+                    valor: 202
                 },
                 {
                     puesto: 3,
-                    nombre: "Guillermo Fernández",
-                    corto: "FERNÁNDEZ",
-                    valor: 190
+                    nombre: "Miguel Merentiel",
+                    corto: "MERENTIEL",
+                    valor: 195
                 },
                 {
                     puesto: 4,
-                    nombre: "Miguel Merentiel",
-                    corto: "MERENTIEL",
-                    valor: 187
+                    nombre: "Guillermo Fernández",
+                    corto: "FERNÁNDEZ",
+                    valor: 190
                 },
                 {
                     puesto: 5,
@@ -1127,7 +1121,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -1197,7 +1191,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Dirigidos por Bianchi",
-            fechas: "1998–2001, 2003–2004 y 2013–2014 · de MapaFut (09/12/2026)",
+            fechas: "1998–2001, 2003–2004 y 2013–2014 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "DIRIGIDOS POR BIANCHI",
             unidad: "partidos",
@@ -1267,7 +1261,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1908 · de MapaFut (09/12/2026)",
+            fechas: "desde 1908 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -1339,7 +1333,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2026",
             unidad: "goles",
@@ -1348,44 +1342,38 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Sebastián Driussi",
                     corto: "DRIUSSI",
+                    valor: 11
+                },
+                {
+                    puesto: 2,
+                    nombre: "Ángel Correa",
+                    corto: "CORREA",
+                    valor: 10
+                },
+                {
+                    puesto: 3,
+                    nombre: "Gonzalo Montiel",
+                    corto: "MONTIEL",
                     valor: 9
                 },
                 {
-                    puesto: 2,
-                    nombre: "Gonzalo Montiel",
-                    corto: "MONTIEL",
-                    valor: 7
-                },
-                {
-                    puesto: 2,
+                    puesto: 4,
                     nombre: "Tomás Galván",
                     corto: "GALVÁN",
                     valor: 7
                 },
                 {
-                    puesto: 4,
-                    nombre: "Facundo Colidio",
-                    corto: "COLIDIO",
-                    valor: 5
-                },
-                {
                     puesto: 5,
-                    nombre: "Ángel Correa",
-                    corto: "CORREA",
-                    valor: 4
-                },
-                {
-                    puesto: 5,
-                    nombre: "Juan Fernando Quintero",
-                    corto: "QUINTERO",
-                    valor: 4
+                    nombre: "Thiago Almada",
+                    corto: "ALMADA",
+                    valor: 6
                 }
             ]
         },
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Primer ciclo de Gallardo",
-            fechas: "julio 2014 – octubre 2022 · de MapaFut (09/12/2026)",
+            fechas: "julio 2014 – octubre 2022 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "PRIMER CICLO DE GALLARDO",
             unidad: "goles",
@@ -1455,7 +1443,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -1494,7 +1482,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Sebastián Driussi",
                     corto: "DRIUSSI",
-                    valor: 46
+                    valor: 48
                 },
                 {
                     puesto: 7,
@@ -1531,7 +1519,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Dirigidos por Ramón Díaz",
-            fechas: "1995–1999, 2001–2002 y 2012–2014 · de MapaFut (09/12/2026)",
+            fechas: "1995–1999, 2001–2002 y 2012–2014 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "DIRIGIDOS POR RAMÓN DÍAZ",
             unidad: "goles",
@@ -1601,7 +1589,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1905 · de MapaFut (09/12/2026)",
+            fechas: "desde 1905 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -1671,7 +1659,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2026",
             unidad: "partidos",
@@ -1680,44 +1668,38 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Santiago Beltrán",
                     corto: "BELTRÁN",
-                    valor: 43
+                    valor: 50
                 },
                 {
                     puesto: 2,
                     nombre: "Tomás Galván",
                     corto: "GALVÁN",
-                    valor: 41
+                    valor: 48
                 },
                 {
                     puesto: 3,
                     nombre: "Lucas Martínez Quarta",
                     corto: "QUARTA",
-                    valor: 39
+                    valor: 42
                 },
                 {
                     puesto: 4,
-                    nombre: "Fausto Vera",
-                    corto: "VERA",
-                    valor: 34
-                },
-                {
-                    puesto: 5,
                     nombre: "Gonzalo Montiel",
                     corto: "MONTIEL",
-                    valor: 33
+                    valor: 38
                 },
                 {
                     puesto: 5,
-                    nombre: "Aníbal Moreno",
-                    corto: "MORENO",
-                    valor: 33
+                    nombre: "Lautaro Rivero",
+                    corto: "RIVERO",
+                    valor: 35
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Primer ciclo de Gallardo",
-            fechas: "julio 2014 – octubre 2022 · de MapaFut (09/12/2026)",
+            fechas: "julio 2014 – octubre 2022 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "PRIMER CICLO DE GALLARDO",
             unidad: "partidos",
@@ -1787,7 +1769,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -1847,17 +1829,17 @@ export const TOPS_MAPAFUT = {
                     valor: 214
                 },
                 {
-                    puesto: 10,
-                    nombre: "Fernando Cavenaghi",
-                    corto: "CAVENAGHI",
-                    valor: 212
+                    puesto: 9,
+                    nombre: "Gonzalo Montiel",
+                    corto: "MONTIEL",
+                    valor: 214
                 }
             ]
         },
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Dirigidos por Ramón Díaz",
-            fechas: "1995–1999, 2001–2002 y 2012–2014 · de MapaFut (09/12/2026)",
+            fechas: "1995–1999, 2001–2002 y 2012–2014 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "DIRIGIDOS POR RAMÓN DÍAZ",
             unidad: "partidos",
@@ -1927,7 +1909,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1905 · de MapaFut (09/12/2026)",
+            fechas: "desde 1905 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -1999,7 +1981,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – noviembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2026",
             unidad: "goles",
@@ -2008,13 +1990,13 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Rodrigo Auzmendi",
                     corto: "AUZMENDI",
-                    valor: 8
+                    valor: 9
                 },
                 {
                     puesto: 2,
                     nombre: "Alexis Cuello",
                     corto: "CUELLO",
-                    valor: 7
+                    valor: 8
                 },
                 {
                     puesto: 3,
@@ -2045,7 +2027,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "goles",
@@ -2078,16 +2060,16 @@ export const TOPS_MAPAFUT = {
                     puesto: 5,
                     nombre: "Alexis Cuello",
                     corto: "CUELLO",
-                    valor: 21
+                    valor: 22
                 },
                 {
-                    puesto: 5,
+                    puesto: 6,
                     nombre: "Mauro Matos",
                     corto: "MATOS",
                     valor: 21
                 },
                 {
-                    puesto: 5,
+                    puesto: 6,
                     nombre: "Andrés Vombergar",
                     corto: "VOMBERGAR",
                     valor: 21
@@ -2115,7 +2097,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -2191,7 +2173,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Los Matadores y los 70",
-            fechas: "1968–1979 · de MapaFut (09/12/2026)",
+            fechas: "1968–1979 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "LOS MATADORES Y LOS 70",
             unidad: "goles",
@@ -2261,7 +2243,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1914 · de MapaFut (09/12/2026)",
+            fechas: "desde 1914 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -2331,7 +2313,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – noviembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2026",
             unidad: "partidos",
@@ -2340,38 +2322,44 @@ export const TOPS_MAPAFUT = {
                     puesto: 1,
                     nombre: "Nicolás Tripichio",
                     corto: "TRIPICHIO",
-                    valor: 38
+                    valor: 40
                 },
                 {
                     puesto: 2,
                     nombre: "Alexis Cuello",
                     corto: "CUELLO",
-                    valor: 37
+                    valor: 39
                 },
                 {
                     puesto: 3,
                     nombre: "Facundo Gulli",
                     corto: "GULLI",
-                    valor: 35
+                    valor: 37
                 },
                 {
                     puesto: 4,
                     nombre: "Ezequiel Herrera",
                     corto: "HERRERA",
-                    valor: 33
+                    valor: 34
                 },
                 {
                     puesto: 5,
                     nombre: "Rodrigo Auzmendi",
                     corto: "AUZMENDI",
-                    valor: 30
+                    valor: 31
+                },
+                {
+                    puesto: 5,
+                    nombre: "Mathías De Ritis",
+                    corto: "DE RITIS",
+                    valor: 31
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "partidos",
@@ -2441,7 +2429,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -2511,7 +2499,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Los Matadores y los 70",
-            fechas: "1968–1979 · de MapaFut (09/12/2026)",
+            fechas: "1968–1979 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "LOS MATADORES Y LOS 70",
             unidad: "partidos",
@@ -2581,7 +2569,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1914 · de MapaFut (09/12/2026)",
+            fechas: "desde 1914 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -2653,7 +2641,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2026",
             unidad: "goles",
@@ -2668,38 +2656,32 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Santiago Montiel",
                     corto: "MONTIEL",
-                    valor: 5
+                    valor: 6
                 },
                 {
                     puesto: 2,
+                    nombre: "Maximiliano Meza",
+                    corto: "MEZA",
+                    valor: 6
+                },
+                {
+                    puesto: 4,
                     nombre: "Matías Abaldo",
                     corto: "ABALDO",
                     valor: 5
                 },
                 {
-                    puesto: 4,
+                    puesto: 5,
                     nombre: "Maximiliano Gutiérrez",
                     corto: "GUTIÉRREZ",
                     valor: 4
-                },
-                {
-                    puesto: 5,
-                    nombre: "Lautaro Millán",
-                    corto: "MILLÁN",
-                    valor: 3
-                },
-                {
-                    puesto: 5,
-                    nombre: "Maximiliano Meza",
-                    corto: "MEZA",
-                    valor: 3
                 }
             ]
         },
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "goles",
@@ -2742,18 +2724,24 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 7,
+                    nombre: "Santiago Montiel",
+                    corto: "MONTIEL",
+                    valor: 18
+                },
+                {
+                    puesto: 8,
+                    nombre: "Maximiliano Meza",
+                    corto: "MEZA",
+                    valor: 17
+                },
+                {
+                    puesto: 8,
                     nombre: "Emiliano Rigoni",
                     corto: "RIGONI",
                     valor: 17
                 },
                 {
-                    puesto: 7,
-                    nombre: "Santiago Montiel",
-                    corto: "MONTIEL",
-                    valor: 17
-                },
-                {
-                    puesto: 9,
+                    puesto: 10,
                     nombre: "Lucas Albertengo",
                     corto: "ALBERTENGO",
                     valor: 15
@@ -2763,7 +2751,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -2833,7 +2821,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · El Rey de Copas",
-            fechas: "1964–1984 · de MapaFut (09/12/2026)",
+            fechas: "1964–1984 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "EL REY DE COPAS",
             unidad: "goles",
@@ -2903,7 +2891,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1907 · de MapaFut (09/12/2026)",
+            fechas: "desde 1907 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -2973,47 +2961,59 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2026",
-            fechas: "enero – octubre 2026 · de MapaFut (09/12/2026)",
+            fechas: "enero – diciembre 2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2026",
             unidad: "partidos",
             items: [
                 {
                     puesto: 1,
-                    nombre: "Matías Abaldo",
-                    corto: "ABALDO",
-                    valor: 33
-                },
-                {
-                    puesto: 2,
                     nombre: "Iván Marcone",
                     corto: "MARCONE",
-                    valor: 32
+                    valor: 36
+                },
+                {
+                    puesto: 1,
+                    nombre: "Matías Abaldo",
+                    corto: "ABALDO",
+                    valor: 36
                 },
                 {
                     puesto: 3,
+                    nombre: "Santiago Montiel",
+                    corto: "MONTIEL",
+                    valor: 33
+                },
+                {
+                    puesto: 4,
                     nombre: "Rodrigo Rey",
                     corto: "REY",
                     valor: 31
                 },
                 {
-                    puesto: 4,
-                    nombre: "Santiago Montiel",
-                    corto: "MONTIEL",
-                    valor: 29
-                },
-                {
                     puesto: 5,
                     nombre: "Facundo Zabala",
                     corto: "ZABALA",
-                    valor: 28
+                    valor: 30
+                },
+                {
+                    puesto: 5,
+                    nombre: "Mateo Pérez Curci",
+                    corto: "PÉREZ CURCI",
+                    valor: 30
+                },
+                {
+                    puesto: 5,
+                    nombre: "Lautaro Millán",
+                    corto: "MILLÁN",
+                    valor: 30
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Últimos 15 años",
-            fechas: "desde 2012 · de MapaFut (09/12/2026)",
+            fechas: "desde 2012 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 15 AÑOS",
             unidad: "partidos",
@@ -3043,13 +3043,13 @@ export const TOPS_MAPAFUT = {
                     valor: 166
                 },
                 {
-                    puesto: 5,
+                    puesto: 3,
                     nombre: "Iván Marcone",
                     corto: "MARCONE",
-                    valor: 162
+                    valor: 166
                 },
                 {
-                    puesto: 5,
+                    puesto: 6,
                     nombre: "Martín Campaña",
                     corto: "CAMPAÑA",
                     valor: 162
@@ -3083,7 +3083,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -3120,18 +3120,18 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 6,
+                    nombre: "Iván Marcone",
+                    corto: "MARCONE",
+                    valor: 166
+                },
+                {
+                    puesto: 6,
                     nombre: "Rodrigo Rey",
                     corto: "REY",
                     valor: 166
                 },
                 {
-                    puesto: 7,
-                    nombre: "Iván Marcone",
-                    corto: "MARCONE",
-                    valor: 162
-                },
-                {
-                    puesto: 7,
+                    puesto: 8,
                     nombre: "Martín Campaña",
                     corto: "CAMPAÑA",
                     valor: 162
@@ -3153,7 +3153,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · El Rey de Copas",
-            fechas: "1964–1984 · de MapaFut (09/12/2026)",
+            fechas: "1964–1984 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "EL REY DE COPAS",
             unidad: "partidos",
@@ -3223,7 +3223,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1907 · de MapaFut (09/12/2026)",
+            fechas: "desde 1907 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -3295,7 +3295,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Ciclo Scaloni",
-            fechas: "desde 2018 · de MapaFut (09/12/2026)",
+            fechas: "desde 2018 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "CICLO SCALONI",
             unidad: "goles",
@@ -3316,7 +3316,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 3,
                     nombre: "Julián Álvarez",
                     corto: "ÁLVAREZ",
-                    valor: 16
+                    valor: 19
                 },
                 {
                     puesto: 4,
@@ -3331,15 +3331,21 @@ export const TOPS_MAPAFUT = {
                     valor: 8
                 },
                 {
-                    puesto: 6,
+                    puesto: 5,
                     nombre: "Alexis Mac Allister",
                     corto: "MAC ALLISTER",
-                    valor: 7
+                    valor: 8
                 },
                 {
                     puesto: 7,
                     nombre: "Nico González",
                     corto: "GONZÁLEZ",
+                    valor: 6
+                },
+                {
+                    puesto: 7,
+                    nombre: "Nico Paz",
+                    corto: "PAZ",
                     valor: 6
                 }
             ]
@@ -3347,7 +3353,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "SIGLO XXI",
             unidad: "goles",
@@ -3390,18 +3396,18 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 7,
+                    nombre: "Julián Álvarez",
+                    corto: "ÁLVAREZ",
+                    valor: 19
+                },
+                {
+                    puesto: 8,
                     nombre: "Juan Román Riquelme",
                     corto: "RIQUELME",
                     valor: 17
                 },
                 {
-                    puesto: 8,
-                    nombre: "Julián Álvarez",
-                    corto: "ÁLVAREZ",
-                    valor: 16
-                },
-                {
-                    puesto: 8,
+                    puesto: 9,
                     nombre: "Maxi Rodríguez",
                     corto: "RODRÍGUEZ",
                     valor: 16
@@ -3417,7 +3423,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Era Bilardo",
-            fechas: "1983–1990 · de MapaFut (09/12/2026)",
+            fechas: "1983–1990 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ERA BILARDO",
             unidad: "goles",
@@ -3481,7 +3487,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Era Menotti",
-            fechas: "1974–1982 · de MapaFut (09/12/2026)",
+            fechas: "1974–1982 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ERA MENOTTI",
             unidad: "goles",
@@ -3551,7 +3557,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1902 · de MapaFut (09/12/2026)",
+            fechas: "desde 1902 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -3627,7 +3633,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Ciclo Scaloni",
-            fechas: "desde 2018 · de MapaFut (09/12/2026)",
+            fechas: "desde 2018 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "CICLO SCALONI",
             unidad: "partidos",
@@ -3666,13 +3672,13 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Nicolás Tagliafico",
                     corto: "TAGLIAFICO",
-                    valor: 76
+                    valor: 77
                 },
                 {
                     puesto: 7,
                     nombre: "Emiliano Martínez",
                     corto: "MARTÍNEZ",
-                    valor: 70
+                    valor: 71
                 },
                 {
                     puesto: 8,
@@ -3687,17 +3693,17 @@ export const TOPS_MAPAFUT = {
                     valor: 64
                 },
                 {
-                    puesto: 10,
+                    puesto: 9,
                     nombre: "Julián Álvarez",
                     corto: "ÁLVAREZ",
-                    valor: 62
+                    valor: 64
                 }
             ]
         },
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -3758,22 +3764,16 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 10,
-                    nombre: "Leandro Paredes",
-                    corto: "PAREDES",
-                    valor: 84
-                },
-                {
-                    puesto: 10,
                     nombre: "Nicolás Tagliafico",
                     corto: "TAGLIAFICO",
-                    valor: 84
+                    valor: 85
                 }
             ]
         },
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · Era Bilardo",
-            fechas: "1983–1990 · de MapaFut (09/12/2026)",
+            fechas: "1983–1990 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ERA BILARDO",
             unidad: "partidos",
@@ -3849,7 +3849,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Era Menotti",
-            fechas: "1974–1982 · de MapaFut (09/12/2026)",
+            fechas: "1974–1982 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ERA MENOTTI",
             unidad: "partidos",
@@ -3925,7 +3925,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1902 · de MapaFut (09/12/2026)",
+            fechas: "desde 1902 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -3997,7 +3997,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Últimos años",
-            fechas: "desde 2019 · de MapaFut (09/12/2026)",
+            fechas: "desde 2019 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS AÑOS",
             unidad: "goles",
@@ -4018,18 +4018,18 @@ export const TOPS_MAPAFUT = {
                     puesto: 3,
                     nombre: "Jáminton Campaz",
                     corto: "CAMPAZ",
-                    valor: 24
-                },
-                {
-                    puesto: 4,
-                    nombre: "Ignacio Malcorra",
-                    corto: "MALCORRA",
-                    valor: 22
+                    valor: 25
                 },
                 {
                     puesto: 4,
                     nombre: "Ángel Di María",
                     corto: "DI MARÍA",
+                    valor: 23
+                },
+                {
+                    puesto: 5,
+                    nombre: "Ignacio Malcorra",
+                    corto: "MALCORRA",
                     valor: 22
                 },
                 {
@@ -4051,23 +4051,23 @@ export const TOPS_MAPAFUT = {
                     valor: 13
                 },
                 {
-                    puesto: 9,
+                    puesto: 8,
                     nombre: "Enzo Copetti",
                     corto: "COPETTI",
-                    valor: 12
+                    valor: 13
                 },
                 {
                     puesto: 10,
                     nombre: "Gastón Ávila",
                     corto: "ÁVILA",
-                    valor: 10
+                    valor: 11
                 }
             ]
         },
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · La década de Ruben",
-            fechas: "2011–2021 · de MapaFut (09/12/2026)",
+            fechas: "2011–2021 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "LA DÉCADA DE RUBEN",
             unidad: "goles",
@@ -4137,7 +4137,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · Los 2000",
-            fechas: "1999–2010 · de MapaFut (09/12/2026)",
+            fechas: "1999–2010 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "LOS 2000",
             unidad: "goles",
@@ -4207,7 +4207,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Era moderna",
-            fechas: "desde 1999 · de MapaFut (09/12/2026)",
+            fechas: "desde 1999 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ERA MODERNA",
             unidad: "goles",
@@ -4261,23 +4261,23 @@ export const TOPS_MAPAFUT = {
                     valor: 29
                 },
                 {
-                    puesto: 9,
+                    puesto: 8,
                     nombre: "Ángel Di María",
                     corto: "DI MARÍA",
-                    valor: 28
+                    valor: 29
                 },
                 {
                     puesto: 10,
                     nombre: "Jáminton Campaz",
                     corto: "CAMPAZ",
-                    valor: 24
+                    valor: 25
                 }
             ]
         },
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1939 · de MapaFut (09/12/2026)",
+            fechas: "desde 1939 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -4347,7 +4347,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-dts-1",
             titulo: "DT con más partidos · Últimos años",
-            fechas: "desde 2018 · de MapaFut (09/12/2026)",
+            fechas: "desde 2018 · de MapaFut (21/12/2026)",
             cabecera: "DT · PARTIDOS",
             corta: "ÚLTIMOS AÑOS",
             unidad: "partidos",
@@ -4369,7 +4369,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 3,
                     nombre: "Jorge Almirón",
                     corto: "ALMIRÓN",
-                    valor: 46
+                    valor: 50
                 },
                 {
                     puesto: 4,
@@ -4418,7 +4418,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-dts-2",
             titulo: "DT con más partidos · Del descenso a la vuelta de Russo",
-            fechas: "2008–2018 · de MapaFut (09/12/2026)",
+            fechas: "2008–2018 · de MapaFut (21/12/2026)",
             cabecera: "DT · PARTIDOS",
             corta: "DEL DESCENSO A LA VUELTA DE RUSSO",
             unidad: "partidos",
@@ -4489,7 +4489,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-dts-3",
             titulo: "DT con más partidos · Los 2000",
-            fechas: "1999–2008 · de MapaFut (09/12/2026)",
+            fechas: "1999–2008 · de MapaFut (21/12/2026)",
             cabecera: "DT · PARTIDOS",
             corta: "LOS 2000",
             unidad: "partidos",
@@ -4560,7 +4560,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-dts-4",
             titulo: "DT con más partidos · Siglo XXI",
-            fechas: "desde 2000 · de MapaFut (09/12/2026)",
+            fechas: "desde 2000 · de MapaFut (21/12/2026)",
             cabecera: "DT · PARTIDOS",
             corta: "SIGLO XXI",
             unidad: "partidos",
@@ -4598,15 +4598,15 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 6,
-                    nombre: "Ángel Tulio Zof",
-                    corto: "ZOF",
-                    valor: 49
+                    nombre: "Jorge Almirón",
+                    corto: "ALMIRÓN",
+                    valor: 50
                 },
                 {
                     puesto: 7,
-                    nombre: "Jorge Almirón",
-                    corto: "ALMIRÓN",
-                    valor: 46
+                    nombre: "Ángel Tulio Zof",
+                    corto: "ZOF",
+                    valor: 49
                 },
                 {
                     puesto: 8,
@@ -4631,7 +4631,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-dts-5",
             titulo: "DT con más partidos · Histórico",
-            fechas: "desde 1889 · de MapaFut (09/12/2026)",
+            fechas: "desde 1889 · de MapaFut (21/12/2026)",
             cabecera: "DT · PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -4704,7 +4704,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2025/26",
-            fechas: "2025–2026 · de MapaFut (09/12/2026)",
+            fechas: "2025–2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2025/26",
             unidad: "goles",
@@ -4774,7 +4774,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Últimos 10 años",
-            fechas: "desde 2016 · de MapaFut (09/12/2026)",
+            fechas: "desde 2016 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 10 AÑOS",
             unidad: "goles",
@@ -4789,13 +4789,13 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Vinícius Júnior",
                     corto: "VINÍCIUS",
-                    valor: 129
+                    valor: 133
                 },
                 {
                     puesto: 3,
                     nombre: "Kylian Mbappé",
                     corto: "MBAPPÉ",
-                    valor: 103
+                    valor: 111
                 },
                 {
                     puesto: 4,
@@ -4819,7 +4819,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 7,
                     nombre: "Jude Bellingham",
                     corto: "BELLINGHAM",
-                    valor: 51
+                    valor: 54
                 },
                 {
                     puesto: 8,
@@ -4831,7 +4831,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 9,
                     nombre: "Federico Valverde",
                     corto: "VALVERDE",
-                    valor: 44
+                    valor: 45
                 },
                 {
                     puesto: 10,
@@ -4844,7 +4844,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · La era del 7",
-            fechas: "2009–2018 · de MapaFut (09/12/2026)",
+            fechas: "2009–2018 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "LA ERA DEL 7",
             unidad: "goles",
@@ -4914,7 +4914,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Últimos 30 años",
-            fechas: "desde 1996 · de MapaFut (09/12/2026)",
+            fechas: "desde 1996 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 30 AÑOS",
             unidad: "goles",
@@ -4941,7 +4941,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 4,
                     nombre: "Vinícius Júnior",
                     corto: "VINÍCIUS",
-                    valor: 129
+                    valor: 133
                 },
                 {
                     puesto: 5,
@@ -4951,21 +4951,21 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 6,
+                    nombre: "Kylian Mbappé",
+                    corto: "MBAPPÉ",
+                    valor: 111
+                },
+                {
+                    puesto: 7,
                     nombre: "Gareth Bale",
                     corto: "BALE",
                     valor: 106
                 },
                 {
-                    puesto: 7,
+                    puesto: 8,
                     nombre: "Ronaldo",
                     corto: "RONALDO",
                     valor: 104
-                },
-                {
-                    puesto: 8,
-                    nombre: "Kylian Mbappé",
-                    corto: "MBAPPÉ",
-                    valor: 103
                 },
                 {
                     puesto: 9,
@@ -4984,7 +4984,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1902 · de MapaFut (09/12/2026)",
+            fechas: "desde 1902 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -5054,7 +5054,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2025/26",
-            fechas: "2025–2026 · de MapaFut (09/12/2026)",
+            fechas: "2025–2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2025/26",
             unidad: "partidos",
@@ -5124,7 +5124,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Últimos 10 años",
-            fechas: "desde 2016 · de MapaFut (09/12/2026)",
+            fechas: "desde 2016 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 10 AÑOS",
             unidad: "partidos",
@@ -5139,13 +5139,13 @@ export const TOPS_MAPAFUT = {
                     puesto: 2,
                     nombre: "Federico Valverde",
                     corto: "VALVERDE",
-                    valor: 387
+                    valor: 394
                 },
                 {
                     puesto: 2,
                     nombre: "Vinícius Júnior",
                     corto: "VINÍCIUS",
-                    valor: 387
+                    valor: 394
                 },
                 {
                     puesto: 4,
@@ -5163,7 +5163,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Thibaut Courtois",
                     corto: "COURTOIS",
-                    valor: 348
+                    valor: 355
                 },
                 {
                     puesto: 7,
@@ -5194,7 +5194,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · La era del 7",
-            fechas: "2009–2018 · de MapaFut (09/12/2026)",
+            fechas: "2009–2018 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "LA ERA DEL 7",
             unidad: "partidos",
@@ -5264,7 +5264,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Últimos 30 años",
-            fechas: "desde 1996 · de MapaFut (09/12/2026)",
+            fechas: "desde 1996 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 30 AÑOS",
             unidad: "partidos",
@@ -5334,7 +5334,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1902 · de MapaFut (09/12/2026)",
+            fechas: "desde 1902 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -5404,7 +5404,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-1",
             titulo: "DT con más títulos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "SIGLO XXI",
             unidad: "títulos",
@@ -5451,7 +5451,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-2",
             titulo: "DT con más títulos · Siglo XX",
-            fechas: "1929–2000 · de MapaFut (09/12/2026)",
+            fechas: "1929–2000 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "SIGLO XX",
             unidad: "títulos",
@@ -5540,7 +5540,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-3",
             titulo: "DT con más títulos · General",
-            fechas: "desde 1929 · de MapaFut (09/12/2026)",
+            fechas: "desde 1929 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "GENERAL",
             unidad: "títulos",
@@ -5661,7 +5661,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-1",
             titulo: "Goleadores · Temporada 2025/26",
-            fechas: "2025–2026 · de MapaFut (09/12/2026)",
+            fechas: "2025–2026 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "TEMPORADA 2025/26",
             unidad: "goles",
@@ -5731,7 +5731,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-2",
             titulo: "Goleadores · Últimos 10 años",
-            fechas: "desde 2016 · de MapaFut (09/12/2026)",
+            fechas: "desde 2016 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 10 AÑOS",
             unidad: "goles",
@@ -5758,7 +5758,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 4,
                     nombre: "Raphinha",
                     corto: "RAPHINHA",
-                    valor: 94
+                    valor: 104
                 },
                 {
                     puesto: 5,
@@ -5770,18 +5770,18 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Lamine Yamal",
                     corto: "YAMAL",
-                    valor: 62
-                },
-                {
-                    puesto: 7,
-                    nombre: "Ousmane Dembélé",
-                    corto: "DEMBÉLÉ",
-                    valor: 40
+                    valor: 64
                 },
                 {
                     puesto: 7,
                     nombre: "Fermín López",
                     corto: "LÓPEZ",
+                    valor: 43
+                },
+                {
+                    puesto: 8,
+                    nombre: "Ousmane Dembélé",
+                    corto: "DEMBÉLÉ",
                     valor: 40
                 },
                 {
@@ -5801,7 +5801,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-3",
             titulo: "Goleadores · La era del 10",
-            fechas: "2004–2021 · de MapaFut (09/12/2026)",
+            fechas: "2004–2021 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "LA ERA DEL 10",
             unidad: "goles",
@@ -5871,7 +5871,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-goles-4",
             titulo: "Goleadores · Últimos 30 años",
-            fechas: "desde 1996 · de MapaFut (09/12/2026)",
+            fechas: "desde 1996 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "ÚLTIMOS 30 AÑOS",
             unidad: "goles",
@@ -5926,22 +5926,22 @@ export const TOPS_MAPAFUT = {
                 },
                 {
                     puesto: 9,
-                    nombre: "Pedro",
-                    corto: "PEDRO",
-                    valor: 99
+                    nombre: "Raphinha",
+                    corto: "RAPHINHA",
+                    valor: 104
                 },
                 {
                     puesto: 10,
-                    nombre: "Ronaldinho",
-                    corto: "RONALDINHO",
-                    valor: 94
+                    nombre: "Pedro",
+                    corto: "PEDRO",
+                    valor: 99
                 }
             ]
         },
         {
             id: "mapafut-goles-5",
             titulo: "Goleadores · Histórico",
-            fechas: "desde 1899 · de MapaFut (09/12/2026)",
+            fechas: "desde 1899 · de MapaFut (21/12/2026)",
             cabecera: "GOLEADORES",
             corta: "HISTÓRICO",
             unidad: "goles",
@@ -6011,7 +6011,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-1",
             titulo: "Más partidos · Temporada 2025/26",
-            fechas: "2025–2026 · de MapaFut (09/12/2026)",
+            fechas: "2025–2026 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "TEMPORADA 2025/26",
             unidad: "partidos",
@@ -6081,7 +6081,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-2",
             titulo: "Más partidos · Últimos 10 años",
-            fechas: "desde 2016 · de MapaFut (09/12/2026)",
+            fechas: "desde 2016 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 10 AÑOS",
             unidad: "partidos",
@@ -6102,7 +6102,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 3,
                     nombre: "Frenkie de Jong",
                     corto: "DE JONG",
-                    valor: 301
+                    valor: 303
                 },
                 {
                     puesto: 4,
@@ -6120,7 +6120,7 @@ export const TOPS_MAPAFUT = {
                     puesto: 6,
                     nombre: "Pedri",
                     corto: "PEDRI",
-                    valor: 261
+                    valor: 266
                 },
                 {
                     puesto: 7,
@@ -6151,7 +6151,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-3",
             titulo: "Más partidos · La era del 10",
-            fechas: "2004–2021 · de MapaFut (09/12/2026)",
+            fechas: "2004–2021 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "LA ERA DEL 10",
             unidad: "partidos",
@@ -6221,7 +6221,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-4",
             titulo: "Más partidos · Últimos 30 años",
-            fechas: "desde 1996 · de MapaFut (09/12/2026)",
+            fechas: "desde 1996 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "ÚLTIMOS 30 AÑOS",
             unidad: "partidos",
@@ -6291,7 +6291,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-partidos-5",
             titulo: "Más partidos · Histórico",
-            fechas: "desde 1899 · de MapaFut (09/12/2026)",
+            fechas: "desde 1899 · de MapaFut (21/12/2026)",
             cabecera: "MÁS PARTIDOS",
             corta: "HISTÓRICO",
             unidad: "partidos",
@@ -6361,7 +6361,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-1",
             titulo: "DT con más títulos · Siglo XXI",
-            fechas: "desde 2001 · de MapaFut (09/12/2026)",
+            fechas: "desde 2001 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "SIGLO XXI",
             unidad: "títulos",
@@ -6414,7 +6414,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-2",
             titulo: "DT con más títulos · Siglo XX",
-            fechas: "1929–2000 · de MapaFut (09/12/2026)",
+            fechas: "1929–2000 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "SIGLO XX",
             unidad: "títulos",
@@ -6479,7 +6479,7 @@ export const TOPS_MAPAFUT = {
         {
             id: "mapafut-titulos-dt-3",
             titulo: "DT con más títulos · Todos",
-            fechas: "desde 1929 · de MapaFut (09/12/2026)",
+            fechas: "desde 1929 · de MapaFut (21/12/2026)",
             cabecera: "DT · TÍTULOS",
             corta: "TODOS",
             unidad: "títulos",

@@ -1376,6 +1376,11 @@ python3 scripts/preparar-imagenes.py
 Reescribe `js/tops-mapafut.js` (no se edita a mano); `js/listas.js` las suma después de las hechas a mano, con los
 colores de cada club. Cada lista guarda su id (`mapafut-<métrica>-<época>`), así lo corregido o elegido a mano en un
 celular sigue valiendo. Desde la nube, se le pide a PF el archivo de MapaFut y se pasa su ruta al script.
+Después, `pruebas/tmp/v24/comparar-tops.mjs` dice qué cambió, número por número, y revisa que las listas nuevas estén bien
+armadas. **Ojo con lo corregido a mano:** una corrección de «Corregir números» es una suma (+1, −1) que queda en ese celular
+y se aplica encima de la lista; si el gol que se había sumado a mano ahora ya viene contado desde MapaFut, queda contado dos
+veces hasta tocar «Volver a los números de la lista» (se le avisa a PF en cada actualización). La última: el 28/12/2026, con
+el MapaFut del 21/12/2026 (antes, el del 09/12/2026): 34 de las 96 listas con cambios.
 
 ## Actualizar las carreras y los escudos
 
