@@ -12,6 +12,7 @@ import { aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './p
 import { coloresFlecha, muestraCartel } from './pase-video.js';
 import { coloresJuntos, muestraJuntos, coloresDeEscudo } from './juntos-video.js';
 import { letraSobre, piezas as PZ, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BASTONES_MAX, FRANJAS_MAX, marcoDe, tonosDe, opacidadDe, pintarMarco, pintarFondo } from './falta-video.js';
+import { abrirCopiarEstilo, otrasEdiciones } from './falta-estilo.js';
 import { motorDe, achicar, ediciones, edicionDe, guardarEdicion, nuevoId, listo, guardarEscudosSinSenal, claveFondo, claveBandera, banderaDe, claveFoto, claveFoto2, claveFondoAcerto, claveFondoJugador, imagenesDe, escuchar, nombreDe, srcDe, banderaDeJugador } from './falta-ediciones.js';
 import { tonosCompletos, suyosDe, GRUPOS_SUYOS, esc, pipeta, HEX, M, referencias, leer, guardar, CLAVE, CLAVE_RELOJ, RELOJES, notaEn, entregar, abrirPipeta, moverOpacidad, flecha, controlOpacidad, imagenChica, htmlFondoAcerto, lienzoFondo, htmlEncuadre, pantalla } from './falta-base.js';
 
@@ -277,14 +278,17 @@ export function marcarLugar(e, de) {
     if (cual) cual.textContent = nombreLugar(de.ver(), lugar);
 }
 
+// ¿Dónde jugaron juntos?: una edición que no dice qué colores van al acertar (las de antes) los dice según lo que tiene.
+function conAlAcertar(ed) {
+    if (motorDe(ed).id !== 'juntos' || ['club', 'todas'].includes(ed.alAcertar)) return;
+    ed.alAcertar = ['bordeSi', 'acerto', 'acertoLetra'].some((k) => HEX.test(ed.tonos?.[k] ?? '')) ? 'todas' : 'club';
+    guardarEdicion(ed);
+}
 export async function faltaEdicion(app, id) {
     let ed = edicionDe(id);
     if (!ed) return (location.hash = M.ruta);
     if (!pantalla.enSuJuego(ed)) return;
-    if (motorDe(ed).id === 'juntos' && !['club', 'todas'].includes(ed.alAcertar)) {
-        ed.alAcertar = ['bordeSi', 'acerto', 'acertoLetra'].some((k) => HEX.test(ed.tonos?.[k] ?? '')) ? 'todas' : 'club';
-        guardarEdicion(ed);
-    }
+    conAlAcertar(ed);
     // Los jugadores que quedaron vacíos (se entró a «Sumar jugador» y no se puso nada) se van.
     const vacios = (ed.jugadores ?? []).filter((j) => !j.nombre?.trim() && !j.esc?.length);
     if (vacios.length) {
@@ -303,6 +307,7 @@ export async function faltaEdicion(app, id) {
     const pintar = () => {
         ed = edicionDe(id);
         if (!ed) return;
+        conAlAcertar(ed); // (después de copiar el estilo de otra edición que no lo tenía escrito)
         const y = window.scrollY;
         pintarEdicion(app, ed, imgs, de);
         window.scrollTo(0, y);
@@ -395,6 +400,7 @@ export async function faltaEdicion(app, id) {
             }
             return (location.hash = `${M.ruta}/${encodeURIComponent(nueva.id)}`);
         }
+        if (e.target.closest('[data-copiar-estilo]')) return abrirCopiarEstilo(app, id, de);
         const alAcertar = e.target.closest('[data-al-acertar]')?.dataset.alAcertar;
         if (alAcertar) {
             ed.alAcertar = alAcertar;
@@ -518,6 +524,7 @@ function pintarEdicion(app, ed, imgs, de) {
     </section>`}
     <section class="cat-bloque">
       <div class="cat-bloque-cabeza"><h2><span>${M.pareja ? 1 : 2}</span>${M.pareja ? 'Los colores' : 'El marco y los colores'}</h2>${ed.tonos || ed.marco ? '<button class="ronda-texto" data-tonos-cero>Volver a los de siempre</button>' : ''}</div>
+      ${otrasEdiciones(ed.id).length ? '<button type="button" class="chip estilo-copiar" data-copiar-estilo>Copiar el estilo de otra edición</button>' : ''}
       ${htmlMarcoColores(ed, { subida: imgs.has(claveBandera(ed.id)) })}
       <p class="cat-bloque-nota">${M.pareja ? 'Cada muestra cambia mientras elegís el color. Figuritas: el borde cuando entran y cuando acierta (si no elegís uno, el del club de cada pareja). En el video van solo las figuritas, el escudo y las placas, sin fondo.' : 'Son para todos los jugadores; si uno va con otros, se cambian en él. Bandera: la del país llena todo el marco; si no está, subís una horizontal (la ideal, 1920 × 1080). La letra de la placa se pone oscura o blanca sola, salvo que la elijas.'}</p>
     </section>

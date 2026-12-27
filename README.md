@@ -1524,6 +1524,16 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   queda repetido a propósito**: un formato es un formato, y cada motor trae lo suyo completo. Un ayudante nuevo de uso general
   va a `js/comun.js`; un ícono, a `js/iconos.js`. `pruebas/tmp/v22/repetido.mjs` lista lo que está repetido y
   `pruebas/tmp/v22/juntar.mjs` es el que lo movió.
+- **Copiar el estilo de otra edición** (PF, 27/12/2026: quiere repetir el estilo de otra gráfica del mismo juego y, después,
+  usar el mismo en juegos distintos; esta es la primera parte, en los cuatro juegos de ediciones: ¿Qué equipo falta?, ¿Quién
+  es?, El pase y ¿Dónde jugaron juntos?). En la edición, en «El marco y los colores», el botón **«Copiar el estilo de otra
+  edición»** (aparece si hay otra edición de ese juego) abre la lista de las otras, cada una con su vista chica, su forma y
+  sus colores. Al tocar una trae **el marco y los colores** (`tonos`, `marco`, `alAcertar` y la bandera subida para el marco)
+  y, con **«Traer también el fondo»** tildado, **el fondo** (con el de cuando acierta, cuánto se aclara y el encuadre). Viene
+  tildado si la edición todavía no tiene fondo; si la otra no tiene fondo, queda el de esta. No toca el nombre, los jugadores,
+  sus fotos ni lo que un jugador tiene propio. Se deshace desde el aviso («Estilo copiado de «Boca»» · Deshacer). No guarda
+  nada nuevo: son los mismos datos de la edición. Está en `js/falta-estilo.js`. La prueba: `pruebas/tmp/v23/estilo.mjs`.
+  Falta la segunda parte («Mis estilos», para usar el mismo en juegos distintos) y llevar esta a los demás juegos.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,
@@ -1532,7 +1542,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
     archivo no le puede cambiar una variable a otro;
   - **las partes**: de la pantalla de cortes, `js/camara-logo.js`, `-portada`, `-elegir`, `-grafica`, `-cartel`, `-subtitulos`,
     `-completa`, `-cambiar` y `-armar`; de Rondas, `js/rondas-lista.js`, `-vista`, `-fotos`, `-escuchar`, `-presentacion`,
-    `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-marco`, `-vista`,
+    `-led`, `-video`, `-deshacer` y `-tocar`; de los juegos de ediciones, `js/falta-ediciones.js`, `-estilo`, `-marco`, `-vista`,
     `-pareja`, `-jugador`, `-jugar` y `-lista`; de los formatos de categorías, `js/categorias-fotos.js`, `-elegido`,
     `-grilla`, `-piramide`, `-motores`, `-paso1`, `-pantalla-video` y `-marcas`; del taller, `js/taller-imagenes.js`, `-juegos`,
     `-biblioteca`, `-ajustar`, `-editar` y `-usar`. Cada una dice arriba de todo qué tiene;

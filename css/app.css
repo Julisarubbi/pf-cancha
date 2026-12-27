@@ -3338,3 +3338,23 @@ input.pub-escrito { height: 48px; padding: 0 12px; }
 .sin-ediciones img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; background: #0f2117; }
 .sin-ediciones p { margin: 0; padding: 12px 14px; font-size: 14px; line-height: 1.45; color: var(--suave); }
 .sin-ediciones b { color: var(--texto); }
+
+/* Copiar el estilo de otra edición (js/falta-estilo.js; PF, 27/12/2026): el botón, en «El marco y los colores», y la hoja con las otras ediciones. */
+.estilo-copiar { display: block; width: fit-content; margin: 0 0 12px; }
+.hoja.hoja-estilo { max-height: min(86dvh, 760px); }
+.estilo-nota { margin: 0 2px 4px; font-size: 13.5px; line-height: 1.4; color: var(--suave); }
+.estilo-fondo { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; background: #0d1410; cursor: pointer; }
+.estilo-fondo input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--queda); }
+.estilo-fondo span { display: flex; flex-direction: column; gap: 2px; }
+.estilo-fondo b { font-size: 15px; }
+.estilo-fondo small { font-size: 12.5px; color: var(--apagado); }
+.estilo-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.estilo-opcion { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 14px; background: #0d1410; color: var(--texto); text-align: left; cursor: pointer; }
+.estilo-opcion:focus-visible { border-color: var(--queda); }
+@media (hover: hover) { .estilo-opcion:hover { border-color: var(--queda); } }
+.estilo-opcion canvas { flex: none; width: 104px; aspect-ratio: 16 / 9; border-radius: 6px; background: #d9d9d9; }
+.estilo-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.estilo-datos b { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.estilo-datos small { font-size: 13px; color: var(--suave); }
+.estilo-tonos { display: flex; gap: 5px; }
+.estilo-tonos i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); }
