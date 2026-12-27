@@ -495,7 +495,7 @@ export const CARRERAS = {
      },
      {
       "club": "Palestino",
-      "anios": "2022-2025",
+      "anios": "2022-2024",
       "src": "img/escudos/palestino.webp"
      },
      {
@@ -621,7 +621,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Newell's Old Boys",
-      "anios": "2019-2022",
+      "anios": "2019-2021",
       "src": "img/escudos/newell-s-old-boys.webp"
      },
      {
@@ -684,7 +684,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Cerro Porteño",
-      "anios": "2014-2019",
+      "anios": "2014-2017",
       "src": "img/escudos/cerro-porteno.webp"
      },
      {
@@ -757,7 +757,7 @@ export const CARRERAS = {
      },
      {
       "club": "Sporting de Lisboa",
-      "anios": "2008-2013",
+      "anios": "2008-2012",
       "src": "img/escudos/sporting-de-lisboa.webp"
      },
      {
@@ -854,7 +854,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "San Lorenzo",
-      "anios": "2000-2008",
+      "anios": "2000-2004",
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
@@ -1029,7 +1029,7 @@ export const CARRERAS = {
      },
      {
       "club": "Palermo",
-      "anios": "2004-2008",
+      "anios": "2004-2007",
       "src": "img/escudos/palermo.webp"
      },
      {
@@ -1183,14 +1183,14 @@ export const CARRERAS = {
     "clubes": 5,
     "esc": [
      {
-      "club": "Racing Club",
-      "anios": "1962-1972",
-      "src": "img/escudos/racing-club.webp"
-     },
-     {
       "club": "Nueva Chicago",
       "anios": "1963",
       "src": "img/escudos/nueva-chicago.webp"
+     },
+     {
+      "club": "Racing Club",
+      "anios": "1963-1972",
+      "src": "img/escudos/racing-club.webp"
      },
      {
       "club": "Puebla",
@@ -2157,7 +2157,7 @@ export const CARRERAS = {
      },
      {
       "club": "Real Madrid",
-      "anios": "2007-2012",
+      "anios": "2007-2011",
       "src": "img/escudos/real-madrid.webp"
      },
      {
@@ -4621,14 +4621,14 @@ export const CARRERAS = {
       "src": "img/escudos/argentinos-juniors.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2011-2017",
-      "src": "img/escudos/san-lorenzo.webp"
-     },
-     {
       "club": "Emirates Club",
       "anios": "2012-2013",
       "src": "img/escudos/emirates-club.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2013-2017",
+      "src": "img/escudos/san-lorenzo.webp"
      },
      {
       "club": "Rosario Central",
@@ -5121,13 +5121,18 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Godoy Cruz",
-      "anios": "2001-2013",
+      "anios": "2001-2008",
       "src": "img/escudos/godoy-cruz.webp"
      },
      {
       "club": "Argentinos Juniors",
       "anios": "2008-2010",
       "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "Godoy Cruz",
+      "anios": "2010-2013",
+      "src": "img/escudos/godoy-cruz.webp"
      },
      {
       "club": "San Lorenzo",
@@ -5150,7 +5155,7 @@ export const CARRERAS = {
      },
      {
       "club": "San Lorenzo",
-      "anios": "2015-2019",
+      "anios": "2015-2017",
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
@@ -5227,14 +5232,14 @@ export const CARRERAS = {
       "src": "img/escudos/estudiantes.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2019-2026",
-      "src": "img/escudos/san-lorenzo.webp"
-     },
-     {
       "club": "Coritiba",
       "anios": "2020-2021",
       "src": "img/escudos/coritiba.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2021-2026",
+      "src": "img/escudos/san-lorenzo.webp"
      }
     ]
    },
@@ -5417,7 +5422,7 @@ export const CARRERAS = {
      },
      {
       "club": "CSKA Moscú",
-      "anios": "2020-2025",
+      "anios": "2020-2021",
       "src": "img/escudos/cska-moscu.webp"
      },
      {
@@ -5445,14 +5450,14 @@ export const CARRERAS = {
     "clubes": 10,
     "esc": [
      {
-      "club": "Boca Juniors",
-      "anios": "2010-2013",
-      "src": "img/escudos/boca-juniors.webp"
-     },
-     {
       "club": "Argentinos Juniors",
       "anios": "2010-2011",
       "src": "img/escudos/argentinos-juniors.webp"
+     },
+     {
+      "club": "Boca Juniors",
+      "anios": "2011-2013",
+      "src": "img/escudos/boca-juniors.webp"
      },
      {
       "club": "San Lorenzo",
@@ -5543,7 +5548,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "San Lorenzo",
-      "anios": "2002-2007",
+      "anios": "2002-2006",
       "src": "img/escudos/san-lorenzo.webp"
      },
      {
@@ -6395,7 +6400,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Banfield",
-      "anios": "2010-2015",
+      "anios": "2010-2012",
       "src": "img/escudos/banfield.webp"
      },
      {
@@ -6890,7 +6895,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Independiente",
-      "anios": "2011-2022",
+      "anios": "2011-2020",
       "src": "img/escudos/independiente.webp"
      },
      {
@@ -6924,7 +6929,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Independiente",
-      "anios": "2008-2015",
+      "anios": "2008-2011",
       "src": "img/escudos/independiente.webp"
      },
      {
@@ -7094,7 +7099,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Chacarita Juniors",
-      "anios": "2004-2010",
+      "anios": "2004-2007",
       "src": "img/escudos/chacarita-juniors.webp"
      },
      {
@@ -7502,7 +7507,7 @@ export const CARRERAS = {
      },
      {
       "club": "Boca Juniors",
-      "anios": "2007-2012",
+      "anios": "2007-2010",
       "src": "img/escudos/boca-juniors.webp"
      },
      {
@@ -8639,14 +8644,14 @@ export const CARRERAS = {
       "src": "img/escudos/argentinos-juniors.webp"
      },
      {
-      "club": "San Lorenzo",
-      "anios": "2011-2017",
-      "src": "img/escudos/san-lorenzo.webp"
-     },
-     {
       "club": "Emirates Club",
       "anios": "2012-2013",
       "src": "img/escudos/emirates-club.webp"
+     },
+     {
+      "club": "San Lorenzo",
+      "anios": "2013-2017",
+      "src": "img/escudos/san-lorenzo.webp"
      },
      {
       "club": "Rosario Central",
@@ -9624,7 +9629,7 @@ export const CARRERAS = {
      },
      {
       "club": "LA Galaxy",
-      "anios": "2007-2012",
+      "anios": "2007-2009",
       "src": "img/escudos/la-galaxy.webp"
      },
      {
@@ -9662,14 +9667,14 @@ export const CARRERAS = {
       "src": "img/escudos/real-madrid.webp"
      },
      {
-      "club": "Orlando City",
-      "anios": "2014-2017",
-      "src": "img/escudos/orlando-city.webp"
-     },
-     {
       "club": "São Paulo",
       "anios": "2014",
       "src": "img/escudos/sao-paulo.webp"
+     },
+     {
+      "club": "Orlando City",
+      "anios": "2014-2017",
+      "src": "img/escudos/orlando-city.webp"
      }
     ]
    },
@@ -9750,7 +9755,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Mónaco",
-      "anios": "2015-2018",
+      "anios": "2015-2017",
       "src": "img/escudos/monaco.webp"
      },
      {
@@ -9803,7 +9808,7 @@ export const CARRERAS = {
      },
      {
       "club": "Real Madrid",
-      "anios": "2013-2022",
+      "anios": "2013-2020",
       "src": "img/escudos/real-madrid.webp"
      },
      {
@@ -9855,14 +9860,14 @@ export const CARRERAS = {
     "clubes": 6,
     "esc": [
      {
-      "club": "Dinamo Zagreb",
-      "anios": "2003-2008",
-      "src": "img/escudos/dinamo-zagreb.webp"
-     },
-     {
       "club": "Zrinjski Mostar",
       "anios": "2003-2004",
       "src": "img/escudos/zrinjski-mostar.webp"
+     },
+     {
+      "club": "Dinamo Zagreb",
+      "anios": "2004-2008",
+      "src": "img/escudos/dinamo-zagreb.webp"
      },
      {
       "club": "Tottenham",
@@ -10155,14 +10160,14 @@ export const CARRERAS = {
     "clubes": 5,
     "esc": [
      {
-      "club": "Real Sociedad",
-      "anios": "1999-2004",
-      "src": "img/escudos/real-sociedad.webp"
-     },
-     {
       "club": "Eibar",
       "anios": "2000-2001",
       "src": "img/escudos/eibar.webp"
+     },
+     {
+      "club": "Real Sociedad",
+      "anios": "2001-2004",
+      "src": "img/escudos/real-sociedad.webp"
      },
      {
       "club": "Liverpool",
@@ -10190,13 +10195,18 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Bayern Múnich",
-      "anios": "2007-2014",
+      "anios": "2007-2009",
       "src": "img/escudos/bayern-munich.webp"
      },
      {
       "club": "Bayer Leverkusen",
       "anios": "2009-2010",
       "src": "img/escudos/bayer-leverkusen.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2010-2014",
+      "src": "img/escudos/bayern-munich.webp"
      },
      {
       "club": "Real Madrid",
@@ -10315,14 +10325,14 @@ export const CARRERAS = {
       "src": "img/escudos/genk.webp"
      },
      {
-      "club": "Chelsea",
-      "anios": "2011-2018",
-      "src": "img/escudos/chelsea.webp"
-     },
-     {
       "club": "Atlético de Madrid",
       "anios": "2011-2014",
       "src": "img/escudos/atletico-de-madrid.webp"
+     },
+     {
+      "club": "Chelsea",
+      "anios": "2014-2018",
+      "src": "img/escudos/chelsea.webp"
      },
      {
       "club": "Real Madrid",
@@ -10397,14 +10407,14 @@ export const CARRERAS = {
       "src": "img/escudos/penarol.webp"
      },
      {
-      "club": "Real Madrid",
-      "anios": "2017-2026",
-      "src": "img/escudos/real-madrid.webp"
-     },
-     {
       "club": "Deportivo La Coruña",
       "anios": "2017-2018",
       "src": "img/escudos/deportivo-la-coruna.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2018-2026",
+      "src": "img/escudos/real-madrid.webp"
      }
     ]
    },
@@ -10421,14 +10431,14 @@ export const CARRERAS = {
       "src": "img/escudos/sao-paulo.webp"
      },
      {
-      "club": "Real Madrid",
-      "anios": "2013-2022",
-      "src": "img/escudos/real-madrid.webp"
-     },
-     {
       "club": "Porto",
       "anios": "2014-2015",
       "src": "img/escudos/porto.webp"
+     },
+     {
+      "club": "Real Madrid",
+      "anios": "2015-2022",
+      "src": "img/escudos/real-madrid.webp"
      },
      {
       "club": "Manchester United",
@@ -10653,7 +10663,7 @@ export const CARRERAS = {
      },
      {
       "club": "Chelsea",
-      "anios": "2017-2020",
+      "anios": "2017-2019",
       "src": "img/escudos/chelsea.webp"
      },
      {
@@ -10687,7 +10697,7 @@ export const CARRERAS = {
      },
      {
       "club": "Real Madrid",
-      "anios": "2015-2019",
+      "anios": "2015-2018",
       "src": "img/escudos/real-madrid.webp"
      },
      {
@@ -10711,18 +10721,13 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Mallorca",
-      "anios": "2013-2014",
+      "anios": "2013-2015",
       "src": "img/escudos/mallorca.webp"
      },
      {
       "club": "Real Madrid",
-      "anios": "2014-2023",
+      "anios": "2015-2023",
       "src": "img/escudos/real-madrid.webp"
-     },
-     {
-      "club": "Mallorca",
-      "anios": "2014-2015",
-      "src": "img/escudos/mallorca.webp"
      },
      {
       "club": "PSG",
@@ -10769,7 +10774,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Stuttgart",
-      "anios": "2012-2016",
+      "anios": "2012-2015",
       "src": "img/escudos/stuttgart.webp"
      },
      {
@@ -10798,13 +10803,18 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Bayern Múnich",
-      "anios": "2010-2021",
+      "anios": "2010-2011",
       "src": "img/escudos/bayern-munich.webp"
      },
      {
       "club": "Hoffenheim",
       "anios": "2011",
       "src": "img/escudos/hoffenheim.webp"
+     },
+     {
+      "club": "Bayern Múnich",
+      "anios": "2011-2021",
+      "src": "img/escudos/bayern-munich.webp"
      },
      {
       "club": "Real Madrid",
@@ -10924,7 +10934,7 @@ export const CARRERAS = {
      },
      {
       "club": "Real Madrid",
-      "anios": "2007-2012",
+      "anios": "2007-2011",
       "src": "img/escudos/real-madrid.webp"
      },
      {
@@ -11220,7 +11230,7 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Pumas",
-      "anios": "1976-1982",
+      "anios": "1976-1979",
       "src": "img/escudos/pumas.webp"
      },
      {
@@ -11863,7 +11873,7 @@ export const CARRERAS = {
      },
      {
       "club": "Barcelona",
-      "anios": "2019-2022",
+      "anios": "2019-2021",
       "src": "img/escudos/barcelona.webp"
      },
      {
@@ -11965,7 +11975,7 @@ export const CARRERAS = {
      },
      {
       "club": "New York Red Bulls",
-      "anios": "2010-2014",
+      "anios": "2010-2012",
       "src": "img/escudos/new-york-red-bulls.webp"
      },
      {
@@ -12086,7 +12096,7 @@ export const CARRERAS = {
      },
      {
       "club": "Barcelona",
-      "anios": "2018-2022",
+      "anios": "2018-2021",
       "src": "img/escudos/barcelona.webp"
      },
      {
@@ -12309,13 +12319,18 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Manchester United",
-      "anios": "2004-2008",
+      "anios": "2004-2006",
       "src": "img/escudos/manchester-united.webp"
      },
      {
       "club": "Zaragoza",
       "anios": "2006-2007",
       "src": "img/escudos/zaragoza.webp"
+     },
+     {
+      "club": "Manchester United",
+      "anios": "2007-2008",
+      "src": "img/escudos/manchester-united.webp"
      },
      {
       "club": "Barcelona",
@@ -13186,7 +13201,7 @@ export const CARRERAS = {
      },
      {
       "club": "Atalanta",
-      "anios": "2015-2019",
+      "anios": "2015-2017",
       "src": "img/escudos/atalanta.webp"
      },
      {
@@ -13457,7 +13472,7 @@ export const CARRERAS = {
      },
      {
       "club": "Barcelona",
-      "anios": "2015-2020",
+      "anios": "2015-2018",
       "src": "img/escudos/barcelona.webp"
      },
      {
@@ -13544,13 +13559,18 @@ export const CARRERAS = {
     "esc": [
      {
       "club": "Barcelona",
-      "anios": "2019-2026",
+      "anios": "2019-2023",
       "src": "img/escudos/barcelona.webp"
      },
      {
       "club": "Brighton",
       "anios": "2023-2024",
       "src": "img/escudos/brighton.webp"
+     },
+     {
+      "club": "Barcelona",
+      "anios": "2024-2025",
+      "src": "img/escudos/barcelona.webp"
      },
      {
       "club": "Mónaco",
@@ -13772,7 +13792,7 @@ export const CARRERAS = {
      },
      {
       "club": "Barcelona",
-      "anios": "2017-2019",
+      "anios": "2017-2018",
       "src": "img/escudos/barcelona.webp"
      },
      {

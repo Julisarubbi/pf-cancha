@@ -2,7 +2,7 @@
 // Es una parte de js/falta.js, que se partió el 25/12/2026 (PF: «hacelo el 9 completo»). Importa de la base (js/falta-base.js) y de las
 // partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base.
 
-import { leerCarrera, buscarEscudo, cinco } from './carrera-pegada.js';
+import { leerCarrera, buscarEscudo, cinco, sinLosPrestamos } from './carrera-pegada.js';
 import { BANDERAS_H } from './banderas.js';
 import { guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
@@ -303,7 +303,7 @@ export async function faltaJugador(app, id, jid) {
             return pintar('falta-wiki');
         }
         if (d.ponerWiki !== undefined) {
-            const elegidas = (pegado.filas ?? []).filter((f) => f.va);
+            const elegidas = sinLosPrestamos(pegado.filas ?? []);
             if (!elegidas.length) return;
             cambiar((j) => {
                 for (const x of j.esc) if (x.src?.startsWith('idb:')) borrarFoto(x.src.slice(4)).catch(() => {});

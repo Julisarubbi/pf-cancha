@@ -4,13 +4,16 @@
 // portugués, italiano) porque no lee la página: solo el texto pegado.
 //
 // leerCarrera(texto) → [{ club, desde, hasta, anios, cedido }]: los clubes en orden. Saltea las inferiores, la
-//   selección, los equipos que dirigió y los renglones de totales; une las temporadas seguidas en el mismo club.
+//   selección, los equipos que dirigió y los renglones de totales; une las temporadas seguidas en el mismo club y
+//   parte al club dueño alrededor de cada préstamo (Real Madrid 2014-2017, Bayern 2017-2019, Real Madrid 2019-2020: js/etapas.js).
 // buscarEscudo(club, aprendidos) → { carpeta, nombre, seguro } o null: el escudo de ESCUDOS_PF que mejor le va.
 //   «seguro» es false cuando hay otro parecido (que lo mire PF). `aprendidos` son los que PF ya corrigió a mano.
+// sinLosPrestamos(filas) → las tildadas; el club dueño, de nuevo entero si el préstamo del medio no va.
 // cinco(filas) → los 5 que entran en el tablero, como en las carreras de MapaFut: el primero, el último y los de más
 //   años, sin dejar dos veces el mismo club pegado si se puede evitar.
 
 import { ESCUDOS_PF } from './escudos-pf.js';
+import { separarPrestamos } from './etapas.js';
 
 const AHORA = new Date().getFullYear();
 
@@ -35,7 +38,9 @@ const ANIO = '(1[89]\\d\\d|20\\d\\d)';
 const FIN = '(1[89]\\d\\d|20\\d\\d|\\d{2}(?!\\d)|presente|actualidad|actual|act\\.?|hoy|present|current|atual|presente)?';
 const RANGO = new RegExp(`${ANIO}\\s*(?:[-–—−/]|\\s(?:a|al|to|ate|até)\\s)\\s*${FIN}`, 'i');
 const SUELTO = new RegExp(`(?<![\\d.,])${ANIO}(?![\\d.,])`);
-const CEDIDO = /(→|cedido|cesi[oó]n|pr[eé]stamo|\bloan\b|empr[eé]stimo|prestito|\(c\))/i;
+// La flecha del préstamo, como venga copiada: → ➔ ➡ ⇒, o escrita «->».
+const FLECHA = /[\u2190-\u21ff\u2794-\u27bf]|[-=]+>/g;
+const CEDIDO = /([\u2190-\u21ff\u2794-\u27bf]|[-=]+>|cedido|cesi[oó]n|pr[eé]stamo|\bloan\b|empr[eé]stimo|prestito|\(c\))/i;
 const TITULO_FUERA = /\b(selecci[oó]n|international|internacional|national team|nacional\s*$|sele[cç][aã]o|nazionale|juveniles?|youth|inferiores|formativas?|cantera|base|giovanili|entrenador|t[eé]cnico|managerial|manager|teams managed|equipos dirigidos|dirigidos|clubes dirigidos)\b/i;
 // Un título de la parte de los clubes: solo palabras como estas («Senior career*», «Trayectoria», «Clubes»).
 const DE_TITULO = new Set(('senior career club clubs clubes trayectoria profesional professional equipos equipo carreira carriera '
@@ -73,7 +78,8 @@ function clubDe(resto) {
         .replace(/\[[^\]]*\]/g, ' ')
         .replace(/\((?:[^)]*?(?:cedido|cesi[oó]n|pr[eé]stamo|loan|empr[eé]stimo|prestito)[^)]*?)\)/gi, ' ')
         .replace(/\(\s*\d+\s*\)|\(\s*\)/g, ' ')
-        .replace(/[→*†‡§¤#]/g, ' ')
+        .replace(FLECHA, ' ')
+        .replace(/[*†‡§¤#•·▪■◦‣►▶]/g, ' ')
         .replace(/(?:^|\s)[-–—+]?\d+(?:[.,]\d+)?(?=\s|$)/g, ' ')
         .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, ' ')
         .replace(/\s+/g, ' ')
@@ -137,18 +143,8 @@ export function leerCarrera(texto) {
             }
         }
     }
-    // Sin la selección, y las temporadas seguidas en el mismo club, juntas.
-    const out = [];
-    for (const f of filas) {
-        if (esSeleccion(f.club)) continue;
-        const club = f.club.replace(/\s*\((?:cedido|loan)\)\s*/gi, '').trim();
-        const ultima = out[out.length - 1];
-        if (ultima && clave(ultima.club) === clave(club)) {
-            ultima.desde = Math.min(ultima.desde, f.desde);
-            ultima.hasta = Math.max(ultima.hasta, f.hasta);
-            ultima.cedido = ultima.cedido && f.cedido;
-        } else out.push({ club, desde: f.desde, hasta: f.hasta, cedido: Boolean(f.cedido) });
-    }
+    // Sin la selección; el club dueño, partido alrededor de cada préstamo, y las temporadas seguidas en el mismo club, juntas.
+    const out = separarPrestamos(filas.filter((f) => !esSeleccion(f.club)).map((f) => ({ club: f.club.replace(/\s*\((?:cedido|loan)\)\s*/gi, '').trim(), desde: f.desde, hasta: f.hasta, cedido: Boolean(f.cedido) })));
     return out.map((f) => ({ ...f, anios: textoAnios(f.desde, f.hasta) }));
 }
 export const textoAnios = (desde, hasta) => (desde === hasta ? String(desde) : `${desde}-${hasta}`);
@@ -322,6 +318,23 @@ export function buscarEscudo(club, aprendidos = {}) {
     const exacto = mejor.e.p.every((w) => p.includes(w)) || p.every((w) => mejor.e.p.includes(w));
     const seguro = exacto && mejor.s >= 0.8 && !(otro && otro.s >= mejor.s - 0.05 && clave(otro.e.nombre) !== clave(mejor.e.nombre));
     return { carpeta: mejor.e.carpeta, nombre: mejor.e.nombre, seguro };
+}
+
+// Las filas tildadas (`va`). Si el préstamo del medio quedó sin tildar, las dos etapas en el club dueño vuelven a ser una, con el
+// contrato entero (Real Madrid 2014-2020 y no Real Madrid dos veces seguidas), salvo que se le hayan escrito otros años a mano.
+export function sinLosPrestamos(filas) {
+    const out = [];
+    let antes = -1; // la última tildada
+    filas.forEach((f, i) => {
+        if (!f.va) return;
+        const u = out[out.length - 1], comoVino = (x) => x.anios === textoAnios(x.desde, x.hasta);
+        if (u && i > antes + 1 && clave(u.club) === clave(f.club) && filas.slice(antes + 1, i).every((x) => x.cedido) && comoVino(u) && comoVino(f)) {
+            u.hasta = f.hasta;
+            u.anios = textoAnios(u.desde, u.hasta);
+        } else out.push({ ...f });
+        antes = i;
+    });
+    return out;
 }
 
 // ---------- Los 5 del tablero ----------

@@ -155,6 +155,7 @@ export function htmlWiki(j) {
   <button class="boton gris falta-sumar" data-otra-wiki>Pegar de nuevo</button>
 </div>`;
     const van = pegado.filas.filter((f) => f.va).length;
+    const cuantos = new Set(pegado.filas.map((f) => f.club)).size; // con un préstamo en el medio, el dueño va dos veces
     const filas = pegado.filas.map((f, i) => `<label class="falta-wiki-fila${f.va ? ' va' : ''}">
   <input type="checkbox" data-wiki-va="${i}"${f.va ? ' checked' : ''}${!f.va && van >= M.maxEquipos ? ' disabled' : ''} aria-label="Que vaya ${esc(f.club)}">
   <span class="falta-wiki-escudo${f.escudo ? '' : ' sin'}">${f.escudo ? `<img src="${srcCarpeta(f.escudo.carpeta, f.escudo.nombre)}" alt="">` : '?'}</span>
@@ -162,7 +163,7 @@ export function htmlWiki(j) {
   <input class="falta-anios" type="text" data-wiki-anios="${i}" value="${esc(f.anios)}" aria-label="Años en ${esc(f.club)}" maxlength="14">
 </label>`).join('');
     return `<div class="falta-wiki">
-  <p class="cat-bloque-nota">Encontré ${pegado.filas.length === 1 ? '1 club' : `${pegado.filas.length} clubes`}. Van los tildados (hasta ${M.maxEquipos}): ${van} de ${M.maxEquipos}. Si un escudo no es el que va, cambialo después tocándolo en la lista.</p>
+  <p class="cat-bloque-nota">Encontré ${cuantos === 1 ? '1 club' : `${cuantos} clubes`}. Van los tildados (hasta ${M.maxEquipos}): ${van} de ${M.maxEquipos}. Si un escudo no es el que va, cambialo después tocándolo en la lista.</p>
   <div class="falta-wiki-lista">${filas}</div>
   <div class="falta-sumar-fila">
     <button class="boton falta-sumar" data-poner-wiki${van ? '' : ' disabled'}>${j.esc.length ? `Reemplazar con ${van === 1 ? 'este' : `estos ${van}`}` : `Poner ${van === 1 ? 'este' : `estos ${van}`}`}</button>

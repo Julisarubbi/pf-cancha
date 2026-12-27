@@ -13,6 +13,7 @@
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { separarPrestamos } from '../js/etapas.js';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const mapafut = resolve(process.argv[2] ?? join(raiz, '..', 'MapaFut'));
@@ -149,7 +150,8 @@ function etapas(j) {
         if (ultima && ultima.club === club) ultima.hasta = hasta;
         else out.push({ club, desde, hasta });
     }
-    return out;
+    // El club dueño, partido alrededor de cada préstamo, en el orden en que pasó (js/etapas.js; PF, 27/12/2026).
+    return separarPrestamos(out);
 }
 // Como en las placas de Canva: 5 escudos como mucho. Quedan el primero, el último, el del club (su etapa más
 // larga) y, para completar, donde estuvo más tiempo. Siempre en orden, y sin el mismo escudo dos veces seguidas

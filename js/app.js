@@ -692,6 +692,7 @@ if ('serviceWorker' in navigator) {
     // updateViaCache 'none': sw-archivos.js (la lista y las huellas de la versión) también se pide de nuevo, sin lo que el
     // navegador tuviera guardado de hace unos minutos.
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        if (!reg) return; // un navegador que no deja registrarlo (los de las pruebas, con el service worker bloqueado)
         mirarSiHayVersion = () => {
             if (Date.now() - ultimaMirada < 60000) return; // a lo sumo, una vez por minuto
             ultimaMirada = Date.now();

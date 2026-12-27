@@ -150,7 +150,10 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   «Pegar de Wikipedia» (PF, 19/12/2026; `js/carrera-pegada.js`): se copia de Wikipedia la parte de los clubes (la ficha
   de la derecha o la tabla de su carrera, en cualquier idioma) y salen los clubes en orden, con sus años y el escudo
   de las carpetas que les va. Saltea las inferiores, la selección y lo que dirigió, y junta las temporadas seguidas en
-  el mismo club. Si hay más de 5, quedan tildados el primero, el último y los de más años (como en las carreras de
+  el mismo club. **Los préstamos van en su lugar** (PF, 27/12/2026; `js/etapas.js`): Wikipedia pone el contrato entero (Real Madrid
+  2014-2020) y abajo el préstamo (→ Bayern 2017-2019); acá sale Real Madrid 2014-2017, Bayern 2017-2019, Real Madrid 2019-2020.
+  Se reconoce por los años, no por la flecha: sale igual si PF la pega sin flecha, con otra flecha o con la flecha donde no va. Si
+  el préstamo no se tilda, el dueño vuelve a ser uno solo, con el contrato entero. Si hay más de 5, quedan tildados el primero, el último y los de más años (como en las carreras de
   MapaFut); se destildan y se tildan a mano. Tocando un escudo de la lista, se cambia (si no hay, queda un «?» para
   elegirlo). Lo que PF elige a mano para un club de Wikipedia se recuerda (`pfc:escudos:aprendidos`).
   El marco puede ser Liso, Franjas (horizontales), Bastones (verticales, con su cantidad), Banda (a 45°, en la esquina
@@ -1376,7 +1379,8 @@ python3 scripts/preparar-imagenes.py
 ```
 
 El primero escribe `js/carreras.js`; el segundo achica escudos y estadios a `img/escudos/` e `img/estadios/` y
-vuelve a armar `sw-archivos.js`. De cada carrera se ven 5 escudos como mucho: el primer club, el último, el del
+vuelve a armar `sw-archivos.js`. El club dueño va partido alrededor de cada préstamo (`js/etapas.js`; PF, 27/12/2026). Las que ya
+estaban se corrigieron sin volver a importar, con `node scripts/separar-carreras.mjs`. De cada carrera se ven 5 escudos como mucho: el primer club, el último, el del
 hincha y donde estuvo más tiempo. `scripts/escudos-de-mapafut.txt` lista los clubes que todavía usan el escudo de
 MapaFut, de más a menos usado: son los que conviene sumar a la carpeta de PF. Si un escudo de PF tiene otro nombre
 que el club en MapaFut, se empareja a mano en `A_MANO`, en `scripts/importar-carreras.mjs`. Son 8 clubes: los 6 de
