@@ -24,6 +24,7 @@
 
 import { MAGENTA } from './motor-magenta.js';
 import { enGrupo } from './sombras.js';
+import { HEX, cl } from './comun.js';
 
 // ---------- Las imágenes y las letras ----------
 const imagenes = new Map();
@@ -267,11 +268,9 @@ export function ultimoAterriza(r, marcas = r.aciertos) {
 }
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const av = (t, a, d) => cl((t - a) / d);
 const eo = (p) => 1 - Math.pow(1 - p, 3);
 const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-const HEX = /^#[0-9a-f]{6}$/i;
 const luz = (h) => {
     if (!HEX.test(h ?? '')) return 0;
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

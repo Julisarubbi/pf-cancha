@@ -18,12 +18,8 @@ import { guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.j
 import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
-
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
-const seguir = icono('<path d="M9 6l6 6-6 6"/>');
+import { flecha, seguir } from './iconos.js';
+import { esc, sinTildes } from './comun.js';
 
 const TITULO = 'Versus';
 const ROTULO = 'VERSUS';

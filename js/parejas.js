@@ -23,18 +23,10 @@ import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
+import { icono, flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoFin, iconoSacar } from './iconos.js';
+import { esc, nuevoId } from './comun.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
-const seguir = icono('<path d="M9 6l6 6-6 6"/>');
-const iconoVolver = icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>', 22);
-const iconoFin = icono('<path d="M5 4v16M5 4h11l-2 4 2 4H5"/>', 24, 2.6);
-const iconoOtro = icono('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>', 24, 2.6);
-const iconoBajar = icono('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', 24, 2.6);
-const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/>', 24, 2.6);
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
-const iconoSacar = icono('<path d="M6 6l12 12M18 6L6 18"/>', 18);
 
 const TITULO = '¿Quién es más grande?';
 const ROTULO = '¿QUIÉN ES MÁS GRANDE?';
@@ -59,7 +51,6 @@ const OTROS = pares([
 
 // ---------- Lo guardado ----------
 const CLAVE = 'pfc:parejas:ediciones', CLAVE_USADAS = 'pfc:parejas:usadas', MAX_USADAS = 60;
-const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 export function edicionLimpia(ed) {
     if (!ed || typeof ed.id !== 'string') return null;

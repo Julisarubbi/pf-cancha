@@ -10,6 +10,7 @@
 
 import { MAGENTA } from './motor-magenta.js';
 import { ganadorDe } from './ganador.js';
+import { cl } from './comun.js';
 
 export const ANCHO = 1080, ALTO = 1920;
 const NUMEROS = '"Montserrat Numeros", Montserrat, "Plus Jakarta Sans", sans-serif';
@@ -55,7 +56,6 @@ export const entraVersus = (r) => Math.min(hastaEntra(r), Math.max(0, Number.isF
 export const ganaVersus = (r, marcas = r.aciertos) => ganadorDe(enOrden(marcas), r.meta, { enCurso: !!r.enCurso, espera: GANA });
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 function letra(c, s, x, y, tam, fuente, color, borde) {
     c.font = `900 ${tam}px ${fuente}`;
     c.textAlign = 'center';

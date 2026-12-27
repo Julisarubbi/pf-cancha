@@ -8,10 +8,9 @@
 import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, ajustarDesdeJuego, buscarEnTaller } from './taller.js';
 import { guardarFoto, borrarFoto } from './rondas.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
+import { flecha } from './iconos.js';
+import { esc, sinTildes } from './comun.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 let buscarTaller = '';
 
 // Una gráfica subida (el PNG de Canva o del taller): entera, centrada en un cuadrado de `lado`, transparente afuera.

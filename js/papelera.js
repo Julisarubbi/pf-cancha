@@ -10,12 +10,12 @@
 
 import { rondasEnPapelera, cambiarRonda, borrarRonda, fotoComoImagen } from './rondas.js';
 import { borrarPista, devolverPista, listaDePistas } from './sonidos.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
 export const DIAS_EN_PAPELERA = 30;
 const CLAVE = 'pfc:papelera';
 const DIA = 86400000;
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 
 // ---------- Lo de los formatos (localStorage) ----------
 // tipo → { rotulo(item), recuperar(item) → '' si salió bien o el porqué si no (o una promesa de eso), borrar(item) }

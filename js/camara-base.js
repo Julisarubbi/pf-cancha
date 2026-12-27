@@ -13,13 +13,15 @@ import { archivoDePista, bajarArchivo, soloEnviar } from './sonidos.js';
 import { modoParaSonar } from './limpio.js';
 import { correctorDeColor, enMac } from './color-camara.js';
 import * as SU from './subtitulos.js';
+import { flecha, iconoCuadro } from './iconos.js';
+import { esc } from './comun.js';
+export { flecha, iconoCuadro, esc };
 
 // El estado de la pantalla abierta (null: no hay ninguna). Lo pone y lo saca la pantalla, con ponerEstado; las partes lo leen y
 // le cambian lo de adentro.
 export let s = null;
 export const ponerEstado = (x) => (s = x);
 
-export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const entre = (x, a, b) => Math.max(a, Math.min(b, x));
 export const borrarClave = (clave) => {
     try {
@@ -87,10 +89,8 @@ export function deslizar(el, usar, alSoltar) {
 // que piden los de abajo; se usan recién cuando la pantalla está andando.
 export const pantalla = {};
 
-export const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 export const iconoPlay = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
 const iconoPausa = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg>';
-export const iconoCuadro = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 const rombo = (lleno) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="${lleno ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9z"/></svg>`;
 export const minutos = (t) => {
     const d = Math.round(Math.max(0, t) * 10);

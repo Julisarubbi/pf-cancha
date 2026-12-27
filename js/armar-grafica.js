@@ -22,11 +22,11 @@ import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { ARO, pintarCirculo, pintarPlaca } from './grafica-nombre.js';
 import { achicarGrafica, sumarAMejor, mejorDelMedio, nombreDeGrafica } from './categorias.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
 const PREFIJO = 'escala:', LADO = 1000;
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const claveEntera = (clave) => `entera:${clave}`;
 const nuevaClave = () => `${PREFIJO}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

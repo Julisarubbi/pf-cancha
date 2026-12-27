@@ -19,6 +19,8 @@
 // aparece la cancha; si no está, en el 0) y carteles.
 
 import { MAGENTA } from './motor-magenta.js';
+import { HEX, cl } from './comun.js';
+export { cl };
 
 // ---------- Las fotos y las letras ----------
 const imagenes = new Map();
@@ -45,7 +47,6 @@ export async function prepararFormacion(r) {
 }
 
 // ---------- Los colores (cada club arranca con los suyos y se cambian en «Los colores») ----------
-const HEX = /^#[0-9a-f]{6}$/i;
 const luz = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -155,7 +156,6 @@ export function sitioDe(r, i) {
 }
 
 // ---------- Ayudas ----------
-export const cl = (x) => Math.max(0, Math.min(1, x));
 export const av = (t, a, d) => cl((t - a) / d);
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
 export const atras = (p) => {

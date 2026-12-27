@@ -10,12 +10,14 @@ import { clave as claveClub } from './carrera-pegada.js';
 import { entregar as entregarArchivo } from './compartir.js';
 import { CLAVES_JUNTOS } from './juntos-video.js';
 import { prepararFalta, dibujarFalta, marcoDe, tonosDe, OPACIDAD_MAX, cajaFondo, OPACIDAD_MIN, pintarFondo } from './falta-video.js';
+import { flecha, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoOnda, iconoSi, iconoNo, iconoOjo, iconoSigue, iconoComentario } from './iconos.js';
+import { esc, notaEn } from './comun.js';
+export { flecha, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoOnda, iconoSi, iconoNo, iconoOjo, iconoSigue, iconoComentario, esc, notaEn };
 
 // Lo que una parte le pide a las de más arriba (a otra parte o a la pantalla). Cada archivo anota acá, al cargarse, las funciones suyas
 // que piden los de abajo; se usan recién cuando la pantalla está andando.
 export const pantalla = {};
 
-export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export function leer(clave, porDefecto) {
     try {
         const v = localStorage.getItem(clave);
@@ -44,17 +46,6 @@ export function aprender(club, carpeta, nombre) {
     const k = claveClub(club);
     if (k) guardar(CLAVE_APRENDIDOS, { ...aprendidos(), [k]: [carpeta, nombre] });
 }
-export const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-export const iconoSi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-export const iconoNo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-export const iconoOjo = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-export const iconoSigue = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-export const iconoVolver = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
-export const iconoOtro = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>';
-export const iconoBajar = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-export const iconoCompartir = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
-export const iconoOnda = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>';
-export const iconoComentario = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="3.2"/></svg>';
 export const flechaCarrera = '<svg class="flecha-carrera" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7h25M20 1.5L27 7l-7 5.5" fill="none" stroke="#0b0b0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const MOTOR_FALTA = {
     id: 'falta',
@@ -82,15 +73,6 @@ export const MOTOR_FALTA = {
 export let M = MOTOR_FALTA; // el juego de la pantalla que está abierta
 export const ponerMotor = (x) => (M = x);
 export const srcCarpeta = (carpeta, nombre) => encodeURI(`escudos-pf/${carpeta}/${nombre}.webp`);
-export function notaEn(id) {
-    return (texto, mal) => {
-        const nota = document.getElementById(id);
-        if (!nota) return;
-        nota.hidden = false;
-        nota.classList.toggle('rojo', !!mal);
-        nota.textContent = texto;
-    };
-}
 // Como «Guardar en Archivos» de las rondas: en el celular, el menú de compartir; en la compu, a Descargas (compartir.js).
 export function entregar(archivo, decir, cuantas) {
     entregarArchivo(archivo, decir, { que: cuantas === 1 ? 'la edición' : 'las ediciones', donde: `${M.titulo} › «Recibir edición»` });

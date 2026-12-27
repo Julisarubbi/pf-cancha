@@ -7,8 +7,9 @@
 
 // (Lo que mide el espacio se carga recién al armar el reporte: acá arriba no se trae nada, para escuchar los errores antes que todo.)
 
+import { flecha } from './iconos.js';
+
 const ERRORES = 'pfc:reporte:errores', PASOS = 'pfc:reporte:pasos', MAX_ERRORES = 20, MAX_PASOS = 12, LARGO = 700;
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave) => {
     try {
         const v = JSON.parse(localStorage.getItem(clave));
@@ -112,7 +113,6 @@ async function armarReporte() {
         ...(errores.length ? errores.map((e) => `${hora(e.hora)}  [${e.ruta}]${e.veces > 1 ? ` ×${e.veces}` : ''}  ${e.texto}`) : ['Ninguno anotado.'])
     ].join('\n');
 }
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 export async function pantallaReporte(app) {
     app.onchange = app.oninput = null;
     app.innerHTML = `

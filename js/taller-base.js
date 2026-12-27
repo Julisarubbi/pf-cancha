@@ -4,9 +4,12 @@
 // -ajustar, -editar y -usar) importa de acá y de las partes de más abajo, nunca de una de más arriba: lo que necesita de más arriba lo pide
 // por `pantalla`, el registro. Lo que cambia mientras se usa vive acá, cada cosa con su «poner».
 
-
 // Lo que una parte le pide a las de más arriba (a otra parte o a la pantalla). Cada archivo anota acá, al cargarse, las funciones suyas
 // que piden los de abajo; se usan recién cuando la pantalla está andando.
+import { flecha } from './iconos.js';
+import { esc, sinTildes } from './comun.js';
+export { flecha, esc, sinTildes };
+
 export const pantalla = {};
 
 export const N = 3375;
@@ -24,9 +27,6 @@ export const NOMBRES_TANDAS = 'pfc:taller:nombres-tandas'; // { grupo: nombre }
 export const FORMATO = 'pf-cancha-taller';
 export const VERSION = 1;
 export const MAX_RECIBIR = 300;
-export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-export const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 export function cargarImagen(blob) {
     return new Promise((ok, mal) => {
         const url = URL.createObjectURL(blob);

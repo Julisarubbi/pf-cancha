@@ -4,25 +4,14 @@
 
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { abrirHoja, opcion } from './ajustes.js';
-
-export const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
+import { tamano, notaEn } from './comun.js';
+export { tamano, notaEn };
 
 // El nombre del archivo: solo letras sin tilde, números, espacios y guiones (así no se rompe al guardarlo en ningún
 // lado: con tildes, Chrome lo bajaba como «download»).
 export function nombreDeArchivo(base, siNoHay = 'Archivo') {
     const limpio = String(base ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
     return `${limpio || siNoHay} - PF Cancha.json`;
-}
-
-// Una nota debajo de los botones (`id`): decir(texto, mal).
-export function notaEn(id) {
-    return (texto, mal) => {
-        const nota = document.getElementById(id);
-        if (!nota) return;
-        nota.hidden = false;
-        nota.classList.toggle('rojo', !!mal);
-        nota.textContent = texto;
-    };
 }
 
 // Como «Guardar en Archivos» de las rondas: en el celular, el menú de compartir (WhatsApp, AirDrop, Guardar en

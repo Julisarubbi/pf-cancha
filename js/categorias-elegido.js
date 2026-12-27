@@ -8,6 +8,7 @@ import { RENOMBRADOS, T, seg, entraPrimero } from './motor-magenta.js';
 import * as PI from './piramide-video.js';
 import { CLAVE, TIPOS, s, pantalla } from './categorias-base.js';
 import { propioPorDefecto } from './categorias-fotos.js';
+import { HEX } from './comun.js';
 
 // ---------- Lo elegido en el paso 1: leerlo y guardarlo ----------
 export function leer(clave = CLAVE) {
@@ -42,7 +43,6 @@ export function leer(clave = CLAVE) {
 // «Más grande o más chico» guarda lo suyo aparte, como la grilla: el tipo, la carpeta, la placa, los rivales, el equipo
 // del hincha y los colores elegidos a mano (si no, los de la placa).
 export const CLAVE_ESCALA = 'pfc:escala';
-const HEX = /^#[0-9a-f]{6}$/i;
 export function leerEscala(pedido) {
     let guardadoTodo = null;
     try {

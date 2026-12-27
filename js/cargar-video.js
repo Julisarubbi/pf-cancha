@@ -70,9 +70,9 @@ import { ReproductorSonido } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
 import { cuadrosDeRonda, cuadrosDelArchivo } from './cuadros.js';
+import { flecha } from './iconos.js';
+import { esc, pesoTexto } from './comun.js';
 
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 let fv = null;
 const DESPUES_DE_RESPUESTA = 1.5, ANTES_DE_RESPUESTA = 4, AL_FINAL = 3, MARGEN_AUDIO = 2;
 const CUADRO_V = () => 1 / cuadrosDeRonda(fv); // un cuadro del video: 30 o 60 por segundo (js/cuadros.js)
@@ -83,7 +83,6 @@ const PESADO_V = 1.5e9;
 const botonDe = (cat) => fv?.motor.botones.find((b) => b.cat === cat) ?? fv?.motor.medio?.boton(cat) ?? { color: '#888', texto: '' };
 const iconoPlayV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 const iconoPausaV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 export const tc = (t) => {
     const C = cuadrosDeRonda(fv), f = Math.max(0, Math.round(t * C));
     return `${String(Math.floor(f / (60 * C))).padStart(2, '0')}:${String(Math.floor(f / C) % 60).padStart(2, '0')}:${String(f % C).padStart(2, '0')}`;

@@ -17,8 +17,9 @@ import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { prepararTop, dibujarTop } from './top-video.js';
 import { entregar, notaEn, nombreDeArchivo, preguntar } from './compartir.js';
 import { avisarBorrado } from './papelera.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const leer = (clave, def) => {
     try {
         const v = JSON.parse(localStorage.getItem(clave));
@@ -38,7 +39,6 @@ const CLAVE_CANTIDAD = 'pfc:top:cantidad';
 const CLAVE_RELOJ = 'pfc:top:reloj';
 const CANTIDADES = [5, 7, 10];
 const RELOJES = [0, 60, 90, 120, 180];
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoBajar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 const iconoCompartir = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/></svg>';
 const iconoDeshacer = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';

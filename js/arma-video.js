@@ -20,8 +20,8 @@
 //   { c: true, momento, vuelve? }  comprobar; vuelve: cuándo los que están mal vuelven a «?», si se eligió
 
 import { cl, av, atras, placa, camiseta, marco, tamQueEntra, coloresDe, ordenDe, sitioDe, asoma, brilloEn, brillaCamiseta, brillaPlaca, colorLuz, cancha, marcador, franjaBanco, pistaBanco, cartel, enCancha, enVideo } from './formacion-video.js';
+import { finito } from './comun.js';
 
-const finito = (x) => Number.isFinite(x) && x < 1e8;
 const VERDE = '#12B34B', ROJO = '#E5203A';
 export const PASO = 0.1, GIRA = 0.34; // entre una placa y la otra al comprobar, y lo que tarda en girar
 const MIRA = 1.6; // cuánto quedan en rojo los que están mal, si no se elige

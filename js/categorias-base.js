@@ -8,6 +8,9 @@
 import { placaDe } from './placas.js';
 import { cuadrosDeRonda } from './cuadros.js';
 import { ENCUADRE } from './categorias-video.js';
+import { flecha } from './iconos.js';
+import { esc, pesoTexto } from './comun.js';
+export { flecha, esc, pesoTexto };
 
 // Lo que una parte le pide a las de más arriba (a otra parte o a la pantalla). Cada archivo anota acá, al cargarse, las funciones suyas
 // que piden los de abajo; se usan recién cuando la pantalla está andando.
@@ -36,12 +39,9 @@ export function guardarEncuadre(e) {
 }
 export const MARGEN = 6; // segundos de audio que se guardan antes de la presentación y después de la última respuesta
 export const PESADO = 1.5e9; // desde acá, puede que el navegador no llegue a leerle el audio al video
-export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 export const iconoPlay = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 export const iconoPausa = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 export const seg1 = (s) => `${(Math.round(s * 10) / 10).toLocaleString('es-AR')} s`;
-export const pesoTexto = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 // «UNIVERSITARIO DE VINTO» → «Universitario de Vinto»; las siglas de dos letras quedan en mayúscula: «GV San José»,
 // «Toronto FC». «La» y «El» van como nombre: «Unión La Calera».
 const CHICAS = new Set(['de', 'del', 'y', 'da', 'do', 'das', 'dos']);

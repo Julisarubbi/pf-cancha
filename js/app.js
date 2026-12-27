@@ -47,12 +47,12 @@ import { guardarRonda, comprimirAudio, nombreNuevo, pasarFotosViejas } from './r
 import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
 import { abrirCargarVideo } from './cargar-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
 const NOMBRE_PUESTO = { ARQUERO: 'Arquero', DEFENSOR: 'Defensor', MEDIOCAMPISTA: 'Mediocampista', DELANTERO: 'Delantero' };
-
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Lo que se recuerda en este celular: qué jugadores elegiste por club. Si el navegador no deja guardar, sigue igual.
 function leer(clave, porDefecto) {
@@ -79,8 +79,6 @@ function precargar(club) {
         img.src = j.foto;
     }
 }
-
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 
 // ---------- Inicio ----------
 function inicio() {

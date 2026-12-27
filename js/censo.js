@@ -25,12 +25,9 @@ import { guardarRonda, conEncuadre, comprimirAudio, leerAudioDeArchivo } from '.
 import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
+import { flecha, seguir } from './iconos.js';
+import { esc, sinTildes, nuevoId } from './comun.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
-const seguir = icono('<path d="M9 6l6 6-6 6"/>');
 const CRUZ = '<svg class="censo-cruz" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="24" cy="24" r="20.5" fill="#E8112D"/><path d="M16 16l16 16M32 16L16 32" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></svg>';
 const COLORES = ['#6CB4EE', '#FFB020', '#19E065', '#FF7B86', '#C79BFF', '#FFD23F', '#4DD9C6', '#FF9BD2', '#B8D65A'];
 const colorDe = (i) => COLORES[i % COLORES.length];
@@ -44,7 +41,6 @@ const CLAVE = 'pfc:censo:ediciones';
 const MARCAR = 'pfc:censo:marcar'; // { frena, velocidad }
 const NINGUNO = { id: 'ninguno', nombre: 'De ninguno', src: '', cruz: true };
 const MAX_EQUIPOS = 60, MAX_VOTOS = 1000;
-const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const entero = (v, min, max, si) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.max(min, Math.min(max, Math.round(Number(v)))) : si);
 const srcValido = (s) => typeof s === 'string' && ((s.startsWith('escudos-pf/') && !s.includes('..') && s.length < 300) || /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s));

@@ -37,6 +37,7 @@
 import { MAGENTA } from './motor-magenta.js';
 import { quietoAsi } from './nitidez.js';
 import { aroLimpio, pintarDibujoAro, dibujoDeColores } from './dibujos-aro.js';
+import { HEX, aHex, cl, lerp, finito } from './comun.js';
 
 // ---------- Las imágenes ----------
 const imagenes = new Map();
@@ -79,7 +80,6 @@ const luz = (c) => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
-const aHex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 function placaDeGrafica(src) {
     if (!src) return null;
     if (placasLeidas.has(src)) return placasLeidas.get(src);
@@ -169,7 +169,7 @@ const ENTRA_T = 0.3, QUEDA_T = 0.3, SALE_T = 0.25, GIRO = 1.2; // GIRO: lo que t
 export const SELLO = 0.16, SE_VA = 0.14;
 const MAX_TANDAS = 8;
 
-const finito = (x) => Number.isFinite(x) && x < 1e8; // 1e9: todavía sin marcar (en cargar video)
+// 1e9: todavía sin marcar (en cargar video)
 const primeraRespuesta = (r) => {
     const a = (r.aciertos ?? []).find((x) => x.k === 0);
     return a && finito(a.momento) ? a.momento : Infinity;
@@ -255,13 +255,10 @@ export function eventosDuelos(r) {
 }
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const tramo = (t, a, d) => cl((t - a) / d);
-const lerp = (a, b, q) => a + (b - a) * q;
 const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const sale = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x); // arranca despacio y se va rápido
 const llega = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3)); // entra rápido y frena
-const HEX = /^#[0-9a-f]{6}$/i;
 export const PLACA_NORMAL = { fondo: '#0B0B0B', letra: '#FFFFFF', sombra: '#FFD23F' };
 export const FLECHA_NORMAL = { colores: ['#FFD23F'], dibujo: 'uno', cantidad: 8, sentido: 'baja', borde: '#0A0F0C' };
 export const placaDe = (r) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, HEX.test(r?.placa?.[k] ?? '') ? r.placa[k] : v]));

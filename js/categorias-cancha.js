@@ -12,13 +12,13 @@ import { PALABRAS, placaDe } from './placas.js';
 import { minimoRespuesta } from './categorias-video.js';
 import { htmlIndicador, conMicrofono, elegirMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
 const ANTES = 6000; // ms de audio antes de arrancar
 const COLA = 5000; // ms de audio después de terminar (el video sigue 1,8 s después de la última respuesta)
 const ESPERA = 5200; // se guarda cuando ya entró la cola; hasta ahí se puede deshacer
 
-const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const iconoDeshacer = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>';
 const cuadro = (x) => Math.round(x * 60) / 60;
 

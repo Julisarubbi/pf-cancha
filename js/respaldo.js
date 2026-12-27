@@ -10,6 +10,8 @@
 
 import { leerTodo, reemplazarTodo, fotoComoTexto } from './rondas.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
+import { flecha } from './iconos.js';
+import { esc, aBase64, deBase64, tamano } from './comun.js';
 
 export const FORMATO_RESPALDO = 'pf-cancha-respaldo';
 const VERSION = 1;
@@ -18,9 +20,6 @@ const ULTIMO = 'pfc:respaldo:ultimo'; // cuándo se guardó el último
 const DESDE = 'pfc:respaldo:desde'; // desde cuándo se usa la app en este equipo (para el primer recordatorio)
 const DIAS_RECORDAR = 30;
 const DIA = 86400000;
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
 const enCompu = () => matchMedia('(pointer: fine)').matches;
 const ACA = () => (enCompu() ? 'esta compu' : 'este celular');
 const leerNumero = (clave) => {
@@ -33,17 +32,6 @@ const leerNumero = (clave) => {
 
 // ---------- Bytes ↔ texto ----------
 const VISTAS = { Int16Array, Float32Array, Uint8Array };
-function aBase64(bytes) {
-    let s = '';
-    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
-    return btoa(s);
-}
-function deBase64(texto) {
-    const s = atob(texto);
-    const bytes = new Uint8Array(s.length);
-    for (let k = 0; k < s.length; k++) bytes[k] = s.charCodeAt(k);
-    return bytes;
-}
 // Un audio: sus muestras (Int16Array) van como { bytes, tipo }.
 function audioATexto(a) {
     const sale = {};

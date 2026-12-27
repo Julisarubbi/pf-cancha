@@ -12,6 +12,7 @@
 import { prepararFalta, dibujarTablero, pasosDe, cajaDeFoto, tonosDe, deCarrera, piezas as P } from './falta-video.js';
 import { figuraOculta, placaOculta, selloYReloj } from './quien-video.js';
 import { ritmoDe, cambioA, avanza } from './ritmo.js';
+import { HEX } from './comun.js';
 
 export const prepararPase = (r) => prepararFalta(r);
 
@@ -80,7 +81,6 @@ function escudo(c, t, src, cx, desde, dura) {
 // sombra; abajo, el año en una etiqueta chica con los mismos colores, para que se note sobre cualquier fondo. Los tres
 // colores se eligen en la edición (tonos.flecha, tonos.flechaSombra y tonos.flechaLetra); si no, negro, la sombra de
 // la placa y blanco.
-const HEX = /^#[0-9a-f]{6}$/i;
 export function coloresFlecha(r) {
     const t = r?.tonos ?? {};
     return {

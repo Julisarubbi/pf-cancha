@@ -24,6 +24,7 @@ import { tiempos, cuantosPasan, presentacionQuePasa } from './categorias-video.j
 import { placaDe, luminancia } from './placas.js';
 import { conSuNombre, pintarVolando, EN_EL_MEDIO } from './grafica-nombre.js';
 import { ritmoDe } from './cuadros.js';
+import { HEX } from './comun.js';
 
 export { tiempos, cuantosPasan, presentacionQuePasa };
 export { minimoRespuesta, maximoRespuesta, limitesAparece, apareceDe, limitesPresentacion, inicioVideo } from './categorias-video.js';
@@ -35,7 +36,6 @@ export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
 // cat 0 = MÁS GRANDE (a la derecha), 1 = IGUAL (adentro del círculo), 2 = MÁS CHICO (a la izquierda): siempre lo que
 // dijo el hincha de su equipo, y el rival va debajo de esa palabra. En selecciones, MÁS CHICA.
 export const palabrasDe = (r) => (r.palabras?.length === 3 ? r.palabras : ['MÁS GRANDE', 'IGUAL', r.tipo === 'selecciones' ? 'MÁS CHICA' : 'MÁS CHICO']);
-const HEX = /^#[0-9a-f]{6}$/i;
 // Los de la bandera que piden otra cosa que la regla de abajo.
 const TONOS = {
     Bolivia: { barra: '#007A33', circulo: '#F4E400' },

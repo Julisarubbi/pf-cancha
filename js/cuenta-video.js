@@ -24,6 +24,7 @@
 import { MAGENTA } from './motor-magenta.js';
 import { quietoAsi } from './nitidez.js';
 import { pintarDibujoAro, aroLimpio } from './dibujos-aro.js';
+import { HEX, cl, finito } from './comun.js';
 
 export const FILAS = [5, 4, 3, 2, 1]; // de abajo a arriba
 export const PUESTOS = 15;
@@ -42,7 +43,6 @@ export const lugar = (k) => {
 // Cómo es el círculo de un lugar: { tipo: 'dibujo', aro } (los colores con su dibujo, como el aro del taller: js/dibujos-aro.js),
 // { tipo: 'imagen', src } (una bandera redonda de la app), { tipo: 'escudo', src } (el escudo sobre una bola blanca) o { tipo: 'foto', foto }
 // (una imagen de PF, ya en círculo; con `logo`, una suelta y sin fondo, que va entera sobre una bola blanca). `color`: el del aro de las respuestas que no traen el suyo.
-const HEX = /^#[0-9a-f]{6}$/i;
 const DE_LA_APP = /^(escudos-pf|banderas)\/[^?#]+\.webp$/;
 export const esDeLaApp = (src) => DE_LA_APP.test(src ?? '');
 export const BOLA_NORMAL = { tipo: 'dibujo', aro: { colores: ['#E9B62B'], dibujo: 'uno' }, color: '#D9A21B' };
@@ -332,7 +332,7 @@ export const PRIMERA = 0.3; // lo menos entre que está todo puesto y la primera
 export const ENTRE = 0.3; // y entre una respuesta y la siguiente
 const SIGUE = 1.1; // sin marcarla, la fila que sigue se enciende esto después de completar la anterior
 export const AL_FINAL = 2.4;
-const finito = (x) => Number.isFinite(x) && x < 1e8; // 1e9: todavía sin marcar (en cargar video)
+// 1e9: todavía sin marcar (en cargar video)
 const marcadas = (r, marcas = r.aciertos) => (marcas ?? []).filter((a) => a.k >= 0 && a.k < PUESTOS && finito(a.momento)).sort((a, b) => a.momento - b.momento);
 // { cuenta: cuándo dice cada número, salen: cuándo se van, de: cuándo se enciende cada fila, hecha: cuándo se completó, A: las respuestas
 // en orden }. Lo que todavía no pasó, Infinity.
@@ -373,7 +373,6 @@ export function eventosCuenta(r) {
 }
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const tramo = (t, a, d) => (t >= a ? cl((t - a) / d) : 0); // con a = Infinity, 0
 const frena = (q) => 1 - (1 - q) ** 3;
 const suave = (q) => q * q * (3 - 2 * q);

@@ -19,13 +19,13 @@
 
 import { cargarFuente, MAGENTA, ANCHO, ALTO, T, seg, CX, GRANDE, FUERA_D, FUERA_I, tramo, suave, xPresentacion, entraPrimero } from './motor-magenta.js';
 import { ritmoDe, ritmoQueEntra } from './cuadros.js';
+import { HEX, lerp, finito } from './comun.js';
 
 // La coma de los medios puntos sale de la de los títulos (la de los números trae solo los dígitos).
 const NUMEROS = '"Montserrat Numeros", "Montserrat Titulos", Montserrat, "Plus Jakarta Sans", sans-serif';
 const TITULOS = '"Montserrat Titulos", Montserrat, "Plus Jakarta Sans", sans-serif';
 const PLACAS = '"Alfa Slab One", Rockwell, Georgia, serif';
 export const PLACA_NORMAL = { fondo: '#22336F', letra: '#FFFFFF' };
-const HEX = /^#[0-9a-f]{6}$/i;
 export const placaDe = (r) => Object.fromEntries(Object.entries(PLACA_NORMAL).map(([k, v]) => [k, [r?.tonos?.[k], r?.placa?.[k], v].find((x) => HEX.test(x ?? ''))]));
 
 // ---------- Las notas ----------
@@ -139,7 +139,7 @@ export const ENTRE = QUEDA_MIN + DEJA + CRUZA + ELIGE_MIN; // entre una nota y l
 const ESPERA = 1; // sin elegir, el primero llega al centro 1 s antes de su nota
 const ORDENA = 0.8, ANTES_DE_ORDENAR = 0.6, MAS_CON_PROMEDIO = 0.4;
 export const AL_FINAL = 2.2; // lo que queda la grilla final
-const finito = (x) => Number.isFinite(x) && x < 1e8; // 1e9: todavía sin marcar (en cargar video)
+// 1e9: todavía sin marcar (en cargar video)
 
 // Quiénes pasan en la presentación (no el primero: entra al final y se queda).
 export const puedenPasar = (r) => (r.jugadores ?? []).slice(1).map((j) => j.id);
@@ -257,7 +257,6 @@ export function eventosCalificar(r) {
 }
 
 // ---------- El dibujo ----------
-const lerp = (a, b, q) => a + (b - a) * q;
 const Y = ZONA.cy;
 // El número entra con un saltito: de chico a apenas más grande, y se asienta.
 const salto = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : x < 0.35 ? lerp(0.4, 1.12, x / 0.35) : 1 + 0.12 * Math.cos(((x - 0.35) / 0.65) * Math.PI / 2) ** 2);

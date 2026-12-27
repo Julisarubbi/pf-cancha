@@ -20,6 +20,7 @@
 
 import { MAGENTA } from './motor-magenta.js';
 import { quietoAsi } from './nitidez.js';
+import { cl, finito } from './comun.js';
 
 export const TEXTO = '¿Quién es más grande?';
 export const TITULOS = [['chico', 'Grande y después chico'], ['grande', 'Siempre grande'], ['sale', 'Se va a los 2 segundos'], ['no', 'Sin título']];
@@ -115,7 +116,7 @@ export const PRIMERA = 0.8; // lo menos entre que está todo puesto y la primera
 export const ENTRE = 0.5; // y entre una respuesta y la siguiente
 const REPASO = { cada: 0.07, dura: 0.45 };
 export const AL_FINAL = 2.4;
-const finito = (x) => Number.isFinite(x) && x < 1e8; // 1e9: todavía sin marcar (en cargar video)
+// 1e9: todavía sin marcar (en cargar video)
 const cuantas = (r) => (r.parejas ?? []).length;
 const marcadas = (r, marcas = r.aciertos) => (marcas ?? []).filter((a) => a.k >= 0 && a.k < cuantas(r) && finito(a.momento)).sort((a, b) => a.momento - b.momento);
 // Cuándo se enciende cada una y cuándo la contestan: [{ k, de, m, a }], en el orden en que se contestaron. Mientras se juega o se marca,
@@ -189,7 +190,6 @@ export function reparto(n) {
 }
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const tramo = (t, a, d) => cl((t - a) / d);
 const frena = (q) => 1 - (1 - q) ** 3;
 const rebote = (q) => 1 + 2.9 * (q - 1) ** 3 + 1.9 * (q - 1) ** 2;

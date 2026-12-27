@@ -25,10 +25,10 @@ import { tocar } from './rondas-tocar.js';
 import { pintarPresentacion, ponerCampo } from './rondas-presentacion.js';
 import { vestirRonda, moverPresentacion, pintarModo } from './rondas-led.js';
 import { pintarSalida } from './rondas-video.js';
+import { iconoCuadro } from './iconos.js';
 
 const iconoDeshacer = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L4 8l4 4"/><path d="M4 8h10a6 6 0 0 1 0 12H8"/></svg>';
 const iconoInicio = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3" height="14" rx="1" fill="currentColor"/><path d="M20 5v14L9 12z" fill="currentColor"/></svg>';
-const iconoCuadro = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 
 // «Se borró la ronda de Hincha 3 · Deshacer» (o «Se borraron 4 rondas»): las saca de la papelera.
 function avisoDeRondas(app, van) {

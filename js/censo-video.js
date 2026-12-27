@@ -21,6 +21,7 @@
 
 import { MAGENTA } from './motor-magenta.js';
 import { ganadorDe } from './ganador.js';
+import { cl, lerp } from './comun.js';
 
 export const ANCHO = 1080, ALTO = 1920;
 const LETRA = '"Montserrat Numeros", Montserrat, "Plus Jakarta Sans", sans-serif';
@@ -161,9 +162,7 @@ export function votosCenso(r) {
 }
 
 // ---------- El dibujo ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const tramo = (t, a, d) => cl((t - a) / d);
-const lerp = (a, b, q) => a + (b - a) * q;
 const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const BORDE = 46, ARRIBA = 1235; // el margen de los costados de la plantilla de portada y el centro de la primera fila
 const BORDE_LETRA = 0.21; // el borde negro de los números, en partes de su tamaño (la mitad queda por fuera)

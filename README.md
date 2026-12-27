@@ -1516,6 +1516,14 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   video, con su portada del inicio (`htmlSinEdiciones`, en `js/sin-ediciones.js`; en los juegos de ediciones la portada la dice
   el motor, `M.portada`). Los rótulos chicos de las pantallas de juego (de 8 a 10 px, en botones que están al límite de su
   lugar) quedaron como estaban: agrandarlos pide probarlos en un celular de verdad. La prueba: `pruebas/tmp/v22/diseno.mjs`.
+- **Lo repetido, una sola vez** (PF, 27/12/2026). Los ayudantes que estaban copiados letra por letra en muchos archivos
+  quedaron una vez: los íconos en `js/iconos.js` (`icono`, `flecha`, `seguir`, `iconoVolver`…) y los de uso general en
+  `js/comun.js` (`esc`, `sinTildes`, `nuevoId`, `aHex`, `aBase64`, `tamano`, `lerp`, `bezier`…). Salieron 196 definiciones
+  de 49 archivos. Se movió solo lo que era idéntico (o daba el mismo texto); lo que se llama igual pero hace otra cosa quedó
+  donde estaba. **Lo que se repite entre los motores de los formatos (`placa`, `reloj`, `entradaDeFila`… en cada `*-video.js`)
+  queda repetido a propósito**: un formato es un formato, y cada motor trae lo suyo completo. Un ayudante nuevo de uso general
+  va a `js/comun.js`; un ícono, a `js/iconos.js`. `pruebas/tmp/v22/repetido.mjs` lista lo que está repetido y
+  `pruebas/tmp/v22/juntar.mjs` es el que lo movió.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,

@@ -13,9 +13,9 @@
 import { TRANSFERENCIAS } from './transferencias.js';
 import { CLUBES } from './inicio.js';
 import { edicionDeClub } from './falta.js';
+import { flecha } from './iconos.js';
+import { esc } from './comun.js';
 
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const flecha = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const flechita = '<svg class="pase-flechita" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h10M8 1.5L12 5 8 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const leer = (clave, def) => {
     try {

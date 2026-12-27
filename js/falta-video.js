@@ -19,29 +19,13 @@
 import { cargarImagen } from './limpio.js';
 import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
 import { seMuestra, SELLOS } from './respuestas.js';
+import { HEX, bezier } from './comun.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
 const TX = 10, TY = 10, TW = 674, TH = 370; // el tablero, adentro del marco
 
 // ---------- Las curvas de las animaciones (como ease-out de CSS) ----------
-function bezier(x1, y1, x2, y2) {
-    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
-    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
-    const fx = (t) => ((ax * t + bx) * t + cx) * t;
-    const fy = (t) => ((ay * t + by) * t + cy) * t;
-    return (x) => {
-        if (x <= 0) return 0;
-        if (x >= 1) return 1;
-        let t = x;
-        for (let i = 0; i < 8; i++) {
-            const d = (3 * ax * t + 2 * bx) * t + cx;
-            if (Math.abs(d) < 1e-6) break;
-            t -= (fx(t) - x) / d;
-        }
-        return fy(Math.min(1, Math.max(0, t)));
-    };
-}
 const easeOut = bezier(0, 0, 0.58, 1);
 // El escudo que faltaba entra con un rebotito (se pasa un poco y vuelve).
 const rebote = (x) => {
@@ -57,7 +41,6 @@ const rebote = (x) => {
 // COMENTARIOS»). La letra de la placa, la elegida (tonos.placaLetra: PF, 22/12/2026) o, si no, oscura o blanca según el
 // color de la placa.
 export const TONOS = { marco: '#75AADB', placa: '#75AADB', sombra: '#FFFFFF' };
-const HEX = /^#[0-9a-f]{6}$/i;
 export const tonosDe = (r) => Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, HEX.test(r?.tonos?.[k] ?? '') ? r.tonos[k].toUpperCase() : v]));
 export function letraSobre(hex) {
     const n = parseInt(hex.slice(1), 16), [R, G, B] = [n >> 16, (n >> 8) & 255, n & 255];

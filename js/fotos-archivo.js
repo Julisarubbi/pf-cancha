@@ -7,6 +7,7 @@
 // forma de una foto (un nombre, imágenes data:image/… y si es solo el nombre).
 
 import { aroLimpio } from './dibujos-aro.js';
+import { HEX } from './comun.js';
 
 export const FORMATO_FOTOS = 'pf-cancha-fotos';
 const VERSION = 1;
@@ -23,7 +24,6 @@ const IMAGEN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const CAMPOS = ['foto', 'foto2', 'foto3', 'foto4', 'foto5'];
 const MAX = 500;
 // «Mejor o peor» (js/grafica-nombre.js): los colores de la placa con el nombre y el aro.
-const HEX = /^#[0-9a-f]{6}$/i;
 const placaBien = (p) => (p && ['fondo', 'letra', 'sombra'].every((k) => HEX.test(p[k] ?? '')) ? { placa: { fondo: p.fondo, letra: p.letra, sombra: p.sombra } } : {});
 const aroBien = (a) => (aroLimpio(a) ? { aro: aroLimpio(a) } : {});
 

@@ -12,6 +12,7 @@
 // Su audio: { id, frecuencia, desde, muestras (Int16Array) }, con `desde` el segundo de la pista en que empieza.
 
 import { aacDeMp4 } from './audio-mp4.js';
+import { aBase64, deBase64 } from './comun.js';
 
 const BASE = 'pf-cancha';
 const VERSION = 2; // 2: suma «fotos»
@@ -435,20 +436,6 @@ export function ponerEnLaBase({ rondas = [], audios = [], fotos = [], sacarFotos
         for (const x of fotos) tx.objectStore(FOTOS).put({ ...x, foto: imagenDe(x.foto) });
         for (const clave of sacarFotos) tx.objectStore(FOTOS).delete(clave);
     });
-}
-
-// ---------- Guardar en Archivos y volver a abrirla ----------
-// Un solo archivo .json con todo, el audio incluido, por si se cambia de celular o el navegador vacía lo guardado.
-function aBase64(bytes) {
-    let s = '';
-    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
-    return btoa(s);
-}
-function deBase64(texto) {
-    const s = atob(texto);
-    const bytes = new Uint8Array(s.length);
-    for (let k = 0; k < s.length; k++) bytes[k] = s.charCodeAt(k);
-    return bytes;
 }
 
 export function archivoDeRonda(ronda, audio, nombre) {

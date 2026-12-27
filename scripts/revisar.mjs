@@ -112,6 +112,19 @@ ok('la base sigue siendo «pf-cancha», con sus almacenes rondas, audios y fotos
 // Sin servidores: la app no le pide nada a otro sitio.
 const afueraDeCasa = propios.flatMap((p) => [...leer(p).matchAll(/\b(?:fetch|import)\s*\(\s*(['"`])(https?:\/\/[^'"`]+)\1/g)].map((m) => `${p}: ${m[2]}`));
 ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCasa);
+// Lo repetido, una sola vez (PF, 27/12/2026): lo que está en js/comun.js y js/iconos.js no vuelve a copiarse en otro archivo.
+{
+    const comunes = new Map();
+    for (const m of ['js/comun.js', 'js/iconos.js'])
+        for (const l of leer(m).split('\n')) if (/^export const [\w$]+ = .+;$/.test(l)) comunes.set(l.slice(7), m);
+    const copias = [];
+    for (const f of readdirSync(join(RAIZ, 'js')).filter((n) => n.endsWith('.js') && n !== 'comun.js' && n !== 'iconos.js'))
+        for (const l of leer(`js/${f}`).split('\n')) {
+            const sola = l.replace(/^export /, '');
+            if (comunes.has(sola)) copias.push(`js/${f}: ${sola.slice(0, 40)}… ya está en ${comunes.get(sola)}`);
+        }
+    ok(`lo que está en js/comun.js y js/iconos.js (${comunes.size} de un renglón) no está copiado en otro archivo`, comunes.size >= 20 && copias.length === 0, copias);
+}
 // Los commits van sin firma de Claude (los de esta subida: del último commit de antes hasta este).
 try {
     const DESDE = process.env.DESDE ?? '', rango = /^[0-9a-f]{7,40}$/.test(DESDE) && !/^0+$/.test(DESDE) ? [`${DESDE}..HEAD`] : ['-1'];

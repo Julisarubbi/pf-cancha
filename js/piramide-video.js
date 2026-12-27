@@ -17,6 +17,7 @@
 // cat 0 = SÍ, 1 = NO (en los de arriba, la marca es cuándo aparece). propio: { nombre, src }, el jugador.
 
 import { MAGENTA, ANCHO, ALTO, seg, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves } from './motor-magenta.js';
+import { HEX } from './comun.js';
 
 export const VISTA = { ancho: ANCHO, alto: 900 };
 export const SALIDA = { ancho: ANCHO * 2, alto: ALTO * 2 };
@@ -25,7 +26,6 @@ const OSCURO = '#0E1511';
 // Los colores (PF los cambia en el paso 1 o en la ronda, en Ajustes): el del SÍ, el del NO y el de los escalones sin
 // contestar. Se guardan en r.tonos; lo que falte o no sea un color, el de siempre.
 export const TONOS = { si: '#19E065', no: '#FF4757', base: '#0E1511' };
-const HEX = /^#[0-9a-f]{6}$/i;
 export const tonosDe = (r) => Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, HEX.test(r?.tonos?.[k] ?? '') ? r.tonos[k].toUpperCase() : v]));
 export const coloresDe = (r) => {
     const t = tonosDe(r);

@@ -22,6 +22,7 @@
 import { prepararFalta, dibujarTablero, pasosDe, estiloDe, deCarrera, tonosDe, letraSobre, piezas as P } from './falta-video.js';
 import { MAGENTA } from './motor-magenta.js';
 import { seMuestra, SELLOS } from './respuestas.js';
+import { HEX, cl } from './comun.js';
 
 // ---------- Las fotos (en su propia memoria: son fotos comunes, sin recortar) ----------
 const fotos = new Map();
@@ -118,7 +119,6 @@ export function dibujarRecorte(c, im, cuadro, x, y, w, h) {
 }
 
 // ---------- Los colores ----------
-const HEX = /^#[0-9a-f]{6}$/i;
 // Los colores del club, sacados del escudo (PF, 20/12/2026: «cuando acertó, si es River, tiene que ser rojo; si es
 // Atlético de Madrid, blanco y rojo»): el primero, el tono vivo más presente; el segundo, otro tono vivo bien distinto
 // (a 60° o más) o el blanco o el negro, el que más pese de los tres.
@@ -218,7 +218,6 @@ export function coloresJuntos(r, cc) {
 }
 
 // ---------- Ayudas ----------
-const cl = (x) => Math.max(0, Math.min(1, x));
 const av = (t, a, d) => cl((t - a) / d);
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
 const atras = (p) => {

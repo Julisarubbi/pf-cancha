@@ -26,17 +26,9 @@ import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
+import { icono, flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoFin } from './iconos.js';
+import { esc, sinTildes, nuevoId, HEX } from './comun.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>');
-const seguir = icono('<path d="M9 6l6 6-6 6"/>');
-const iconoVolver = icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>', 22);
-const iconoFin = icono('<path d="M5 4v16M5 4h11l-2 4 2 4H5"/>', 24, 2.6);
-const iconoOtro = icono('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>', 24, 2.6);
-const iconoBajar = icono('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', 24, 2.6);
-const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/>', 24, 2.6);
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 const iconoPlay = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
@@ -48,10 +40,8 @@ const BAJADA = 'Una pirámide de 15 círculos: 5 abajo y 1 arriba. Cada fila tie
 
 // ---------- Lo guardado ----------
 const CLAVE = 'pfc:cuenta:ediciones';
-const HEX = /^#[0-9a-f]{6}$/i;
 const claveFoto = (ed, j) => `cuenta:${ed}:${j}`;
 const prefijoFotos = (ed) => `cuenta:${ed}:`;
-const nuevoId = (letra) => `${letra}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const MAX_CONSIGNA = 90;
 // El círculo, como se guarda en la edición: el del motor (bolaLimpia) sin la imagen propia, que va al almacén de fotos, y con `de`: el

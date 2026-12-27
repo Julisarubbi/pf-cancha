@@ -18,9 +18,10 @@ import { sonar, deshacerSonido, empezarPista, anotarResultado, pistaActual, arch
 import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezarRondaMicrofono, terminarRondaMicrofono, audioEntre, ADELANTO } from './limpio.js';
 import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { abrirCargarVideo } from './cargar-video.js';
+import { flecha } from './iconos.js';
+import { sinTildes } from './comun.js';
 
 const icono = (d, n = 24, g = 2.6) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const flecha = icono('<path d="M19 12H5M11 6l-6 6 6 6"/>', 20, 2.4);
 const iconoVolver = icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>', 20, 2.4);
 const iconoFin = icono('<path d="M5 4v16M5 4h11l-2 4 2 4H5"/>', 20);
 const iconoSi = icono('<path d="M4 12.5l5.5 5.5L20 6.5"/>', 22, 3);
@@ -28,7 +29,6 @@ const iconoOtro = icono('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>');
 const iconoBajar = icono('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>');
 const iconoCompartir = icono('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12"/>');
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22, 2.4);
-const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const MAX_OTROS = 12;
 
 // ---------- Lo que comparten la cancha y cargar video ----------
