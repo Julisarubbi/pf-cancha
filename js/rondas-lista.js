@@ -18,7 +18,7 @@ export async function pantallaRondas(app) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Rondas guardadas</h1>
+  <h1 class="titulo">Rondas guardadas</h1>
   <p class="bajada">Cada hincha queda acá, con su audio. Abrilo, marcá cada respuesta y armá el video.</p>
   ${cajaEspacio}
   <div class="lista lista-pistas lista-rondas" id="rondas-lista"><p class="nota">Buscando…</p></div>

@@ -22,6 +22,7 @@ import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezar
 import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { htmlSinEdiciones } from './sin-ediciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icono = (d, n = 20, g = 2.4) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -170,7 +171,7 @@ function pantallaEdiciones(app) {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${TITULO}</h1>
   <p class="bajada">${esc(BAJADA)}</p>
-  <div class="formacion-lista">${tarjetas || '<p class="cat-bloque-nota">Todavía no armaste ninguna edición.</p>'}</div>
+  <div class="formacion-lista">${tarjetas || htmlSinEdiciones('parejas')}</div>
   <button class="boton pyq-nueva" data-nueva>+ Nueva edición</button>
 </section>`;
     app.onchange = app.oninput = null;

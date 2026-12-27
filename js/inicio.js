@@ -131,7 +131,24 @@ const GRUPOS = [
 // La portada de un juego en el menú (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho
 // texto»): una miniatura del juego, de img/portadas/ (las arma scripts/armar-portadas.mjs con el dibujo de cada juego).
 const portada = (nombre) => `<img class="juego-portada" src="img/portadas/${nombre}.webp" alt="" width="720" height="360" loading="lazy" decoding="async">`;
-const htmlEtiquetas = (lista) => `<span class="etiquetas">${lista.map(([t, fondo, letra]) => `<span style="background:${fondo}${letra ? `;color:${letra}` : ''}">${esc(t)}</span>`).join('')}</span>`;
+// La letra de una etiqueta, si no se dice: blanca u oscura, la que más se distinga de su fondo (PF, 27/12/2026: CHICO, LEYENDA y
+// CRACK tenían letra oscura sobre verde y azul oscuros). Un fondo casi negro lleva además un borde, para que no se pierda en la tarjeta.
+const DE_VARIABLE = { 'var(--queda)': '#19e065', 'var(--va)': '#ff4757' }, OSCURA = '#0a0f0c', CLARA = '#ffffff';
+const luz = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+export function letraDeEtiqueta(fondo) {
+    const hex = DE_VARIABLE[fondo] ?? fondo;
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return { letra: OSCURA, borde: false };
+    const l = luz(hex);
+    return { letra: contraste(l, luz(CLARA)) > contraste(l, luz(OSCURA)) ? CLARA : OSCURA, borde: l < 0.03 };
+}
+const htmlEtiquetas = (lista) => `<span class="etiquetas">${lista.map(([t, fondo, letra]) => {
+    const suya = letraDeEtiqueta(fondo);
+    return `<span${suya.borde ? ' class="con-borde"' : ''} style="background:${fondo};color:${letra ?? suya.letra}">${esc(t)}</span>`;
+}).join('')}</span>`;
 // Las tarjetas del menú: la portada, el título y las etiquetas, sin la descripción.
 const tarjeta = (href, imagen, titulo, etiquetas) => `<a class="juego-tarjeta con-portada" href="${href}">
   ${portada(imagen)}

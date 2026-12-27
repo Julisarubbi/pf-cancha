@@ -248,7 +248,7 @@ export function pintarJugador(app, ed, j, imgs, de) {
     app.innerHTML = `
 <section class="pagina falta-pagina falta-jugador-pagina">
   <div class="arriba"><a class="volver" href="${M.ruta}/${encodeURIComponent(ed.id)}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${esc(M.pregunta)}</p></div>
-  <h1 class="titulo" style="margin-top: 14px">${esc(nombreDe(j) || (M.pareja ? 'Pareja nueva' : 'Jugador nuevo'))}</h1>
+  <h1 class="titulo">${esc(nombreDe(j) || (M.pareja ? 'Pareja nueva' : 'Jugador nuevo'))}</h1>
   <div class="falta-jugador-cuerpo">
   <aside class="falta-vista-caja">
     <div class="filtros falta-vista-modo"><span>Así va quedando</span><button class="chip${vistaAcerto ? '' : ' activo'}" data-vista="antes">Antes</button><button class="chip${vistaAcerto ? ' activo' : ''}" data-vista="acerto">Con ACERTÓ</button></div>

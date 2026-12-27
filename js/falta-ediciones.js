@@ -44,6 +44,7 @@ export function edicionDeClub(origen, nombre, pases) {
 const MOTOR_QUIEN = {
     id: 'quien',
     ruta: '#/quien',
+    portada: 'quien',
     titulo: '¿Quién es? Por su carrera',
     pregunta: '¿QUIÉN ES?',
     bajada: 'La carrera de un jugador, escudo por escudo, con su silueta: el hincha dice quién es. Con ACERTÓ aparece la foto y el nombre. Cada edición tiene su fondo, sus colores y sus jugadores.',
@@ -66,6 +67,7 @@ const MOTOR_QUIEN = {
 const MOTOR_PASE = {
     id: 'pase',
     ruta: '#/pase',
+    portada: 'pase',
     titulo: 'Adivinar la transferencia',
     pregunta: 'ADIVINAR LA TRANSFERENCIA',
     bajada: 'Un pase: de qué club salió, a cuál fue y cuánto se pagó (o «LIBRE»), con la silueta del jugador. El hincha dice quién es; con ACERTÓ aparece la foto y el nombre.',
@@ -94,6 +96,7 @@ const nombre2De = (j) => String(j.nombre2 ?? '').trim();
 const MOTOR_JUNTOS = {
     id: 'juntos',
     ruta: '#/juntos',
+    portada: 'juntos',
     titulo: '¿Dónde jugaron juntos?',
     pregunta: '¿DÓNDE JUGARON JUNTOS?',
     bajada: 'Dos jugadores en dos figuritas: el hincha dice en qué club jugaron juntos. Con ACERTÓ, el escudo con «?» gira y aparece el del club. Cada edición tiene su fondo, sus colores y sus parejas; el video sale sin fondo, para ponerlo encima de la grabación.',

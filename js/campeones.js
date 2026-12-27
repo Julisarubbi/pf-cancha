@@ -60,7 +60,7 @@ export function campeonesInicio(app) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <h1 class="titulo" style="margin-top: 14px">${esc(CAMPEONES.titulo)}</h1>
+  <h1 class="titulo">${esc(CAMPEONES.titulo)}</h1>
   <p class="bajada">El hincha nombra a los últimos 7 campeones de Primera. Los casilleros muestran el torneo y el año, con el campeón tapado: cuando acierta, tocás ese casillero y se destapa. Si tocaste mal, tocalo de nuevo. Se juega con el celular acostado.</p>
   <p class="nivel-desc" style="margin-top: 16px">${esc(CAMPEONES.fechas)}</p>
   <div class="lista lista-campeones">${filas}</div>

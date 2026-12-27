@@ -1498,6 +1498,15 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   con reglas de pantalla ancha adentro (PF: «que también se adapten al formato del iPad»). Ahora lo que es del diseño se pide
   solo por el ancho; `pointer` queda para lo que de verdad depende del mouse o del dedo (las teclas a la vista, arrastrar,
   compartir o bajar). El iPad grande parado (1024 de ancho) usa el diseño ancho, justo en su ancho mínimo.
+- **El diseño, parejo** (PF, 27/12/2026). **Las etiquetas** de las tarjetas de juegos (`htmlEtiquetas`, en `js/inicio.js`) llevan la
+  letra que más se distingue de su fondo, blanca u oscura (`letraDeEtiqueta`: antes CHICO, LEYENDA y CRACK tenían letra oscura
+  sobre verde y azul oscuros), salvo que la etiqueta diga la suya; una casi negra lleva borde; son de 11 px o más y no se parten
+  en dos renglones. **El título** de cada pantalla queda a la misma altura debajo de la fila de arriba (`.arriba + .titulo`, en
+  `css/app.css`: 14 px; con rótulo arriba, 41): antes lo decía cada pantalla con un estilo escrito a mano, y en unas quedaba
+  pegado y en otras no. Un título nuevo no lleva `style`. **Una lista de ediciones vacía** muestra cómo queda el juego en el
+  video, con su portada del inicio (`htmlSinEdiciones`, en `js/sin-ediciones.js`; en los juegos de ediciones la portada la dice
+  el motor, `M.portada`). Los rótulos chicos de las pantallas de juego (de 8 a 10 px, en botones que están al límite de su
+  lugar) quedaron como estaban: agrandarlos pide probarlos en un celular de verdad. La prueba: `pruebas/tmp/v22/diseno.mjs`.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,

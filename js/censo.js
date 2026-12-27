@@ -24,6 +24,7 @@ import { picosV, barrasV, claroV, tc } from './cargar-video.js';
 import { guardarRonda, conEncuadre, comprimirAudio, leerAudioDeArchivo } from './rondas.js';
 import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
+import { htmlSinEdiciones } from './sin-ediciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -188,7 +189,7 @@ function pantallaLista(app) {
       const primeros = votosCenso(rondaDe(ed)).slice(0, 3).map(([q]) => [...ed.equipos, NINGUNO][q]);
       const caras = primeros.length ? primeros : ed.equipos.slice(0, 3);
       return `<a class="formacion-club pyq-tarjeta" href="#/censo/${ed.id}"><span class="censo-caras">${caras.map(htmlEscudo).join('')}</span><span><b>${esc(ed.nombre)}</b><small>${ed.votos.length ? `${ed.votos.length}${ed.meta ? ` de ${ed.meta}` : ''} respuestas` : 'Sin marcar'}</small></span>${seguir}</a>`;
-  }).join('') || '<p class="cat-bloque-nota">Todavía no hiciste ningún censo.</p>'}</div>
+  }).join('') || htmlSinEdiciones('censo', 'Todavía no hiciste ningún censo.')}</div>
   <button class="boton pyq-nueva" data-nuevo>+ Nuevo censo</button>
 </section>`;
     app.onclick = (e) => {

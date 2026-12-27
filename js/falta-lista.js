@@ -10,6 +10,7 @@ import { LUGARES_JUNTOS } from './juntos-video.js';
 import { tonosDe, marcoDe } from './falta-video.js';
 import { esc, flecha, MOTOR_FALTA, M, ponerMotor, notaEn, entregar, CLAVE, pantalla } from './falta-base.js';
 import { ediciones, guardarEdicion, nuevoId, MOTORES, delJuego, edicionDe, motorDe, claveFoto, claveFoto2, claveFondoAcertoJugador, claveBanderaJugador, claveFondoJugador } from './falta-ediciones.js';
+import { htmlSinEdiciones } from './sin-ediciones.js';
 
 // ---------- Lista de ediciones ----------
 export function faltaEdiciones(app, juego = 'falta') {
@@ -31,7 +32,7 @@ export function faltaEdiciones(app, juego = 'falta') {
   <p class="paso">CON EL CELULAR ACOSTADO</p>
   <h1 class="titulo">${esc(M.titulo)}</h1>
   <p class="bajada">${esc(M.bajada)}</p>
-  ${todas.length ? `<div class="clubes">${tarjetas}</div>` : '<p class="nota">Todavía no hay ediciones. Creá la primera acá abajo.</p>'}
+  ${todas.length ? `<div class="clubes">${tarjetas}</div>` : htmlSinEdiciones(M.portada, 'Todavía no hay ediciones. Creá la primera acá abajo.')}
   <form class="cat-nombre falta-nueva" id="falta-nueva">
     <input id="falta-nueva-nombre" type="text" placeholder="Nombre de la edición nueva" aria-label="Nombre de la edición nueva" maxlength="40">
     <button class="boton" type="submit">+ Crear</button>

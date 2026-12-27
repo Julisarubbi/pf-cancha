@@ -17,6 +17,7 @@ import { jugadoresDelTaller, pintarMiniDelTaller, graficaDelTaller, circuloDeArc
 import { guardarFoto, borrarFoto, moverFoto, fotosQueEmpiezan } from './rondas.js';
 import { botonDeVideo } from './elegir-video.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
+import { htmlSinEdiciones } from './sin-ediciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -154,7 +155,7 @@ function pantallaLista(app) {
   <div class="formacion-lista">${lista.map((ed) => {
       const [a, b] = votosVersus(rondaDe(ed, {}));
       return `<a class="formacion-club pyq-tarjeta" href="#/versus/${ed.id}"><span class="censo-caras versus-caras" data-caras="${esc(ed.id)}"></span><span><b>${esc(ed.nombre)}</b><small>${ed.votos.length ? `${a} a ${b}${ed.votos.length < ed.meta ? ` · van ${ed.votos.length} de ${ed.meta}` : ''}` : 'Sin marcar'}</small></span>${seguir}</a>`;
-  }).join('') || '<p class="cat-bloque-nota">Todavía no hiciste ninguno.</p>'}</div>
+  }).join('') || htmlSinEdiciones('versus', 'Todavía no hiciste ninguno.')}</div>
   <button class="boton pyq-nueva" data-nuevo>+ Nuevo versus</button>
 </section>`;
     for (const c of app.querySelectorAll('[data-caras]')) {

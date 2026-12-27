@@ -76,7 +76,7 @@ export function transferenciasClub(app, slug, tipo = 'ventas') {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} ${esc(club.nombre)}</a><p class="marca">PF CANCHA</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Adivinar la transferencia</h1>
+  <h1 class="titulo">Adivinar la transferencia</h1>
   <p class="bajada">Tocá los pases en el orden en que van a salir y armá la edición. Los escudos, el monto y el año ya van puestos; las fotos las ponés después, en cada jugador.</p>
   <div class="pase-tipos">${pestanas}</div>
   <div class="filtros">${chips}</div>

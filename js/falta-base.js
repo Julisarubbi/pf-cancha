@@ -59,6 +59,7 @@ export const flechaCarrera = '<svg class="flecha-carrera" width="30" height="14"
 export const MOTOR_FALTA = {
     id: 'falta',
     ruta: '#/falta',
+    portada: 'que-equipo-falta', // la de img/portadas/: cómo queda, en la lista de ediciones vacía
     titulo: '¿Qué equipo falta?',
     pregunta: '¿QUÉ EQUIPO FALTA?',
     bajada: 'La carrera de un jugador con un escudo tapado: el hincha dice cuál falta. Cada edición (por ejemplo, «Colombianos») tiene su fondo, sus colores y sus jugadores.',

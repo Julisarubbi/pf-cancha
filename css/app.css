@@ -86,6 +86,9 @@ a { color: inherit; }
 .volver { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--suave); text-decoration: none; padding: 10px 0; }
 .paso { margin: 22px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--apagado); }
 .titulo { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: 1.05; }
+/* El título, siempre a la misma altura debajo de la fila de arriba (PF, 27/12/2026): antes lo decía cada pantalla, y en unas
+   quedaba pegado a la fila y en otras no. */
+.arriba + .titulo { margin-top: 14px; }
 .bajada { margin: 8px 0 20px; font-size: 15px; line-height: 1.45; color: var(--suave); }
 .nota { margin: 18px 0 0; font-size: 13px; color: var(--apagado); text-align: center; }
 
@@ -99,6 +102,8 @@ a { color: inherit; }
 .juego-tarjeta p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--suave); }
 .juego-tarjeta .etiquetas { display: flex; gap: 6px; margin-top: 6px; }
 .juego-tarjeta .etiquetas span { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--fondo); }
+/* Una etiqueta casi negra, con borde, para que no se pierda en la tarjeta (la letra la elige js/inicio.js, según el fondo). */
+.juego-tarjeta .etiquetas span.con-borde { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34); }
 .juego-tarjeta.pronto { opacity: 0.45; pointer-events: none; }
 
 /* En el celular acostado, las pantallas que se usan paradas giran su contenido al revés y quedan como paradas (el
@@ -119,6 +124,9 @@ a { color: inherit; }
 .juego-ir { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--queda); color: var(--fondo); display: flex; align-items: center; justify-content: center; }
 .juego-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .juego-pie .etiquetas { margin-top: 0; }
+/* Una etiqueta no se parte en dos renglones: si no entran, lo de la derecha baja (PF, 27/12/2026). */
+.juego-tarjeta .etiquetas span { white-space: nowrap; }
+.juegos-editar .juego-pie { flex-wrap: wrap; row-gap: 6px; }
 .juego-pie small { font-size: 12px; font-weight: 700; color: var(--apagado); text-align: right; }
 /* El menú con portadas (js/inicio.js, PF, 21/12/2026): la miniatura del juego, el título y las etiquetas, sin la
    descripción; en el celular, de a dos por fila. */
@@ -130,7 +138,7 @@ a { color: inherit; }
 .con-portada .juego-ir { display: none; }
 .con-portada .juego-pie { margin-top: auto; padding: 8px 12px 12px; }
 .con-portada .etiquetas { flex-wrap: wrap; gap: 4px; }
-.con-portada .etiquetas span { padding: 3px 7px; font-size: 10px; letter-spacing: 0.2px; }
+.con-portada .etiquetas span { padding: 3px 7px; font-size: 11px; letter-spacing: 0.2px; }
 /* En la página de cada club, en el celular: una por fila, la portada a la izquierda y el título a la derecha. */
 .juegos-club .juego-tarjeta.con-portada { display: grid; grid-template-columns: 188px minmax(0, 1fr); grid-template-rows: 1fr auto; }
 .juegos-club .con-portada .juego-portada { grid-row: 1 / 3; align-self: center; border-bottom: 0; border-right: 1px solid var(--borde); }
@@ -1548,6 +1556,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .papelera-vacia { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 18px 0 0; padding: 44px 20px; border: 1px dashed var(--borde); border-radius: 16px; font-size: 15px; color: var(--apagado); }
 /* En la compu, a lo ancho como las demás (PF, 23/12/2026: «mantiene el tamaño y el diseño del celular, queda feo»): las
    tarjetas en columnas, los botones en una fila y «Vaciar» arriba, a la derecha. */
+/* En el celular, el título de la papelera a la altura de los demás. */
+.papelera-cabeza { margin-top: 14px; }
 @media (min-width: 960px) {
   .pagina.papelera { position: relative; max-width: 1240px; padding: 36px 40px 56px; }
   .papelera-cabeza { margin-top: 18px; padding-right: 240px; }
@@ -3322,3 +3332,9 @@ input.pub-escrito { height: 48px; padding: 0 12px; }
   .pub-texto { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pub-fondo { animation: none; } }
+
+/* Una lista de ediciones vacía: cómo queda el juego en el video (js/sin-ediciones.js; PF, 27/12/2026). */
+.sin-ediciones { max-width: 520px; margin: 4px 0 16px; border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; background: var(--panel); }
+.sin-ediciones img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; background: #0f2117; }
+.sin-ediciones p { margin: 0; padding: 12px 14px; font-size: 14px; line-height: 1.45; color: var(--suave); }
+.sin-ediciones b { color: var(--texto); }

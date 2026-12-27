@@ -136,7 +136,7 @@ function jugadores(slug) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} Volver</a><p class="paso" style="margin:0">PASO 2 DE 2</p></div>
-  <h1 class="titulo" style="margin-top: 14px">¿Quiénes entran?</h1>
+  <h1 class="titulo">¿Quiénes entran?</h1>
   <p class="bajada">${esc(estiloDe(slug, club).corto)} · tocá para sumar o sacar. Lo ideal: entre 10 y 15.</p>
   <div class="filtros">${chips}</div>
   <div class="acciones"><button data-todos>Sumar ${filtro === 'TODOS' ? 'todos' : 'estos'}</button><button data-ninguno>Sacar ${filtro === 'TODOS' ? 'todos' : 'estos'}</button></div>

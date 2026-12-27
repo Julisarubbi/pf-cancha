@@ -179,7 +179,7 @@ export function topClubes(app) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <p class="paso" style="margin-top: 14px">PASO 1 DE 2</p>
+  <p class="paso">PASO 1 DE 2</p>
   <h1 class="titulo">Elegí el club</h1>
   <p class="bajada">El hincha nombra a los que están en la lista, contra reloj.</p>
   <div class="clubes">${tarjetas}</div>
@@ -222,7 +222,7 @@ export function topListas(app, slug) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/club/${slug}">${flecha} Volver</a><p class="marca">${esc(club.corto)}</p></div>
-  <p class="paso" style="margin-top: 14px">PASO 2 DE 2</p>
+  <p class="paso">PASO 2 DE 2</p>
   <h1 class="titulo">¿Qué lista jugamos?</h1>
   <p class="bajada">El hincha nombra a los que están en la lista. Vos tocás los que acierta.</p>
   ${htmlFichas([{ clave: 'cuantos', rotulo: 'CUÁNTOS', valor: `Top ${cant}`, icono: ICONOS.cuantos }, fichaReloj(seg), fichaSonidos(), fichaMicrofono()])}
@@ -301,7 +301,7 @@ export function topElegir(app, slug, id) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/top/${slug}">${flecha} Listas</a><p class="marca">${esc(club.corto)}</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Elegir jugadores</h1>
+  <h1 class="titulo">Elegir jugadores</h1>
   <p class="bajada">${esc(lista.titulo)}. Marcá quiénes van. Se juegan en este orden: con ${cant} se toman los primeros ${cant} marcados. Queda guardado en este celular.</p>
   <p class="nota" style="margin-top: 10px">Van ${enTop.length} de ${cant}${elegidos.length > cant ? ` · hay ${elegidos.length} marcados: sacá ${elegidos.length - cant} para que entren todos` : ''}</p>
   <div class="lista-corregir">${filas}</div>
@@ -394,7 +394,7 @@ export function topCorregir(app, slug, id) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/top/${slug}">${flecha} Listas</a><p class="marca">${esc(club.corto)}</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Corregir números</h1>
+  <h1 class="titulo">Corregir números</h1>
   <p class="bajada">${esc(lista.titulo)}. Si hoy hizo un gol, tocá + y la lista se ordena sola. Queda guardado en este celular y anda sin señal.</p>
   <div class="lista-corregir">${filas}</div>
   ${hay ? '<button class="boton gris" data-limpiar>Volver a los números de la lista</button>' : ''}

@@ -25,6 +25,7 @@ import { htmlIndicador, conMicrofono, prenderMicrofono, apagarMicrofono, empezar
 import { guardarRonda, conEncuadre, comprimirAudio, nombreNuevo } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
 import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
+import { htmlSinEdiciones } from './sin-ediciones.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -302,7 +303,7 @@ function pantallaEdiciones(app) {
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="paso" style="margin:0">${ROTULO}</p></div>
   <h1 class="titulo">${TITULO}</h1>
   <p class="bajada">${esc(BAJADA)}</p>
-  <div class="formacion-lista">${tarjetas || '<p class="cat-bloque-nota">Todavía no armaste ninguna edición.</p>'}</div>
+  <div class="formacion-lista">${tarjetas || htmlSinEdiciones('cuenta')}</div>
   <button class="boton pyq-nueva" data-nueva>+ Nueva edición</button>
 </section>`;
     for (const ed of lista) {

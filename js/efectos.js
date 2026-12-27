@@ -97,7 +97,7 @@ export function pantallaEfectos(app) {
     app.innerHTML = `
 <section class="pagina">
   <div class="arriba"><a class="volver" href="#/">${flecha} Juegos</a><p class="marca">PF CANCHA</p></div>
-  <h1 class="titulo" style="margin-top: 14px">Pistas de efectos</h1>
+  <h1 class="titulo">Pistas de efectos</h1>
   <p class="bajada">Queda la pista de cada hincha, las últimas 60. Buscá la tuya por el club y la hora.</p>
   ${cajaEspacio}
   <div class="lista lista-pistas">${filas || '<p class="nota">Todavía no hay pistas. Aparecen solas cuando grabás con un juego que tiene sonidos.</p>'}</div>

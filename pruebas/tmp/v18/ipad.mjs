@@ -1,7 +1,8 @@
 // El iPad (PF, 25/12/2026): acostado va el diseño ancho, el de la compu; parado, la columna del celular más ancha. Y nada de eso cambia el
 // celular ni la compu: ahí las pantallas tienen que salir idénticas, píxel por píxel, a la versión de antes (puerto ANTES).
+// Si el cambio es justamente al diseño, VECES=1: lista las pantallas distintas sin volver a mirar seis veces cada una.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync, readdirSync } from 'node:fs';import { createHash } from 'node:crypto';
-const ANTES=process.env.ANTES||'8765',PU=process.env.PU||'8791';let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('  FALLA:',q,typeof d==='string'?d.slice(0,500):JSON.stringify(d)?.slice(0,500)));};
+const ANTES=process.env.ANTES||'8765',PU=process.env.PU||'8791';const VECES=+(process.env.VECES||6);let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('  FALLA:',q,typeof d==='string'?d.slice(0,500):JSON.stringify(d)?.slice(0,500)));};
 const rondas=readdirSync('/tmp/t8/todas').filter(f=>f.endsWith('.json')).map(f=>{const d=JSON.parse(readFileSync('/tmp/t8/todas/'+f,'utf8'));return d.ronda??d;});
 const RUTAS=['#/','#/editar','#/rondas','#/taller','#/club/celeste-y-blanca','#/falta','#/juntos','#/formacion','#/campeones','#/cuenta','#/categorias/clubes','#/categorias/jugadores','#/duelos','#/parejas','#/calificar','#/escala','#/escala/mejor','#/piramide','#/grilla','#/ideal','#/panyqueso','#/censo','#/versus','#/efectos','#/respaldo','#/papelera','#/reporte','#/svsq/celeste-y-blanca','#/carrera/celeste-y-blanca','#/transferencias/celeste-y-blanca','#/top/celeste-y-blanca',...rondas.slice(0,13).map(r=>'#/rondas/'+r.id)];
 const b=await chromium.launch();
@@ -20,7 +21,7 @@ for(const [nombre,t] of [['el celular parado (393 × 759)',{W:393,H:759,dedo:tru
   for(const h of RUTAS){if(h==='#/reporte'||a[h]!==a2[h])continue;firmes++;if(a[h]===n[h])continue; // «Reportar un problema» muestra la versión, que cambia en cada subida
     // puede ser una imagen que tardó en cargar: se mira de nuevo esa pantalla sola, con más tiempo, hasta seis veces
     // o una pantalla que cambia sola de una vez a otra (el sorteo de «¿Se va o se queda?»): alcanza con que una de las de antes sea igual a una de las nuevas
-    const viejas=new Set([a[h]]),nuevas=new Set([n[h]]);let igual=false;for(let i=0;i<6&&!igual;i++){viejas.add(await unaSola(ANTES,t,h));nuevas.add(await unaSola(PU,t,h));igual=[...nuevas].some(x=>viejas.has(x));}if(!igual)distintas.push(h);}
+    const viejas=new Set([a[h]]),nuevas=new Set([n[h]]);let igual=false;for(let i=0;i<VECES&&!igual;i++){viejas.add(await unaSola(ANTES,t,h));nuevas.add(await unaSola(PU,t,h));igual=[...nuevas].some(x=>viejas.has(x));}if(!igual)distintas.push(h);}
   ok(`${nombre}: ${firmes} pantallas idénticas a antes, píxel por píxel`,distintas.length===0&&firmes>=30,[firmes,distintas]);ok(`${nombre}: 0 errores`,n.errores.length===0,n.errores);console.log(`${nombre}: ${firmes} de ${RUTAS.length} pantallas comparadas, ${distintas.length} distintas`);}
 // 2. el iPad
 const medir=(p)=>p.evaluate(()=>{const W=innerWidth,app=document.getElementById('app'),pag=app.querySelector('.pagina, .cancha')??app.firstElementChild,r=pag?.getBoundingClientRect();
