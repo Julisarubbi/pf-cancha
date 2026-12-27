@@ -7,7 +7,7 @@
 // escudos de escudos-pf/, que se guardan la primera vez que se ven: pasan a la versión nueva si no cambiaron, así no
 // se pierden al actualizar (y andan sin señal en la cancha). La línea de abajo la cambia scripts/preparar-imagenes.py
 // en cada versión, para que el celular note que hay una nueva aunque sw.js no cambie.
-// versión: pfc-20261227142129
+// versión: pfc-20261227174407
 
 importScripts('sw-archivos.js');
 
@@ -33,6 +33,16 @@ async function deAVarios(lista, cuantos, hacer) {
 
 async function instalar() {
     const nueva = await caches.open(CACHE);
+    // Si esta misma versión ya quedó guardada entera, no hay nada que bajar ni que copiar. Safari a veces instala dos veces la
+    // misma versión, una atrás de la otra: la segunda ya no encontraba la versión anterior (la primera la había borrado al
+    // activarse) y bajaba todo de nuevo, los 18 MB (lo mostró la revisión de GitHub con WebKit, el 27/12/2026). Las huellas se
+    // guardan al final de la instalación: si están y son estas, está todo.
+    try {
+        const ya = await nueva.match(LISTA);
+        if (ya && JSON.stringify(await ya.json()) === JSON.stringify(HUELLAS) && Object.keys(HUELLAS).length) return { copiados: 0, bajados: 0 };
+    } catch {
+        /* lista rota: se instala como siempre */
+    }
     // La versión anterior que tenga sus huellas (la más nueva, si hay varias).
     let vieja = null, antes = {};
     for (const nombre of (await caches.keys()).filter((n) => n !== CACHE).sort()) {
@@ -52,6 +62,12 @@ async function instalar() {
     // cache: 'reload' pide cada archivo de nuevo a internet, sin usar lo que el navegador ya tenía guardado:
     // si no, una foto o un escudo que cambió con el mismo nombre podía quedar el viejo.
     await deAVarios(self.ARCHIVOS, 8, async (archivo) => {
+        // Lo que esta misma versión ya guardó (otra instalación de la misma, que en Safari puede ir a la par, o una que quedó a
+        // medias por la señal) no se baja ni se copia de nuevo: se sigue desde donde quedó.
+        if (await nueva.match(archivo)) {
+            copiados++;
+            return;
+        }
         if (igual(archivo)) {
             const r = await vieja.match(archivo);
             if (r) {

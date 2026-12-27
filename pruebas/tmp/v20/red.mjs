@@ -58,6 +58,33 @@ const instalar = async (ctx) => { const p = await ctx.newPage(); await p.goto(B 
   const dice = await r.p.evaluate(async () => (await (await fetch('./sw.js', { cache: 'no-store' })).text()).match(/pfc-\d{14}/)[0]); ok('la versión que se lee es la publicada', dice === vB, [dice, vB]);
   await r.p.close(); await sinRed('B'); const s = await abrir(ctx); ok('sin señal, abre la nueva', s.abre && (await titulo(s.p)) === '¿A qué jugamos hoy?', await titulo(s.p)); await s.p.close(); await ctx.close();
 }
+// ---------- 2b. La misma versión, instalada dos veces: la segunda no baja nada ----------
+// (Safari lo hace a veces solo; acá se lo fuerza con un sw.js que trae la misma versión y un renglón más)
+{
+  await modo('dir=B'); const ctx = await nuevo(), p = await instalar(ctx);
+  await p.goto(B + 'index.html#/rondas'); await p.waitForTimeout(500);
+  const antes = await p.evaluate(async (v) => (await (await caches.open(v)).keys()).length, vB);
+  await modo('dir=B&otra=1');
+  const cambio = await p.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration(); const listo = new Promise((s) => navigator.serviceWorker.addEventListener('controllerchange', () => s(true), { once: true })); await reg.update(); return Promise.race([listo, new Promise((s) => setTimeout(() => s(false), 90000))]); });
+  ok('la misma versión se instaló otra vez', cambio === true);
+  const pedidos = (await cuenta()).filter((x) => !/sw(-archivos)?\.js$/.test(x));
+  ok('y no bajó nada: ya estaba guardada entera', pedidos.length === 0, [pedidos.length, pedidos.slice(0, 6)]); console.log(`  archivos bajados al instalar otra vez la misma versión: ${pedidos.length} de ${total}`);
+  ok('sigue guardada sola y entera', JSON.stringify(await guardadas(p)) === JSON.stringify([vB]) && (await p.evaluate(async (v) => (await (await caches.open(v)).keys()).length, vB)) === antes, [await guardadas(p), antes]);
+  await p.close(); await sinRed('B'); const s = await abrir(ctx); ok('y sin señal abre', s.abre && (await titulo(s.p)) === '¿A qué jugamos hoy?', await titulo(s.p)); await ctx.close();
+}
+// ---------- 2c. Una instalación de la misma versión que quedó a medias (o que va a la par): sigue desde donde quedó ----------
+// (se le sacan las huellas y 40 archivos a lo guardado, como si no hubiera terminado, y se instala de nuevo la misma versión)
+{
+  await modo('dir=B'); const ctx = await nuevo(), p = await instalar(ctx);
+  await p.goto(B + 'index.html#/rondas'); await p.waitForTimeout(500);
+  const [antes, sacados] = await p.evaluate(async (v) => { const c = await caches.open(v), K = await c.keys(); const fuera = K.filter((q) => /\/img\/portadas\//.test(q.url)).slice(0, 40); for (const q of fuera) await c.delete(q); await c.delete('huellas.json'); return [K.length, fuera.length]; }, vB);
+  await modo('dir=B&otra=1');
+  const cambio = await p.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration(); const listo = new Promise((s) => navigator.serviceWorker.addEventListener('controllerchange', () => s(true), { once: true })); await reg.update(); return Promise.race([listo, new Promise((s) => setTimeout(() => s(false), 90000))]); });
+  const pedidos = (await cuenta()).filter((x) => !/sw(-archivos)?\.js$/.test(x));
+  ok('una instalación a medias sigue desde donde quedó: baja solo lo que faltaba', cambio === true && sacados === 40 && pedidos.length === 40 && pedidos.every((x) => x.includes('/img/portadas/')), [cambio, sacados, pedidos.length, pedidos.slice(0, 4)]); console.log(`  archivos bajados para terminar una instalación a medias (faltaban ${sacados}): ${pedidos.length} de ${total}`);
+  ok('y queda entera', (await p.evaluate(async (v) => (await (await caches.open(v)).keys()).length, vB)) === antes, antes);
+  await ctx.close();
+}
 // ---------- 3. La versión nueva llega estando en otra pantalla: avisa, no recarga sola ----------
 {
   await modo('dir=A'); const ctx = await nuevo(), p = await instalar(ctx);

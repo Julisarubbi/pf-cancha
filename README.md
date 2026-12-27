@@ -1256,6 +1256,15 @@ recién completa reemplaza a la anterior: si no termina de bajar, queda la anter
 nada abierto encima **se carga sola**; en las demás pantallas aparece «Versión nueva · Actualizar». O sea: al abrir se ve
 primero la versión guardada, y la nueva unos segundos después. La prueba, `pruebas/tmp/v20/red.mjs`, corre también en GitHub
 con WebKit, el motor de Safari.
+**Una versión que ya está guardada entera no se baja de nuevo** (27/12/2026). Safari a veces instala dos veces seguidas la
+misma versión; la segunda ya no encontraba la versión anterior de donde copiar (la primera la había borrado al activarse) y
+bajaba todo otra vez, los 18 MB. Lo mostró la revisión de GitHub con WebKit: «bajó solo lo que cambió» fallaba de a ratos, y
+cuando no fallaba bajaba 2 archivos en vez de 1. Ahora `instalar()`, en `sw.js`, mira primero si esta versión ya tiene
+guardadas sus huellas (se guardan al final, así que si están, está entera) y no hace nada más. La prueba lo fuerza con un
+`sw.js` que trae la misma versión y un renglón más: antes bajaba los 1015 archivos; ahora, 0.
+Y archivo por archivo, lo que esta misma versión ya guardó no se baja ni se copia de nuevo: las dos instalaciones de Safari
+pueden ir a la par, y una instalación que quedó a medias por la señal sigue desde donde quedó (la prueba le saca 40 archivos a
+lo guardado y baja esos 40, no los 1016).
 En el iPhone conviene agregarla a la pantalla de inicio: en Safari, Compartir → Agregar a inicio.
 Y el inicio lo avisa (PF, 26/12/2026; `js/instalar.js`): en el iPhone y el iPad, abierta desde Safari como una página más, Safari
 le borra a un sitio todo lo que guardó (las rondas, las fotos, los ajustes) a los siete días de usarlo sin entrar a ese sitio;
