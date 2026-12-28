@@ -9,7 +9,7 @@ const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-requ
 const medidaJpg = (d) => { for (let i = 2; i < d.length - 9;) { if (d[i] !== 0xff) return null; const m = d[i + 1], n = d.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return [d.readUInt16BE(i + 7), d.readUInt16BE(i + 5)]; i += 2 + n; } return null; };
 for (const [w, h, dedo, armar] of [[1440, 700, 0, 0], [1152, 560, 0, 1], [393, 759, 1, 0], [1180, 820, 1, 0], [820, 1180, 1, 0]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, ...(dedo ? { isMobile: w < 700, hasTouch: true, deviceScaleFactor: 2 } : {}), serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await ctx.newPage(), q = (x) => `${w}: ${x}`;
-  p.on('pageerror', (e) => ok(q('error'), false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok(q('consola'), false, m.text()));
+  p.on('pageerror', (e) => ok(q('error'), false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok(q('consola'), false, `${m.text()} · ${String(m.location()?.url ?? '').slice(0, 90)} · en ${p.url().split('#')[1] ?? ''}`));
   const espera = (ms) => p.waitForTimeout(ms), toca = (sel) => (dedo ? p.locator(sel).first().tap() : p.locator(sel).first().click());
   const abrirRonda = async () => { await p.goto(B + '#/rondas/ideal-1/camara'); await p.waitForSelector('#cam-archivo', { state: 'attached' }); await p.setInputFiles('#cam-archivo', '/tmp/cam/demo.mp4'); await p.waitForFunction(() => document.querySelector('.cam-estado')?.classList.contains('bien'), null, { timeout: 60000 }); await espera(700); };
   const leer = () => p.evaluate(async () => { const r = await (await import('/js/rondas.js')).leerRonda('ideal-1'); return { pub: r.camara?.publicar ?? null, tramos: JSON.stringify(r.camara?.tramos ?? null), frase: r.camara?.subtitulos?.frase ?? null }; });
@@ -187,7 +187,7 @@ for (const [w, h, dedo, armar] of [[1440, 700, 0, 0], [1152, 560, 0, 1], [393, 7
 // ----- El celular acostado: la pantalla de cortes se usa parada, así que el contenido va girado, y la hoja con él -----
 {
   const ctx = await b.newContext({ viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await ctx.newPage(), q = (x) => `852 acostado: ${x}`;
-  p.on('pageerror', (e) => ok(q('error'), false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok(q('consola'), false, m.text()));
+  p.on('pageerror', (e) => ok(q('error'), false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok(q('consola'), false, `${m.text()} · ${String(m.location()?.url ?? '').slice(0, 90)} · en ${p.url().split('#')[1] ?? ''}`));
   await p.goto(B); await p.evaluate(`(${sem})(${JSON.stringify([N, readFileSync('/tmp/cam/demo.s16').toString('base64')])})`); await p.goto(B + '#/rondas/ideal-1/camara'); await p.waitForSelector('#cam-archivo', { state: 'attached' }); await p.setInputFiles('#cam-archivo', '/tmp/cam/demo.mp4'); await p.waitForFunction(() => document.querySelector('.cam-estado')?.classList.contains('bien'), null, { timeout: 60000 }); await p.waitForTimeout(700);
   ok(q('el contenido está girado'), await p.evaluate(() => Boolean(document.body.dataset.giro)));
   await p.locator('[data-ir="mas"]').tap(); await p.waitForTimeout(300); await p.locator('.cam-para-publicar [data-cam="publicar"]').scrollIntoViewIfNeeded(); await p.locator('.cam-para-publicar [data-cam="publicar"]').tap();

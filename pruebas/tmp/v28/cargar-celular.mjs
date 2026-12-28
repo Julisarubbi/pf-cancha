@@ -74,7 +74,8 @@ for (const juego of ['ideal', 'panyqueso']) {
     await ctx.close();
 }
 // En la compu y el iPad parado, como estaba: sin línea fija; en la compu, «Así va quedando» a la izquierda de los pasos.
-for (const [nombre, W, H, dedo] of [['compu', 1440, 900, false], ['iPad parado', 820, 1180, true]]) {
+// (La Mac de PF abre una ventana de 1152 × 560: es baja, pero tiene teclado.)
+for (const [nombre, W, H, dedo] of [['compu', 1440, 900, false], ['la Mac, 1152 × 560', 1152, 560, false], ['iPad parado', 820, 1180, true]]) {
     const { ctx, p, err } = await abrir(W, H, dedo, 'ideal', false);
     const d = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { fija: getComputedStyle(document.querySelector('.cat-linea')).position, tablero: Math.round(r('.fv-s-tablero').left), marcar: Math.round(r('.fv-s-marcar').left), tArriba: Math.round(r('.fv-s-tablero').top), mArriba: Math.round(r('.fv-s-marcar').top), largo: getComputedStyle(document.querySelector('.fv-largo')).display, modo: [...document.querySelectorAll('.fv-modo .chip')].map((c) => `${c.textContent}${c.classList.contains('activo') ? '*' : ''}`).join(' | '), ancho: document.documentElement.scrollWidth - innerWidth }; });
     ok(`${nombre}: la línea de tiempo no queda fija y los rótulos van enteros`, d.fija !== 'sticky' && d.largo !== 'none', d);

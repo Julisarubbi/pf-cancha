@@ -3482,8 +3482,9 @@ input.pub-escrito { height: 48px; padding: 0 12px; }
 }
 
 /* En el celular no hay teclado: las teclas de los atajos no se muestran (PF, 28/12/2026: «en el celular no tenemos la
-   oportunidad de usar shortcuts, por lo que no deberían aparecer eso de las teclas»). El celular, parado o acostado; el
-   iPad, que puede tener teclado, y la compu las siguen viendo. */
-@media (max-width: 699px), (max-height: 599px) {
+   oportunidad de usar shortcuts, por lo que no deberían aparecer eso de las teclas»). El celular, parado o acostado (acostado
+   se lo reconoce por el dedo: la Mac de PF tiene una ventana de 560 de alto y sí tiene teclado); el iPad, que puede tener
+   teclado, y la compu las siguen viendo. */
+@media (max-width: 699px), (max-height: 599px) and (pointer: coarse) {
     kbd { display: none !important; }
 }

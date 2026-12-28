@@ -958,8 +958,8 @@ DIJO va a lo ancho y «¿Dijo a otro?» en botones de a dos: con 7 jugadores y e
 En el iPad y la compu queda como estaba. Lo prueba `pruebas/tmp/v28/cargar-celular.mjs`.
 
 **Las teclas de los atajos no se ven en el celular** (PF, 28/12/2026: «en el celular no tenemos la oportunidad de usar
-shortcuts»): en toda la app, con la pantalla de un celular (hasta 699 px de ancho, o hasta 599 de alto si está acostado)
-los `<kbd>` no se muestran. El iPad, que puede tener teclado, y la compu los siguen viendo.
+shortcuts»): en toda la app, con la pantalla de un celular (hasta 699 px de ancho, o hasta 599 de alto y con el dedo, si está
+acostado) los `<kbd>` no se muestran. El iPad, que puede tener teclado, y la compu los siguen viendo.
 
 PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
 mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del
