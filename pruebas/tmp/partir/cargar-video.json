@@ -1,0 +1,43 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/cargar-video.js",
+ "registro": "pantalla",
+ "familia": [],
+ "base": {
+  "archivo": "js/cargar-video-base.js",
+  "cabecera": "// La base de «Cargar video» (js/cargar-video.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// js/cargar-video.js se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»; tenía 1406 líneas). Cada parte\n// (js/cargar-video-borrador.js, js/cargar-video-presentacion.js, js/cargar-video-marcas.js, js/cargar-video-linea.js) importa de acá y de las partes de más abajo, nunca de una de más arriba: lo que necesita de más arriba lo pide por\n// `pantalla`, el registro. Lo que cambia mientras se usa vive acá, cada cosa con su «poner», porque un archivo no puede cambiarle una\n// variable a otro."
+ },
+ "partes": [
+  {
+   "archivo": "js/cargar-video-borrador.js",
+   "secciones": [
+    "Lo que queda"
+   ],
+   "cabecera": "// «Cargar video»: lo que queda guardado de un video a medio marcar.\n// Es una parte de js/cargar-video.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/cargar-video-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/cargar-video-presentacion.js",
+   "secciones": [
+    "La presentación"
+   ],
+   "cabecera": "// «Cargar video»: la presentación (cuándo arranca, y sacar o agregar una dupla).\n// Es una parte de js/cargar-video.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/cargar-video-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/cargar-video-marcas.js",
+   "secciones": [
+    "Las marcas"
+   ],
+   "cabecera": "// «Cargar video»: las marcas.\n// Es una parte de js/cargar-video.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/cargar-video-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/cargar-video-linea.js",
+   "secciones": [
+    "La línea de tiempo"
+   ],
+   "cabecera": "// «Cargar video»: la línea de tiempo.\n// Es una parte de js/cargar-video.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/cargar-video-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ],
+ "poner": {
+  "fv": "ponerVideo"
+ }
+}

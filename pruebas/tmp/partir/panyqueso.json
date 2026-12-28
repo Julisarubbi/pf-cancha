@@ -1,0 +1,40 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/panyqueso.js",
+ "registro": "pantalla",
+ "familia": [],
+ "base": {
+  "archivo": "js/panyqueso-base.js",
+  "cabecera": "// La base de Pan y queso y Mano a mano (js/panyqueso.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// js/panyqueso.js se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»; tenía 1220 líneas). Cada parte\n// (js/panyqueso-guardado.js, js/panyqueso-edicion.js, js/panyqueso-juego.js) importa de acá y de las partes de más abajo, nunca de una de más arriba: lo que necesita de más arriba lo pide por\n// `pantalla`, el registro. Lo que cambia mientras se usa vive acá, cada cosa con su «poner», porque un archivo no puede cambiarle una\n// variable a otro."
+ },
+ "partes": [
+  {
+   "archivo": "js/panyqueso-guardado.js",
+   "secciones": [
+    "Los dos formatos de esta pantalla",
+    "Lo guardado",
+    "La papelera"
+   ],
+   "cabecera": "// Pan y queso y Mano a mano: los dos formatos de la pantalla, las ediciones guardadas y la papelera.\n// Es una parte de js/panyqueso.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/panyqueso-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/panyqueso-edicion.js",
+   "secciones": [
+    "Una edición",
+    "La foto de un jugador"
+   ],
+   "cabecera": "// Pan y queso y Mano a mano: la pantalla de una edición y la foto de un jugador.\n// Es una parte de js/panyqueso.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/panyqueso-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/panyqueso-juego.js",
+   "secciones": [
+    "El juego (acostado)",
+    "Cargar un video ya grabado"
+   ],
+   "cabecera": "// Pan y queso y Mano a mano: el juego en la cancha (acostado) y cargar un video ya grabado.\n// Es una parte de js/panyqueso.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/panyqueso-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ],
+ "poner": {
+  "M": "ponerMotor"
+ }
+}

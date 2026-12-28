@@ -1,0 +1,48 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/censo.js",
+ "registro": "pantalla",
+ "familia": [],
+ "base": {
+  "archivo": "js/censo-base.js",
+  "cabecera": "// La base de el Censo de hinchas (js/censo.js): su estado y las piezas chicas que usan todas sus partes.\n//\n// js/censo.js se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»; tenía 1149 líneas). Cada parte\n// (js/censo-guardado.js, js/censo-datos.js, js/censo-marcar.js, js/censo-vista.js) importa de acá y de las partes de más abajo, nunca de una de más arriba: lo que necesita de más arriba lo pide por\n// `pantalla`, el registro. Lo que cambia mientras se usa vive acá, cada cosa con su «poner», porque un archivo no puede cambiarle una\n// variable a otro."
+ },
+ "partes": [
+  {
+   "archivo": "js/censo-guardado.js",
+   "secciones": [
+    "Lo guardado",
+    "Los escudos",
+    "Los censos"
+   ],
+   "cabecera": "// El Censo de hinchas: lo guardado, los escudos y la lista de censos.\n// Es una parte de js/censo.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/censo-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/censo-datos.js",
+   "secciones": [
+    "Los datos, antes de cargar el video"
+   ],
+   "cabecera": "// El Censo de hinchas: los datos de un censo, antes de cargar el video.\n// Es una parte de js/censo.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/censo-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/censo-marcar.js",
+   "secciones": [
+    "Marcar sobre el video",
+    "Los cambios",
+    "Guardar",
+    "El teclado"
+   ],
+   "cabecera": "// El Censo de hinchas: marcar sobre el video, los cambios, guardar y el teclado.\n// Es una parte de js/censo.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/censo-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/censo-vista.js",
+   "secciones": [
+    "Lo que se ve"
+   ],
+   "cabecera": "// El Censo de hinchas: lo que se ve mientras se marca.\n// Es una parte de js/censo.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/censo-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ],
+ "poner": {
+  "cs": "ponerCenso"
+ }
+}

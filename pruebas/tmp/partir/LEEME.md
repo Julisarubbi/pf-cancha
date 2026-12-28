@@ -1,7 +1,8 @@
 # Partir un archivo grande
 
 `partir.mjs` parte un archivo en una base, varias partes y lo que queda (la pantalla), sin cambiar una línea de lo que
-hace cada función. Se usó el 25/12/2026 para `js/camara-pantalla.js`, `js/rondas-pantalla.js` y `js/falta.js`.
+hace cada función. Se usó el 25/12/2026 para `js/camara-pantalla.js`, `js/rondas-pantalla.js` y `js/falta.js`. Y el 28/12/2026 para
+`js/juegos-ronda.js` (antes hubo que ponerle títulos de sección, que no tenía), `js/cargar-video.js`, `js/panyqueso.js` y `js/censo.js`.
 
 Hace falta ESLint en `/tmp/lint` (una sola vez): `mkdir -p /tmp/lint && cd /tmp/lint && npm i eslint@9 globals`, y copiar
 ahí `eslint.config.mjs` (las reglas `no-undef`, `no-unused-vars`, `no-import-assign` y `no-const-assign`).
@@ -13,7 +14,8 @@ ahí `eslint.config.mjs` (las reglas `no-undef`, `no-unused-vars`, `no-import-as
 3. `node partir.mjs <configuración>` escribe los archivos.
 4. `bash revisar.sh "js/<familia>*.js"`: la sintaxis y que no quede ningún nombre sin definir ni import de más.
    `node cruces.mjs js "^<familia>"`: que cada nombre importado esté exportado y que no haya imports en círculo.
-   `node alcanza.mjs js/<pantalla>.js "^<familia>"`: que la pantalla cargue todas las partes.
+   `node alcanza.mjs js/<pantalla>.js "^<familia>"`: que la pantalla cargue todas las partes. Si una parte de arriba no exporta
+   nada que se pida por nombre (le pasó a `js/censo-vista.js`), la pantalla la carga con `import './<parte>.js';`.
 5. Cada archivo nuevo se suma a `BASE` en `scripts/preparar-imagenes.py`, y después van las pruebas de siempre.
 
 Las configuraciones guardadas son para el archivo como estaba antes de partirlo: no se vuelven a correr sobre el que ya

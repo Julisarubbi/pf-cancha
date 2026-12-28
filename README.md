@@ -1606,6 +1606,23 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   Se partieron con una herramienta (`pruebas/tmp/partir/partir.mjs`, con una configuración por archivo), que mueve las
   secciones enteras sin tocar una línea de lo que hace cada función: lo único que cambia son los imports, los `export`, los
   «poner» y los pedidos por el registro. Sirve para partir el próximo que crezca.
+  **Y cuatro más, el 28/12/2026** (PF: «partir las cuatro pantallas grandes que quedaron enteras»), con la misma herramienta y
+  la misma regla. Ninguno pasa de 570 líneas:
+  - `js/juegos-ronda.js` (1676 líneas; lo que Rondas necesita saber de cada juego): la base, `js/juegos-ronda-base.js`, y una
+    parte por familia de juegos: `-clasicos` (campeones y la carrera), `-ediciones` (¿Qué equipo falta?, ¿Quién es?, la
+    transferencia, ¿Dónde jugaron juntos?), `-once` (las formaciones, armar el 11, Pan y queso, el 11 ideal), `-duelos`
+    (Mano a mano, las parejas, «5, 4, 3, 2, 1», Versus, el censo) y `-formatos` (¿Se va o se queda?, los formatos de
+    categorías, el top, la grilla, la escala, la pirámide y Calificá). En `js/juegos-ronda.js` quedan los retoques, la lista
+    de juegos por su nombre (`juegoDe`) y la ronda en otro tiempo;
+  - `js/cargar-video.js` (1406): `js/cargar-video-base.js` y las partes `-borrador` (lo que queda guardado), `-presentacion`,
+    `-marcas` y `-linea` (la línea de tiempo); en `js/cargar-video.js` queda lo que se ve;
+  - `js/panyqueso.js` (1220): `js/panyqueso-base.js` y las partes `-guardado` (los dos formatos, las ediciones, la
+    papelera), `-edicion` (una edición y la foto de un jugador) y `-juego` (el juego acostado y cargar un video);
+  - `js/censo.js` (1149): `js/censo-base.js` y las partes `-guardado`, `-datos`, `-marcar` y `-vista` (que nadie importa por
+    nombre: `js/censo.js` la carga con `import './censo-vista.js'` para que llene el registro).
+  Donde este README dice que algo está «en `js/juegos-ronda.js`» (o en uno de los otros tres), ahora es en ese archivo o en
+  una de sus partes. Las configuraciones que se usaron están en `pruebas/tmp/partir/` (`juegos-ronda.json`,
+  `cargar-video.json`, `panyqueso.json`, `censo.json`).
 - `escudos-pf/`: los escudos de la carpeta de PF, achicados (ver «Actualizar las carreras y los escudos»).
 - `escudos/`: escudos que PF mandó aparte, en PNG con el nombre del club (`rosario-central.png`). Van antes que los
   de la carpeta de PF y los de MapaFut.

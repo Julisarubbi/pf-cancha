@@ -1,0 +1,48 @@
+{
+ "raiz": "/home/claude/pf-cancha",
+ "fuente": "js/juegos-ronda.js",
+ "registro": "pantalla",
+ "familia": [],
+ "base": {
+  "archivo": "js/juegos-ronda-base.js",
+  "cabecera": "// La base de js/juegos-ronda.js (lo que Rondas necesita saber de cada juego): las piezas chicas que usan todas sus partes.\n//\n// js/juegos-ronda.js se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»; tenía 1676 líneas). Cada parte\n// (js/juegos-ronda-clasicos.js, js/juegos-ronda-ediciones.js, js/juegos-ronda-once.js, js/juegos-ronda-duelos.js, js/juegos-ronda-formatos.js) trae los juegos de una familia; importa de acá y de las\n// partes de más abajo, nunca de una de más arriba: lo que necesita de más arriba lo pide por `pantalla`, el registro."
+ },
+ "partes": [
+  {
+   "archivo": "js/juegos-ronda-clasicos.js",
+   "secciones": [
+    "Campeones y la carrera"
+   ],
+   "cabecera": "// Lo que Rondas necesita saber de cada juego: campeones y la carrera.\n// Es una parte de js/juegos-ronda.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/juegos-ronda-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/juegos-ronda-ediciones.js",
+   "secciones": [
+    "Los juegos de ediciones"
+   ],
+   "cabecera": "// Lo que Rondas necesita saber de cada juego: los juegos de ediciones (¿Qué equipo falta?, ¿Quién es?, la transferencia y ¿Dónde jugaron juntos?).\n// Es una parte de js/juegos-ronda.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/juegos-ronda-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/juegos-ronda-once.js",
+   "secciones": [
+    "Las formaciones y el 11"
+   ],
+   "cabecera": "// Lo que Rondas necesita saber de cada juego: Adivina la formación, armar el 11, Pan y queso y el 11 ideal.\n// Es una parte de js/juegos-ronda.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/juegos-ronda-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/juegos-ronda-duelos.js",
+   "secciones": [
+    "Mano a mano, las parejas, la cuenta, Versus y el censo"
+   ],
+   "cabecera": "// Lo que Rondas necesita saber de cada juego: Mano a mano, las parejas, «5, 4, 3, 2, 1», Versus y el censo.\n// Es una parte de js/juegos-ronda.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/juegos-ronda-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  },
+  {
+   "archivo": "js/juegos-ronda-formatos.js",
+   "secciones": [
+    "¿Se va o se queda?, los formatos de categorías, el top y Calificá"
+   ],
+   "cabecera": "// Lo que Rondas necesita saber de cada juego: ¿Se va o se queda?, los formatos de categorías, el top, la grilla, la escala, la pirámide y Calificá.\n// Es una parte de js/juegos-ronda.js, que se partió el 28/12/2026 (PF: «partir las cuatro pantallas grandes que quedaron enteras»). Importa de la base\n// (js/juegos-ronda-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base."
+  }
+ ],
+ "poner": {}
+}
