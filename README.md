@@ -408,6 +408,16 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   cuántos son; las marcas quedan en el orden en que los dijo, y la cámara lo sigue (`tiemposIdeal`, `esperaIdeal`). Con
   los once completos y un suplente sin nombrar, la cámara espera en el último. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
+  **Cambiar el orden y cambiar de puesto** (PF, 28/12/2026: «quiero poder modificar el orden de los jugadores»; las dos
+  cosas). En «Los jugadores», el botón «Cambiar el orden» pone a cada jugador en un renglón con su número. Con ↑ y ↓ se
+  cambia **en qué orden los nombra**: la cámara los espera así y cada jugador sigue en su puesto; se guarda en la edición
+  como `orden` (los lugares de la formación, uno por uno) solo si no es el de siempre, y lo llevan la ronda y el juego
+  (`ordenIdeal`, en `js/ideal-video.js`, usa `r.orden` si vale; si no, el de siempre). El DT va siempre al final y a los
+  suplentes los nombra cuando quiere. «Volver al orden de siempre» lo saca; al cambiar de formación también vuelve el de
+  siempre, porque los lugares son otros. Con «Cambiar de puesto» **el jugador pasa a otro lugar** (o al banco), con su
+  nombre y sus fotos (la recortada y la subida entera, que cambian de lugar en una sola operación: `cambiarFotos`, en
+  `js/rondas.js`); si ahí había otro, cambian entre ellos. Lo trae el motor (`MOTOR_IDEAL.ordena`): el pan y queso no lo
+  tiene. Las ediciones y las rondas de antes no cambian. Lo prueba `pruebas/tmp/v28/orden.mjs`.
 - <a id="juego-quien-es-mas-grande"></a>**¿Quién es más grande?** (`#/parejas`, PF, 24/12/2026): parejas de escudos, todas a la vista desde el primer cuadro; en cada
   una el hincha dice cuál es más grande: el elegido crece y pasa adelante, el otro queda en gris («Iguales»: los dos en
   color). Es un formato aparte, con su motor completo. Pantallas en `js/parejas.js`: las ediciones; cada edición (hasta 16

@@ -32,6 +32,7 @@ export const PRUEBAS = [
     // (estilo no va con WebKit: guarda fotos en la base del navegador, y el WebKit de las pruebas, que abre siempre en privado, no deja)
     { id: 'estilo', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v23', corre: ['node', 'estilo.mjs'], minutos: 12 },
     { id: 'prestamos', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v21', corre: ['node', 'prestamos.mjs'], minutos: 6, webkit: true },
+    { id: 'orden', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v28', corre: ['node', 'orden.mjs'], minutos: 10 },
     { id: 'tanda2', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v16', corre: ['node', 'tanda2.mjs', '393', '759'], minutos: 8 },
     // ----- La pantalla de cortes (el video de la cámara) -----
     ...['cuadros-ui', 'primero', 'palabras', 'pantalla', 'encuadre', 'ajustes', 'compu'].map((id) => ({ ...cortes(id, 10), tanda: 'cortes-1' })),
@@ -73,6 +74,7 @@ export const ZONAS = [
     [/^js\/(falta|juntos|quien|pase|etapas|carrera-pegada)[\w-]*\.js$/, ['ediciones', 'rondas', 'exportacion']],
     [/^js\/(camara|cargar-video|color-camara|subtitulos|cuadros|cortes)[\w-]*\.js$/, ['cortes', 'exportacion']],
     [/^js\/taller[\w-]*\.js$/, ['taller', 'ediciones', 'rondas']],
+    [/^js\/(panyqueso|ideal)[\w-]*\.js$/, ['ediciones', 'rondas', 'vivo', 'exportacion', 'pantallas']],
     [/^js\/categorias[\w-]*\.js$/, ['formatos', 'rondas', 'exportacion']],
     [/^js\/[\w-]*-video\.js$/, ['formatos', 'rondas', 'exportacion']],
     [/^js\/(rondas|juegos-ronda)[\w-]*\.js$/, ['rondas', 'vivo', 'cortes']],

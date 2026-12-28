@@ -25,11 +25,19 @@ const { E, X, quad, texto, inclinado, insignia, ficha, cancha, colorDe, av, eo, 
 
 // ---------- El orden ----------
 // Los lugares en el orden en que se dicen: el arquero, cada línea de atrás para adelante y de derecha a izquierda (el
-// lateral derecho primero), y el DT al final.
-export function ordenIdeal(r) {
+// lateral derecho primero), y el DT al final. Ese es el de siempre; si en la edición se eligió otro (r.orden; PF,
+// 28/12/2026: «quiero poder modificar el orden de los jugadores»), va ese: los mismos lugares, en el orden en que los va a
+// nombrar. El DT sigue al final y los suplentes, cuando los nombre. Una ronda de antes no lo trae: sigue con el de siempre.
+export function ordenDeSiempre(r) {
     const n = formacionDe(r).lugares.length;
     const L = lugaresDe(r);
-    const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => L[a].v - L[b].v || L[b].u - L[a].u);
+    return Array.from({ length: n }, (_, i) => i).sort((a, b) => L[a].v - L[b].v || L[b].u - L[a].u);
+}
+// Un orden vale si nombra cada lugar de la formación una vez, y ninguno más.
+export const ordenValido = (o, n) => Array.isArray(o) && o.length === n && new Set(o).size === n && o.every((k) => Number.isInteger(k) && k >= 0 && k < n);
+export function ordenIdeal(r) {
+    const n = formacionDe(r).lugares.length;
+    const idx = ordenValido(r.orden, n) ? r.orden : ordenDeSiempre(r);
     return r.conDT ? [...idx, n] : idx;
 }
 // Los suplentes (PF, 22/12/2026: «los podemos poner a la izquierda… cuando se los nombra, ahí sí aparecen»): van en

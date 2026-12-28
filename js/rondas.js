@@ -352,6 +352,23 @@ export async function fotoComoImagen(clave) {
     const f = await hacer([FOTOS], 'readonly', (tx) => tx.objectStore(FOTOS).get(clave));
     return f?.foto ? imagenDe(f.foto) : null;
 }
+// Cambia dos fotos de lugar, tal como están, en una sola operación: la de `una` queda en `otra` y al revés. Si una de las
+// dos no está, la otra pasa sola. Para pasar a un jugador a otro puesto con su foto (PF, 28/12/2026).
+export function cambiarFotos(una, otra) {
+    return hacer([FOTOS], 'readwrite', (tx) => {
+        const almacen = tx.objectStore(FOTOS);
+        almacen.get(una).onsuccess = (e) => {
+            const a = e.target.result;
+            almacen.get(otra).onsuccess = (e2) => {
+                const b = e2.target.result;
+                if (a) almacen.put({ ...a, clave: otra });
+                else almacen.delete(otra);
+                if (b) almacen.put({ ...b, clave: una });
+                else almacen.delete(una);
+            };
+        };
+    });
+}
 // Le cambia la clave a una foto, tal como está (para la papelera: 'lic:…' ⇄ 'papelera:…'), en una sola operación.
 // Devuelve si estaba. Si ya hay una con la clave nueva, no la pisa: queda todo como estaba y devuelve false.
 export async function moverFoto(desde, hasta) {

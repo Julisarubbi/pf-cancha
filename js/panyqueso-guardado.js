@@ -3,10 +3,10 @@
 // (js/panyqueso-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base.
 
 import { formacionPorClave, FORMACIONES_PYQ, LUGAR_DT, nombreDelLugar, tiemposDuelos, inicioDuelos, ELIGE_MIN, SIGUE } from './panyqueso-video.js';
-import { dibujarIdealCancha, SUPLENTES_MAX, ordenIdeal, minimoIdeal, alejaIdeal, ALEJA } from './ideal-video.js';
+import { dibujarIdealCancha, SUPLENTES_MAX, ordenIdeal, ordenDeSiempre, ordenValido, minimoIdeal, alejaIdeal, ALEJA } from './ideal-video.js';
 import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
-import { fotosQueEmpiezan, borrarFoto, moverFoto } from './rondas.js';
+import { fotosQueEmpiezan, borrarFoto, moverFoto, cambiarFotos } from './rondas.js';
 import { registrarEnPapelera, aLaPapelera } from './papelera.js';
 import { HEX } from './comun.js';
 import { cartelAviso } from './cartel.js';
@@ -21,6 +21,9 @@ const MOTOR_IDEAL = {
     titulo: '11 ideal',
     rotulo: '11 IDEAL',
     dos: false,
+    // Se puede cambiar en qué orden los nombra y pasar a un jugador a otro puesto (PF, 28/12/2026). En el pan y queso el
+    // orden es el de la formación.
+    ordena: true,
     bajada: 'El hincha dice su once, puesto por puesto: la cancha arranca entera, la cámara se acerca al arquero cuando vos querés, pasa por cada lugar y el jugador aparece cuando lo nombra. Al final se aleja y queda el once entero. Armás cada edición con el equipo, la formación y los jugadores.',
     dibujar: dibujarIdealCancha
 };
@@ -68,6 +71,9 @@ export function edicionLimpia(ed, m = M) {
         // Y si arranca con la presentación (PF, 23/12/2026): sí, salvo que se la saque.
         ...(m.dos ? {} : { presenta: ed.presenta !== false }),
         formacion: formacionPorClave(ed.formacion) ? ed.formacion : '4-3-3',
+        // El orden en que los nombra, si no es el de siempre (PF, 28/12/2026): los lugares de la formación, uno por uno. Las
+        // ediciones de antes no lo traen. Si no vale para esta formación (se cambió de formación), no va.
+        ...(m.ordena && ordenValido(ed.orden, (formacionPorClave(ed.formacion) ?? formacionPorClave('4-3-3')).lugares.length) ? { orden: [...ed.orden] } : {}),
         pares: Math.max(PARES.min, Math.min(PARES.max, Math.round(Number(ed.pares)) || PARES.normal)),
         equipos: [equipoLimpio(ed.equipos?.[0], '#6CB4EE'), equipoLimpio(ed.equipos?.[1], '#E63946')],
         duelos,
@@ -119,7 +125,34 @@ export function puestosDe(ed) {
     const L = lugaresDe(ed);
     const conDT = ed.conDT ? [{ k: 'dt', l: LUGAR_DT }] : [];
     if (M.dos) return [...L.map((l, k) => ({ k, l })), ...conDT];
-    return [...ordenIdeal({ formacion: ed.formacion, conDT: ed.conDT }).map((k) => (k === L.length ? { k: 'dt', l: LUGAR_DT } : { k, l: L[k] })), ...ed.suplentes.map((x) => ({ k: x.id, l: LUGAR_SUPLENTE }))];
+    return [...ordenIdeal({ formacion: ed.formacion, conDT: ed.conDT, orden: ed.orden }).map((k) => (k === L.length ? { k: 'dt', l: LUGAR_DT } : { k, l: L[k] })), ...ed.suplentes.map((x) => ({ k: x.id, l: LUGAR_SUPLENTE }))];
+}
+// ---------- El orden y los puestos (PF, 28/12/2026: «quiero poder modificar el orden de los jugadores») ----------
+// Dos cosas distintas. El orden: en cuál lugar va primero, segundo… (a quién espera la cámara); cada jugador sigue en su
+// puesto. Y el puesto: un jugador pasa a otro lugar de la cancha, con su nombre y su foto; si ahí había otro, cambian.
+// El orden de ahora, sin el DT (que va siempre al final): los lugares de la formación.
+export const ordenDe = (ed) => ordenIdeal({ formacion: ed.formacion, conDT: false, orden: ed.orden });
+export const ordenCambiado = (ed) => Boolean(ed.orden);
+// Corre un lugar en el orden: paso -1, lo nombra antes; 1, después. Va adentro de cambiarEdicion. Si queda como el de
+// siempre, no se guarda nada (así la edición queda igual que una de antes).
+export function moverEnElOrden(ed, k, paso) {
+    const o = [...ordenDe(ed)], i = o.indexOf(k), j = i + paso;
+    if (i < 0 || j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]];
+    if (o.join() === ordenDeSiempre({ formacion: ed.formacion }).join()) delete ed.orden;
+    else ed.orden = o;
+}
+// Pasa al jugador del lugar `uno` al lugar `otro` (un lugar de la formación o un suplente): cambian entre ellos el nombre
+// y la foto (la recortada y la subida entera). Primero las fotos, en la base; después los nombres.
+export async function cambiarDePuesto(id, uno, otro) {
+    if (uno === otro || uno === 'dt' || otro === 'dt') return edicionDe(id);
+    const claves = [uno, otro].map((k) => claveFoto(id, k, 'a'));
+    await cambiarFotos(claves[0], claves[1]);
+    await cambiarFotos(claveEntera(claves[0]), claveEntera(claves[1]));
+    return cambiarEdicion(id, (ed) => {
+        const a = jugadoresDe(ed, uno).a, b = jugadoresDe(ed, otro).a;
+        [a.nombre, b.nombre] = [b.nombre, a.nombre];
+    });
 }
 // Un suplente (k: su id) no es un lugar de la formación: el que nombre el hincha, cuando lo nombre.
 const LUGAR_SUPLENTE = { puesto: 'SUP', lado: '' };
@@ -153,6 +186,7 @@ export function rondaDe(ed, fotos) {
         nombreEdicion: ed.nombre,
         formacion: ed.formacion,
         conDT: conDTDe(ed),
+        ...(ed.orden ? { orden: ed.orden } : {}), // el orden en que los nombra, si no es el de siempre
         ...(M.dos ? { presenta: ed.pares - 1 } : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
         equipos: ed.equipos.slice(0, lados.length).map(equipoDeRonda),
         // Uno por lugar, en el orden de la formación, y el DT al final. En el 11 ideal, después van los suplentes.

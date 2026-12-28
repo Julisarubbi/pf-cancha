@@ -8,7 +8,7 @@ import { BANDERAS } from './banderas.js';
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { coloresDeEscudo } from './juntos-video.js';
 import { ajustableDelTaller, ajustableDe, circuloAjustado, jugadoresDelTaller, pintarMiniDelTaller, ajustableDeArchivo, montarAjuste } from './taller.js';
-import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun } from './ajustes.js';
+import { htmlFichas, fichaSonidos, fichaMicrofono, abrirAjusteComun, abrirOpciones } from './ajustes.js';
 import { conMicrofono, prenderMicrofono } from './limpio.js';
 import { borrarFoto, fotoComoImagen, fotosQueEmpiezan, guardarFoto } from './rondas.js';
 import { avisarBorrado, recuperarItem, DIAS_EN_PAPELERA } from './papelera.js';
@@ -16,7 +16,7 @@ import { flecha } from './iconos.js';
 import { esc, sinTildes } from './comun.js';
 import { cartelPregunta } from './cartel.js';
 import { M, ponerGuardarFotoYa, pantalla } from './panyqueso-base.js';
-import { PARES, claveFoto, claveEntera, edicionDe, cambiarEdicion, fotosDe, lugaresDe, probadas, propiasDe, puestosDe, esSuplente, rotuloDe, jugadoresDe, cuenta, nombreEquipo, rondaDe, momentosIdeal, borrarEdicion, equipoDeRonda } from './panyqueso-guardado.js';
+import { PARES, claveFoto, claveEntera, edicionDe, cambiarEdicion, fotosDe, lugaresDe, probadas, propiasDe, puestosDe, esSuplente, rotuloDe, jugadoresDe, cuenta, nombreEquipo, rondaDe, momentosIdeal, borrarEdicion, equipoDeRonda, ordenDe, ordenCambiado, moverEnElOrden, cambiarDePuesto } from './panyqueso-guardado.js';
 
 // ---------- Una edición ----------
 let vistaEstado = 'duelo'; // la vista previa: 'presentacion', 'duelo' o 'final'
@@ -26,6 +26,7 @@ export function pantallaEdicion(app, ed0) {
     let escribiendo = false; // «+ Otra» abierto
     let fotos = new Map();
     let turno = 0, mirar = false; // mirar: la presentación, andando
+    let ordenando = false; // «Cambiar el orden» abierto (los formatos que lo traen: M.ordena)
     const pintar = () => {
         const ed = edicionDe(ed0.id);
         if (!ed) return (location.hash = `#/${M.id}`);
@@ -55,6 +56,20 @@ export function pantallaEdicion(app, ed0) {
 </div>`;
         };
         const filas = P.map(({ k }) => `<div class="pyq-duelo${M.dos ? '' : ' uno'}${esSuplente(k) ? ' suplente' : ''}"><span class="pyq-lugar">${esc(rotuloDe(ed, k))}${esSuplente(k) ? `<button type="button" class="pyq-sacar" data-sacar-suplente="${k}" aria-label="Sacar a este suplente" title="Sacar">×</button>` : ''}</span>${celda(k, 'a')}${M.dos ? `<b class="pyq-vs">VS</b>${celda(k, 'b')}` : ''}</div>`).join('');
+        // «Cambiar el orden» (PF, 28/12/2026): cada jugador en un renglón, con su número en el orden en que los nombra. Las
+        // flechas lo corren en ese orden (el jugador sigue en su puesto); «Cambiar de puesto» lo pasa a otro lugar de la cancha. El DT va
+        // siempre al final y a los suplentes los nombra cuando quiere: esos no tienen flechas.
+        const enOrden = ordenando ? ordenDe(ed) : [];
+        const filasOrden = () => P.map(({ k }) => {
+            const j = jugadoresDe(ed, k).a, foto = fotos.get(claveFoto(ed.id, k, 'a')), i = enOrden.indexOf(k), suplente = esSuplente(k), dt = k === 'dt';
+            const quien = j.nombre.trim() ? esc(j.nombre.trim().toUpperCase()) : '<i>Sin nombre</i>';
+            return `<div class="pyq-orden-fila${suplente ? ' suplente' : ''}" style="--club:${ed.equipos[0].color}" data-fila-orden="${k}">
+  <b class="pyq-orden-num${i < 0 ? ' sin' : ''}">${i < 0 ? (dt ? 'DT' : 'S') : i + 1}</b>
+  <span class="pyq-foto pyq-orden-foto">${foto ? `<img src="${foto}" alt="">` : ''}</span>
+  <span class="pyq-orden-datos"><b>${quien}</b><small>${esc(rotuloDe(ed, k))}${dt ? ' · va al final' : suplente ? ' · cuando lo nombre' : ''}</small></span>
+  ${dt ? '' : `<span class="pyq-orden-botones">${i < 0 ? '' : `<button type="button" class="ronda-chico" data-orden="${k}|-1" aria-label="Que lo nombre antes" title="Que lo nombre antes"${i ? '' : ' disabled'}>↑</button><button type="button" class="ronda-chico" data-orden="${k}|1" aria-label="Que lo nombre después" title="Que lo nombre después"${i < enOrden.length - 1 ? '' : ' disabled'}>↓</button>`}<button type="button" class="ronda-chico pyq-orden-puesto" data-puesto="${k}">Cambiar de puesto</button></span>`}
+</div>`;
+        }).join('');
         const { hechos, total } = cuenta(ed);
         const cuales = M.dos ? 'duelos' : 'puestos';
         const vistas = M.dos ? [['presentacion', 'Al empezar'], ['duelo', 'Un duelo'], ['final', 'Al terminar']] : [['presentacion', 'Al empezar'], ['duelo', 'En un puesto'], ['final', 'Al terminar']];
@@ -87,11 +102,13 @@ export function pantallaEdicion(app, ed0) {
   </div>
   <div class="cat-bloques duelos-otros">
     <section class="cat-bloque">
-      <div class="cat-bloque-cabeza"><h2><span>3</span>${M.dos ? 'Los duelos' : 'Los jugadores'}</h2></div>
-      <p class="cat-bloque-nota">${M.dos ? 'Uno por puesto, en este orden (el arquero primero).' : 'En el orden en que los nombra: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros, cada línea de derecha a izquierda.'} Escribí el nombre como querés que se lea en la placa; tocá el círculo para ponerle la foto (de la biblioteca del taller de gráficas o subida).</p>
+      <div class="cat-bloque-cabeza"><h2><span>3</span>${M.dos ? 'Los duelos' : 'Los jugadores'}</h2>${M.ordena ? `<button type="button" class="chip pyq-ordenar${ordenando ? ' activo' : ''}" data-ordenar aria-pressed="${ordenando}">${ordenando ? 'Listo' : 'Cambiar el orden'}</button>` : ''}</div>
+      ${ordenando ? `<p class="cat-bloque-nota">Con <b>↑</b> y <b>↓</b> cambiás en qué orden los nombra: la cámara los espera así, del 1 en adelante, y cada uno sigue en su puesto. Con <b>Cambiar de puesto</b> pasás al jugador a otro lugar de la cancha, con su foto. Si cambiás la formación, vuelve el orden de siempre.</p>
+      <div class="pyq-duelos pyq-orden">${filasOrden()}</div>
+      ${ordenCambiado(ed) ? '<button type="button" class="ronda-texto pyq-orden-siempre" data-orden-siempre>Volver al orden de siempre</button>' : ''}` : `<p class="cat-bloque-nota">${M.dos ? 'Uno por puesto, en este orden (el arquero primero).' : ordenCambiado(ed) ? 'En el orden en que los nombra, que es el que armaste vos (con «Cambiar el orden» lo cambiás o volvés al de siempre).' : 'En el orden en que los nombra: el arquero, el lateral derecho, los centrales, el lateral izquierdo, los volantes y los delanteros, cada línea de derecha a izquierda. Con «Cambiar el orden» lo armás como quieras.'} Escribí el nombre como querés que se lea en la placa; tocá el círculo para ponerle la foto (de la biblioteca del taller de gráficas o subida).</p>
       <div class="pyq-duelos">${filas}</div>
       ${M.dos ? '' : `${ed.suplentes.length < SUPLENTES_MAX ? '<button type="button" class="chip pyq-mas-suplente" data-mas-suplente>+ Suplente</button>' : ''}
-      <p class="cat-bloque-nota">Si nombra a un suplente, sumalo acá (hasta ${SUPLENTES_MAX}). No se ve hasta que lo nombra: ahí la cámara va y aparece abajo a la izquierda. Lo podés marcar en cualquier momento, aunque falten del once.</p>`}
+      <p class="cat-bloque-nota">Si nombra a un suplente, sumalo acá (hasta ${SUPLENTES_MAX}). No se ve hasta que lo nombra: ahí la cámara va y aparece abajo a la izquierda. Lo podés marcar en cualquier momento, aunque falten del once.</p>`}`}
     </section>
     <section class="cat-bloque"><button class="ronda-texto" data-borrar>Borrar esta edición</button></section>
   </div>
@@ -110,7 +127,11 @@ export function pantallaEdicion(app, ed0) {
     const tipoEnEdicion = {};
     // «+ Otra»: escribir la formación. Los guiones se ponen solos y «Usarla» se prende cuando los números cierran.
     const usarFormacion = (clave) => {
-        cambiarEdicion(ed0.id, (ed) => (ed.formacion = clave));
+        // Con otra formación los lugares son otros: vuelve el orden de siempre.
+        cambiarEdicion(ed0.id, (ed) => {
+            if (ed.formacion !== clave) delete ed.orden;
+            ed.formacion = clave;
+        });
         cambiarEdicion(ed0.id, (ed) => (ed.pares = Math.min(ed.pares, lugaresDe(ed).length)));
         if (!Object.hasOwn(FORMACIONES_PYQ, clave)) probadas.add(clave);
         escribiendo = false;
@@ -217,6 +238,41 @@ export function pantallaEdicion(app, ed0) {
             escribiendo = !escribiendo;
             pintar();
             return document.getElementById('pyq-otra-texto')?.focus();
+        }
+        if (b.dataset.ordenar !== undefined) {
+            ordenando = !ordenando;
+            pintar();
+            return document.querySelector('[data-ordenar]')?.focus({ preventScroll: true });
+        }
+        if (b.dataset.orden) {
+            // Lo nombra antes o después: el renglón se corre un lugar y el foco lo sigue, para tocar la flecha varias veces.
+            const [k, paso] = b.dataset.orden.split('|');
+            cambiarEdicion(ed0.id, (ed) => moverEnElOrden(ed, Number(k), Number(paso)));
+            pintar();
+            const mismo = document.querySelector(`[data-orden="${k}|${paso}"]`);
+            (mismo && !mismo.disabled ? mismo : document.querySelector(`[data-orden="${k}|${-Number(paso)}"]`))?.focus({ preventScroll: true });
+            return;
+        }
+        if (b.dataset.ordenSiempre !== undefined) {
+            cambiarEdicion(ed0.id, (ed) => delete ed.orden);
+            return pintar();
+        }
+        if (b.dataset.puesto) {
+            // A qué lugar pasa: los demás lugares y los suplentes, cada uno con quién está ahora. Si hay alguien, cambian.
+            const ed = edicionDe(ed0.id), k = /^\d+$/.test(b.dataset.puesto) ? Number(b.dataset.puesto) : b.dataset.puesto;
+            const nombre = (x) => jugadoresDe(ed, x).a.nombre.trim().toUpperCase();
+            const otros = puestosDe(ed).map((x) => x.k).filter((x) => x !== k && x !== 'dt');
+            return abrirOpciones(app, {
+                titulo: nombre(k) ? `¿A qué puesto pasa ${nombre(k)}?` : '¿A qué puesto pasa?',
+                opciones: otros.map((x) => ({ valor: String(x), texto: rotuloDe(ed, x), detalle: nombre(x) ? `Está ${nombre(x)}: cambian de puesto entre ellos.` : 'Está vacío.' })),
+                actual: () => '',
+                nota: 'Pasa con su nombre y su foto. El orden en que los nombra no cambia: es de los puestos.',
+                elegir: async (valor) => {
+                    await cambiarDePuesto(ed0.id, k, /^\d+$/.test(valor) ? Number(valor) : valor).catch(() => {});
+                    fotos = await fotosDe(ed0.id);
+                    if (document.getElementById('pyq-vista')) pintar();
+                }
+            });
         }
         if (b.dataset.masSuplente !== undefined) {
             const id = `sup-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
