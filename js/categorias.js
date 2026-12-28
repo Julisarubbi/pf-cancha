@@ -11,6 +11,7 @@
 // antes de la presentación hasta un rato después de la última respuesta.
 
 import { guardarFoto, fotosQueEmpiezan } from './rondas.js';
+import { vaciarVideo } from './comun.js';
 import { salirDeCancha } from './categorias-cancha.js';
 import { graficaGuardada, guardarSubida } from './armar-grafica.js';
 import { v, ponerVideo, fotos, s, ponerElegido, app, ponerApp, ponerEditar, ponerAvisoTaller, pantalla } from './categorias-base.js';
@@ -36,6 +37,8 @@ export function salirDeCategorias() {
     } catch {
         /* ya no está */
     }
+    // El video se vacía antes de soltar su dirección: si no, el navegador lo sigue pidiendo y anota que no lo encontró.
+    if (v.video instanceof HTMLVideoElement) vaciarVideo(v.video);
     if (v.url) URL.revokeObjectURL(v.url);
     ponerVideo(null);
 }

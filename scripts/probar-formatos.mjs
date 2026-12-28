@@ -111,11 +111,14 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
             await p.setInputFiles('#cat-archivo', video);
             await p.waitForSelector('video');
             // Que el video esté cargado de verdad (no un tiempo fijo: en una compu cargada no alcanzaba).
-            await p.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.duration > 0; }, null, { timeout: 90000 });
+            // Si no llega, se dice cómo estaba el video: en GitHub a veces no llega en 90 s, y sin esto no se sabe por qué.
+            const comoEsta = () => p.evaluate(() => { const v = document.querySelector('video'); return v ? `listo ${v.readyState}, red ${v.networkState}, error ${v.error?.code ?? 'no'} ${v.error?.message ?? ''}, en ${v.currentTime.toFixed(2)} de ${v.duration}, ${v.seeking ? 'buscando' : 'quieto'}, ${v.paused ? 'en pausa' : 'andando'}, ${String(v.currentSrc).slice(0, 30)}, aviso: ${document.querySelector('#cat-estado, #fv-estado, .ronda-nota.rojo')?.textContent?.slice(0, 120) ?? ''}` : `sin video: ${document.querySelector('#cat-sin-video')?.textContent?.slice(0, 80) ?? ''}`; }).catch((e) => String(e).slice(0, 80));
+            const esperar = (que, ...resto) => p.waitForFunction(...resto).catch(async (e) => { throw new Error(`${que}: ${String(e.message).split('\n')[0]} · ${await comoEsta()}`); });
+            await esperar('el video no cargó', () => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.duration > 0; }, null, { timeout: 90000 });
             // Ir a un segundo: espera a que el video llegue y a que la pantalla dibuje dos cuadros con ese momento.
             const ir = async (t) => {
                 await p.evaluate((t) => { document.querySelector('video').currentTime = t; }, t);
-                await p.waitForFunction((t) => { const v = document.querySelector('video'); return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.05; }, t, { timeout: 90000 });
+                await esperar(`el video no llegó al segundo ${t}`, (t) => { const v = document.querySelector('video'); return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.05; }, t, { timeout: 90000 });
                 await p.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))));
                 await p.waitForTimeout(300);
             };

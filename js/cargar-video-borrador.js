@@ -3,6 +3,7 @@
 // (js/cargar-video-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base.
 
 import { leerRonda } from './rondas.js';
+import { vaciarVideo } from './comun.js';
 import { ponerSeguir, fv, pintarEstadoV, ponerVideo, ponerEnMano, redondo, avisarV, DESPUES_DE_RESPUESTA, ANTES_DE_RESPUESTA, AL_FINAL, pantalla } from './cargar-video-base.js';
 
 // ---------- Lo que queda ----------
@@ -90,6 +91,8 @@ export function salirDelVideo() {
     clearTimeout(fv.dormido);
     fv.video?.pause();
     fv.video?.cerrar?.();
+    // El video se vacía antes de soltar su dirección: si no, el navegador lo sigue pidiendo y anota que no lo encontró.
+    if (fv.video instanceof HTMLVideoElement) vaciarVideo(fv.video);
     if (fv.url) URL.revokeObjectURL(fv.url);
     removeEventListener('keydown', pantalla.teclasVideo);
     ponerVideo(null);
@@ -126,6 +129,7 @@ export function seCayoV() {
         pantalla.pintarPantallaVideo();
         return avisarV('El navegador no pudo seguir mostrando el video: seguís con el sonido. Para volver a verlo, tocá «Ver el video».');
     }
+    if (fv.video instanceof HTMLVideoElement) vaciarVideo(fv.video);
     URL.revokeObjectURL(fv.url);
     fv.url = URL.createObjectURL(fv.archivo);
     pantalla.pintarPantallaVideo();
