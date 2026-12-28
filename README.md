@@ -941,7 +941,9 @@ silencio: PF, 28/12/2026, «no se escucha el audio»; ese sonido sale por Web Au
 así que al tocar pide el modo de reproducir, `modoParaSonar`, como los efectos; y como no era eso lo que le pasaba, que el
 iPhone no estaba en silencio, además se cuida solo: si a los 0,7 s de tocar Reproducir el motor de audio no avanzó, la
 pantalla lo dice, queda anotado para «Reportar un problema» con el estado del audio, y al tocar de nuevo se arma un motor
-nuevo; lo mismo al volver de otra app, que es cuando el iPhone lo deja cortado); en categorías la gráfica se sigue
+nuevo; lo mismo al volver de otra app, que es cuando el iPhone lo deja cortado. Y cada vez que se toca Reproducir queda
+anotado, para «Reportar un problema», cómo estaba el audio, haya sonado o no: `anotarDato`, en `js/reporte.js`, que no se
+guarda); en categorías la gráfica se sigue
 viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas. En Cargar
 video se elige con un interruptor, **Video | Solo el sonido**, con el elegido en verde (PF, 28/12/2026: «no me daba la opción
 nunca de ver el video»: era un texto gris que no parecía un botón).

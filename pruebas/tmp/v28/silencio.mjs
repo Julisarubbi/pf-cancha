@@ -82,5 +82,9 @@ ok('al volver y tocar, un motor nuevo y suena', vuelta.motores === 3 && vuelta.b
 // El reloj avanza: está sonando de verdad.
 const t1 = await p2.locator('#fv-reloj').textContent(); await p2.waitForTimeout(700); const t2 = await p2.locator('#fv-reloj').textContent();
 ok('y el reloj avanza', t1 !== t2, [t1, t2]);
+// «Reportar un problema» dice cómo estaba el audio la última vez, aunque haya arrancado.
+await p2.locator('#fv-play').click(); await p2.goto(B + '#/reporte'); await p2.waitForTimeout(1200);
+const reporte = await p2.locator('#app').evaluate((a) => a.innerText + [...a.querySelectorAll('textarea, pre')].map((x) => x.value ?? x.textContent).join('\n'));
+ok('el reporte dice cómo estaba el audio la última vez que sonó', /DATOS DE ESTA VEZ/.test(reporte) && /Solo el sonido: el motor de audio arrancó · estado running/.test(reporte), reporte.slice(0, 500));
 ok('0 errores (segunda parte)', err2.length === 0, err2); }
 console.log(`silencio: bien ${bien} · mal ${mal}`); await b.close();

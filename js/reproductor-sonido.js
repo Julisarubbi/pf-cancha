@@ -10,7 +10,7 @@
 
 import { apurar } from './velocidad.js';
 import { modoParaSonar } from './limpio.js';
-import { anotarError } from './reporte.js';
+import { anotarError, anotarDato } from './reporte.js';
 
 const PEDACITO = 0.12; // segundos que suena al moverse de a un cuadro
 const SUAVE = 0.006; // la subida y la bajada del pedacito, para que no haga «clic»
@@ -100,8 +100,12 @@ export class ReproductorSonido {
         const ctx = this.ctx, antes = ctx.currentTime;
         this.vigia = setTimeout(() => {
             if (this.paused || this.ctx !== ctx) return;
-            if (ctx.state === 'running' && ctx.currentTime > antes + 0.05) return; // anda
-            anotarError('Solo el sonido: no arrancó', `estado ${ctx.state}`, `reloj ${antes.toFixed(2)} → ${ctx.currentTime.toFixed(2)}`, `modo ${navigator.audioSession?.type ?? 'no hay'}`, `${ctx.sampleRate} Hz`, `${Math.round(this.duration)} s a ${this.frecuencia}`);
+            const anda = ctx.state === 'running' && ctx.currentTime > antes + 0.05;
+            // Cómo está el audio, para «Reportar un problema»: si el motor anda y aun así no se escucha, el dato sirve igual.
+            const como = `estado ${ctx.state} · reloj ${antes.toFixed(2)} → ${ctx.currentTime.toFixed(2)} · modo ${navigator.audioSession?.type ?? 'no hay'}${navigator.audioSession?.state ? ` (${navigator.audioSession.state})` : ''} · ${ctx.sampleRate} Hz, ${ctx.destination?.maxChannelCount ?? '?'} canales · el sonido: ${Math.round(this.duration)} s a ${this.frecuencia} Hz · velocidad ${this.vel}`;
+            anotarDato('Solo el sonido', `${anda ? 'el motor de audio arrancó' : 'el motor de audio NO arrancó'} · ${como}`);
+            if (anda) return;
+            anotarError('Solo el sonido: no arrancó', como);
             this.rearmar = true;
             this.pause();
             this.alFallar?.();

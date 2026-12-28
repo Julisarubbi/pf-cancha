@@ -57,6 +57,10 @@ export function anotarError(que, ...partes) {
     }
     anotando = false;
 }
+// Datos sueltos de esta vez, que no son errores y ayudan a entender (no se guardan: se van al cerrar la app). Por ejemplo,
+// cómo estaba el audio la última vez que se tocó Reproducir en «Solo el sonido» (PF, 28/12/2026: «no se escucha el audio»).
+const datos = new Map();
+export const anotarDato = (que, texto) => void datos.set(que, { hora: Date.now(), texto: String(texto).slice(0, LARGO) });
 const anotarPaso = () => {
     const lista = leer(PASOS);
     if (lista.at(-1)?.ruta === ruta()) return;
@@ -109,6 +113,7 @@ async function armarReporte() {
         `ÚLTIMAS PANTALLAS (${pasos.length})`,
         ...pasos.map((p) => `${hora(p.hora)}  ${p.ruta}`),
         '',
+        ...(datos.size ? [`DATOS DE ESTA VEZ (${datos.size})`, ...[...datos].map(([que, d]) => `${hora(d.hora)}  ${que}: ${d.texto}`), ''] : []),
         `ERRORES Y AVISOS (${errores.length})`,
         ...(errores.length ? errores.map((e) => `${hora(e.hora)}  [${e.ruta}]${e.veces > 1 ? ` ×${e.veces}` : ''}  ${e.texto}`) : ['Ninguno anotado.'])
     ].join('\n');
