@@ -12,6 +12,7 @@ import { leerEncuadre, PESADO, pesoTexto, v, ponerVideo, anotar, guardarEncuadre
 import { ronda } from './categorias-paso1.js';
 import { M, palabraDeMarca } from './categorias-motores.js';
 import { palabrasJuego, palabrasDelTipo, src, nombreDe } from './categorias-fotos.js';
+import { conColorDeClub } from './comun.js';
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -153,7 +154,7 @@ ${M().htmlSecciones ? M().htmlSecciones(palabras, colorDe) : `
         ${M().sinAparece ? '' : '<button class="ronda-chico cat-aparece" data-accion="aparece" id="cat-aparece">APARECE <kbd>A</kbd></button>'}
         ${M().htmlBotonesDeMas()}
         ${M().limitesVuelve ? '<button class="ronda-chico cat-aparece" data-accion="vuelve" id="cat-vuelve">VUELVE A SU LUGAR <kbd>V</kbd></button><p class="ronda-explica">El último que contestó vuelve a su lugar recién acá (si no, vuelve solo, 1 s después de la respuesta). Para dejar más tiempo la gráfica cuando se quedan hablando de él.</p>' : ''}
-        <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
+        <div class="cat-botones">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="${conColorDeClub(colorDe(k))}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
           <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>

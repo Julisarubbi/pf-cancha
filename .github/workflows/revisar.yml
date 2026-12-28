@@ -7,6 +7,7 @@
 #   cortes-1/2  la pantalla de cortes (el video de la cámara)
 #   rondas-1/2  Rondas, todos los juegos, los formatos de categorías y en vivo en la cancha
 #   pantallas-ipad   el iPad, acostado y parado: cada pantalla con su ancho y nada que se salga
+#   lectura     que todo se lea: el contraste de cada texto y que no haya letra de menos de 11 px, pantalla por pantalla
 #   taller, pantallas-1…4, exportacion-1/2    las que comparan con la versión publicada: el taller, cada pantalla (en el
 #               celular y la compu) y lo que sale de ARMAR VIDEO, píxel por píxel. Tienen que dar igual, salvo que el cambio
 #               sea justamente a eso: por eso, si dan distinto, quedan marcadas pero no hacen fallar la revisión; se mira
@@ -62,7 +63,7 @@ jobs:
           # Las pruebas buscan Playwright en la carpeta de la máquina de trabajo de Claude: acá se instala en esa misma.
           sudo mkdir -p /home/claude/.npm-global/lib && sudo chown -R "$USER" /home/claude
           cd /home/claude/.npm-global/lib && npm init -y > /dev/null
-          npm install --no-audit --no-fund playwright@1.63.0
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
           # Primero lo que se instala con apt (sin cortarlo: si se corta por la mitad deja el instalador trabado y los
           # reintentos fallan, como pasó el 28/12/2026). Después la descarga de los navegadores, que a veces se queda colgada
           # (pasó el 27/12/2026: más de 12 minutos): esa sí con límite de tiempo y hasta tres intentos.

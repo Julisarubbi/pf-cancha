@@ -6,6 +6,7 @@ import { DE_ENTRADA } from './rondas.js';
 import { juegoDe, valorRetoque } from './juegos-ronda.js';
 import { pintarMuestraFlecha } from './duelos.js';
 import { m, seg, CELESTE, duracionDeRonda, ventanaCerca, extrasQueTiene, pintarLed, esc, notasDeTabs, htmlMini, verElegida, extrasDe, elegidaDe, botonLed, pantalla } from './rondas-base.js';
+import { conColorDeClub } from './comun.js';
 
 // ---------- Dibujar ----------
 export function dibujarTodo() {
@@ -328,7 +329,7 @@ function pintarDetalle() {
     let html = '';
     const opciones = juego.opciones?.(r, a) ?? [];
     if (opciones.length) {
-        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${elegidaDe(juego, r, a) === k || (juego.medio?.tiene(a.cat) && Math.floor(a.cat) === k) ? ' activo' : ''}" data-opcion="${k}" style="--club:${o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}${juego.medio?.de(a.cat) !== null && juego.medio ? `<button class="ronda-opcion ronda-medio${juego.medio.tiene(a.cat) ? ' activo' : ''}" data-medio style="--club:${opciones[Math.floor(a.cat)].color}"><kbd>,</kbd>${esc(juego.medio.texto(a.cat))}</button>` : ''}</div></div>`;
+        html += `<div class="ronda-gana"><span>${esc(juego.rotuloOpciones ?? 'Va en')}</span><div class="ronda-gana-cuales${juego.opcionesCortas ? ' cortas' : ''}${juego.opcionesMuchas ? ' muchas' : ''}">${opciones.map((o, k) => `<button class="ronda-opcion${elegidaDe(juego, r, a) === k || (juego.medio?.tiene(a.cat) && Math.floor(a.cat) === k) ? ' activo' : ''}" data-opcion="${k}" style="${conColorDeClub(o.color.toUpperCase() === '#FFFFFF' ? '#BBBBBB' : o.color)}">${k < 10 ? `<kbd>${(k + 1) % 10}</kbd>` : ''}${esc(o.texto)}</button>`).join('')}${juego.medio?.de(a.cat) !== null && juego.medio ? `<button class="ronda-opcion ronda-medio${juego.medio.tiene(a.cat) ? ' activo' : ''}" data-medio style="${conColorDeClub(opciones[Math.floor(a.cat)].color)}"><kbd>,</kbd>${esc(juego.medio.texto(a.cat))}</button>` : ''}</div></div>`;
     }
     const fila = (rotulo, valor, botones, clase = '') => `<div class="ronda-momento ${clase}"><span>${esc(rotulo)}</span><b>${valor}</b><div>${botones}</div></div>`;
     const filas = [{ t: a.momento, html: fila(juego.rotuloMarca?.(r, a) ?? 'Respuesta', seg(a.momento), '<button class="ronda-chico" data-accion="aca" title="Pone la respuesta donde está el cursor (M)">Poner acá <kbd>M</kbd></button>', 'principal') }];

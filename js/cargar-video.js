@@ -71,7 +71,7 @@ import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
 import { cuadrosDeRonda, cuadrosDelArchivo } from './cuadros.js';
 import { flecha } from './iconos.js';
-import { esc, pesoTexto, vaciarVideo } from './comun.js';
+import { esc, pesoTexto, vaciarVideo, conColorDeClub } from './comun.js';
 import { cartelPregunta } from './cartel.js';
 
 let fv = null;
@@ -1218,8 +1218,8 @@ function pintarPantallaVideo() {
         <div class="cat-ahora" id="fv-ahora"></div>
         ${M.queAparece ? `<button class="ronda-chico cat-aparece" data-accion="aparece" id="fv-aparece">${M.aparece?.boton ?? 'APARECE'} <kbd>A</kbd></button>` : ''}
         ${M.libre ? '<div id="fv-libre"></div>' : M.elegir
-            ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="--club:${M.elegir.color(j)}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
-            : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="--club:${b.color}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}${b.detalle ? `<small>${esc(b.detalle)}</small>` : ''}</button>`).join('')}</div>`}
+            ? `<div class="cat-botones cat-botones-dos fv-elige">${fv.lista.map((j, i) => `<button class="cat-categoria" data-elige="${i}" style="${conColorDeClub(M.elegir.color(j))}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${esc(M.elegir.texto(j))}${M.elegir.detalle ? `<small>${esc(M.elegir.detalle(j))}</small>` : ''}</button>`).join('')}</div>`
+            : `<div class="cat-botones cat-botones-dos${M.clase ? ` ${M.clase}` : ''}">${M.botones.map((b) => `<button class="cat-categoria" data-cat="${b.cat}" style="${conColorDeClub(b.color)}${b.letra ? `;color:${b.letra};text-shadow:none` : ''}"><kbd>${b.tecla}</kbd>${esc(b.texto)}${b.detalle ? `<small>${esc(b.detalle)}</small>` : ''}</button>`).join('')}</div>`}
         ${M.momentos?.length || M.cartel || M.termina || M.medio ? `<div class="fv-momentos">
           ${M.medio ? `<button class="ronda-chico cat-aparece" data-accion="medio" id="fv-medio"><span>${esc(M.medio.texto)}</span> <kbd>${M.medio.tecla}</kbd></button>` : ''}
           ${(M.momentos ?? []).filter((x) => !x.oculto).map((x) => `<button class="ronda-chico cat-aparece" data-momento="${x.id}" title="${esc(x.que ?? '')}">${esc(x.texto)} <kbd>${x.tecla}</kbd></button>`).join('')}

@@ -50,6 +50,8 @@ export const PRUEBAS = [
     // ----- En vivo en la cancha (con el micrófono falso) -----
     { id: 'tanda3 celular', zona: 'vivo', tanda: 'rondas-2', en: '/tmp/v16', corre: ['node', 'tanda3.mjs', '844', '390'], minutos: 8 },
     { id: 'tanda3 compu', zona: 'vivo', tanda: 'rondas-2', en: '/tmp/v16', corre: ['node', 'tanda3.mjs', '1152', '560'], minutos: 8 },
+    // ----- Que todo se lea: el contraste y el tamaño de la letra, pantalla por pantalla (con axe-core) -----
+    { id: 'lectura', zona: 'pantallas', tanda: 'lectura', en: '/tmp/v26', corre: ['node', 'lectura.mjs'], minutos: 25 },
     // ----- Lo que compara con la versión de antes -----
     { id: 'taller-iguales', zona: 'taller', tanda: 'taller', antes: true, en: '/tmp/v17', corre: ['node', 'taller-iguales.mjs'], minutos: 30 },
     ...[['celular parado', '1'], ['celular acostado', '2'], ['compu 1152', '3'], ['compu 1440', '4']].map(([n, parte]) => ({ id: `pantallas ${n}`, zona: 'pantallas', tanda: `pantallas-${parte}`, antes: true, en: '/tmp/v18', corre: ['node', 'ipad.mjs'], con: { PARTE: parte }, minutos: 25 })),

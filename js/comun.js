@@ -57,3 +57,24 @@ export function vaciarVideo(v) {
     v.removeAttribute('src');
     v.load();
 }
+
+// Qué tan claro es un color (#rrggbb), de 0 a 1, y el contraste entre dos, como los mide WCAG (4,5 o más se lee bien).
+export const luzDe = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export const contrasteDe = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+// La letra que más se distingue de un fondo: blanca u oscura. Para lo que se lee en la pantalla (PF, 28/12/2026: que todo se
+// lea); las gráficas del video tienen su propia regla, que no se toca.
+export const LETRA_OSCURA = '#0a0f0c', LETRA_CLARA = '#ffffff';
+export function letraQueSeLee(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex ?? '')) return LETRA_CLARA;
+    const l = luzDe(hex);
+    return contrasteDe(l, luzDe(LETRA_CLARA)) > contrasteDe(l, luzDe(LETRA_OSCURA)) ? LETRA_CLARA : LETRA_OSCURA;
+}
+// Para pintar con el color de un club (o de una categoría) un botón que lleva letra encima: el color, la letra que se lee
+// sobre él y su sombra (la letra oscura va sin sombra). css/app.css las usa en .cat-categoria y .ronda-opcion.activo.
+export function conColorDeClub(color) {
+    const clara = letraQueSeLee(color) === LETRA_CLARA;
+    return `--club:${color};--club-letra:${clara ? '#fff' : LETRA_OSCURA};--club-sombra:${clara ? '0 1px 2px rgba(0,0,0,0.45)' : 'none'}`;
+}

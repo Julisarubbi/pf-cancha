@@ -12,7 +12,7 @@ import { LISTAS } from './listas.js';
 import { TRANSFERENCIAS } from './transferencias.js';
 import { estiloDe } from './estilos.js';
 import { flecha } from './iconos.js';
-import { esc } from './comun.js';
+import { esc, luzDe, letraQueSeLee, LETRA_OSCURA } from './comun.js';
 
 const pelicula = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>';
 const grafica = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.4 3.4-3.6 5.8-3.6s4.5 1.2 5.8 3.6"/></svg>';
@@ -133,17 +133,11 @@ const GRUPOS = [
 const portada = (nombre) => `<img class="juego-portada" src="img/portadas/${nombre}.webp" alt="" width="720" height="360" loading="lazy" decoding="async">`;
 // La letra de una etiqueta, si no se dice: blanca u oscura, la que más se distinga de su fondo (PF, 27/12/2026: CHICO, LEYENDA y
 // CRACK tenían letra oscura sobre verde y azul oscuros). Un fondo casi negro lleva además un borde, para que no se pierda en la tarjeta.
-const DE_VARIABLE = { 'var(--queda)': '#19e065', 'var(--va)': '#ff4757' }, OSCURA = '#0a0f0c', CLARA = '#ffffff';
-const luz = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const DE_VARIABLE = { 'var(--queda)': '#19e065', 'var(--va)': '#ff4757' };
 export function letraDeEtiqueta(fondo) {
     const hex = DE_VARIABLE[fondo] ?? fondo;
-    if (!/^#[0-9a-f]{6}$/i.test(hex)) return { letra: OSCURA, borde: false };
-    const l = luz(hex);
-    return { letra: contraste(l, luz(CLARA)) > contraste(l, luz(OSCURA)) ? CLARA : OSCURA, borde: l < 0.03 };
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return { letra: LETRA_OSCURA, borde: false };
+    return { letra: letraQueSeLee(hex), borde: luzDe(hex) < 0.03 };
 }
 const htmlEtiquetas = (lista) => `<span class="etiquetas">${lista.map(([t, fondo, letra]) => {
     const suya = letraDeEtiqueta(fondo);

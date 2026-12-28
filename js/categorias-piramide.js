@@ -10,6 +10,7 @@ import { s, v, esc, tcCorto, fotos, pantalla } from './categorias-base.js';
 import { src, nombreDe, cargarFotos, achicarFoto, subirFotos } from './categorias-fotos.js';
 import { guardar } from './categorias-elegido.js';
 import { cartelAviso, cartelPregunta } from './cartel.js';
+import { conColorDeClub } from './comun.js';
 
 // La pirámide: los de arriba, en el orden en que van (el 1 en la punta, el 2 a la izquierda, el 3 a la derecha), con
 // cuándo aparece cada uno y para cambiarle la gráfica o sacarlo (PF, 16/12/2026: «si me equivoqué de gráfica…»).
@@ -84,7 +85,7 @@ export const LO_DE_LA_PIRAMIDE = {
       <div class="cat-seccion">
         <h2><span>2</span>Las respuestas</h2>
         <div class="cat-ahora" id="cat-ahora"></div>
-        <div class="cat-botones cat-botones-dos">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="--club:${colorDe(k)}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
+        <div class="cat-botones cat-botones-dos">${palabras.map((p, k) => `<button class="cat-categoria" data-cat="${k}" style="${conColorDeClub(colorDe(k))}"><kbd>${k + 1}</kbd>${esc(p)}</button>`).join('')}</div>
         <div class="cat-dos">
           <button class="ronda-chico" data-accion="deshacer" title="Deshacer la última marca">Deshacer <kbd>⌫</kbd></button>
           <button class="ronda-chico" data-accion="grafica" id="cat-grafica"></button>

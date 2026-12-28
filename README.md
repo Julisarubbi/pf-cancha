@@ -1565,6 +1565,19 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   funciones pasaron a ser `async`), y lo que venía después de un aviso sigue de largo (donde había que esperar a que se lo
   lea, en la subida del taller, se espera). `scripts/revisar.mjs` cuida que no vuelva un `alert` ni un `confirm`. En las
   pruebas, `await carteles(p)` (`pruebas/tmp/cartel.mjs`) los acepta como antes `p.on('dialog', …)`.
+- **Que todo se lea** (PF, 28/12/2026: «revisar que todo se lea bien, en toda la app… que quede corriendo en cada subida»).
+  `pruebas/tmp/v26/lectura.mjs` recorre las pantallas (las de siempre, las que se alcanzan desde ellas por un enlace, una
+  edición nueva de cada juego y las hojas de abajo: 108 pantallas y 35 hojas, en el celular, el iPad y la compu), abre lo
+  plegado, y en cada una mide con axe-core **el contraste** de cada texto con su fondo (4,5 o más; 3 el texto grande: lo que
+  pide WCAG AA) y que **no haya letra de menos de 11 px**. Corre en cada subida (tanda `lectura`). Lo que encontró y se
+  corrigió: en Rondas, la opción elegida («ACERTÓ») iba con letra blanca sobre el color de la opción, que sobre el verde no se
+  leía (contraste 2,5): ahora la letra es la que más se distingue de ese color, blanca u oscura (`conColorDeClub`, en
+  `js/comun.js`; lo usan también los botones de categoría al marcar un video); el aviso rojo del micrófono y la «×» de sacar
+  de la presentación, con letra oscura; y pasaron a 11 px los rótulos de RELOJ / SONIDOS / MICRÓFONO, las teclas de ayuda, la
+  ayuda del top, «MIC» y «+ Foto». **Lo que no mira:** lo que se dibuja en un lienzo (las gráficas del video, que elige PF en
+  cada edición) y las pantallas en pleno juego en la cancha: ahí quedan 27 reglas con letra de 8 a 10 px (los rótulos de los
+  costados, los torneos de los campeones, los nombres del 11…), que no se tocaron porque el lugar es justo y hay que verlo en
+  un celular de verdad. Lo apagado a propósito (un botón que todavía no se puede tocar) no cuenta.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,
