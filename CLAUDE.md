@@ -43,6 +43,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 - **La dirección y las rutas** (`#/club`, `#/svsq`, `#/carrera`, `#/top`, `#/campeones`, `#/rondas`, `#/efectos`…) no cambian.
 - **Lo guardado en el celular no se pierde.** Las claves de localStorage (`pfc:…`) y la base IndexedDB `pf-cancha`
   (almacenes `rondas`, `audios` y `fotos`) no se renombran. Si cambia la forma de algo guardado, lo viejo se sigue leyendo.
+  La lista de todo eso está en `scripts/guardado.json` y la cuida `scripts/revisar.mjs`: una clave, un almacén, un formato
+  de archivo o una dirección nueva se anota ahí, y nada se saca. Cuando cambia la forma de algo guardado, se deja un
+  respaldo de muestra nuevo en `pruebas/tmp/v28/` (`armar-muestra.mjs`), sin borrar los anteriores.
 - **Todo queda en el celular.** Sin servidores, sin cuentas, sin base de datos y sin nada que cobre. No se usa la
   base de MapaFut.
 - **Anda sin señal.** Cada cambio que se publica pasa por `scripts/preparar-imagenes.py` (ver abajo).

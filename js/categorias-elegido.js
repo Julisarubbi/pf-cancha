@@ -4,7 +4,7 @@
 
 import { ESCUDOS_PF } from './escudos-pf.js';
 import { PALABRAS, paisesConPlaca } from './placas.js';
-import { RENOMBRADOS, T, seg, entraPrimero } from './motor-magenta.js';
+import { RENOMBRADOS } from './motor-magenta.js';
 import * as PI from './piramide-video.js';
 import { CLAVE, TIPOS, s, pantalla } from './categorias-base.js';
 import { propioPorDefecto } from './categorias-fotos.js';
@@ -172,6 +172,3 @@ export function guardar() {
         /* sin lugar: se pierde al salir, nada más */
     }
 }
-
-// Cuánto dura la presentación con n escudos (hasta que el primero del juego llega al centro).
-const largoPresentacion = (n) => seg(Math.max(0, entraPrimero(n)) + T.mover);

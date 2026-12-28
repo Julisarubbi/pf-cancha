@@ -58,7 +58,6 @@ export async function pantallaRondas(app) {
         const titulo = d !== ultimoDia ? `<div class="dia-cabeza"><h2 class="pista-dia">${d}</h2><button class="dia-borrar" data-borrar="${new Date(r.fecha).toDateString()}">Borrar las de este día</button></div>` : '';
         ultimoDia = d;
         const estado = estadoDe(r);
-        const j = juegoDe(r);
         return `${titulo}<a class="fila-pista ronda-fila ronda-tarjeta" href="#/rondas/${encodeURIComponent(r.id)}">
   <span class="ronda-mini"><canvas data-mini="${esc(r.id)}" width="440" height="240"></canvas></span>
   <span class="pista-datos">

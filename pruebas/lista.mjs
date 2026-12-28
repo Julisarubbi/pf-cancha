@@ -45,6 +45,8 @@ export const PRUEBAS = [
     { id: 'probar', zona: 'rondas', tanda: 'rondas-2', en: '/tmp/f343', corre: ['node', 'probar.mjs'], minutos: 10 },
     { id: 'deshacer', zona: 'rondas', tanda: 'rondas-1', en: '/tmp/f343', corre: ['node', 'deshacer.mjs'], minutos: 10 },
     { id: 'sup', zona: 'rondas', tanda: 'rondas-1', en: '/tmp/f343', corre: ['node', 'sup-pantallas.mjs', U], minutos: 10 },
+    // ----- Los respaldos viejos: el de muestra de cada versión guardada se sigue abriendo, entero -----
+    { id: 'respaldo-viejo', zona: 'rondas', tanda: 'rondas-2', en: '/tmp/v28', corre: ['node', 'respaldo-viejo.mjs'], minutos: 12 },
     // ----- Los formatos de categorías -----
     { id: 'formatos', zona: 'formatos', tanda: 'rondas-2', en: 'NUEVA', corre: ['node', 'scripts/probar-formatos.mjs', '/tmp/vert.mp4'], con: { PLAYWRIGHT: PW, PFC_URL: `${U}/index.html` }, minutos: 20, bien: /Todos los formatos, bien/ },
     // ----- En vivo en la cancha (con el micrófono falso) -----
@@ -75,8 +77,9 @@ export const ZONAS = [
     [/^js\/[\w-]*-video\.js$/, ['formatos', 'rondas', 'exportacion']],
     [/^js\/(rondas|juegos-ronda)[\w-]*\.js$/, ['rondas', 'vivo', 'cortes']],
     [/^js\/(app|reporte)\.js$/, ['red', 'inicio', 'rondas']],
+    [/^js\/(respaldo|sumar-respaldo)\.js$/, ['rondas', 'inicio']],
     [/^css\//, ['inicio', 'ediciones', 'pantallas']],
-    [/^scripts\/(preparar-imagenes\.py|revisar\.mjs|abre\.mjs)$/, ['red']],
+    [/^scripts\/(preparar-imagenes\.py|revisar\.mjs|abre\.mjs|guardado\.json)$/, ['red']],
     [/^(js\/|index\.html|manifest|scripts\/)/, 'todo'],
     [/./, []] // imágenes, escudos, banderas: lo cuida «base» (que estén en la lista para andar sin señal y que abra)
 ];

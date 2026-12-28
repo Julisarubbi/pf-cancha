@@ -16,7 +16,7 @@
 // jugadores y sus gráficas de ese momento.
 
 import { prepararCalificar, dibujarCalificarCancha, tiempos, conMomentos, finCompleto, listaPresentacion, promedioDe, conComa, resumenDeNotas, colorBoton, conMedio, tieneMedio, textoDeNota, valorDe, grillaDe, NOTAS, SIN_NOTA, PLACA_NORMAL, CRUZA } from './calificar-video.js';
-import { jugadoresDelTaller, graficaDelTaller, ajustadosDesdeJuego } from './taller.js';
+import { graficaDelTaller, ajustadosDesdeJuego } from './taller.js';
 import { pantallasDeGraficas, arrastrarFilas } from './graficas-edicion.js';
 import { placaDeColores } from './duelos-video.js';
 import { elegirColoresDe, paletaDe } from './colores-de.js';

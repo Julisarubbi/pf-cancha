@@ -16,7 +16,7 @@
 // «100», «Top 75»…) y, después, los de arriba (cualquier otro nombre). aciertos: [{ i, cat, momento, aparece? }] con
 // cat 0 = SÍ, 1 = NO (en los de arriba, la marca es cuándo aparece). propio: { nombre, src }, el jugador.
 
-import { MAGENTA, ANCHO, ALTO, seg, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves } from './motor-magenta.js';
+import { MAGENTA, ANCHO, ALTO, tramo, suave, frena, cargarEscudos, imagen, dibujarSuelto, bordesSuaves } from './motor-magenta.js';
 import { HEX } from './comun.js';
 
 export const VISTA = { ancho: ANCHO, alto: 900 };

@@ -255,7 +255,6 @@ export function bordesSuaves(si) {
 
 export function dibujarEscudo(c, S, im, x, y, f) {
     if (!im) return;
-    const P = PLACA;
     const s0 = Math.min(f / im.naturalWidth, f / im.naturalHeight);
     const w0 = im.naturalWidth * s0 * S, h0 = im.naturalHeight * s0 * S;
     const X = x * S, Y = y * S;

@@ -55,7 +55,6 @@ function andaDeVerdad(m = mic) {
     if (!pista || pista.readyState !== 'live') return false;
     return performance.now() - m.ultimoSonido < SILENCIO_MS;
 }
-export const microfonoAndando = () => andaDeVerdad();
 
 // Para el indicador del juego: 'anda', 'esperando' (pidiendo permiso o recién prendido), 'no' o 'apagado' (elegido
 // «Sin micrófono»).

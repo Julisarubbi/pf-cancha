@@ -57,24 +57,69 @@ jobs:
           node-version: 22
       - name: La versión publicada, para comparar
         run: git fetch --quiet --depth=100 origin main:refs/remotes/origin/main
-      - name: Los navegadores de prueba, ffmpeg y Pillow
-        timeout-minutes: 18
+      # Lo que se baja de internet para probar (los navegadores y ffmpeg) queda guardado en GitHub de una subida para la otra
+      # (PF, 28/12/2026): una bajada que se cuelga atrasa toda la revisión. Pasó dos veces: el 27/12/2026 se colgó la de los
+      # navegadores (más de 12 minutos) y el 28/12/2026, la instalación de ffmpeg (16 minutos y medio, en una sola tanda).
+      - name: Playwright y lo que los navegadores le piden a la máquina
+        id: maquina
+        timeout-minutes: 10
         run: |
           # Las pruebas buscan Playwright en la carpeta de la máquina de trabajo de Claude: acá se instala en esa misma.
           sudo mkdir -p /home/claude/.npm-global/lib && sudo chown -R "$USER" /home/claude
           cd /home/claude/.npm-global/lib && npm init -y > /dev/null
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
-          # Primero lo que se instala con apt (sin cortarlo: si se corta por la mitad deja el instalador trabado y los
-          # reintentos fallan, como pasó el 28/12/2026). Después la descarga de los navegadores, que a veces se queda colgada
-          # (pasó el 27/12/2026: más de 12 minutos): esa sí con límite de tiempo y hasta tres intentos.
+          # Al instalar con apt, la máquina rehace el índice de los manuales y revisa qué servicios reiniciar: acá no sirve
+          # para nada y es de lo que más tarda. Se apaga.
+          sudo rm -f /var/lib/man-db/auto-update /etc/apt/apt.conf.d/99needrestart
+          # Lo que se instala con apt, sin cortarlo: si se corta por la mitad deja el instalador trabado y los reintentos
+          # fallan, como pasó el 28/12/2026.
           npx playwright install-deps chromium ${{ matrix.webkit && 'webkit' || '' }}
-          for i in 1 2 3; do
-            if timeout 300 npx playwright install chromium ${{ matrix.webkit && 'webkit' || '' }}; then break; fi
-            echo "Intento $i: no terminó."
-            if [ "$i" = 3 ]; then exit 1; fi
-            sleep 5
-          done
-          command -v ffmpeg > /dev/null || sudo apt-get install -y -q ffmpeg > /dev/null
-          python3 -m pip install --quiet pillow
+          # La huella de lo que hay que bajar para ffmpeg (cada paquete con su versión): si cambia, se guarda de nuevo.
+          echo "ffmpeg=$(sudo apt-get install --print-uris -qq -y ffmpeg 2> /dev/null | awk '{print $2, $3}' | md5sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Los navegadores, guardados
+        id: navegadores
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: navegadores-playwright-1.63.0-${{ matrix.webkit && 'chromium-webkit' || 'chromium' }}
+      - name: ffmpeg, guardado
+        uses: actions/cache@v4
+        with:
+          path: ~/paquetes-ffmpeg
+          key: ffmpeg-${{ steps.maquina.outputs.ffmpeg }}
+          restore-keys: ffmpeg-
+      - name: Los navegadores de prueba, ffmpeg y Pillow
+        timeout-minutes: 18
+        run: |
+          cd /home/claude/.npm-global/lib
+          # Los navegadores: si estaban guardados no se bajan. Si no, la descarga, que a veces se queda colgada: con límite
+          # de tiempo y hasta tres intentos.
+          if [ "${{ steps.navegadores.outputs.cache-hit }}" = "true" ]; then
+            echo "Los navegadores estaban guardados: no se bajan."
+          else
+            for i in 1 2 3; do
+              if timeout 300 npx playwright install chromium ${{ matrix.webkit && 'webkit' || '' }}; then break; fi
+              echo "Intento $i: no terminó."
+              if [ "$i" = 3 ]; then exit 1; fi
+              sleep 5
+            done
+          fi
+          # ffmpeg: primero con los paquetes guardados, sin internet; si falta alguno (o es la primera vez), se bajan, con
+          # reintentos y sin esperar de más a un servidor que no contesta. Queda a la vista cuánto tardó.
+          if ! command -v ffmpeg > /dev/null; then
+            guardados="$HOME/paquetes-ffmpeg"; mkdir -p "$guardados/partial"; desde=$(date +%s)
+            instalar() { sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dir::Cache::archives="$guardados" -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o DPkg::Lock::Timeout=120 "$@" ffmpeg; }
+            if instalar --no-download > /tmp/ffmpeg-guardado.txt 2>&1; then
+              echo "ffmpeg: instalado con los paquetes guardados, sin bajar nada ($(( $(date +%s) - desde )) s)."
+            else
+              # Se ve renglón por renglón, con su hora: si un día vuelve a tardar, queda a la vista en qué.
+              echo "ffmpeg: no estaban todos los paquetes guardados; se bajan."
+              instalar
+              echo "ffmpeg: instalado bajando los paquetes ($(( $(date +%s) - desde )) s)."
+            fi
+            sudo chown -R "$USER" "$guardados"; rm -rf "$guardados/partial" "$guardados/lock"
+          fi
+          ffmpeg -version | head -n 1
+          python3 -c 'import PIL' 2> /dev/null || python3 -m pip install --quiet pillow
       - name: Las pruebas
         run: node pruebas/correr.mjs --tanda ${{ matrix.tanda }} --github --estricto

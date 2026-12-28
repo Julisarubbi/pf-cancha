@@ -144,6 +144,72 @@ ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCas
         leer(`js/${f}`).split('\n').forEach((l, i) => /(^|[^\w.$])(alert|confirm|prompt)\(/.test(l.replace(/\/\/.*$/, '')) && usan.push(`js/${f}:${i + 1}`));
     ok('la app avisa y pregunta con sus carteles, no con los del navegador (alert, confirm, prompt)', usan.length === 0, usan);
 }
+// Sin código suelto (PF, 28/12/2026: «sacar el código que quedó sin usar»): nada exportado que no use nadie (ni otro
+// archivo de js/, ni las pruebas, ni los scripts) y nada importado que el archivo no use. Lo de adentro de cada función
+// (una variable que no se usa) se miró una vez con ESLint (`no-unused-vars`); eso no corre acá, que no instala nada.
+{
+    const texto = Object.fromEntries(propios.map((p) => [p, leer(p)])), sueltosDeVerdad = [];
+    const afuera = [...todos('pruebas', (p) => /\.(mjs|js|sh|py)$/.test(p)), ...todos('scripts', (p) => /\.(mjs|js|py)$/.test(p)), 'index.html'].map(leer).join('\n');
+    const palabra = (n) => new RegExp(`(^|[^\\w$])${n.replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
+    for (const p of propios) {
+        const s = texto[p], exportados = new Set();
+        for (const m of s.matchAll(/^export (?:async )?(?:function\*?|class) ([\w$]+)/gm)) exportados.add(m[1]);
+        for (const m of s.matchAll(/^export (?:const|let) ([\w$]+)/gm)) exportados.add(m[1]);
+        for (const m of s.matchAll(/^export \{([^}]+)\}/gm)) for (const n of m[1].split(',')) exportados.add(n.trim().split(/\s+as\s+/).pop());
+        for (const n of exportados) if (n && (s.match(palabra(n)) ?? []).length === 1 && !propios.some((q) => q !== p && palabra(n).test(texto[q])) && !palabra(n).test(afuera)) sueltosDeVerdad.push(`${p}: exporta «${n}» y no lo usa nadie`);
+        for (const m of s.matchAll(/^import\s+(?:([\w$]+)\s*,?\s*)?(?:\*\s+as\s+([\w$]+)\s*)?(?:\{([^}]*)\})?\s*from\s/gm)) {
+            const nombres = [m[1], m[2], ...(m[3] ?? '').split(',').map((n) => n.trim().split(/\s+as\s+/).pop())].filter(Boolean);
+            for (const n of nombres) if ((s.match(palabra(n)) ?? []).length === 1) sueltosDeVerdad.push(`${p}: importa «${n}» y no lo usa`);
+        }
+    }
+    ok(`sin código suelto: nada exportado que no use nadie ni importado que no se use (${propios.length} archivos)`, propios.length >= 150 && sueltosDeVerdad.length === 0, sueltosDeVerdad);
+}
+// Lo guardado no se pierde y las direcciones no cambian (PF, 28/12/2026: «cuidar las claves de lo guardado»). La lista de lo
+// que se guarda en el celular (las claves `pfc:…`, las bases y sus almacenes), de los formatos de archivo y de las direcciones está en
+// scripts/guardado.json. Acá se compara con el código (nada de la lista falta, nada nuevo quedó sin anotar) y con la lista
+// de la versión publicada (nada de lo publicado desapareció, salvo que esté en «retiradas», con su porqué).
+{
+    const G = JSON.parse(leer('scripts/guardado.json')), fallas = [];
+    const claves = new Set(), bases = {}, formatos = new Set();
+    for (const f of propios) {
+        const s = leer(f);
+        for (const m of s.matchAll(/(['"`])((?:pfc:|pf-cancha:)[^'"`\n]+)\1/g)) claves.add(m[2]);
+        // Los archivos que se guardan afuera (una ronda, una edición, el respaldo…) dicen adentro de qué son: ese nombre tampoco cambia.
+        for (const m of s.matchAll(/\bFORMATO\w* = '(pf-cancha-[a-z-]+)'/g)) formatos.add(m[1]);
+        const consts = Object.fromEntries([...s.matchAll(/\b([A-Z_]+) = '([^']+)'/g)].map((m) => [m[1], m[2]]));
+        const valor = (x) => (/^'/.test(x) ? x.slice(1, -1) : consts[x]);
+        const base = /indexedDB\.open\(\s*('[^']+'|[A-Z_]+)/.exec(s);
+        if (base) bases[valor(base[1])] = [...s.matchAll(/createObjectStore\(\s*('[^']+'|[A-Z_]+)/g)].map((m) => valor(m[1])).sort();
+    }
+    const app = leer('js/app.js'), ir = app.slice(app.indexOf('function ir() {'), app.indexOf("addEventListener('hashchange', ir)")), rutas = new Set();
+    for (const m of ir.matchAll(/partes\[0\] [!=]== '([\w-]+)'/g)) rutas.add(m[1]);
+    for (const m of ir.matchAll(/\[((?:'[\w-]+',?\s*)+)\]\.includes\(partes\[0\]\)/g)) for (const n of m[1].matchAll(/'([\w-]+)'/g)) rutas.add(n[1]);
+    // Las claves que se arman con el nombre del juego: cada juego de la lista sigue estando donde se arma la clave.
+    const armadas = { 'pfc:${m.id}:ediciones': [...propios.filter((p) => /^js\/panyqueso-/.test(p)).flatMap((p) => [...leer(p).matchAll(/^ {4}id: '(\w+)'/gm)].map((m) => m[1]))], 'pfc:${t.tipo}:ediciones': [...(/const EDICIONES = \[([\s\S]*?)\n\]/.exec(leer('js/sumar-respaldo.js'))?.[1] ?? '').matchAll(/^ {4}\{ tipo: '(\w+)'/gm)].map((m) => m[1]) };
+    const lista = (que, enCodigo, anotado, comoSeDice) => {
+        for (const x of anotado) if (!enCodigo.has(x)) fallas.push(`${que} «${x}» está en scripts/guardado.json y ya no está en el código: ${comoSeDice}`);
+        for (const x of enCodigo) if (!anotado.includes(x)) fallas.push(`${que} «${x}» es nueva: se anota en scripts/guardado.json`);
+    };
+    lista('la clave', claves, G.claves, 'lo guardado con ese nombre dejaría de leerse');
+    lista('la dirección', rutas, G.rutas, 'un enlace guardado dejaría de abrir');
+    lista('el formato de archivo', formatos, G.formatos, 'los archivos ya guardados (rondas, ediciones, respaldos) dejarían de abrir');
+    lista('la base', new Set(Object.keys(bases)), Object.keys(G.bases), 'lo guardado ahí dejaría de leerse');
+    for (const [b, almacenes] of Object.entries(G.bases)) lista(`el almacén de ${b}`, new Set(bases[b] ?? []), almacenes, 'lo guardado ahí dejaría de leerse');
+    for (const [c, juegos] of Object.entries(G.armadas)) lista(`el juego de ${c}`, new Set(armadas[c] ?? []), juegos, 'sus ediciones guardadas dejarían de leerse');
+    // Contra la versión publicada: lo que estaba anotado sigue anotado (o pasó a «retiradas»).
+    let publicada = null;
+    try {
+        publicada = JSON.parse(execFileSync('git', ['show', `${process.env.PUBLICADA ?? 'origin/main'}:scripts/guardado.json`], { cwd: RAIZ, stdio: 'pipe' }).toString());
+    } catch {
+        /* la versión publicada todavía no la tiene, o acá no hay git: se compara solo con el código */
+    }
+    if (publicada) {
+        const retiradas = new Set((G.retiradas ?? []).map((r) => r.que)), todo = (g) => [...g.claves.map((c) => `clave ${c}`), ...g.rutas.map((r) => `dirección ${r}`), ...(g.formatos ?? []).map((f) => `formato ${f}`), ...Object.entries(g.bases).flatMap(([b, a]) => a.map((x) => `almacén ${b}/${x}`)), ...Object.entries(g.armadas).flatMap(([c, j]) => j.map((x) => `juego ${c} ${x}`))];
+        const ahora = new Set(todo(G));
+        for (const x of todo(publicada)) if (!ahora.has(x) && !retiradas.has(x)) fallas.push(`«${x}» estaba en la lista publicada y se sacó sin anotarlo en «retiradas»`);
+    }
+    ok(`lo guardado y las direcciones, como en scripts/guardado.json (${G.claves.length} claves, ${Object.values(G.bases).flat().length} almacenes, ${G.formatos.length} formatos de archivo, ${G.rutas.length} direcciones${publicada ? '; comparado con lo publicado' : ''})`, G.claves.length >= 60 && G.rutas.length >= 30 && fallas.length === 0, fallas);
+}
 // El instructivo tiene índice (PF, 28/12/2026): cada sección del README.md está en el índice, con su ancla, y ningún
 // enlace del índice queda apuntando a algo que ya no está. Lo arma `pruebas/tmp/v27/readme.py`.
 {

@@ -41,7 +41,7 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 **Para programar**
 
 - [Pruebas](#sec-pruebas)
-- [Cómo está armado](#sec-como-esta-armado): [Un formato es un formato, completo](#armado-un-formato-es-un-formato-completo) · [Los tamaños de pantalla](#armado-los-tamanos-de-pantalla) · [El diseño, parejo](#armado-el-diseno-parejo) · [Lo repetido, una sola vez](#armado-lo-repetido-una-sola-vez) · [Copiar el estilo de otra edición](#armado-copiar-el-estilo-de-otra-edicion) · [Los carteles son los de PF Cancha](#armado-los-carteles-son-los-de-pf-cancha) · [Que todo se lea](#armado-que-todo-se-lea) · [Los colores repetidos, con nombre](#armado-los-colores-repetidos-con-nombre) · [Este instructivo, con índice](#armado-este-instructivo-con-indice) · [Los cinco archivos grandes, partidos](#armado-los-cinco-archivos-grandes-partidos)
+- [Cómo está armado](#sec-como-esta-armado): [Un formato es un formato, completo](#armado-un-formato-es-un-formato-completo) · [Los tamaños de pantalla](#armado-los-tamanos-de-pantalla) · [El diseño, parejo](#armado-el-diseno-parejo) · [Lo repetido, una sola vez](#armado-lo-repetido-una-sola-vez) · [Copiar el estilo de otra edición](#armado-copiar-el-estilo-de-otra-edicion) · [Los carteles son los de PF Cancha](#armado-los-carteles-son-los-de-pf-cancha) · [Que todo se lea](#armado-que-todo-se-lea) · [Los colores repetidos, con nombre](#armado-los-colores-repetidos-con-nombre) · [Lo guardado, cuidado por la revisión](#armado-lo-guardado-cuidado-por-la-revision) · [Los respaldos viejos se siguen abriendo](#armado-los-respaldos-viejos-se-siguen-abriendo) · [Sin código suelto](#armado-sin-codigo-suelto) · [Este instructivo, con índice](#armado-este-instructivo-con-indice) · [Los cinco archivos grandes, partidos](#armado-los-cinco-archivos-grandes-partidos)
 
 <a id="sec-juegos"></a>
 
@@ -1489,12 +1489,14 @@ cortes), que tarda minutos en vez de la hora de todas juntas.
 
 **La revisión de cada subida** (PF, 26/12/2026) la corre GitHub sola, en cada subida a cualquier rama
 (`.github/workflows/revisar.yml`; gratis, el repo es público; no publica ni cambia nada). Desde el 28/12/2026 corre **todas**
-las pruebas de siempre, no solo tres, repartidas en 15 tandas, cada una en su máquina y todas a la vez: tarda unos
-13 minutos. Entre ellas, `node scripts/revisar.mjs`, que mira el repo sin abrir nada (están todos los archivos de la lista
+las pruebas de siempre, no solo tres, repartidas en 16 tandas, cada una en su máquina y todas a la vez: tarda unos
+13 minutos. Lo que se baja para probar (los navegadores y ffmpeg) queda guardado en GitHub de una subida para la otra: una
+bajada que se cuelga atrasaba toda la revisión (pasó el 27 y el 28/12/2026). Entre ellas, `node scripts/revisar.mjs`, que mira el repo sin abrir nada (están todos los archivos de la lista
 para andar sin señal y cada huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión;
 cada `.js` se puede leer; lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó
 ningún `.js` suelto; LF; la base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma; lo que
-está en `js/comun.js` y `js/iconos.js` no está copiado en otro lado); `node scripts/abre.mjs`, que abre las 31 pantallas que no
+está en `js/comun.js` y `js/iconos.js` no está copiado en otro lado; no hay código suelto; lo guardado y las direcciones son los de `scripts/guardado.json`; el índice
+de este instructivo está al día); `node scripts/abre.mjs`, que abre las 31 pantallas que no
 necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y `pruebas/tmp/v20/red.mjs`, la
 mala señal y la versión nueva. Esas dos y las del diseño y los préstamos corren con Chromium y con **WebKit, el motor de
 Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Las
@@ -1662,6 +1664,24 @@ nada con gente de verdad.
   la app es cambiar un renglón. Los 85 que se usan en uno o dos lugares siguen escritos ahí (102 lugares). A la vista queda idéntico, píxel
   por píxel. `scripts/revisar.mjs` cuida que un color no vuelva a repetirse escrito a mano. La herramienta que lo hizo,
   `pruebas/tmp/v26/colores.py`.
+- <a id="armado-lo-guardado-cuidado-por-la-revision"></a>**Lo guardado, cuidado por la revisión** (PF, 28/12/2026: «cuidar las claves de lo guardado»). `scripts/guardado.json` es la
+  lista de todo lo que tiene nombre y no se puede renombrar: las 67 claves con que se guarda en el celular (`pfc:…`), las dos
+  bases con sus 4 almacenes (`pf-cancha`: `rondas`, `audios`, `fotos`; `pf-cancha-videos`: `videos`), los 6 formatos de los
+  archivos que se guardan afuera (una ronda, una edición, las fotos, el taller, las listas del top y el respaldo) y las 30
+  direcciones (`#/club`, `#/rondas`…). `scripts/revisar.mjs` la compara con el código (si algo de la lista ya no está, o
+  aparece algo sin anotar, frena) y con la lista de la versión publicada (nada de lo publicado se saca, salvo que pase a
+  «retiradas», con su porqué). Algo nuevo que se guarda se anota ahí, en el mismo commit.
+- <a id="armado-los-respaldos-viejos-se-siguen-abriendo"></a>**Los respaldos viejos se siguen abriendo** (PF, 28/12/2026). En `pruebas/tmp/v28/` queda un respaldo de muestra de cada
+  versión que se quiera cuidar (el primero, `respaldo-2026-12-28.json`: 22 rondas de 16 juegos, 2 sonidos, 13 fotos y 29
+  cosas guardadas, todo inventado y hecho con la app de verdad). `respaldo-viejo.mjs` lo abre en cada subida con
+  «Reemplazar» y con «Sumar un respaldo», recorre la app y comprueba que entra todo idéntico y que nada se pierde después.
+  Cuando cambie la forma de algo guardado, se suma una muestra nueva y la vieja queda: así se prueba que lo viejo se sigue
+  leyendo. No cubre todavía todo: de las 67 claves, la muestra tiene 29 (las de las ediciones, el taller, los juegos del club
+  y los ajustes más usados).
+- <a id="armado-sin-codigo-suelto"></a>**Sin código suelto** (PF, 28/12/2026). Se sacaron 5 funciones que ya nadie llamaba y 6 nombres importados o declarados sin
+  uso (encontrados con ESLint, una vez). `scripts/revisar.mjs` cuida que no vuelva a quedar nada exportado que no use nadie ni
+  importado que no se use. Los parámetros sin usar de los motores de cada formato quedan a propósito: cada motor trae lo suyo
+  completo.
 - <a id="armado-este-instructivo-con-indice"></a>**Este instructivo, con índice** (PF, 28/12/2026: «ordenar el instructivo»). Arriba de todo está el índice, con las
   secciones agrupadas por para qué sirven (para usarla, lo que la cuida, mantener los datos, para programar) y un enlace a
   cada sección, a cada juego y a cada tema de esta lista. Al ordenarlo no se cambió ni una palabra: se movieron secciones

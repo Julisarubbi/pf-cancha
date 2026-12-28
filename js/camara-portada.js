@@ -474,6 +474,5 @@ export function cerrarPublicar() {
     p.fondo.remove();
     p = null;
 }
-export const publicarAbierto = () => Boolean(p);
 // El renglón de la pantalla de cortes desde donde se abre.
 export const htmlPublicar = () => `<div class="cam-bloque cam-para-publicar" data-en="mas"><p class="ronda-rotulo">Para publicar</p><button class="ronda-chico ancho" data-cam="publicar">La portada y el texto</button></div>`;

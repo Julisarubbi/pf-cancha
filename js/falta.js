@@ -18,8 +18,6 @@
 // Para pasarlas a otro equipo o a un amigo (PF, 17/12/2026): «Compartir edición» (en cada una) y «Guardar todas» (en la
 // lista) arman un archivo .json con las imágenes adentro; «Recibir edición» lo abre. El archivo, en falta-archivo.js.
 
-const MAX_EQUIPOS_FALTA = 5; // los que entran en la fila del tablero (como en la carrera)
-
 // Lo que este archivo exportaba y ahora vive en sus partes: se sigue pidiendo acá.
 export { htmlMoverFoto, htmlEncuadre } from './falta-base.js';
 export { edicionDeClub, motorDe, fotoDeJugador, guardarMoverDeJugador, guardarFotoDeJugador, aspectoDeFalta } from './falta-ediciones.js';

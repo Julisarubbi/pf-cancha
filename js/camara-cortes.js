@@ -77,7 +77,6 @@ export const cuantosSalen = (tramos) => tramos.filter((x) => !x.fuera).length;
 export function sacar(tramos, i) {
     return tramos[i].fuera || cuantosSalen(tramos) < 2 ? tramos : cambiar(tramos, i, { fuera: true });
 }
-export const volverAPoner = (tramos, i) => cambiar(tramos, i, { fuera: undefined });
 // Saca la división de adelante del pedazo i: queda uno solo, como era el anterior.
 export function juntar(tramos, i) {
     if (!i || !tramos[i]) return tramos;
@@ -145,16 +144,6 @@ export function huecosDe(tramos) {
 }
 export const sinHuecos = (huecos, t) => huecos.reduce((u, h) => u - Math.max(0, Math.min(h.dura, t - h.desde)), t);
 export const cuantoDura = (partes) => partes.reduce((s, x) => s + x.hasta - x.desde, 0);
-// En qué segundos del terminado cae el segundo t de la cámara: ninguno si ese pedazo no sale, dos si también es el gancho.
-export function enElTerminado(partes, t) {
-    let va = 0;
-    const out = [];
-    for (const { desde, hasta } of partes) {
-        if (t >= desde - 1e-6 && t < hasta) out.push(va + Math.max(0, t - desde));
-        va += hasta - desde;
-    }
-    return out;
-}
 
 // ---------- La pista ----------
 // La línea de tiempo: lo que sale, uno pegado al otro (PF, 23/12/2026: «que directamente se corte y se una con lo otro»), con el

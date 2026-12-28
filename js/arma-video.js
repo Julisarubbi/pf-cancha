@@ -126,8 +126,6 @@ export function historia(r, marcas = r.aciertos) {
     const van = ts.map((_, s) => s).filter((s) => !ts[s].visto);
     return { caras, foco, controles, banco, quien, fijo, completo, listo, n: van.length, bien: van.filter((s) => fijo[s] || acierta.has(s)).length };
 }
-// Quién hay en cada puesto en el momento t: { cara, cat }.
-export const enCadaPuesto = (r, t, marcas = r.aciertos) => historia(r, marcas).caras.map((h) => h.findLast((x) => t >= x.t));
 // Cuándo se deja de mover todo.
 export function finArma(r) {
     const H = historia(r);
