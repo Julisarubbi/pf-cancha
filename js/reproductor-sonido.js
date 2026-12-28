@@ -5,9 +5,11 @@
 // momento, como al arrastrar en CapCut.
 //
 // Tiene lo que la pantalla le pide a un video: currentTime (leer y poner), duration, paused, readyState, play(), pause(),
-// onplay y onpause. El sonido arranca solo desde un toque (play u oir), como pide el iPhone.
+// onplay y onpause. El sonido arranca solo desde un toque (play u oir), como pide el iPhone, y suena aunque esté en
+// silencio.
 
 import { apurar } from './velocidad.js';
+import { modoParaSonar } from './limpio.js';
 
 const PEDACITO = 0.12; // segundos que suena al moverse de a un cuadro
 const SUAVE = 0.006; // la subida y la bajada del pedacito, para que no haga «clic»
@@ -31,6 +33,10 @@ export class ReproductorSonido {
         this.onpause = null;
     }
     contexto() {
+        // Que suene aunque el iPhone esté en silencio (PF, 28/12/2026: «no se escucha el audio»): este sonido sale por Web
+        // Audio, que con el celular en silencio se calla, y el de un video no. Se pide acá, que siempre viene de un toque
+        // (play u oir), como en los efectos y en la pantalla de marcar (ver modoParaSonar, en js/limpio.js).
+        modoParaSonar();
         if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             this.ctx = new AC();

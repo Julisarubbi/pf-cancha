@@ -39,6 +39,7 @@ export const PRUEBAS = [
     { ...cortes('nuevo compu', 10, 'compu'), tanda: 'cortes-1' },
     { ...cortes('nuevo chica', 10, 'chica'), tanda: 'cortes-1' },
     ...['sub', 'otro', 'otro-cel', 'led', 'puesta', 'nombres', 'zoom', 'mac', 'version'].map((id) => ({ ...cortes(id, 10), tanda: 'cortes-2' })),
+    { id: 'silencio', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v28', corre: ['node', 'silencio.mjs'], minutos: 6 },
     { id: 'publicar', zona: 'cortes', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'publicar.mjs'], minutos: 25 },
     // ----- Rondas y los juegos -----
     { id: 'todos', zona: 'rondas', tanda: 'rondas-1', en: '/tmp/f343', corre: ['node', 'todos.mjs'], minutos: 10 },
@@ -72,7 +73,7 @@ export const ZONAS = [
     [/^js\/(tops-mapafut|carreras|transferencias|planteles|listas|campeones-datos)[\w-]*\.js$/, ['rondas']],
     [/^js\/(instalar|inicio|sin-ediciones)\.js$/, ['inicio', 'pantallas']],
     [/^js\/(falta|juntos|quien|pase|etapas|carrera-pegada)[\w-]*\.js$/, ['ediciones', 'rondas', 'exportacion']],
-    [/^js\/(camara|cargar-video|color-camara|subtitulos|cuadros|cortes)[\w-]*\.js$/, ['cortes', 'exportacion']],
+    [/^js\/(camara|cargar-video|color-camara|subtitulos|cuadros|cortes|reproductor-sonido)[\w-]*\.js$/, ['cortes', 'exportacion']],
     [/^js\/taller[\w-]*\.js$/, ['taller', 'ediciones', 'rondas']],
     [/^js\/(panyqueso|ideal)[\w-]*\.js$/, ['ediciones', 'rondas', 'vivo', 'exportacion', 'pantallas']],
     [/^js\/categorias[\w-]*\.js$/, ['formatos', 'rondas', 'exportacion']],
