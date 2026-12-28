@@ -8,6 +8,43 @@ qué carreras van en la tanda y las rondas guardadas, con lo que escuchó el mic
 
 Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 
+## Índice
+
+**Para usarla**
+
+- [Juegos](#sec-juegos): [Las portadas del menú](#juego-las-portadas-del-menu) · [Las gráficas, nítidas](#juego-las-graficas-nitidas) · [La barra de Mejor o peor y de Más grande o más chico arranca grande](#juego-la-barra-de-mejor-o-peor-y-de-mas-grande-o-mas-chico-a) · [Más grande o más chico: dos detalles](#juego-mas-grande-o-mas-chico-dos-detalles) · [Mejor o peor](#juego-mejor-o-peor) · [Pirámide](#juego-piramide) · [Editar un video](#juego-editar-un-video) · [¿Se va o se queda?](#juego-se-va-o-se-queda) · [Los ajustes de antes de jugar](#juego-los-ajustes-de-antes-de-jugar) · [¿De quién es esta carrera?](#juego-de-quien-es-esta-carrera) · [¿Qué equipo falta?](#juego-que-equipo-falta) · [¿Quién es? Por su carrera](#juego-quien-es-por-su-carrera) · [Adivina la formación](#juego-adivina-la-formacion) · [Arma y comprueba](#juego-arma-y-comprueba) · [Pan y queso](#juego-pan-y-queso) · [11 ideal](#juego-11-ideal) · [¿Quién es más grande?](#juego-quien-es-mas-grande) · [5, 4, 3, 2, 1](#juego-5-4-3-2-1) · [Mano a mano](#juego-mano-a-mano) · [Calificá del 1 al 10](#juego-califica-del-1-al-10) · [Censo de hinchas](#juego-censo-de-hinchas) · [Versus](#juego-versus) · [¿Dónde jugaron juntos?](#juego-donde-jugaron-juntos) · [Los rótulos de los costados](#juego-los-rotulos-de-los-costados) · [En los tres juegos de ediciones](#juego-en-los-tres-juegos-de-ediciones) · [Traer lo que cambió, en todos los juegos](#juego-traer-lo-que-cambio-en-todos-los-juegos) · [Tomar los colores de una bandera o de un club](#juego-tomar-los-colores-de-una-bandera-o-de-un-club) · [El top](#juego-el-top) · [Los últimos 7 campeones](#juego-los-ultimos-7-campeones)
+- [Pista de efectos](#sec-pista-de-efectos)
+- [Rondas guardadas y video limpio](#sec-rondas-guardadas-y-video-limpio)
+- [Con el video de la cámara](#sec-con-el-video-de-la-camara)
+- [Cargar video en todos los juegos](#sec-cargar-video-en-todos-los-juegos)
+- [Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)](#sec-formatos-con-fondo-magenta-o-transparentes-grande-median)
+- [Grilla de gráficas](#sec-grilla-de-graficas)
+- [Más grande o más chico](#sec-mas-grande-o-mas-chico)
+- [Taller de gráficas](#sec-taller-de-graficas)
+- [En la compu](#sec-en-la-compu)
+
+**Lo que la cuida**
+
+- [Batería](#sec-bateria)
+- [Sin señal](#sec-sin-senal)
+- [Reportar un problema](#sec-reportar-un-problema)
+- [Papelera](#sec-papelera)
+- [Compartir y recibir](#sec-compartir-y-recibir)
+- [Respaldo](#sec-respaldo)
+
+**Mantener los datos**
+
+- [Actualizar los planteles](#sec-actualizar-los-planteles)
+- [Actualizar los tops](#sec-actualizar-los-tops)
+- [Actualizar las carreras y los escudos](#sec-actualizar-las-carreras-y-los-escudos)
+
+**Para programar**
+
+- [Pruebas](#sec-pruebas)
+- [Cómo está armado](#sec-como-esta-armado): [Un formato es un formato, completo](#armado-un-formato-es-un-formato-completo) · [Los tamaños de pantalla](#armado-los-tamanos-de-pantalla) · [El diseño, parejo](#armado-el-diseno-parejo) · [Lo repetido, una sola vez](#armado-lo-repetido-una-sola-vez) · [Copiar el estilo de otra edición](#armado-copiar-el-estilo-de-otra-edicion) · [Los carteles son los de PF Cancha](#armado-los-carteles-son-los-de-pf-cancha) · [Que todo se lea](#armado-que-todo-se-lea) · [Los colores repetidos, con nombre](#armado-los-colores-repetidos-con-nombre) · [Este instructivo, con índice](#armado-este-instructivo-con-indice) · [Los cinco archivos grandes, partidos](#armado-los-cinco-archivos-grandes-partidos)
+
+<a id="sec-juegos"></a>
+
 ## Juegos
 
 El inicio (`js/inicio.js`, ordenado de nuevo el 22/12/2026 a pedido de PF) tiene arriba tres puertas: «Editar un video»,
@@ -17,7 +54,7 @@ MapaFut, cada uno con su escudo en `img/inicio/` (la Selección, con el de la AF
 (`#/club/<club>`). Los que no son de un club, agrupados por lo que hace el hincha (`GRUPOS`): **Adivinar**, **Elegir y
 comparar**, **Armar el equipo** y **Contar votos**; un juego nuevo se suma en su grupo. Y al final, lo de la edición.
 
-**Las portadas del menú** (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho texto»): cada
+<a id="juego-las-portadas-del-menu"></a>**Las portadas del menú** (PF, 21/12/2026: «estando en el menú no se ve bien cuál es cuál» y «hay mucho texto»): cada
 tarjeta de juego lleva arriba una miniatura del juego y abajo solo el título y las etiquetas, sin la descripción; en el
 celular van de a dos por fila. Las portadas están en `img/portadas/` (720 × 360, WebP) y las arma
 `node scripts/armar-portadas.mjs [puerto] [--enteros]` (con el servidor local andando): para cada juego, una ronda de
@@ -30,19 +67,19 @@ queda?» con su plantel, la carrera con su estadio y sus primeras carreras, la t
 top con su lista); en el celular van una por fila, con la portada a la izquierda. En la compu, los de «Para la
 edición» van uno al lado del otro.
 
-**Las gráficas, nítidas** (PF, 23/12/2026: «que no pierda píxeles, que se lea bien»; `js/nitidez.js`). Achicar mucho una imagen de un solo
+<a id="juego-las-graficas-nitidas"></a>**Las gráficas, nítidas** (PF, 23/12/2026: «que no pierda píxeles, que se lea bien»; `js/nitidez.js`). Achicar mucho una imagen de un solo
 golpe saltea puntos: en la barra de Mejor o peor, a los nombres les faltaban pedazos. Ahora se achica de a mitades, en todos los juegos, y
 en esa barra cada gráfica se arma a su medida justa, con el nombre escrito a ese tamaño (`conSuNombre`, con `justo`).
 
-**La barra de Mejor o peor y de Más grande o más chico arranca grande** (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»). Ocupa
+<a id="juego-la-barra-de-mejor-o-peor-y-de-mas-grande-o-mas-chico-a"></a>**La barra de Mejor o peor y de Más grande o más chico arranca grande** (PF, 23/12/2026: «al comienzo se ve todo chico cuando podría verse más grande»). Ocupa
 siempre todo el ancho y mide de entrada lo que antes medía recién al final (`ALTO_BARRA`, en `js/escala-video.js`); los primeros equipos van
 más grandes y pasan a dos filas desde el cuarto. Con muchísimos baja un poco, para que se sigan leyendo.
 
-**Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
+<a id="juego-mas-grande-o-mas-chico-dos-detalles"></a>**Más grande o más chico: dos detalles** (PF, 16/12/2026). En dos filas, cada escudo tiene su fila fija (por orden
 de llegada: 1.º arriba, 2.º abajo…) y el nuevo se pone pegado al círculo en la suya; solo esa fila se corre. El escudo
 del círculo se centra por su peso (`corrimientoDe`, como mucho un 6 % de su alto); los rivales, con su cuadrado tal cual.
 
-**Mejor o peor** (estilo de «Más grande o más chico», `estilo: 'mejor'` en la ronda; PF, 16/12/2026). Con las
+<a id="juego-mejor-o-peor"></a>**Mejor o peor** (estilo de «Más grande o más chico», `estilo: 'mejor'` en la ronda; PF, 16/12/2026). Con las
 gráficas de PF en vez de los escudos: se suben o se escriben como en Leyenda, Ídolo, Crack (clave `escala:<id>`), se
 elige cuál va en el círculo («En el círculo») y los rivales se tocan en orden. Los botones son MEJOR / IGUAL / PEOR
 (`palabras`): MEJOR a la derecha y PEOR a la izquierda, igual que MÁS GRANDE y MÁS CHICO. Los colores de la barra salen
@@ -62,7 +99,7 @@ cualquier punto del escudo, y va a lo elegido en «Va a» (el aro, o el fondo, l
 entrada es el que más lugar ocupa en el escudo. La banda va para los dos lados, y las franjas, los bastones y el salvavidas,
 con su cantidad, como en el taller. En la compu la gráfica acompaña al bajar; en el celular, una chiquita arriba (`ag-mini`).
 
-**Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
+<a id="juego-piramide"></a>**Pirámide** (`#/piramide`, `juego: 'piramide'` en la ronda; PF, 16/12/2026, para «¿Neymar entra en el top 100, 75,
 50… de la historia de Brasil?»). Es un formato aparte, con su motor (`MOTOR_PIRAMIDE` en `js/categorias-motores.js`, su
 adaptador en `js/juegos-ronda.js` y `js/piramide-video.js`); en el paso 1 comparte lo de subir gráficas con «Mejor o
 peor» (clave `piramide:<id>`, lo suyo en `piramide` adentro de `pfc:escala`). Los escalones se escriben, varios juntos
@@ -91,7 +128,7 @@ letra se pone oscura o blanca sola. Los de arriba son opcionales: si no se nombr
 las gráficas (PNG sin fondo, recortadas justas): el jugador entra en un cuadrado de 190 de 1080 y los de arriba, de 160;
 en el video en 4K, 380 y 320 (418 y 352 con el tamaño al 110 %).
 
-**Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
+<a id="juego-editar-un-video"></a>**Editar un video.** Arriba de todo, en el inicio, está la puerta para un video que ya está grabado (PF Cancha deja de
 ser solo para la cancha: también es el editor de Punto Fútbol). Lleva a `#/editar`, con los formatos: Grande, Mediano,
 Chico; Leyenda, Ídolo, Crack; los tres estilos de la grilla (¿te hubiese gustado…?, el mejor por país, como la de
 Saviola, y el mejor por equipo) y Más grande o más chico. Cada uno va a su paso 1 en modo edición
@@ -112,23 +149,23 @@ video en 4K son 1400 px. En el celular, las pantallas que se usan paradas no gir
 rotación, así que si se acuesta el celular la página gira su contenido al revés y queda como parado
 (`js/pantalla.js`). Se juegan acostados la carrera y los campeones (`ir()`, en `js/app.js`).
 
-- **¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
+- <a id="juego-se-va-o-se-queda"></a>**¿Se va o se queda?** Elegís el club y los jugadores (lo ideal, entre 10 y 15). En la cancha, el hincha dice
   «se queda» o «se va» y vos tocás: el jugador cae en su fila y aparece el siguiente. Lo que se graba es el cuadro
   del medio, de 1080 × 875, centrado en la pantalla. Arriba y abajo quedan los controles, para recortar.
   Cada elección suma un pop a la pista de efectos, que queda en «Pistas de efectos». Abajo de los jugadores están las
   fichas de SONIDOS y MICRÓFONO; al terminar, MARCAR Y VIDEO (al lado de OTRO HINCHA) lleva a la ronda guardada.
-- **Los ajustes de antes de jugar** van en una fila de fichas, cada una con su valor: en la barra de abajo en la
+- <a id="juego-los-ajustes-de-antes-de-jugar"></a>**Los ajustes de antes de jugar** van en una fila de fichas, cada una con su valor: en la barra de abajo en la
   carrera (RELOJ, SONIDOS, MICRÓFONO), ¿Se va o se queda? (SONIDOS, MICRÓFONO) y campeones (RELOJ, SONIDOS,
   MICRÓFONO, con A jugar al lado); en El top, arriba de las listas (CUÁNTOS, RELOJ, SONIDOS, MICRÓFONO; en el
   celular, de a dos). Al tocar una se abre una hoja
   desde abajo con las opciones explicadas (`js/ajustes.js`). Con el celular acostado, la hoja gira con la pantalla.
-- **¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
+- <a id="juego-de-quien-es-esta-carrera"></a>**¿De quién es esta carrera?** Elegís el club y armás la tanda: las carreras, por nivel, en el orden en que van a
   salir, y si va con reloj: 30 segundos u otro tiempo, de 15 a 300. Se juega con el celular acostado: lo que se graba es el 16:9 del medio,
   con la silueta, «¿QUIÉN ES?» y hasta 5 escudos con sus años. ACERTÓ y NO SUPO van los dos a la derecha, uno arriba
   del otro; después de tocar uno, en su lugar aparecen OTRA y VOLVER. Si acierta se ve la foto y el nombre en la placa del club;
   si no, «DEJALO EN LOS COMENTARIOS», sin revelar. Al final, cuántas acertó. Clubes: Racing, Boca, River,
   San Lorenzo, Independiente y Central.
-- **¿Qué equipo falta?** (`#/falta`, PF 16/12/2026) «¿Qué equipo falta en la carrera de…?»: se juega igual que la
+- <a id="juego-que-equipo-falta"></a>**¿Qué equipo falta?** (`#/falta`, PF 16/12/2026) «¿Qué equipo falta en la carrera de…?»: se juega igual que la
   carrera (acostado, ACERTÓ y NO SUPO, reloj, micrófono, MARCAR y el video), pero las carreras las arma PF a mano,
   porque no están en MapaFut. Cada **edición** (por ejemplo, «Colombianos») tiene su fondo base (la imagen de Canva,
   en 1920 × 1080, para todos sus jugadores; cada jugador puede tener además su fondo propio, que va en lugar del base;
@@ -199,7 +236,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   quedan en su Mac), achicadas a 1920 × 1080 en WebP con `python3 scripts/sumar-banderas.py --horizontal <carpeta>`;
   van en lo que se guarda para andar sin señal. «Franja» (un filete del color 2) ya no se
   ofrece, pero las ediciones y rondas que la tienen se siguen dibujando igual.
-- **¿Quién es? Por su carrera** (`#/quien`) y **Adivinar la transferencia** (`#/pase`) (PF, 19/12/2026): juegos de
+- <a id="juego-quien-es-por-su-carrera"></a>**¿Quién es? Por su carrera** (`#/quien`) y **Adivinar la transferencia** (`#/pase`) (PF, 19/12/2026): juegos de
   ediciones como «¿Qué equipo falta?», con las mismas pantallas (las ediciones, el fondo, el marco y los colores, cada
   jugador, el juego acostado y «Cargar video», en `js/falta.js`), pero cada uno con su motor (`MOTOR_FALTA`,
   `MOTOR_QUIEN` y `MOTOR_PASE`, en `js/falta-ediciones.js`; sus rondas, en `js/juegos-ronda.js`; su dibujo, en
@@ -242,7 +279,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   los de PF (`escudos-pf/`, para que todos tengan el mismo tamaño): un pase cuyo club no tiene escudo de PF se ve con
   «Falta el escudo de …» y no se elige; el script lista los que faltan, y cuando PF los manda, van a `escudos-pf/` y se
   vuelve a correr. Así entraron Real Madrid y Barcelona a los clubes del inicio.
-- **Adivina la formación** (`#/formacion`, PF, 20/12/2026): los once titulares de un partido recordado, en una cancha
+- <a id="juego-adivina-la-formacion"></a>**Adivina la formación** (`#/formacion`, PF, 20/12/2026): los once titulares de un partido recordado, en una cancha
   en perspectiva, como en la tele, con un «?» en cada puesto; el notero toca a cada uno que el hincha dice bien y su
   placa gira con el nombre; con TERMINAR aparecen los que no dijo, en gris. Las formaciones son las de «Partidos
   míticos» y «Formaciones históricas» de MapaFut (14 clubes, 71 partidos), traídas a `js/formaciones.js` con
@@ -284,7 +321,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   cancha con el botón SUPLENTES, sola cuando ya dijo a los once, o al terminar, y si el cartel LED está puesto lo empuja
   para abajo. En Rondas se elige cuándo sale (`r.banco`, en la marca del primero que dijo). En cada partido se elige «Con
   suplentes» o «Sin suplentes», y se cambian, se suman o se sacan (`suplentes` y `banco` en sus ajustes).
-- **Arma y comprueba** (PF, 22/12/2026, por la final de la Champions 2002 con un hincha del Real Madrid): el otro modo de
+- <a id="juego-arma-y-comprueba"></a>**Arma y comprueba** (PF, 22/12/2026, por la final de la Champions 2002 con un hincha del Real Madrid): el otro modo de
   esos mismos partidos (se elige en la pantalla de cada uno; `modo` en sus ajustes). El hincha pone a cada jugador en su
   puesto, también a los que entraron, y al final se comprueba: los que están bien quedan con los colores del club y un
   tilde; los que no, en rojo, vuelven a «?» y pone a otros, las veces que haga falta. Es un formato aparte (juego `arma`),
@@ -298,7 +335,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   (en el puesto `s` puso a `cat`) o `{ c: true, vuelve? }` (comprueban). En Rondas se corre cada una, se cambia a quién
   puso, se saca una de más («Sacar esta marca», `sacaMarca` en el adaptador), y se elige cuándo se prende cada puesto,
   cuándo salen los suplentes y cuándo vuelven a «?» los que estaban mal.
-- **Pan y queso** (`#/panyqueso`, PF, 21/12/2026): dos equipos (Argentina 2022 contra Francia 2022, por ejemplo) y,
+- <a id="juego-pan-y-queso"></a>**Pan y queso** (`#/panyqueso`, PF, 21/12/2026): dos equipos (Argentina 2022 contra Francia 2022, por ejemplo) y,
   puesto por puesto, el hincha elige con cuál de los dos se queda; el elegido vuela a su lugar en la cancha en
   perspectiva y al final queda el once que armó. Pantallas en `js/panyqueso.js`: las ediciones, cada edición (los dos
   equipos con su nombre, año, bandera de `banderas/` o escudo de `escudos-pf/` y color; la formación: 4-3-3, 4-4-2,
@@ -329,7 +366,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   clave (`4-1-3-2`) es lo que se guarda en la edición y en la ronda (`formacionPorClave`). Quedan como un botón más
   mientras alguna edición las use. La letra de la placa: negra o blanca, sola, según el color del equipo, o la que se
   elija en «La letra» (`letra` en el equipo, en la edición y en la ronda; `letraDe`).
-- **11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
+- <a id="juego-11-ideal"></a>**11 ideal** (`#/ideal`, PF, 21/12/2026): en las mismas pantallas que el pan y queso, con su motor (`MOTOR_IDEAL`, en
   `js/panyqueso.js`): un solo equipo, la formación, lo que dice el cartel (`titulo`, «MI 11 IDEAL» si queda vacío), un
   jugador por puesto y el DT si se quiere. El hincha dice el once de memoria: la cancha arranca entera y se queda así
   hasta que se marca el zoom (PF, 23/12/2026: ACERCAR en la cancha y al cargar un video, «Se acerca» en Rondas; `zoom` en la
@@ -371,7 +408,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   cuántos son; las marcas quedan en el orden en que los dijo, y la cámara lo sigue (`tiemposIdeal`, `esperaIdeal`). Con
   los once completos y un suplente sin nombrar, la cámara espera en el último. La ronda (juego `ideal`) lleva lo mismo que la del
   pan y queso con un equipo, `titulo` y `entra` (cuándo entra la cancha); cada marca es `{ k }`, el lugar.
-- **¿Quién es más grande?** (`#/parejas`, PF, 24/12/2026): parejas de escudos, todas a la vista desde el primer cuadro; en cada
+- <a id="juego-quien-es-mas-grande"></a>**¿Quién es más grande?** (`#/parejas`, PF, 24/12/2026): parejas de escudos, todas a la vista desde el primer cuadro; en cada
   una el hincha dice cuál es más grande: el elegido crece y pasa adelante, el otro queda en gris («Iguales»: los dos en
   color). Es un formato aparte, con su motor completo. Pantallas en `js/parejas.js`: las ediciones; cada edición (hasta 16
   parejas, libres o de «Los clásicos de siempre»; las que se van armando se recuerdan y se suman con un toque; en qué orden
@@ -385,7 +422,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `{ k, cat, momento, aparece? }`: el lugar de la pareja, a cuál eligió (0, izquierda; 1, derecha; 2, iguales) y cuándo se
   enciende. Está todo puesto desde el primer cuadro, siempre. El título se cambia en la edición, en Ajustes de la ronda y en
   la pantalla con el video de la cámara (`retoques`, en `js/juegos-ronda.js`: barras y opciones que cada juego puede tener).
-- **5, 4, 3, 2, 1** (`#/cuenta`, PF, 24/12/2026, con un video suyo de ejemplo): una pirámide de 15 círculos, 5 abajo y 1 arriba. El
+- <a id="juego-5-4-3-2-1"></a>**5, 4, 3, 2, 1** (`#/cuenta`, PF, 24/12/2026, con un video suyo de ejemplo): una pirámide de 15 círculos, 5 abajo y 1 arriba. El
   que pregunta dice «cinco, cuatro, tres, dos, uno» y cada fila tiene su consigna (cinco jugadores de…, cuatro estadios…): cada
   respuesta llena un círculo con su gráfica. Es un formato aparte, con su motor completo. Se marca sobre un video ya
   grabado, mirándolo, o se juega en la cancha (`#/cuenta/<edición>/jugar`, con el celular acostado, desde el 24/12/2026): a la
@@ -420,7 +457,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   que sigue («5», «4»… «EMPIEZA LA FILA DE 5», «BIEN») y se toca en el momento, con la tecla 1; «NO SUPO», con la 2. En
   Rondas, la primera respuesta trae además cada número y cuándo se van, para correrlos (`extras` con `poner`, y
   `otrosTiempos` para pasarlos al tiempo del video cortado, en `js/juegos-ronda.js`).
-- **Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
+- <a id="juego-mano-a-mano"></a>**Mano a mano** (`#/duelos`, PF, 21/12/2026), para «el mejor defensor que enfrentaste»: dos gráficas, una a cada
   lado; el hincha dice cuál es mejor, el otro se va y por la derecha entra el siguiente, hasta que queda uno. Es un
   formato aparte, con su motor completo. Pantallas en `js/duelos.js`: las ediciones; cada edición (los jugadores en
   orden, con ↑ ↓ y ×: los dos primeros son el primer duelo; la flecha, con uno a tres colores y un dibujo como el aro de
@@ -454,7 +491,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `js/taller-ajustar.js`; la tanda del taller queda como estaba) y, al volver, se arma de nuevo la gráfica de los que cambiaron.
   Cada jugador guarda en `taller` de quién es su gráfica; si no lo tiene, se busca por el nombre o por la imagen. En
   «Franjas», `franjas` dice cuántas (de 2 a 12, alternando los colores; sin elegir, una por color), acá y en el taller.
-- **Calificá del 1 al 10** (`#/calificar`, PF, 22/12/2026), para «calificá a los argentinos que pasaron por Nacional»:
+- <a id="juego-califica-del-1-al-10"></a>**Calificá del 1 al 10** (`#/calificar`, PF, 22/12/2026), para «calificá a los argentinos que pasaron por Nacional»:
   los jugadores entran de a uno, el hincha dice la nota y se van acomodando en una grilla con su número; al final quedan
   ordenados, de mayor a menor. Es un formato aparte, con su motor completo. Pantallas en `js/calificar.js`: las
   ediciones; cada edición (los jugadores en orden, hasta 30; la consigna, un renglón por línea; cuántos pasan en la
@@ -476,7 +513,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   saca; en la cancha, también después de la última; al cargar un video y en Rondas, con la coma. En la marca es medio más
   (`cat: 6.5` es un 7,5; del 1,5 al 10,5: `conMedio`). **El promedio**: con «Al final, el promedio arriba» (en la edición o
   en Rondas, `r.promedio`; de entrada, no), sale arriba de la grilla cuando ya quedaron ordenados.
-- **Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
+- <a id="juego-censo-de-hinchas"></a>**Censo de hinchas** (`#/censo`, PF, 21/12/2026), para «¿de qué equipo sos?» a 100 personas: no se juega en la
   cancha, se arma sobre el video ya cortado con todas las respuestas juntas. Es un formato aparte, con su motor
   completo. Lleva dos contadores: el de las personas («37/100») sube solo cuando aparece cada una, y el de cada equipo,
   cuando lo nombra. A las personas las encuentra `js/cortes.js`: reproduce el video sin sonido, más rápido, y compara
@@ -494,7 +531,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   misma línea (el borde negro del número incluido), sin contar el aire transparente del archivo (`pieDe`). La ronda (juego `censo`) lleva `equipos`, `cortes`,
   `meta`, `porFila`, `max` y `fin`; cada marca es `{ k, cat }`: la persona y su equipo. Los números usan
   `fonts/montserrat-numeros.woff2` (Montserrat 900, solo los números; licencia en `fonts/OFL-Montserrat.txt`).
-- **Versus** (`#/versus`, PF, 22/12/2026), para «¿Messi o Cristiano?» a 100 personas: dos círculos fijos con sus votos
+- <a id="juego-versus"></a>**Versus** (`#/versus`, PF, 22/12/2026), para «¿Messi o Cristiano?» a 100 personas: dos círculos fijos con sus votos
   arriba, calcado del que PF armaba a mano. Como el censo, es solo para la edición y sobre el video ya cortado. Arranca
   con la pregunta (`titulo`; sale de los dos nombres si no se cambia, y vacía no va), que se funde con los dos ceros en
   `entra` («Números» en Rondas; 0,6 s si no se elige, siempre antes del primer voto); cada número cambia en el momento
@@ -505,7 +542,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   gráficas con las claves `versus:<versus>:<a|b>`. La ronda (juego `versus`) lleva `jugadores`, `titulo`, `meta`, `entra`
   y `fin`; cada marca es `{ k, cat }`: la persona y a quién eligió (0 izquierda, 1 derecha). La pregunta usa
   `fonts/montserrat-titulos.woff2` (Montserrat 900, mayúsculas, números y signos).
-- **¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta-ediciones.js`),
+- <a id="juego-donde-jugaron-juntos"></a>**¿Dónde jugaron juntos?** (`#/juntos`, PF, 20/12/2026): otro juego de ediciones (`MOTOR_JUNTOS`, en `js/falta-ediciones.js`),
   donde cada uno de la lista es una pareja: dos nombres (`j.nombre` y `j.nombre2`), dos fotos comunes (claves
   `falta:<ed>:foto:<j>` y `falta:<ed>:foto2:<j>`, enteras hasta 1800 de lado; se suben o, con «De tu taller», se trae la
   foto original de un jugador de la biblioteca del taller de gráficas, sin el círculo: `elegirDelTaller`; en los otros tres, que
@@ -521,9 +558,9 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   `js/juegos-ronda.js`) sale sin fondo, transparente o con fondo magenta en 4K, para encima de la grabación, con su
   escala y su altura como Grande, Mediano, Chico. Sus colores, en la edición: `tonos.borde`, `tonos.bordeSi` (si no
   está, el del club), `tonos.incognita`, `tonos.incognitaBorde`, `tonos.acerto` y `tonos.acertoLetra`.
-- **Los rótulos de los costados** del juego acostado (el nombre corto de la edición o del club): nunca pasan el ancho de
+- <a id="juego-los-rotulos-de-los-costados"></a>**Los rótulos de los costados** del juego acostado (el nombre corto de la edición o del club): nunca pasan el ancho de
   su columna (`encajarRotulos`, en `js/pantalla.js`): se achica la letra hasta 7 px y, si no entra, se corta.
-- **En los tres juegos de ediciones** (PF, 19/12/2026): un **fondo del ACERTÓ**, que entra fundiéndose cuando acierta, en
+- <a id="juego-en-los-tres-juegos-de-ediciones"></a>**En los tres juegos de ediciones** (PF, 19/12/2026): un **fondo del ACERTÓ**, que entra fundiéndose cuando acierta, en
   la edición (clave `falta:<edición>:fondo-acerto`) o propio de un jugador (`…:fondo-acerto-jugador:<jugador>`), al
   mismo porcentaje que el fondo de antes (en la ronda, `r.fondoAcerto` y `cc.fondoAcerto`). Y el **marco y los colores
   propios de un jugador** (`j.estilo`): copiados enteros de otra edición (`{ tonos, marco, desde, nombre }`; si esa edición
@@ -537,7 +574,7 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   En una ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae el marco, los colores, los fondos, las fotos y
   los nombres como están ahora en la edición (`aspectoDeFalta`, en `js/falta-ediciones.js`; `aspecto`, en `js/juegos-ronda.js`): las
   marcas y el equipo que se tapó no se tocan, y se puede deshacer.
-- **Traer lo que cambió, en todos los juegos** (PF, 22/12/2026: «sumalo a todos los juegos, a todas las ediciones»): en una
+- <a id="juego-traer-lo-que-cambio-en-todos-los-juegos"></a>**Traer lo que cambió, en todos los juegos** (PF, 22/12/2026: «sumalo a todos los juegos, a todas las ediciones»): en una
   ronda ya grabada, Rondas › Ajustes › «Cambios de la edición» trae lo que se ve (colores, letras, fotos, gráficas,
   nombres, títulos) como está ahora. Las marcas no se tocan, y se puede deshacer (`SE_DESHACE`, en
   `js/rondas-base.js`). Es `aspecto` en `js/juegos-ronda.js`: cada juego trae lo suyo con su función
@@ -546,14 +583,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   traen lo de la app: «Traer lo que cambió». En el Top, si con los números nuevos cambia el orden, la lista se acomoda y
   cada marca sigue siendo del mismo. En los formatos de categorías, las gráficas y los nombres van por su clave, y lo del
   paso 1 (placa, colores, título) solo si ahí siguen elegidos los mismos (la mitad o más). Un juego nuevo lo trae también.
-- **Tomar los colores de una bandera o de un club** (`js/colores-de.js`; PF, 22/12/2026: «la opción de elegir o bandera o
+- <a id="juego-tomar-los-colores-de-una-bandera-o-de-un-club"></a>**Tomar los colores de una bandera o de un club** (`js/colores-de.js`; PF, 22/12/2026: «la opción de elegir o bandera o
   club, porque capaz que yo me quiero inspirar en los colores de un club»): se elige en una hoja con «Todo», «Banderas» y
   «Clubes» (las de `banderas/` y los de `escudos-pf/`, por carpeta) y buscador, y sus colores principales, leídos de la
   imagen, quedan al lado de cada color para tocar. Tocando un punto de la imagen, ese tono va al color marcado (el del anillo
   verde) y la marca pasa al siguiente. En un jugador, sus clubes están a mano. Si la letra iba a quedar del mismo color que
   su fondo, se cambian entre ellos. Está en las ediciones y en cada jugador (`js/falta.js`), en Más grande o más chico, Mejor
   o peor y la pirámide (`js/categorias.js`), en Mano a mano, en Calificá y, para la flecha, en Rondas.
-- **El top.** Elegís el club, la lista (los goleadores de Central desde 2020, hecha a mano, y las de MapaFut: goleadores,
+- <a id="juego-el-top"></a>**El top.** Elegís el club, la lista (los goleadores de Central desde 2020, hecha a mano, y las de MapaFut: goleadores,
   más partidos y DT de los 9 clubes, por época; ver «Actualizar los tops»), cuántos nombres
   (5, 7 o 10; si hay empate en el último lugar entran todos) y el reloj. Con el celular derecho: lo que se graba es
   el cuadro de arriba, de 1080 × 1080, con el escudo, la placa y las filas; abajo, afuera, los nombres para tocar.
@@ -565,12 +602,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   Con el MICRÓFONO prendido (el botoncito MIC queda arriba, al lado de volver), cada hincha queda como ronda guardada:
   al terminar, MARCAR (al lado de BAJAR) lleva a la pantalla de marcar. El reloj baja justo cada segundo desde que
   arranca, para que coincida con el del video limpio.
-- **Los últimos 7 campeones.** El hincha nombra a los últimos 7 campeones de Primera, torneos jugados y sin la
+- <a id="juego-los-ultimos-7-campeones"></a>**Los últimos 7 campeones.** El hincha nombra a los últimos 7 campeones de Primera, torneos jugados y sin la
   tabla anual. Se juega con el celular acostado: lo que se graba es el 16:9 del medio, con la copa de fondo y 7
   casilleros con el torneo y el año. Cuando acierta, tocás ese casillero y se destapa el escudo; si tocaste mal,
   tocalo de nuevo. A los costados, afuera: volver, ARRANCAR/TERMINAR/OTRO HINCHA y, al final, la pista de efectos
   y MARCAR, que lleva a la ronda guardada (ver «Rondas guardadas y video limpio»).
   La lista está en `CAMPEONES`, en `js/listas.js`; la foto de fondo, en `img/campeones/fondo.webp`.
+
+<a id="sec-pista-de-efectos"></a>
 
 ## Pista de efectos
 
@@ -579,6 +618,8 @@ por el parlante. La página anota cuándo pasó cada cosa, y en la pantalla del 
 dan un archivo de audio, `efectos-<club>-<fecha>-<hora>.wav`, con el sonido de acertó, no supo, tiempo, los últimos
 segundos del reloj, el paso a la siguiente y el pop de ¿Se va o se queda?, cada uno en su lugar. VOLVER saca de la
 pista el sonido que deshace.
+
+<a id="sec-rondas-guardadas-y-video-limpio"></a>
 
 ## Rondas guardadas y video limpio
 
@@ -682,6 +723,8 @@ décima de segundo: el primer cuadro en que aparece, en la grabación de pantall
 va el comienzo del archivo de efectos, y de ahí en adelante cada sonido cae solo en su lugar.
 
 Si alguien quiere que además suenen en el celular, en la tanda está «Video y celu».
+
+<a id="sec-con-el-video-de-la-camara"></a>
 
 ## Con el video de la cámara
 
@@ -877,6 +920,46 @@ arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, e
   en `js/camara.js`, que usan los dos caminos; el de solo sonido es `cambiarSonido`). Si el terminado no tiene la forma
   esperada, no se toca: avisa, y queda «Cambiar algo y armar de nuevo». Se puede cambiar las veces que haga falta.
 
+<a id="sec-cargar-video-en-todos-los-juegos"></a>
+
+## Cargar video en todos los juegos
+
+«Solo el sonido» (PF, 21/12/2026), en Cargar video y en la pantalla del video de los formatos de categorías: sin la
+imagen del video (un .mov del iPhone en HDR iba a los saltos), suena el audio ya leído para la onda
+(`js/reproductor-sonido.js`), cada cuadro es exacto y al moverse suena un pedacito; en categorías la gráfica se sigue
+viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas.
+
+PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
+mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del
+video, tiempos del video, sin reloj), que se abre en la pantalla de marcar. La pantalla es una sola,
+`js/cargar-video.js` (`abrirCargarVideo(app, motor)`), y cada juego trae su motor (como los formatos de categorías:
+un formato es un formato): sus botones, cómo se llama lo que aparece, cómo arma su ronda y con qué motor de video se
+dibuja el tablero. El tablero muestra siempre el cuadro que dice el reloj (`cuadroV`): parado sobre una marca, ya se ve lo
+que esa marca hace (PF, 22/12/2026). Hay dos formas de marcar:
+
+- **Uno por uno, en orden.** ¿Qué equipo falta? (`#/falta/<edición>/video`), ¿De quién es esta carrera?
+  (`#/carrera/<club>/video`, la tanda en su orden: 1 acertó, 2 no supo, A aparece la carrera) y ¿Se va o se queda?
+  (`#/svsq/<club>/video`, los elegidos en el orden de la lista: 1 se queda, 2 se va; A, cuándo entra cada jugador,
+  desde el segundo; sin tocarla, entra solo cuando la cara anterior va a su fila).
+- **Elegir.** Los últimos 7 campeones (`#/campeones/video`) y El top (`#/top/<club>/<lista>/video`, los mismos que
+  «A jugar»): el hincha los nombra en cualquier orden, así que hay un botón por cada uno (teclas 1 a 9 y 0) y se toca
+  el que nombró. Si se pasó uno, se vuelve atrás y se toca: la marca va sola a su lugar en el tiempo (⌫ deshace lo
+  último que se tocó). TERMINÓ (tecla T) marca cuándo termina: ahí se ven los que no dijo; si no se marca, 3 s después
+  del último nombrado. En Rondas, la raya punteada «termina» (con la última respuesta) se arrastra o se pone en el
+  cursor con «Que termine en el cursor»; va en `r.fin`, también en las rondas grabadas en la cancha.
+- **Con su propio panel** (`libre` en el motor). Arma y comprueba: se toca el puesto (desde ahí se prende) y el nombre que
+  dice, y COMPROBAR (C); si se vuelve atrás en el video, el panel muestra cómo estaba todo en ese momento.
+
+Además, un motor puede traer `momentos`, botones de un solo momento cada uno (SALEN LOS SUPLENTES, S, en los dos modos de
+la formación), y `ancha`, para que en la compu el panel de marcar sea más ancho que el tablero.
+
+El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir» y «Corregir») y los cinco
+juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la
+izquierda) y «A jugar» (a la derecha). En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
+de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón verde.
+
+<a id="sec-formatos-con-fondo-magenta-o-transparentes-grande-median"></a>
+
 ## Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)
 
 En «El video», al final de la ronda, se elige el formato: **Transparente** (para CapCut de la Mac: cada cuadro en PNG
@@ -966,6 +1049,8 @@ CapCut los escudos entran cortados: acá se achica la placa y los escudos siguen
 pantalla. En CapCut la gráfica va en 100 % y 0. Los bordes de los escudos y de la placa caen en bloques de 4 × 4
 píxeles (ver `docs/formatos-magenta.md`).
 
+<a id="sec-grilla-de-graficas"></a>
+
 ## Grilla de gráficas
 
 `#/grilla` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»): «¿Te hubiese gustado que juegue en Bolivia?» y
@@ -1014,6 +1099,8 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   antes y la del SÍ de cada jugador (y quedan en el celular). En «Tamaño y lugar», además, «Filas» (0 es automático).
   El video sale igual que Grande, Mediano, Chico: transparente o magenta en 4K.
 
+<a id="sec-mas-grande-o-mas-chico"></a>
+
 ## Más grande o más chico
 
 `#/escala` (su tarjeta en el inicio, en «Formatos de Punto Fútbol»). La pregunta es siempre sobre el equipo del hincha:
@@ -1033,6 +1120,8 @@ PF el 14/12/2026 sobre el boceto «Grilla de gráficas · boceto».
   bordes laterales de la plantilla de PF.
 - **En Rondas**, como Grande, Mediano, Chico, y en Ajustes, «Colores de la barra». El video sale transparente o
   magenta en 4K.
+
+<a id="sec-taller-de-graficas"></a>
 
 ## Taller de gráficas
 
@@ -1103,6 +1192,8 @@ de entrada) y la tanda en `pfc:taller:tanda`. Entra solo en el respaldo general.
 biblioteca» pasan todos los jugadores en un .json (`pf-cancha-taller`): recibir suma y, si llega uno que ya está,
 pregunta «Reemplazar» o «Dejar las mías». Borrar un jugador lo manda a la papelera.
 
+<a id="sec-en-la-compu"></a>
+
 ## En la compu
 
 Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
@@ -1150,82 +1241,7 @@ Con mouse y pantalla de 1024 de ancho o más (en el celular no cambia nada):
   la presentación y quiénes pasan.
 - **Pellizcar en el trackpad** acerca o aleja la línea de tiempo de a un paso, sin saltar de golpe.
 
-## Pruebas
-
-`scripts/probar-formatos.mjs` recorre Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla y Más grande o más
-chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la pantalla del video (si se le pasa un
-video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
-entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre, en `CLAUDE.md`.
-
-`scripts/comparar-exportacion.mjs` compara lo que sale de ARMAR VIDEO entre la versión de ahora y un commit anterior
-(por defecto, el último), píxel por píxel: en cada ronda de una carpeta (las de «Guardar en Archivos»), 24 cuadros
-repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en los formatos de categorías, el magenta en
-4K con su fondo y el transparente), y en falta con las cuatro transiciones. Dice cuántos cuadros dan idénticos y en qué
-segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
-
-Las demás pruebas (cada pantalla y cada juego, de punta a punta, con Playwright) están en `pruebas/`: ver
-`pruebas/LEEME.md`. No son parte de la app ni entran en la lista para andar sin señal.
-
-**Cómo se corren** (PF, 28/12/2026: «pruebas más rápidas… por zonas» y «correr todas las pruebas en GitHub»). La lista de las
-pruebas de siempre es una sola, `pruebas/lista.mjs`, y las corre `node pruebas/correr.mjs`, que arma solo lo que necesitan
-(los videos de prueba, la copia con el cambio, la de la versión publicada y los servidores). Cada prueba tiene su **zona**:
-antes de subir se corren las zonas de lo que se tocó (un cambio en los juegos de ediciones no corre las de la pantalla de
-cortes), que tarda minutos en vez de la hora de todas juntas.
-
-**La revisión de cada subida** (PF, 26/12/2026) la corre GitHub sola, en cada subida a cualquier rama
-(`.github/workflows/revisar.yml`; gratis, el repo es público; no publica ni cambia nada). Desde el 28/12/2026 corre **todas**
-las pruebas de siempre, no solo tres, repartidas en 15 tandas, cada una en su máquina y todas a la vez: tarda unos
-13 minutos. Entre ellas, `node scripts/revisar.mjs`, que mira el repo sin abrir nada (están todos los archivos de la lista
-para andar sin señal y cada huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión;
-cada `.js` se puede leer; lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó
-ningún `.js` suelto; LF; la base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma; lo que
-está en `js/comun.js` y `js/iconos.js` no está copiado en otro lado); `node scripts/abre.mjs`, que abre las 31 pantallas que no
-necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y `pruebas/tmp/v20/red.mjs`, la
-mala señal y la versión nueva. Esas dos y las del diseño y los préstamos corren con Chromium y con **WebKit, el motor de
-Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Las
-tandas que comparan con la versión publicada (el taller, cada pantalla y lo que sale de ARMAR VIDEO, píxel por píxel) quedan
-marcadas si dan distinto, sin hacer fallar la revisión: tiene que cambiar solo lo que se quiso cambiar. Para probar un cambio
-antes de publicarlo se sube primero a la rama `revision` (ver `CLAUDE.md`). El resultado se ve en la pestaña «Actions» del
-repo, o con `gh run list -R Julisarubbi/pf-cancha`.
-
-Los videos y sonidos de las pruebas son de mentira, armados con ffmpeg (`pruebas/medios.sh`): el repo es público y no lleva
-nada con gente de verdad.
-
-## Cargar video en todos los juegos
-
-«Solo el sonido» (PF, 21/12/2026), en Cargar video y en la pantalla del video de los formatos de categorías: sin la
-imagen del video (un .mov del iPhone en HDR iba a los saltos), suena el audio ya leído para la onda
-(`js/reproductor-sonido.js`), cada cuadro es exacto y al moverse suena un pedacito; en categorías la gráfica se sigue
-viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas.
-
-PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
-mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del
-video, tiempos del video, sin reloj), que se abre en la pantalla de marcar. La pantalla es una sola,
-`js/cargar-video.js` (`abrirCargarVideo(app, motor)`), y cada juego trae su motor (como los formatos de categorías:
-un formato es un formato): sus botones, cómo se llama lo que aparece, cómo arma su ronda y con qué motor de video se
-dibuja el tablero. El tablero muestra siempre el cuadro que dice el reloj (`cuadroV`): parado sobre una marca, ya se ve lo
-que esa marca hace (PF, 22/12/2026). Hay dos formas de marcar:
-
-- **Uno por uno, en orden.** ¿Qué equipo falta? (`#/falta/<edición>/video`), ¿De quién es esta carrera?
-  (`#/carrera/<club>/video`, la tanda en su orden: 1 acertó, 2 no supo, A aparece la carrera) y ¿Se va o se queda?
-  (`#/svsq/<club>/video`, los elegidos en el orden de la lista: 1 se queda, 2 se va; A, cuándo entra cada jugador,
-  desde el segundo; sin tocarla, entra solo cuando la cara anterior va a su fila).
-- **Elegir.** Los últimos 7 campeones (`#/campeones/video`) y El top (`#/top/<club>/<lista>/video`, los mismos que
-  «A jugar»): el hincha los nombra en cualquier orden, así que hay un botón por cada uno (teclas 1 a 9 y 0) y se toca
-  el que nombró. Si se pasó uno, se vuelve atrás y se toca: la marca va sola a su lugar en el tiempo (⌫ deshace lo
-  último que se tocó). TERMINÓ (tecla T) marca cuándo termina: ahí se ven los que no dijo; si no se marca, 3 s después
-  del último nombrado. En Rondas, la raya punteada «termina» (con la última respuesta) se arrastra o se pone en el
-  cursor con «Que termine en el cursor»; va en `r.fin`, también en las rondas grabadas en la cancha.
-- **Con su propio panel** (`libre` en el motor). Arma y comprueba: se toca el puesto (desde ahí se prende) y el nombre que
-  dice, y COMPROBAR (C); si se vuelve atrás en el video, el panel muestra cómo estaba todo en ese momento.
-
-Además, un motor puede traer `momentos`, botones de un solo momento cada uno (SALEN LOS SUPLENTES, S, en los dos modos de
-la formación), y `ancha`, para que en la compu el panel de marcar sea más ancho que el tablero.
-
-El botón «Cargar video» está al lado de «A jugar» (en el top, en cada lista, junto a «Elegir» y «Corregir») y los cinco
-juegos están también en «Editar un video». En todos los juegos los botones se llaman igual: «Cargar video» (a la
-izquierda) y «A jugar» (a la derecha). En carrera, «Vaciar la tanda» pasó arriba de la lista para que la barra
-de abajo sea igual en los tres juegos: el contador, «Cargar video» y el botón verde.
+<a id="sec-bateria"></a>
 
 ## Batería
 
@@ -1252,6 +1268,8 @@ Comparado cuadro por cuadro con la vista de antes en los 9 motores, a lo largo d
 solo el borde, más nítido. El texto de ayuda de abajo de la onda se escribe solo si cambió. En el celular, el video,
 sus efectos y las pistas de efectos solo tienen ENVIAR (`soloEnviar`, en `js/sonidos.js`): BAJAR dejaba copias en
 Archivos › Descargas.
+
+<a id="sec-sin-senal"></a>
 
 ## Sin señal
 
@@ -1300,6 +1318,8 @@ siguen guardando y leyendo como data URL; las que estaban como texto se leen igu
 Mientras se arma el video, abajo de la barra dice cuánto va y cuánto falta («45 % · faltan unos 2 minutos»),
 calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 
+<a id="sec-reportar-un-problema"></a>
+
 ## Reportar un problema
 
 `#/reporte` (`js/reporte.js`; PF, 24/12/2026: de viaje sin la compu, si algo falla en el iPhone no hay cómo ver qué pasó). La
@@ -1307,6 +1327,8 @@ app anota sola los errores del navegador, lo que avisa por la consola y las últ
 (`pfc:reporte:errores`, los últimos 20, y `pfc:reporte:pasos`, las últimas 12). La pantalla muestra todo junto, con la
 versión, el equipo y el espacio usado, y se copia o se envía para pegarlo en el chat. No sale del equipo. Se llega desde el
 inicio, en «Para la edición». El archivo se carga primero en `js/app.js`, así anota también lo que falle al cargar los demás.
+
+<a id="sec-papelera"></a>
 
 ## Papelera
 
@@ -1326,6 +1348,8 @@ El aviso «Deshacer» (`avisarBorrado`) se va al cambiar de pantalla; lo borrado
 sin papelera, al sacar la foto de una ronda y al tocar «Volver a los números de la lista» o «Volver a la elección
 automática» en el Top.
 
+<a id="sec-compartir-y-recibir"></a>
+
 ## Compartir y recibir
 
 Sin servidores: un archivo .json que viaja como cualquier otro (en el celular, el menú de compartir: WhatsApp, AirDrop,
@@ -1339,6 +1363,8 @@ Guardar en Archivos; en la compu, a Descargas). Lo común, en `js/compartir.js`.
 - Las listas del Top (PF, 17/12/2026): «Compartir listas» y «Recibir listas» en las listas de cada club
   (`pf-cancha-top`). Viaja lo hecho en el celular: las correcciones de números y los elegidos a mano. Cada lista que
   llega reemplaza lo que había en esa lista (si había algo, pregunta antes).
+
+<a id="sec-respaldo"></a>
 
 ## Respaldo
 
@@ -1364,6 +1390,8 @@ sumar muestra qué entra y qué está en los dos lados.
 - El archivo se lee de a pedazos (uno de 458 MB, con 116 MB de memoria). Si se corta por falta de lugar, lo de acá queda
   como estaba, y sumar de nuevo el mismo archivo sigue con lo que falta.
 
+<a id="sec-actualizar-los-planteles"></a>
+
 ## Actualizar los planteles
 
 Cuando cambia un club en MapaFut (jugadores nuevos, fotos, uno que se va), desde la carpeta `pf-cancha`, con la
@@ -1374,6 +1402,8 @@ node scripts/importar-mapafut.mjs
 ```
 
 Reescribe `js/planteles.js`, `sw-archivos.js` y las fotos de `img/<club>/`. Después, commit y push con GitHub Desktop.
+
+<a id="sec-actualizar-los-tops"></a>
 
 ## Actualizar los tops
 
@@ -1394,6 +1424,8 @@ armadas. **Ojo con lo corregido a mano:** una corrección de «Corregir números
 y se aplica encima de la lista; si el gol que se había sumado a mano ahora ya viene contado desde MapaFut, queda contado dos
 veces hasta tocar «Volver a los números de la lista» (se le avisa a PF en cada actualización). La última: el 28/12/2026, con
 el MapaFut del 21/12/2026 (antes, el del 09/12/2026): 34 de las 96 listas con cambios.
+
+<a id="sec-actualizar-las-carreras-y-los-escudos"></a>
 
 ## Actualizar las carreras y los escudos
 
@@ -1430,6 +1462,51 @@ Los escudos de PF también están en el repo, en `escudos-pf/`: los 462 de «Esc
 carpetas y los mismos nombres, achicados de 3375 × 3375 a 600 × 600 en WebP (21 MB en vez de 860 MB; la app los
 muestra a 300 × 300 como mucho). Si al importar no se le pasa la carpeta de escudos, el script usa esa. No entran a
 lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, los que usa alguna carrera.
+
+<a id="sec-pruebas"></a>
+
+## Pruebas
+
+`scripts/probar-formatos.mjs` recorre Grande, Mediano, Chico; Leyenda, Ídolo, Crack; la grilla y Más grande o más
+chico por el paso 1, la cancha (con el micrófono falso), la ronda guardada y la pantalla del video (si se le pasa un
+video vertical), y comprueba que no haya errores y que en cada lugar se dibuje lo que tiene que dibujarse (la grilla,
+entera desde el arranque). También Mejor o peor y la pirámide. Cómo se corre, en `CLAUDE.md`.
+
+`scripts/comparar-exportacion.mjs` compara lo que sale de ARMAR VIDEO entre la versión de ahora y un commit anterior
+(por defecto, el último), píxel por píxel: en cada ronda de una carpeta (las de «Guardar en Archivos»), 24 cuadros
+repartidos por todo el video, en cada tamaño de salida (el lienzo entero; en los formatos de categorías, el magenta en
+4K con su fondo y el transparente), y en falta con las cuatro transiciones. Dice cuántos cuadros dan idénticos y en qué
+segundos difieren. Se corre antes de subir cada cambio, para que la exportación no pierda calidad sin darse cuenta.
+
+Las demás pruebas (cada pantalla y cada juego, de punta a punta, con Playwright) están en `pruebas/`: ver
+`pruebas/LEEME.md`. No son parte de la app ni entran en la lista para andar sin señal.
+
+**Cómo se corren** (PF, 28/12/2026: «pruebas más rápidas… por zonas» y «correr todas las pruebas en GitHub»). La lista de las
+pruebas de siempre es una sola, `pruebas/lista.mjs`, y las corre `node pruebas/correr.mjs`, que arma solo lo que necesitan
+(los videos de prueba, la copia con el cambio, la de la versión publicada y los servidores). Cada prueba tiene su **zona**:
+antes de subir se corren las zonas de lo que se tocó (un cambio en los juegos de ediciones no corre las de la pantalla de
+cortes), que tarda minutos en vez de la hora de todas juntas.
+
+**La revisión de cada subida** (PF, 26/12/2026) la corre GitHub sola, en cada subida a cualquier rama
+(`.github/workflows/revisar.yml`; gratis, el repo es público; no publica ni cambia nada). Desde el 28/12/2026 corre **todas**
+las pruebas de siempre, no solo tres, repartidas en 15 tandas, cada una en su máquina y todas a la vez: tarda unos
+13 minutos. Entre ellas, `node scripts/revisar.mjs`, que mira el repo sin abrir nada (están todos los archivos de la lista
+para andar sin señal y cada huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión;
+cada `.js` se puede leer; lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó
+ningún `.js` suelto; LF; la base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma; lo que
+está en `js/comun.js` y `js/iconos.js` no está copiado en otro lado); `node scripts/abre.mjs`, que abre las 31 pantallas que no
+necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y `pruebas/tmp/v20/red.mjs`, la
+mala señal y la versión nueva. Esas dos y las del diseño y los préstamos corren con Chromium y con **WebKit, el motor de
+Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Las
+tandas que comparan con la versión publicada (el taller, cada pantalla y lo que sale de ARMAR VIDEO, píxel por píxel) quedan
+marcadas si dan distinto, sin hacer fallar la revisión: tiene que cambiar solo lo que se quiso cambiar. Para probar un cambio
+antes de publicarlo se sube primero a la rama `revision` (ver `CLAUDE.md`). El resultado se ve en la pestaña «Actions» del
+repo, o con `gh run list -R Julisarubbi/pf-cancha`.
+
+Los videos y sonidos de las pruebas son de mentira, armados con ffmpeg (`pruebas/medios.sh`): el repo es público y no lleva
+nada con gente de verdad.
+
+<a id="sec-como-esta-armado"></a>
 
 ## Cómo está armado
 
@@ -1498,7 +1575,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   `js/camara-cortes.js` y `js/sincronizar.js`: la gráfica sobre el video de la cámara (la pantalla, el motor, los cortes y
   ubicarla con el sonido). `js/mp4-sonido.js`:
   cambiarle solo el sonido a un video ya armado.
-- **Un formato es un formato, completo** (PF, 25/12/2026: «hacelo el 10 completo»). Las pantallas que comparten Grande,
+- <a id="armado-un-formato-es-un-formato-completo"></a>**Un formato es un formato, completo** (PF, 25/12/2026: «hacelo el 10 completo»). Las pantallas que comparten Grande,
   Mediano, Chico; Leyenda, Ídolo, Crack; la grilla; Más grande o más chico; Mejor o peor y la pirámide preguntaban en 85
   lugares cuál de los formatos era («¿es la grilla?», «¿es la pirámide?»). No queda ninguno: cada lugar le pide al motor
   del formato abierto lo que necesita (`M().tituloDeLaLista()`, `M().htmlAgregar(P, fino)`, `M().conPropio`) y no nombra a
@@ -1517,7 +1594,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   (en `js/categorias-motores.js`, con la lista de todo lo que se puede pedir). En las pantallas compartidas no queda ningún
   `GR.`, `PI.` ni `ES.`. Lo que sigue eligiendo por estilo es la lectura de lo guardado (`leerEscala` y `leerGrilla`, en
   `js/categorias-elegido.js`), que tiene que leer lo de todos.
-- **Los tamaños de pantalla** (`css/app.css`). Tres diseños, por el ancho: el del **celular** (una columna de 480; hasta 699
+- <a id="armado-los-tamanos-de-pantalla"></a>**Los tamaños de pantalla** (`css/app.css`). Tres diseños, por el ancho: el del **celular** (una columna de 480; hasta 699
   de ancho, y cualquier pantalla de menos de 600 de alto, que es un celular acostado y gira su contenido); el del **iPad
   parado** (de 700 a 1023 de ancho: la misma columna, de 720, con las tarjetas en más columnas; está al final del archivo) y
   el **ancho**, el de la compu y el del iPad acostado (de 1024 para arriba; algunas pantallas ya se abren desde 960). Hasta el
@@ -1525,7 +1602,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   con reglas de pantalla ancha adentro (PF: «que también se adapten al formato del iPad»). Ahora lo que es del diseño se pide
   solo por el ancho; `pointer` queda para lo que de verdad depende del mouse o del dedo (las teclas a la vista, arrastrar,
   compartir o bajar). El iPad grande parado (1024 de ancho) usa el diseño ancho, justo en su ancho mínimo.
-- **El diseño, parejo** (PF, 27/12/2026). **Las etiquetas** de las tarjetas de juegos (`htmlEtiquetas`, en `js/inicio.js`) llevan la
+- <a id="armado-el-diseno-parejo"></a>**El diseño, parejo** (PF, 27/12/2026). **Las etiquetas** de las tarjetas de juegos (`htmlEtiquetas`, en `js/inicio.js`) llevan la
   letra que más se distingue de su fondo, blanca u oscura (`letraDeEtiqueta`: antes CHICO, LEYENDA y CRACK tenían letra oscura
   sobre verde y azul oscuros), salvo que la etiqueta diga la suya; una casi negra lleva borde; son de 11 px o más y no se parten
   en dos renglones. **El título** de cada pantalla queda a la misma altura debajo de la fila de arriba (`.arriba + .titulo`, en
@@ -1534,7 +1611,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   video, con su portada del inicio (`htmlSinEdiciones`, en `js/sin-ediciones.js`; en los juegos de ediciones la portada la dice
   el motor, `M.portada`). Los rótulos chicos de las pantallas de juego (de 8 a 10 px, en botones que están al límite de su
   lugar) quedaron como estaban: agrandarlos pide probarlos en un celular de verdad. La prueba: `pruebas/tmp/v22/diseno.mjs`.
-- **Lo repetido, una sola vez** (PF, 27/12/2026). Los ayudantes que estaban copiados letra por letra en muchos archivos
+- <a id="armado-lo-repetido-una-sola-vez"></a>**Lo repetido, una sola vez** (PF, 27/12/2026). Los ayudantes que estaban copiados letra por letra en muchos archivos
   quedaron una vez: los íconos en `js/iconos.js` (`icono`, `flecha`, `seguir`, `iconoVolver`…) y los de uso general en
   `js/comun.js` (`esc`, `sinTildes`, `nuevoId`, `aHex`, `aBase64`, `tamano`, `lerp`, `bezier`…). Salieron 196 definiciones
   de 49 archivos. Se movió solo lo que era idéntico (o daba el mismo texto); lo que se llama igual pero hace otra cosa quedó
@@ -1542,7 +1619,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   queda repetido a propósito**: un formato es un formato, y cada motor trae lo suyo completo. Un ayudante nuevo de uso general
   va a `js/comun.js`; un ícono, a `js/iconos.js`. `pruebas/tmp/v22/repetido.mjs` lista lo que está repetido y
   `pruebas/tmp/v22/juntar.mjs` es el que lo movió.
-- **Copiar el estilo de otra edición** (PF, 27/12/2026: quiere repetir el estilo de otra gráfica del mismo juego y, después,
+- <a id="armado-copiar-el-estilo-de-otra-edicion"></a>**Copiar el estilo de otra edición** (PF, 27/12/2026: quiere repetir el estilo de otra gráfica del mismo juego y, después,
   usar el mismo en juegos distintos; esta es la primera parte, en los cuatro juegos de ediciones: ¿Qué equipo falta?, ¿Quién
   es?, El pase y ¿Dónde jugaron juntos?). En la edición, en «El marco y los colores», el botón **«Copiar el estilo de otra
   edición»** (aparece si hay otra edición de ese juego) abre la lista de las otras, cada una con su vista chica, su forma y
@@ -1552,7 +1629,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   sus fotos ni lo que un jugador tiene propio. Se deshace desde el aviso («Estilo copiado de «Boca»» · Deshacer). No guarda
   nada nuevo: son los mismos datos de la edición. Está en `js/falta-estilo.js`. La prueba: `pruebas/tmp/v23/estilo.mjs`.
   Falta la segunda parte («Mis estilos», para usar el mismo en juegos distintos) y llevar esta a los demás juegos.
-- **Los carteles son los de PF Cancha** (PF, 28/12/2026: «cambiar los avisos del navegador por avisos propios»). La app ya no usa
+- <a id="armado-los-carteles-son-los-de-pf-cancha"></a>**Los carteles son los de PF Cancha** (PF, 28/12/2026: «cambiar los avisos del navegador por avisos propios»). La app ya no usa
   el cartel gris del navegador (`alert`, `confirm`): avisa con `cartelAviso(texto)` y pregunta con `await cartelPregunta(texto)`,
   de `js/cartel.js`. Eran 78 lugares (40 avisos y 38 preguntas) en 30 archivos. La primera oración va de título y lo demás
   abajo; el botón de la acción dice lo que hace («¿Borrar la edición…?» → **Borrar**, «¿Salir?» → **Salir**; si la pregunta no
@@ -1565,7 +1642,7 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   funciones pasaron a ser `async`), y lo que venía después de un aviso sigue de largo (donde había que esperar a que se lo
   lea, en la subida del taller, se espera). `scripts/revisar.mjs` cuida que no vuelva un `alert` ni un `confirm`. En las
   pruebas, `await carteles(p)` (`pruebas/tmp/cartel.mjs`) los acepta como antes `p.on('dialog', …)`.
-- **Que todo se lea** (PF, 28/12/2026: «revisar que todo se lea bien, en toda la app… que quede corriendo en cada subida»).
+- <a id="armado-que-todo-se-lea"></a>**Que todo se lea** (PF, 28/12/2026: «revisar que todo se lea bien, en toda la app… que quede corriendo en cada subida»).
   `pruebas/tmp/v26/lectura.mjs` recorre las pantallas (las de siempre, las que se alcanzan desde ellas por un enlace, una
   edición nueva de cada juego y las hojas de abajo: 108 pantallas y 35 hojas, en el celular, el iPad y la compu), abre lo
   plegado, y en cada una mide con axe-core **el contraste** de cada texto con su fondo (4,5 o más; 3 el texto grande: lo que
@@ -1578,14 +1655,21 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   cada edición) y las pantallas en pleno juego en la cancha: ahí quedan 27 reglas con letra de 8 a 10 px (los rótulos de los
   costados, los torneos de los campeones, los nombres del 11…), que no se tocaron porque el lugar es justo y hay que verlo en
   un celular de verdad. Lo apagado a propósito (un botón que todavía no se puede tocar) no cuenta.
-- **Los colores repetidos, con nombre** (PF, 28/12/2026: «ponerle nombre a los colores»). En `css/app.css` había 109 colores
+- <a id="armado-los-colores-repetidos-con-nombre"></a>**Los colores repetidos, con nombre** (PF, 28/12/2026: «ponerle nombre a los colores»). En `css/app.css` había 109 colores
   distintos escritos a mano en 374 lugares, y 8 con nombre. Los que se repetían 3 veces o más (y los que eran iguales a uno que ya tenía nombre) ahora
   están una sola vez, en `:root`, y se usan con `var(--nombre)`: 20 nombres nuevos (`--blanco`, `--negro`, `--hundido`,
   `--relieve`, `--queda-fondo`, `--celeste`, `--amarillo`, `--violeta`…), 273 lugares. Cambiar uno de esos colores en toda
   la app es cambiar un renglón. Los 85 que se usan en uno o dos lugares siguen escritos ahí (102 lugares). A la vista queda idéntico, píxel
   por píxel. `scripts/revisar.mjs` cuida que un color no vuelva a repetirse escrito a mano. La herramienta que lo hizo,
   `pruebas/tmp/v26/colores.py`.
-- **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
+- <a id="armado-este-instructivo-con-indice"></a>**Este instructivo, con índice** (PF, 28/12/2026: «ordenar el instructivo»). Arriba de todo está el índice, con las
+  secciones agrupadas por para qué sirven (para usarla, lo que la cuida, mantener los datos, para programar) y un enlace a
+  cada sección, a cada juego y a cada tema de esta lista. Al ordenarlo no se cambió ni una palabra: se movieron secciones
+  enteras («Cargar video en todos los juegos» quedó al lado de «Con el video de la cámara», y «Pruebas», antes de «Cómo
+  está armado») y se sumaron el índice y las anclas. Cuando se suma un juego, un tema o una sección: `python3
+  pruebas/tmp/v27/readme.py README.md --escribir`, que rehace el índice (una sección nueva se anota antes en `GRUPOS`, en
+  esa herramienta). `scripts/revisar.mjs` cuida que el índice esté al día.
+- <a id="armado-los-cinco-archivos-grandes-partidos"></a>**Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,
     `js/taller-base.js`): el estado y las piezas chicas que usan todas

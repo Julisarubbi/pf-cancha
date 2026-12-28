@@ -144,6 +144,30 @@ ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCas
         leer(`js/${f}`).split('\n').forEach((l, i) => /(^|[^\w.$])(alert|confirm|prompt)\(/.test(l.replace(/\/\/.*$/, '')) && usan.push(`js/${f}:${i + 1}`));
     ok('la app avisa y pregunta con sus carteles, no con los del navegador (alert, confirm, prompt)', usan.length === 0, usan);
 }
+// El instructivo tiene índice (PF, 28/12/2026): cada sección del README.md está en el índice, con su ancla, y ningún
+// enlace del índice queda apuntando a algo que ya no está. Lo arma `pruebas/tmp/v27/readme.py`.
+{
+    const md = leer('README.md'), renglones = md.split('\n');
+    const anclas = new Set([...md.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]));
+    const desde = renglones.indexOf('## Índice'), hasta = renglones.findIndex((l, i) => i > desde && l.startsWith('<a id="sec-'));
+    const indice = desde < 0 || hasta < 0 ? '' : renglones.slice(desde, hasta).join('\n');
+    const enIndice = new Map([...indice.matchAll(/\[([^\]]+)\]\(#([^)]+)\)/g)].map((m) => [m[2], m[1]]));
+    const secciones = renglones.map((l, i) => ({ l, i })).filter(({ l }) => l.startsWith('## ') && l !== '## Índice');
+    const fallas = [];
+    for (const { l, i } of secciones) {
+        const ancla = /^<a id="(sec-[^"]+)"><\/a>$/.exec(renglones[i - 2] ?? '')?.[1];
+        if (!ancla) fallas.push(`«${l.slice(3)}» no tiene su ancla dos renglones antes`);
+        else if (enIndice.get(ancla) !== l.slice(3)) fallas.push(`«${l.slice(3)}» no está en el índice con ese nombre`);
+    }
+    for (const [a, nombre] of enIndice) if (!anclas.has(a)) fallas.push(`el índice nombra «${nombre}» (#${a}) y esa ancla no está`);
+    for (const a of anclas) if (!enIndice.has(a)) fallas.push(`el ancla #${a} no está en el índice`);
+    // Cada juego (los renglones «- **Nombre**» de «Juegos») y cada tema en negrita de «Cómo está armado» lleva su ancla.
+    for (const titulo of ['## Juegos', '## Cómo está armado']) {
+        const a = renglones.indexOf(titulo), b = renglones.findIndex((l, i) => i > a && l.startsWith('<a id="sec-'));
+        renglones.slice(a, b < 0 ? undefined : b).forEach((l) => /^(- )?\*\*[^*]+\*\*/.test(l) && fallas.push(`«${/\*\*([^*]+)\*\*/.exec(l)[1]}» (${titulo.slice(3)}) no está en el índice: python3 pruebas/tmp/v27/readme.py README.md --escribir`));
+    }
+    ok(`el README.md tiene su índice al día (${secciones.length} secciones, ${enIndice.size} enlaces)`, secciones.length >= 20 && enIndice.size >= secciones.length && fallas.length === 0, fallas);
+}
 // Los commits van sin firma de Claude (los de esta subida: del último commit de antes hasta este).
 try {
     const DESDE = process.env.DESDE ?? '', rango = /^[0-9a-f]{7,40}$/.test(DESDE) && !/^0+$/.test(DESDE) ? [`${DESDE}..HEAD`] : ['-1'];

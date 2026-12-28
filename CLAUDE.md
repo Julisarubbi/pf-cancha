@@ -60,6 +60,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
 ## Antes de dar algo por terminado
 
 - **Finales de línea:** todos los archivos son LF. Se respeta.
+- **Un juego, un tema o una sección nueva en `README.md`:** `python3 pruebas/tmp/v27/readme.py README.md --escribir`, que
+  rehace el índice de arriba (una sección nueva se anota antes en `GRUPOS`, en esa herramienta). `scripts/revisar.mjs` falla
+  si el índice quedó viejo.
 - **Cambios en el lugar:** con un script corto que compruebe que el texto viejo aparece una sola vez. Nunca se
   rearma un archivo a partir de lo que mostró una herramienta, que puede venir cortado.
 - `node --check` en cada `.js` que se tocó.
