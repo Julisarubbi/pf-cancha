@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // Las reglas de cada juego que estaban en la pantalla de Rondas pasaron a su adaptador (js/juegos-ronda.js): la pantalla tiene que quedar
 // igual. Hace lo mismo en la versión de antes (puerto ANTES) y en la nueva (puerto PU) y compara lo que se ve y lo que queda guardado.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync, readdirSync } from 'node:fs';
@@ -6,7 +7,7 @@ const rondas=[...readdirSync('/tmp/t8/todas').map(f=>'/tmp/t8/todas/'+f),...read
 const b=await chromium.launch();
 async function pasada(puerto){
   const B=`http://localhost:${puerto}/index.html`,sale={},err=[];
-  const c=await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:800}});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());
+  const c=await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:800}});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
   const w=(ms)=>p.waitForTimeout(ms);await p.goto(B);await w(400);
   await p.evaluate(async(L)=>{const M=await import('/js/rondas.js');for(const r of L)await M.guardarRonda(r,null);},rondas.map(x=>x[1]));
   // lo que se ve: la página entera, sin lo que cambia de una vez a la otra

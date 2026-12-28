@@ -1552,6 +1552,19 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   sus fotos ni lo que un jugador tiene propio. Se deshace desde el aviso («Estilo copiado de «Boca»» · Deshacer). No guarda
   nada nuevo: son los mismos datos de la edición. Está en `js/falta-estilo.js`. La prueba: `pruebas/tmp/v23/estilo.mjs`.
   Falta la segunda parte («Mis estilos», para usar el mismo en juegos distintos) y llevar esta a los demás juegos.
+- **Los carteles son los de PF Cancha** (PF, 28/12/2026: «cambiar los avisos del navegador por avisos propios»). La app ya no usa
+  el cartel gris del navegador (`alert`, `confirm`): avisa con `cartelAviso(texto)` y pregunta con `await cartelPregunta(texto)`,
+  de `js/cartel.js`. Eran 78 lugares (40 avisos y 38 preguntas) en 30 archivos. La primera oración va de título y lo demás
+  abajo; el botón de la acción dice lo que hace («¿Borrar la edición…?» → **Borrar**, «¿Salir?» → **Salir**; si la pregunta no
+  empieza con un verbo, «Aceptar», o el que se le pase en `{ si, no }`); lo que borra va en rojo y arranca con el foco en
+  «Cancelar». Se cierra con Escape o tocando afuera (es que no), salvo las dos de «Cargar video» que preguntan si es el mismo
+  video (`obligatorio`: ahí «no» también hace algo, empezar de cero). Si la pantalla cambia con una pregunta abierta, es que
+  no. Mientras está abierto, el teclado no le llega a la pantalla de abajo. Va colgado de `<body>` (una pantalla que se vuelve
+  a dibujar no se lo lleva), gira con el celular acostado igual que `#app`, y en pantalla completa va adentro de lo que está
+  en pantalla completa. **A diferencia del cartel del navegador, no frena la página**: el que pregunta espera con `await` (10
+  funciones pasaron a ser `async`), y lo que venía después de un aviso sigue de largo (donde había que esperar a que se lo
+  lea, en la subida del taller, se espera). `scripts/revisar.mjs` cuida que no vuelva un `alert` ni un `confirm`. En las
+  pruebas, `await carteles(p)` (`pruebas/tmp/cartel.mjs`) los acepta como antes `p.on('dialog', …)`.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,

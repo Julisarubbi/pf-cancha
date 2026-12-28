@@ -13,6 +13,7 @@ import { edicionDe, guardarEdicion, nuevoId, nombreDe, claveBandera, claveFoto, 
 import { edicionDeJugador, ponerSuyo, soltarSuyo, tocarColores, cambiarColores, moverColores, marcarLugar, dibujarMarcoDeJugador, clubesDe } from './falta-marco.js';
 import { pintarVista, PASO_BOTON } from './falta-vista.js';
 import { CAMPOS_PAREJA, CAMPOS_PLACA, pintarMuestraPareja, pintarJugador } from './falta-pareja.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Un jugador: el nombre, la foto y los equipos ----------
 
@@ -336,7 +337,7 @@ export async function faltaJugador(app, id, jid) {
                     guardarEdicion(e3);
                     location.hash = `${M.ruta}/${encodeURIComponent(id)}/jugador/${encodeURIComponent(copia.id)}`;
                 } catch {
-                    alert('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
+                    cartelAviso('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
                 }
             })();
             return;
@@ -469,7 +470,7 @@ export async function faltaJugador(app, id, jid) {
                 imgs.set(clave, foto);
                 cambiar((j) => delete j[dos ? 'cuadro2' : 'cuadro']); // una foto nueva arranca en el medio
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }
@@ -483,7 +484,7 @@ export async function faltaJugador(app, id, jid) {
                 imgs.set(claveFoto(id, jid), foto);
                 cambiar((j) => delete j.mover); // una foto nueva arranca en el medio
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }
@@ -503,7 +504,7 @@ export async function faltaJugador(app, id, jid) {
                 await guardarFoto(claveFondoAcertoJugador(id, jid), foto, { fecha: Date.now() });
                 imgs.set(claveFondoAcertoJugador(id, jid), foto);
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }
@@ -535,7 +536,7 @@ export async function faltaJugador(app, id, jid) {
                 imgs.set(claveFondoJugador(id, jid), foto);
                 cambiar((j) => delete j.encuadre); // un fondo nuevo arranca como entra
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }
@@ -557,7 +558,7 @@ export async function faltaJugador(app, id, jid) {
                         if (!x.wiki) x.club = archivos[0].name.replace(/\.[^.]+$/, '').trim() || x.club;
                     });
                 } catch (err) {
-                    alert(err.message || 'No se pudo subir esa imagen.');
+                    cartelAviso(err.message || 'No se pudo subir esa imagen.');
                 }
                 ponerBuscador({ ...buscador, abierto: false, para: null });
                 return pintar();
@@ -572,7 +573,7 @@ export async function faltaJugador(app, id, jid) {
                     const club = archivo.name.replace(/\.[^.]+$/, '').trim() || 'Escudo';
                     cambiar((j) => j.esc.push({ club, anios: '', src: `idb:${clave}` }));
                 } catch (err) {
-                    alert(err.message || 'No se pudo subir esa imagen.');
+                    cartelAviso(err.message || 'No se pudo subir esa imagen.');
                 }
             }
             buscador.abierto = false;
@@ -625,7 +626,7 @@ async function elegirDelTaller(app, { titulo, nota }, usar) {
             fotoComoImagen(`taller:${x.id}`).then((original) => {
                 if (!original) throw new Error('sin foto');
                 cerrarHoja();
-                return usar(x, original, taller).catch((err) => alert(err?.message || 'No se pudo usar esa foto.'));
+                return usar(x, original, taller).catch((err) => cartelAviso(err?.message || 'No se pudo usar esa foto.'));
             }).catch(() => {
                 ocupado = false;
                 estado.textContent = 'No se pudo usar esa foto. Probá con otra.';

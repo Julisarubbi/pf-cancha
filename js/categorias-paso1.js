@@ -16,6 +16,7 @@ import { M } from './categorias-motores.js';
 import { s, esc, flecha, TIPOS, fotos, app, editar, ponerElegido, armarOtra, leerEncuadre, v, pantalla } from './categorias-base.js';
 import { opciones, src, nombreDe, palabrasJuego, calcularTonosAuto, propioPorDefecto, cargarFotos, compartirFotos, recibirFotos, agregarPorNombre, filtrar, catalogo, claveDeNombre, delCatalogo, completarConCatalogo, palabrasDelTipo, sinTildes, subirFotos, prefijo, tocarCatalogo, itemDe } from './categorias-fotos.js';
 import { estiloGrilla, guardar, leerEscala } from './categorias-elegido.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // ---------- Paso 1: los escudos (o los jugadores) ----------
 // Qué se le preguntó, en orden. La presentación no se elige acá: en la cancha nadie la mira; se ajusta después, en la
@@ -370,7 +371,7 @@ function repintar(arriba = false) {
     window.scrollTo(0, arriba ? 0 : y);
 }
 
-function tocarElegir(e) {
+async function tocarElegir(e) {
     if (tocarPipeta(e)) return;
     const armar = e.target.closest('[data-armar]')?.dataset.armar;
     if (armar) return void (location.hash = armarOtra(armar));
@@ -379,7 +380,7 @@ function tocarElegir(e) {
     const borrar = e.target.closest('[data-borrar-foto]')?.dataset.borrarFoto;
     if (borrar) {
         const nombre = nombreDe(borrar);
-        if (!confirm(`¿Borrar a ${nombre} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas ya guardadas lo conservan.`)) return;
+        if (!(await cartelPregunta(`¿Borrar a ${nombre} de este ${matchMedia('(pointer: fine)').matches ? 'equipo' : 'celular'}? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas ya guardadas lo conservan.`))) return;
         const pre = prefijo(), hash = location.hash;
         const pos = s.juego.indexOf(borrar), presentacion = [...s.presentacion];
         const guardada = `papelera:${borrar}:${Date.now().toString(36)}`;
@@ -389,7 +390,7 @@ function tocarElegir(e) {
                 if (movida) it = aLaPapelera({ tipo: 'foto', nombre, prefijo: pre, clave: borrar, guardada });
             } catch {
                 await moverFoto(guardada, borrar).catch(() => {}); // sin lugar para anotarla: queda donde estaba
-                return alert('No se pudo borrar: no hay lugar en este navegador.');
+                return cartelAviso('No se pudo borrar: no hay lugar en este navegador.');
             }
             await cargarFotos();
             s.juego = s.juego.filter((n) => n !== borrar);

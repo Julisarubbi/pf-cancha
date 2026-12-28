@@ -1,9 +1,10 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 let bien = 0, mal = 0; const ok = (q, c, x = '') => { c ? bien++ : (mal++, console.log('MAL', q, JSON.stringify(x))); };
 const b = await chromium.launch(); const errores = [];
 const lineas = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return 0; const g = document.createRange(); g.selectNodeContents(e); return new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size; }, s);
 for (const [w, h, n] of [[393, 852, 'pro'], [390, 844, 'celu'], [375, 667, 'se'], [844, 390, 'acostado'], [1440, 700, 'compu']]) {
-    const tactil = w < 900; const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tactil, hasTouch: tactil, serviceWorkers: 'block' }); const p = await c.newPage(); p.on('pageerror', (e) => errores.push(e.message)); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('dialog', (d) => d.accept());
+    const tactil = w < 900; const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: tactil, hasTouch: tactil, serviceWorkers: 'block' }); const p = await c.newPage(); p.on('pageerror', (e) => errores.push(e.message)); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('dialog', (d) => d.accept()); await carteles(p);
     const ir = async (r) => { await p.evaluate((r) => { location.hash = '#/nada'; location.hash = r; }, r); await p.waitForTimeout(700); };
     await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(400);
     // vacío

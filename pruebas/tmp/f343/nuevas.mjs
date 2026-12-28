@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los contesta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { writeFileSync } from 'node:fs';
 const B = 'http://localhost:8770/index.html', out = '/tmp/f343'; const errores = []; let bien = 0, mal = 0;
@@ -7,7 +8,7 @@ const eI = { id: 'e1', nombre: 'Uruguay', titulo: '11 ideal de emi', conDT: true
 const eP = { id: 'p1', nombre: 'Uruguay vs Argentina', conDT: true, dt: { a: { nombre: 'BIELSA' }, b: { nombre: 'SCALONI' } }, formacion: '4-3-3', pares: 3, equipos: [{ nombre: 'Uruguay', bandera: 'Uruguay', color: '#9FB0DC' }, { nombre: 'Argentina', bandera: 'Argentina', color: '#6CB4EE' }], duelos: U.map((n, k) => ({ a: { nombre: n }, b: { nombre: 'ARG ' + (k + 1) } })) };
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1240, height: 560 }, serviceWorkers: 'block' });
 await ctx.addInitScript(([a, c]) => { for (const [k, v] of [['pfc:ideal:ediciones', a], ['pfc:panyqueso:ediciones', c]]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify([v])); }, [eI, eP]);
-const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); let dialogo = ''; p.on('dialog', (d) => { dialogo = d.message(); d.accept(); });
+const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); let dialogo = ''; p.on('dialog', (d) => { dialogo = d.message(); d.accept(); }); await carteles(p, (t) => { dialogo = t; });
 const ed = (clave, id) => p.evaluate(([c, i]) => JSON.parse(localStorage.getItem(c)).find((e) => e.id === i), [clave, id]);
 const vista = () => p.evaluate(() => document.querySelector('#pyq-vista').toDataURL());
 const desborda = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);

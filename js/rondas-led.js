@@ -12,6 +12,7 @@ import { dibujarTodo, pintarExtra, pintarAciertos } from './rondas-vista.js';
 import { parar } from './rondas-escuchar.js';
 import { pintarFotos } from './rondas-fotos.js';
 import { pintarPresentacion } from './rondas-presentacion.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- El cartel LED ----------
 // Cuándo sale y cuándo se va (PF, 22/12/2026: «tanto marcar cuándo quiero que aparezca como cuándo quiero que
@@ -50,7 +51,7 @@ export async function vestirRonda(cambios, verA = null) {
     m.video = null;
     m.efectos = null;
     pantalla.pintarSalida();
-    cambiarRonda(m.id, { ...cambios, peso: undefined }).catch(() => alert('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
+    cambiarRonda(m.id, { ...cambios, peso: undefined }).catch(() => cartelAviso('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
     await juegoDe(r).preparar(r).catch(() => {});
     if (m !== yo) return;
     const t = verA ? juegoDe(r).flechas.cuando(r, verA) : undefined;
@@ -64,7 +65,7 @@ export async function traerAspecto() {
     const cambios = await juegoDe(r).aspecto.de(r).catch(() => null);
     if (m !== yo) return;
     const deLaApp = juegoDe(r).aspecto.datos;
-    if (!cambios) return alert(deLaApp ? 'Lo de esta ronda ya no está en la app: queda como se grabó.' : 'La edición de esta ronda ya no está.');
+    if (!cambios) return cartelAviso(deLaApp ? 'Lo de esta ronda ya no está en la app: queda como se grabó.' : 'La edición de esta ronda ya no está.');
     await vestirRonda(cambios);
     if (m !== yo) return;
     pintarAciertos();

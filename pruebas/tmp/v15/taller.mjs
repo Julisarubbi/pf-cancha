@@ -1,9 +1,10 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // el taller, las imágenes propias, la papelera y el respaldo
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync } from 'node:fs';
 const B='http://localhost:8791/index.html';let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('  FALLA:',q,typeof d==='string'?d.slice(0,400):JSON.stringify(d)?.slice(0,400)));};
 const [,,ancho='1152',alto='560']=process.argv,W=+ancho,cel=W<600;
 const b=await chromium.launch();const err=[];
-const nueva=async()=>{const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:+alto},hasTouch:cel,isMobile:cel})).newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());await p.goto(B);await p.waitForTimeout(500);return p;};
+const nueva=async()=>{const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:+alto},hasTouch:cel,isMobile:cel})).newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);await p.goto(B);await p.waitForTimeout(500);return p;};
 const p=await nueva(),w=(ms)=>p.waitForTimeout(ms);
 const cara=readFileSync('/tmp/f343/cara.jpg').toString('base64');
 const J=(id,nombre,pais)=>({id,nombre,pais,w:1600,h:2000,A:[3.134,0,0,3.134,-800,0],A0:[3.134,0,0,3.134,-800,0],fecha:1,auto:true});

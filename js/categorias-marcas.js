@@ -14,6 +14,7 @@ import { ronda, pintarElegir } from './categorias-paso1.js';
 import { palabraDeMarca, M } from './categorias-motores.js';
 import { colorDe, pintarPool, ahora, irA, CUADRO, cambiarSoloSonido, acercar, marcasDeLinea, duracion } from './categorias-pantalla-video.js';
 import { guardar } from './categorias-elegido.js';
+import { cartelPregunta } from './cartel.js';
 
 // ---------- Las marcas del video y lo que se toca ----------
 function pintarMarcas() {
@@ -180,11 +181,11 @@ function alternar() {
     else video.pause();
 }
 
-function tocarVideo(e) {
-    tocarVideoAdentro(e);
+async function tocarVideo(e) {
+    await tocarVideoAdentro(e); // (puede preguntar antes de salir: lo de después espera la respuesta, como antes)
     anotar();
 }
-function tocarVideoAdentro(e) {
+async function tocarVideoAdentro(e) {
     if (!v) return;
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
     const cat = e.target.closest('[data-cat]')?.dataset.cat;
@@ -195,7 +196,7 @@ function tocarVideoAdentro(e) {
 
     e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
     if (e.target.closest('[data-volver]')) {
-        if (v.marcas.length && !confirm('¿Volver a los escudos? Se pierden las marcas de este video.')) return;
+        if (v.marcas.length && !(await cartelPregunta('¿Volver a los escudos? Se pierden las marcas de este video.'))) return;
         pantalla.salirDeCategorias();
         return pintarElegir();
     }

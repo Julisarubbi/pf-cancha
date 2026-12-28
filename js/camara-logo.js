@@ -4,6 +4,7 @@
 
 import { s, esc, entre, leerClave, guardarClave, guardarLuego, avisito, deslizar } from './camara-base.js';
 import { guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
+import { cartelPregunta } from './cartel.js';
 
 export const CLAVE_LOGO = 'pfc:camara:logo';
 const CLAVE_RAYA = 'pfc:camara:linea';
@@ -127,7 +128,7 @@ export async function subirLogo(archivo, que) {
 }
 export async function borrarLogo() {
     const uno = s.logos.find((x) => x.id === s.logo);
-    if (!uno || !confirm(`¿Borrar el logo de «${uno.nombre}» de este equipo? En las rondas que lo usan deja de salir.`)) return;
+    if (!uno || !(await cartelPregunta(`¿Borrar el logo de «${uno.nombre}» de este equipo? En las rondas que lo usan deja de salir.`))) return;
     await borrarFoto(uno.id).catch(() => {});
     s.logos = s.logos.filter((x) => x !== uno);
     elegirLogo('');

@@ -1,9 +1,10 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 const B=`http://localhost:${process.env.PU??8791}/index.html`;let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('MAL',q,JSON.stringify(d)));};
 const b=await chromium.launch();
 for(const [W,H] of [[1152,560],[393,759]]){
 const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H}})).newPage();const w=(n)=>p.waitForTimeout(n);
-p.on('pageerror',e=>ok('error',false,e.stack));p.on('console',m=>m.type()==='error'&&ok('consola',false,m.text()));p.on('dialog',d=>d.accept());
+p.on('pageerror',e=>ok('error',false,e.stack));p.on('console',m=>m.type()==='error'&&ok('consola',false,m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
 const barra=(sel,v)=>p.evaluate(([sel,v])=>{const e=document.querySelector(sel);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},[sel,v]);
 await p.goto(B+'#/parejas');await p.click('[data-nueva]');await p.click('[data-siempre]');for(let i=0;i<7;i++){await p.locator('[data-par]').first().click();await w(120);}
 await w(800);await p.screenshot({path:`/tmp/v11/ed13-${W}.png`});

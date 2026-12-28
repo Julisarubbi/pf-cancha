@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; import { readFileSync } from 'node:fs';
 const S = process.argv[2] ?? 'http://localhost:8785', B = S + '/index.html', out = '/tmp/f343'; const errores = []; let bien = 0, mal = 0; const ok = (q, c, d = '') => { c ? bien++ : (mal++, console.log('MAL:', q, typeof d === 'string' ? d.slice(0, 700) : JSON.stringify(d)?.slice(0, 700))); };
 const U = ['MUSLERA', 'NÁNDEZ', 'GIMÉNEZ', 'GODÍN', 'VALVERDE', 'UGARTE', 'BENTANCUR', 'DE LA CRUZ', 'PELLISTRI', 'NÚÑEZ', 'SUÁREZ'];
@@ -7,7 +8,7 @@ const eP = { id: 'q1', nombre: 'Pan y queso', conDT: false, formacion: '4-3-3', 
 const J = { id: 'jx', nombre: 'Valverde', pais: 'Uruguay', w: 1600, h: 2000, A: [3134 / 1000, 0, 0, 3134 / 1000, -800, 0], A0: [3134 / 1000, 0, 0, 3134 / 1000, -800, 0], fecha: 1, auto: true };
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1240, height: 800 }, serviceWorkers: 'block' });
 await ctx.addInitScript(([i, q]) => { if (!localStorage.getItem('pfc:ideal:ediciones')) { localStorage.setItem('pfc:ideal:ediciones', JSON.stringify([i])); localStorage.setItem('pfc:panyqueso:ediciones', JSON.stringify([q])); } }, [eI, eP]);
-const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); p.on('dialog', (d) => d.accept());
+const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); p.on('dialog', (d) => d.accept()); await carteles(p);
 await p.goto(B + '#/');
 const cara = readFileSync('/tmp/f343/cara.jpg').toString('base64');
 const DATOS = readFileSync(process.cwd() + '/js/taller.js', 'utf8').match(/const DATOS = '([^']+)'/)[1];

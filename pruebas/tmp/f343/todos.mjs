@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los contesta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; import { readFileSync } from 'node:fs';
 const B = (process.argv[2] ?? 'http://localhost:8770') + '/index.html'; let bien = 0, mal = 0; const ok = (q, c, d = '') => { c ? bien++ : (mal++, console.log('MAL:', q, typeof d === 'string' ? d.slice(0, 500) : JSON.stringify(d)?.slice(0, 500))); };
 const J = (f) => { const x = JSON.parse(readFileSync(f)); return x.ronda ?? x; }; const T = '/tmp/t8/todas/';
@@ -25,7 +26,7 @@ const casos = {
   piramide: { r: () => J(T + 'piramide.json'), fotos: true, prepara: (p, r) => p.evaluate((n) => localStorage.setItem('pfc:escala', JSON.stringify({ estilo: 'piramide', piramide: { propio: '', juego: n, presentacion: [], tonos: { si: '#112233', no: '#445566', base: '#778899' } } })), r.items.map((it) => it.clave)), bien: (d, a, F) => d.tonos?.si === '#112233' && d.items[1].src === F },
 };
 const b = await chromium.launch();
-for (const [q, c] of Object.entries(casos)) { const ctx = await b.newContext({ viewport: { width: 1240, height: 700 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); const err = []; let aviso = ''; p.on('console', (m) => m.type() === 'error' && !/img\/x\.webp|viejo\.webp|404/.test(m.text() + (m.location()?.url ?? '')) && err.push(m.text())); p.on('pageerror', (e) => err.push(e.message)); p.on('dialog', (d) => { aviso = d.message(); d.accept(); });
+for (const [q, c] of Object.entries(casos)) { const ctx = await b.newContext({ viewport: { width: 1240, height: 700 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); const err = []; let aviso = ''; p.on('console', (m) => m.type() === 'error' && !/img\/x\.webp|viejo\.webp|404/.test(m.text() + (m.location()?.url ?? '')) && err.push(m.text())); p.on('pageerror', (e) => err.push(e.message)); p.on('dialog', (d) => { aviso = d.message(); d.accept(); }); await carteles(p, (t) => { aviso = t; });
   await p.goto(B + '#/nada'); await p.waitForTimeout(300); const r = c.r(); if (r.juego === 'arma' && !r.fin) r.fin = 40; const F = PNG;
   await p.evaluate(async ([r]) => { const R = await import('/js/rondas.js'); await R.guardarRonda(r, null); }, [r]);
   if (c.fotos) await p.evaluate(async ([its, F, grilla]) => { const R = await import('/js/rondas.js'); for (const [k, it] of its.entries()) if (it.clave) await R.guardarFoto(it.clave, k === 1 ? F : it.src, { nombre: k === 1 ? 'Nuevo Nombre' : it.nombre, fecha: 1, ...(it.src2 ? { foto2: it.src2 } : {}) }); }, [r.items, F]);

@@ -33,6 +33,7 @@ import { elegirBloque, ponerTexto, datoTexto, htmlTexto, corridoLineas, verLinea
 import { pintarBotonLed, ponerNombre, pintarReloj, htmlLed, pintarLinea } from './camara-cartel.js';
 import { pasarCorte, manejarEntera, manejarLinea, manejarOnda, arrastrarEnElVideo } from './camara-completa.js';
 import { botonEfectos } from './camara-armar.js';
+import { vaciarVideo } from './comun.js';
 
 const iconoAmpliar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const iconoCerrar = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -69,11 +70,7 @@ export function salirDeCamara() {
     if (s.guardarLuego) guardar();
     callar();
     s.ac?.close?.().catch(() => {});
-    for (const v of [s.video, s.otro]) if (v) {
-        v.pause();
-        v.removeAttribute('src');
-        v.load();
-    }
+    for (const v of [s.video, s.otro, document.getElementById('cam-hecho')]) vaciarVideo(v); // (también el del video ya armado)
     for (const u of [s.url, s.urlHecho]) if (u) URL.revokeObjectURL(u);
     removeEventListener('keydown', teclas);
     removeEventListener('resize', alCambiarTamano);

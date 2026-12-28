@@ -71,7 +71,8 @@ import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
 import { cuadrosDeRonda, cuadrosDelArchivo } from './cuadros.js';
 import { flecha } from './iconos.js';
-import { esc, pesoTexto } from './comun.js';
+import { esc, pesoTexto, vaciarVideo } from './comun.js';
+import { cartelPregunta } from './cartel.js';
 
 let fv = null;
 const DESPUES_DE_RESPUESTA = 1.5, ANTES_DE_RESPUESTA = 4, AL_FINAL = 3, MARGEN_AUDIO = 2;
@@ -988,12 +989,18 @@ async function elegirVideo(archivo, { nuevo = false, previo = null, sigue = fals
     if (queda && !sigue && guardadaV(queda)) {
         // Ya están en su ronda: otro video es otro hincha. Con el mismo, puede ser cualquiera de las dos cosas.
         const mismo = queda.peso === archivo.size;
-        if (!mismo || !confirm(`Con este video ya guardaste «${queda.ronda.nombre}» (${cuantasV(queda)}). ¿Seguís con esas marcas?\n\nAceptar: seguís, con sus cortes.\nCancelar: empezás de cero (por ejemplo, con otro hincha).`)) queda = null;
+        if (!mismo || !(await cartelPregunta(`¿Seguís con las marcas de «${queda.ronda.nombre}»? Con este video ya guardaste esa ronda (${cuantasV(queda)}). Podés seguir con esas marcas y sus cortes, o empezar de cero (por ejemplo, con otro hincha).`, { si: 'Seguir con esas', no: 'Empezar de cero', obligatorio: true }))) queda = null;
     } else if (queda && (queda.archivo !== archivo.name || queda.peso !== archivo.size)) {
         // En el iPhone el mismo video puede llegar con otro nombre.
-        if (!confirm(`Tenías ${cuantasV(queda)} de «${queda.archivo}». ¿Este es el mismo video?\n\nAceptar: seguís con esas marcas.\nCancelar: empezás de cero.`)) queda = null;
+        if (!(await cartelPregunta(`¿Este es el mismo video? Tenías ${cuantasV(queda)} de «${queda.archivo}». Si es el mismo, seguís con esas marcas; si es otro, empezás de cero.`, { si: 'Es el mismo', no: 'Es otro', obligatorio: true }))) queda = null;
     }
-    if (fv.url) URL.revokeObjectURL(fv.url);
+    if (fv.url) {
+        // Primero se suelta el video que lo estaba mostrando: si sigue andando mientras se pregunta (el cartel de PF Cancha no
+        // frena la página, como hacía el del navegador), le quedaba pidiendo datos a una dirección que ya no existe.
+        const viejo = document.getElementById('fv-video');
+        if (viejo?.src === fv.url) vaciarVideo(viejo);
+        URL.revokeObjectURL(fv.url);
+    }
     Object.assign(fv, { archivo, url: URL.createObjectURL(archivo), marcas: [], aparece: {}, termina: null, terminaN: 0, orden: 0, momentos: {}, carteles: [], audio: null, picos: null, error: '', errorVideo: false, aviso: '', leyendo: true, historia: null, paso: 0, volverA: 0, presentacion: null, pendiente: null, anduvo: false, caidas: [], sonaba: false, ronda: null, cortes: [], cuadros: previo?.cuadros ?? null });
     if (queda) ponerBorradorV(queda);
     else borrarBorradorV(fv.clave);
@@ -1156,7 +1163,7 @@ function pintarPantallaVideo() {
         campoDeVideo(document.getElementById('fv-sigue'), (archivo) => elegirVideo(archivo, { sigue: true }));
         soltarVideo(document.getElementById('ev-marco'), usar, { sonido: true });
         pintarVistaV();
-        app.onclick = (e) => {
+        app.onclick = async (e) => {
             if (e.target.closest('[data-seguir]')) {
                 if (aMano) return elegirVideo(enMano.archivo, { previo: enMano, sigue: true });
                 return abrirRecordado(x).then((archivo) => fv === yo && elegirVideo(archivo, { sigue: true }), (error) => {
@@ -1166,7 +1173,7 @@ function pintarPantallaVideo() {
                     pintarPantallaVideo();
                 });
             }
-            if (!e.target.closest('[data-de-cero]') || !confirm('¿Borrar esas marcas?')) return;
+            if (!e.target.closest('[data-de-cero]') || !(await cartelPregunta('¿Borrar esas marcas?'))) return;
             borrarBorradorV(fv.clave);
             pintarPantallaVideo();
         };
@@ -1276,8 +1283,8 @@ function pintarPantallaVideo() {
             pintarPlayV();
         };
     }
-    campoDeVideo(document.getElementById('fv-archivo'), (archivo) => {
-        if (fv.marcas.length && !confirm('¿Cargar otro video? Se pierden las marcas de este.')) return;
+    campoDeVideo(document.getElementById('fv-archivo'), async (archivo) => {
+        if (fv.marcas.length && !(await cartelPregunta('¿Cargar otro video? Se pierden las marcas de este.'))) return;
         elegirVideo(archivo, { nuevo: true });
     });
     app.onclick = (e) => {

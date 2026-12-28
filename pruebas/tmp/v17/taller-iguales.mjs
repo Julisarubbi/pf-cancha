@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // El taller de gráficas se partió en archivos (js/taller-*.js): tiene que andar igual. Recorre la biblioteca, subir, ajustar, editar, la
 // tanda y «Usar en un juego» en la versión de antes (puerto ANTES, dos veces: lo que cambia solo de una vez a otra no se compara) y en la
 // nueva (PU), en la compu y en el celular, y compara lo que se ve, lo dibujado y lo que queda guardado.
@@ -8,7 +9,7 @@ const FOTOS=['Lionel Messi','Angel Di Maria','Julian Alvarez'].map(n=>`/tmp/v17/
 const b=await chromium.launch();
 async function pasada(puerto,[W,H,cel]){
   const B=`http://localhost:${puerto}/index.html`,sale={},err=[];
-  const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());
+  const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
   const w=(ms)=>p.waitForTimeout(ms);
   const foto=()=>p.evaluate(async()=>{const ids=new Map();const limpio=(t)=>String(t).replace(/blob:[^"')\s]+/g,'blob').replace(/localhost:\d+/g,'localhost').replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g,(x)=>`data(${Math.round(x.length/500)})`).replace(/\bg1[78]\d{11}\b/g,'GRUPO').replace(/\b1[78]\d{11}\b/g,'FECHA');
     const J=JSON.parse(localStorage.getItem('pfc:taller:jugadores')||'[]');J.forEach((j,i)=>ids.set(j.id,'J'+i));const sinIds=(t)=>{let u=limpio(t);for(const [id,n] of ids)u=u.split(id).join(n);return u;};

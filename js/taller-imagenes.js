@@ -8,6 +8,7 @@ import { registrarEnPapelera, aLaPapelera } from './papelera.js';
 import { luzLimpia, fotoConLuz } from './luz.js';
 import { aroLimpio, DIBUJOS_ARO, pintarDibujoAro } from './dibujos-aro.js';
 import { C, R_FOTO, DATOS, TANDA, LADO_VISTA, cargarImagen, achicada, R_ARO, N, GUIAS, sinTildes } from './taller-base.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Cuentas del encuadre ----------
 // Una matriz es [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f (como setTransform del canvas).
@@ -89,7 +90,7 @@ export function guardarJugadores(lista) {
         localStorage.setItem(DATOS, JSON.stringify(lista.map(({ id, nombre, pais, w, h, A, A0, hecha, fecha, auto, aro, grupo, luz }) => ({ id, nombre, pais, w, h, A, A0, hecha: !!hecha, fecha, auto: !!auto, ...(typeof grupo === 'string' ? { grupo } : {}), ...(luzLimpia(luz) ? { luz: luzLimpia(luz) } : {}), ...(aroLimpio(aro) ? { aro: aroLimpio(aro) } : {}) }))));
         return true;
     } catch {
-        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }

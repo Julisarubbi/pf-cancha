@@ -12,6 +12,7 @@ import { NOTA_EFECTOS, s, borrarClave, guardarClave, minutos, CLAVE_ARMANDO, gra
 import { dibujarLogo } from './camara-logo.js';
 import { conDedo, irASolapa } from './camara-elegir.js';
 import { recordarFrase } from './camara-subtitulos.js';
+import { vaciarVideo } from './comun.js';
 
 // ---------- El sonido, al mirar ----------
 
@@ -125,7 +126,9 @@ async function soloElSonido() {
     pantalla.pintarPanel();
 }
 function volverAAjustar() {
-    document.getElementById('cam-hecho')?.remove();
+    const hecho = document.getElementById('cam-hecho');
+    vaciarVideo(hecho);
+    hecho?.remove();
     if (s.urlHecho) URL.revokeObjectURL(s.urlHecho);
     Object.assign(s, { hecho: null, urlHecho: null, sinDibujar: true, errorSonido: '' });
     pintarPagina();

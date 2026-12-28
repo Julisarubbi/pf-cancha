@@ -27,6 +27,7 @@ export const PRUEBAS = [
     // ----- El inicio y el diseño -----
     { id: 'instalar', zona: 'inicio', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'instalar.mjs'], minutos: 6 },
     { id: 'diseno', zona: 'inicio', tanda: 'inicio', en: '/tmp/v22', corre: ['node', 'diseno.mjs'], minutos: 12, webkit: true },
+    { id: 'cartel', zona: 'inicio', tanda: 'inicio', en: '/tmp/v25', corre: ['node', 'cartel.mjs'], minutos: 10, webkit: true },
     // ----- Los juegos de ediciones -----
     // (estilo no va con WebKit: guarda fotos en la base del navegador, y el WebKit de las pruebas, que abre siempre en privado, no deja)
     { id: 'estilo', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v23', corre: ['node', 'estilo.mjs'], minutos: 12 },

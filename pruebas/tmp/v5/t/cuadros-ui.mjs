@@ -1,8 +1,9 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // La detección de 30 o 60 cuadros, los botones, deshacer y lo que queda guardado.
 import { readFileSync } from 'node:fs'; import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 const U = `http://localhost:${process.env.PU ?? 8791}/index.html`; let bien = 0, mal = 0; const ok = (q, c, d = '') => { c ? bien++ : (mal++, console.log('MAL', q, JSON.stringify(d)?.slice(0, 500))); };
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const nueva = async (vp = { viewport: { width: 1440, height: 760 } }) => { const c = await b.newContext({ serviceWorkers: 'block', ...vp }), p = await c.newPage(); p.on('pageerror', (e) => ok('error de la página', false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok('consola', false, m.text())); p.on('dialog', (d) => d.accept()); return p; };
+const nueva = async (vp = { viewport: { width: 1440, height: 760 } }) => { const c = await b.newContext({ serviceWorkers: 'block', ...vp }), p = await c.newPage(); p.on('pageerror', (e) => ok('error de la página', false, e.stack)); p.on('console', (m) => m.type() === 'error' && ok('consola', false, m.text())); p.on('dialog', (d) => d.accept()); await carteles(p); return p; };
 const ronda = (p, id) => p.evaluate(async (id) => (await import('/js/rondas.js')).leerRonda(id ?? decodeURIComponent(location.hash.split('/')[2])), id);
 const VID = { 30: '/tmp/vert.mp4', 60: '/tmp/v5/vert60.mp4' };
 for (const cu of [30, 60]) {

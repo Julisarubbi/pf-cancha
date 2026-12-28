@@ -25,6 +25,7 @@ import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
 import { icono, flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoFin, iconoSacar } from './iconos.js';
 import { esc, nuevoId } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 
@@ -82,7 +83,7 @@ function guardarEdiciones(lista) {
         localStorage.setItem(CLAVE, JSON.stringify(lista));
         return true;
     } catch {
-        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }
@@ -457,7 +458,7 @@ function pantallaEdicion(app, ed0) {
         }
         if (d.borrar !== undefined) {
             const ed = edicionDe(ed0.id);
-            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar la edición «${ed.nombre}»? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`))) return;
             const item = borrarEdicion(ed);
             location.hash = '#/parejas';
             avisarBorrado(`Se borró «${ed.nombre}»`, async () => {

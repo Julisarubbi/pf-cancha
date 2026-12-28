@@ -12,6 +12,7 @@ import * as SU from './subtitulos.js';
 import { s, esc, cabeza, elegidor, entre, graficaEn, CLAVE_TABLERO, leerClave, CLAVE_CALIDAD, CLAVE_ARMANDO, soloEsto, partePorDefecto, textoGuardado, repartirFrase, irA, dondeEstaba, EFECTOS, VOLUMEN_MAX, CLAVE_VOLUMEN, CLAVE_COLOR, guardarLuego, SEGURO, deCerca, altoFrase, comoSeVe, pintarColor, pintarPlay, saltar, sonarEfectos, callar, pista, enElGancho, ponerCamaraEn, pantalla } from './camara-base.js';
 import { cargarLogo, logoGuardado } from './camara-logo.js';
 import { publicarGuardado } from './camara-portada.js';
+import { vaciarVideo } from './comun.js';
 
 // ---------- Elegir el video ----------
 // El de esta ronda: con el que se marcó o el que ya se cortó.
@@ -86,8 +87,12 @@ function lugarGuardado() {
 
 export async function elegir(archivo) {
     const yo = s;
+    if (s.video?.src === s.url) vaciarVideo(s.video); // el que estaba, antes de soltar su dirección
     if (s.url) URL.revokeObjectURL(s.url);
-    if (s.urlHecho) URL.revokeObjectURL(s.urlHecho);
+    if (s.urlHecho) {
+        vaciarVideo(document.getElementById('cam-hecho'));
+        URL.revokeObjectURL(s.urlHecho);
+    }
     recordarCamara(s.id, archivo);
     const antes = s.ronda.camara;
     let sigue = antes && antes.peso === archivo.size;

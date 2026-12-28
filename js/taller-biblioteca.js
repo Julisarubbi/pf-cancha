@@ -10,6 +10,7 @@ import { prepararAutomatica, encuadreAutomatico } from './automatica.js';
 import { pintarDibujoAro } from './dibujos-aro.js';
 import { leerJugadores, guardarJugadores, guardarTanda, encuadreInicial, limitar, nuevoId, claveFoto, vistas } from './taller-imagenes.js';
 import { sinTildes, ORDEN, NOMBRES_TANDAS, esc, app, elegidos, flecha, ponerElegidos, buscar, ponerBuscar, filtroPais, ponerFiltroPais, htmlMinis, ULTIMO_PAIS, ponerPorSubir, porSubir, LADO_VISTA, achicada, fotoParaGuardar, ponerActual, pantalla } from './taller-base.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Las tandas de la biblioteca ----------
 // PF, 21/12/2026: armando una tanda, los jugadores se le mezclaban con el resto (la biblioteca iba por orden
@@ -82,7 +83,7 @@ function nombrarTanda(g) {
         try {
             localStorage.setItem(NOMBRES_TANDAS, JSON.stringify(nombres));
         } catch {
-            alert('No se pudo guardar: el celular no tiene lugar.');
+            cartelAviso('No se pudo guardar: el celular no tiene lugar.');
         }
         return 'cerrar';
     };
@@ -384,9 +385,10 @@ async function guardarSubidas(boton, decir) {
         boton.textContent = 'Guardar y ajustar';
         return decir('No se pudo guardar ninguna foto. Probá con otras (JPEG o PNG).', true);
     }
-    if (fallaron) alert(`${fallaron === 1 ? 'Una foto no se pudo abrir' : `${fallaron} fotos no se pudieron abrir`}: las demás quedaron guardadas.`);
-    else if (sinCara) alert(`En ${sinCara === 1 ? 'una foto' : `${sinCara} fotos`} la automática no encontró la cara: ${sinCara === 1 ? 'entró' : 'entraron'} llenando el círculo. Acomodala${sinCara === 1 ? '' : 's'} a mano.`);
-    else if (!conAutomatica) alert('La automática no pudo arrancar en este navegador: las fotos entraron llenando el círculo.');
+    if (fallaron) await cartelAviso(`${fallaron === 1 ? 'Una foto no se pudo abrir' : `${fallaron} fotos no se pudieron abrir`}: las demás quedaron guardadas.`);
+    else if (sinCara) await cartelAviso(`En ${sinCara === 1 ? 'una foto' : `${sinCara} fotos`} la automática no encontró la cara: ${sinCara === 1 ? 'entró' : 'entraron'} llenando el círculo. Acomodala${sinCara === 1 ? '' : 's'} a mano.`);
+    else if (!conAutomatica) await cartelAviso('La automática no pudo arrancar en este navegador: las fotos entraron llenando el círculo.');
+    // (el aviso se espera: recién cuando se lo leyó se pasa al ajuste, como cuando el cartel era el del navegador)
     // Los nuevos se suman a los que ya estaban elegidos, al final de la tanda (PF, 20/12/2026: que no haya que volver a
     // elegirlos uno por uno para compararlos), y el ajuste abre en el primero nuevo.
     const antes = enOrden()

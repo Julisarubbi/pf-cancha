@@ -1,3 +1,4 @@
+import { cartelAviso } from './cartel.js';
 // Elegir un video, igual en todas las pantallas (PF, 23/12/2026: «esta parte también hay que mejorarla, en todas las rondas,
 // en todos los juegos… nos va a agilizar mucho»): cortar con la gráfica puesta, cargar un video en cada juego, Grande,
 // Mediano, Chico, el censo y Versus.
@@ -140,14 +141,14 @@ export function soltarVideo(zona, alElegir, { sonido = false } = {}) {
 // navegador se acuerda del de antes, «Seguir con…» arriba del botón de siempre.
 export async function botonDeVideo(campo, nombre, alElegir) {
     if (!campo) return;
-    const boton = campo.closest('label'), usar = (archivo, porque) => (archivo ? !campo.disabled && alElegir(archivo) : alert(porque));
+    const boton = campo.closest('label'), usar = (archivo, porque) => (archivo ? !campo.disabled && alElegir(archivo) : cartelAviso(porque));
     campoDeVideo(campo, alElegir);
     soltarVideo(boton, usar);
     const x = await videoRecordado(nombre);
     if (!x || !boton.isConnected || campo.disabled) return;
     const seguir = Object.assign(document.createElement('button'), { type: 'button', className: 'boton ev-seguir', textContent: 'Seguir con ese video' });
     seguir.onclick = () => abrirRecordado(x).then((archivo) => seguir.isConnected && alElegir(archivo), (e) => {
-        alert(e.message);
+        cartelAviso(e.message);
         if (!/permiso/.test(e.message)) seguir.remove();
     });
     boton.before(seguir);

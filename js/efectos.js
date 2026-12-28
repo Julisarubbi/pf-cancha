@@ -12,6 +12,7 @@ import { cajaEspacio, pintarEspacio } from './espacio.js';
 import { registrarEnPapelera, aLaPapelera, recuperarItem, avisarBorrado, DIAS_EN_PAPELERA } from './papelera.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
+import { cartelPregunta } from './cartel.js';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 export const tachito = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
@@ -104,7 +105,7 @@ export function pantallaEfectos(app) {
 </section>`;
     pintarEspacio();
 
-    app.onclick = (e) => {
+    app.onclick = async (e) => {
         const una = e.target.closest('[data-borrar]');
         const delDia = e.target.closest('[data-borrar-dia]');
         if (una || delDia) {
@@ -113,14 +114,14 @@ export function pantallaEfectos(app) {
                 : pistas.filter((p) => new Date(p.fecha).toDateString() === delDia.dataset.borrarDia);
             if (!van.length) return;
             const que = una ? 'esta pista' : `las ${van.length} pistas de ${dia(van[0].fecha).toLowerCase()}`;
-            if (!confirm(`¿Borrar ${que}? ${una ? 'Va' : 'Van'} a la papelera: ${una ? 'la' : 'las'} podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas guardadas no se tocan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar ${que}? ${una ? 'Va' : 'Van'} a la papelera: ${una ? 'la' : 'las'} podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas guardadas no se tocan.`))) return;
             let it = null;
             try {
                 const p0 = van[0];
                 const nombre = una ? `${clubDe(p0.slug).corto} · ${fechaCorta(p0.fecha)} ${dos(new Date(p0.fecha).getHours())}:${dos(new Date(p0.fecha).getMinutes())}` : `${van.length} pistas del ${fechaCorta(p0.fecha)}`;
                 it = aLaPapelera({ tipo: 'pistas', nombre, pistas: van });
             } catch {
-                if (!confirm('No hay lugar para guardarla en la papelera. ¿Borrarla igual, sin poder recuperarla?')) return;
+                if (!(await cartelPregunta('No hay lugar para guardarla en la papelera. ¿Borrarla igual, sin poder recuperarla?'))) return;
             }
             borrarPistas(van.map((p) => p.id));
             van.forEach((p) => archivos.delete(p.id));

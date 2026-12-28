@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // Con el video ya armado, «Cambiar solo el sonido»: la imagen queda idéntica (los mismos bytes) y el sonido es el que saldría armándolo de nuevo
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { execSync } from 'node:child_process';import { statSync } from 'node:fs';
 const PU=process.env.PU||'8791',B=`http://localhost:${PU}/index.html`;let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('  FALLA:',q,typeof d==='string'?d.slice(0,500):JSON.stringify(d)?.slice(0,500)));};
@@ -8,7 +9,7 @@ const cuadros=(n)=>sh(`ffmpeg -v error -i ${D}${n}.mp4 -map 0:v -f framemd5 - | 
 const volumen=(n,filtro='anull')=>Number(sh(`ffmpeg -hide_banner -i ${D}${n}.mp4 -map 0:a -af ${filtro},volumedetect -f null - 2>&1 | grep mean_volume`).match(/mean_volume: (-?[\d.]+|-inf)/)[1].replace('-inf','-200'));
 const pistas=(n)=>sh(`ffprobe -v error -show_entries stream=codec_type,width,height,nb_frames -of csv=p=0 ${D}${n}.mp4`).split('\n').sort();
 const b=await chromium.launch();const err=[];
-const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:+alto},hasTouch:cel,isMobile:cel,acceptDownloads:true})).newPage();p.on('pageerror',e=>err.push('PAGE '+e.stack));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());
+const p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:+alto},hasTouch:cel,isMobile:cel,acceptDownloads:true})).newPage();p.on('pageerror',e=>err.push('PAGE '+e.stack));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
 // Este Chromium no comprime AAC (el de la Mac y el del iPhone, sí): sin eso, el sonido de la cámara va copiado y los efectos no se mezclan.
 // Con OPUS=1 la prueba le sirve a la página js/camara.js con el sonido en Opus, que este Chromium sí comprime: todo lo demás es el mismo código.
 const OPUS=Boolean(process.env.OPUS);let cambiados=0;

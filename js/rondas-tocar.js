@@ -15,9 +15,10 @@ import { tocarPresentacion, ponerCampo } from './rondas-presentacion.js';
 import { cartelAca, ponerCarteles, vestirRonda, traerAspecto, tocarEntrada, tocarFinal, tocarFlechas, ponerTransicion, ponerTono, elegirOpcion, ponerMedio, sacarMarca, moverPresentacion, CLAVE_FORMATO } from './rondas-led.js';
 import { pintarSalida, armarVideo } from './rondas-video.js';
 import { exportar } from './rondas-lista.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // ---------- Lo que se toca ----------
-export function tocar(e) {
+export async function tocar(e) {
     if (!m) return;
     const tab = e.target.closest('[data-tab]')?.dataset.tab;
     if (tab) return abrirTab(tab);
@@ -112,7 +113,7 @@ export function tocar(e) {
     if (nombres) return void nombresAbajo(nombres === 'si');
     if (e.target.closest('[data-sumar-arriba]')) {
         // La pirámide: uno de arriba que no se subió antes; su marca va donde está el cursor y después se corre.
-        if (m.ronda.aciertos.length < m.ronda.items.length) return alert('Primero marcá todos los escalones.');
+        if (m.ronda.aciertos.length < m.ronda.items.length) return cartelAviso('Primero marcá todos los escalones.');
         m.fotoK = 'arriba';
         document.getElementById('ronda-foto-archivo')?.click();
         return;
@@ -140,7 +141,7 @@ export function tocar(e) {
     }
     if (sacarFoto !== undefined) {
         const k = Number(sacarFoto), id = m.id, vieja = m.ronda.carreras?.[k]?.foto;
-        if (!confirm(juegoDe(m.ronda).sacarFoto ?? '¿Sacar esta foto? Se saca de la ronda y del celular.')) return;
+        if (!(await cartelPregunta(juegoDe(m.ronda).sacarFoto ?? '¿Sacar esta foto? Se saca de la ronda y del celular.'))) return;
         ponerFoto(k, null).then(() => {
             if (vieja) avisarBorrado('Se sacó la foto', async () => {
                 if (m?.id !== id) return 'Abrí la ronda de nuevo y volvé a ponerla.';
@@ -202,7 +203,7 @@ export function tocar(e) {
     } else if (accion === 'exportar') {
         exportar();
     } else if (accion === 'borrar') {
-        if (!confirm(`¿Borrar esta ronda? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+        if (!(await cartelPregunta(`¿Borrar esta ronda? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`))) return;
         const r = m.ronda;
         pantalla.salirDeRonda();
         rondaALaPapelera(r).catch(() => {}).then(() => {

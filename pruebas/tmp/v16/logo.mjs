@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // El logo, su línea y los costados salieron de js/camara-pantalla.js a js/camara-logo.js: tiene que andar igual. Hace lo mismo en la
 // versión de antes (puerto ANTES) y en la nueva (PU) y compara lo que se ve, lo que se dibuja y lo que queda guardado.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync } from 'node:fs';import { execSync } from 'node:child_process';
@@ -8,7 +9,7 @@ const ronda=JSON.parse(readFileSync('/tmp/t8/todas/categorias-clubes.json','utf8
 const b=await chromium.launch();
 async function pasada(puerto,[W,H,cel]){
   const B=`http://localhost:${puerto}/index.html`,sale={},err=[];
-  const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());
+  const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
   const w=(ms)=>p.waitForTimeout(ms);await p.goto(B);await w(300);await p.evaluate(async(r)=>{await(await import('/js/rondas.js')).guardarRonda(r,null);},ronda);
   await p.goto(B+`#/rondas/${ronda.id}/camara`);await p.waitForSelector('#cam-archivo',{state:'attached'});await p.setInputFiles('#cam-archivo','/tmp/vert.mp4');await p.waitForSelector('#cam-pedazo',{state:'attached',timeout:60000});await w(2000);
   const foto=()=>p.evaluate(async(id)=>{const limpio=(t)=>t.replace(/blob:[^"')\s]+/g,'blob').replace(/localhost:\d+/g,'localhost').replace(/logo:marca:[A-Za-z0-9_-]+/g,'logo:marca:X').replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g,(x)=>`data(${x.length})`);

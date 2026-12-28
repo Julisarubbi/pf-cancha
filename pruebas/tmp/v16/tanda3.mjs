@@ -1,9 +1,10 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // «5, 4, 3, 2, 1» en vivo en la cancha: el botón grande dice lo que sigue, NO SUPO, VOLVER, TERMINAR, la ronda guardada y OTRO HINCHA
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 const PU=process.env.PU||'8791',B=`http://localhost:${PU}/index.html`;let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('  FALLA:',q,typeof d==='string'?d.slice(0,500):JSON.stringify(d)?.slice(0,500)));};
 const [,,ancho='844',alto='390']=process.argv,W=+ancho,H=+alto,cel=W<900;
 const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});const err=[];
-const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel,permissions:['microphone']});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());
+const c=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel,permissions:['microphone']});const p=await c.newPage();p.on('pageerror',e=>err.push('PAGE '+e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
 const w=(ms)=>p.waitForTimeout(ms);await p.goto(B);await w(500);
 await p.goto(B+'#/cuenta');await p.click('[data-nueva]');await p.waitForSelector('#cuenta-vista');await w(500);
 const id=await p.evaluate(()=>{const L=JSON.parse(localStorage.getItem('pfc:cuenta:ediciones'));L[0].consignas=['CINCO JUGADORES DE RIVER','','','',''];localStorage.setItem('pfc:cuenta:ediciones',JSON.stringify(L));return L[0].id;});

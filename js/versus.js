@@ -20,6 +20,7 @@ import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN
 import { htmlSinEdiciones } from './sin-ediciones.js';
 import { flecha, seguir } from './iconos.js';
 import { esc, sinTildes } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 const TITULO = 'Versus';
 const ROTULO = 'VERSUS';
@@ -66,7 +67,7 @@ function guardarEdiciones(lista) {
         localStorage.setItem(CLAVE, JSON.stringify(lista));
         return true;
     } catch {
-        alert('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }
@@ -262,7 +263,7 @@ function pantallaDatos(app, ed) {
             return pintar();
         }
         if (d.borrar !== undefined) {
-            if (!confirm(`¿Borrar «${ed.nombre}»? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar «${ed.nombre}»? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`))) return;
             for (const [id] of LADOS) await moverFoto(claveFoto(ed.id, id), `papelera:${claveFoto(ed.id, id)}`).catch(() => {});
             const item = aLaPapelera({ tipo: 'versus', nombre: ed.nombre, ed: edicionDe(ed.id) ?? ed });
             guardarEdiciones(ediciones().filter((x) => x.id !== ed.id));

@@ -28,6 +28,7 @@ import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
 import { icono, flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoFin } from './iconos.js';
 import { esc, sinTildes, nuevoId, HEX } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 const iconoPlay = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
@@ -98,7 +99,7 @@ function guardarEdiciones(lista) {
         localStorage.setItem(CLAVE, JSON.stringify(lista));
         return true;
     } catch {
-        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }
@@ -764,12 +765,12 @@ function pantallaEdicion(app, ed0) {
         if (d.fila) return (modo = 'circulos'), abrirCirculo(primeroDe(Number(d.fila)), 'fila');
         if (d.respuesta) return (modo = 'respuestas'), abrirRespuesta(Number(d.respuesta));
         if (d.todas !== undefined) {
-            if (confirm('¿Poner en todas las filas el diseño de la fila de 5 (la de abajo)?')) todasComo(0);
+            if (await cartelPregunta('¿Poner en todas las filas el diseño de la fila de 5 (la de abajo)?')) todasComo(0);
             return;
         }
         if (d.borrar !== undefined) {
             const ed = edicionDe(ed0.id);
-            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar la edición «${ed.nombre}»? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`))) return;
             const item = await borrarEdicion(ed);
             location.hash = '#/cuenta';
             avisarBorrado(`Se borró «${ed.nombre}»`, async () => {

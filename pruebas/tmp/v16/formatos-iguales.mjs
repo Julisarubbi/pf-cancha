@@ -1,3 +1,4 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // Las preguntas «¿es tal formato?» de js/categorias.js pasaron al motor de cada formato: las pantallas tienen que quedar iguales.
 // Recorre los siete formatos (el paso 1 con todo lo que se toca, la cancha, la ronda y la pantalla del video) en la versión de antes
 // (puerto ANTES, dos veces: lo que cambia solo entre una vez y la otra no se compara) y en la nueva (PU), y compara lo que se ve
@@ -17,7 +18,7 @@ const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fak
 async function pasada(puerto){
   const B=`http://localhost:${puerto}/index.html`,sale={},errores=[];
   for(const F of FORMATOS){
-    const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:1440,height:900}});const p=await ctx.newPage();p.on('pageerror',e=>errores.push(F.nombre+': '+String(e)));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&errores.push(F.nombre+': '+m.text()));p.on('dialog',d=>d.accept());
+    const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:1440,height:900}});const p=await ctx.newPage();p.on('pageerror',e=>errores.push(F.nombre+': '+String(e)));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&errores.push(F.nombre+': '+m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
     const w=(ms)=>p.waitForTimeout(ms);
     // lo que se ve y lo que queda guardado, sin lo que cambia de una vez a otra (las claves al azar, las fechas, las direcciones de las imágenes)
     const foto=(conRonda)=>p.evaluate(async(conRonda)=>{const limpio=(t)=>String(t).replace(/blob:[^"')\s]+/g,'blob').replace(/localhost:\d+/g,'localhost').replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g,(x)=>`data(${Math.round(x.length/200)})`).replace(/((?:lic|grilla[a-z-]*|escala|piramide|foto|taller):)[A-Za-z0-9_-]{6,}/g,'$1X').replace(/(papelera:[a-z]+:X):[a-z0-9]+/g,'$1:T').replace(/\b1[78]\d{11}\b/g,'FECHA');

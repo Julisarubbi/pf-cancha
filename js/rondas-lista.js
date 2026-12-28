@@ -8,6 +8,7 @@ import { juegoDe, tituloDe, conoceJuego } from './juegos-ronda.js';
 import { megas, cajaEspacio, pintarEspacio } from './espacio.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { esc, flecha, ESTADOS, dia, hora, reloj, duracionDeRonda, borrarDelTodo, faltanDe, sello, m, pantalla } from './rondas-base.js';
+import { cartelPregunta } from './cartel.js';
 
 // ---------- La lista ----------
 // Arriba, cuánto ocupa la app y cuánto las rondas (js/espacio.js). Abajo, borrar de una vez las que
@@ -83,7 +84,7 @@ export async function pantallaRondas(app) {
             e.preventDefault();
             e.stopPropagation();
             const r = rondas.find((x) => x.id === una.dataset.borrarUna);
-            if (!r || !confirm(`¿Borrar la ronda de ${r.nombre || 'Hincha'} (${hora(r.fecha)}, ${tituloDe(r)})? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+            if (!r || !(await cartelPregunta(`¿Borrar la ronda de ${r.nombre || 'Hincha'} (${hora(r.fecha)}, ${tituloDe(r)})? Va a la papelera: la podés recuperar durante ${DIAS_EN_PAPELERA} días.`))) return;
             await rondaALaPapelera(r).catch(() => {});
             pantalla.avisoDeRondas(app, [r]);
             return pantallaRondas(app);
@@ -92,7 +93,7 @@ export async function pantallaRondas(app) {
         if (!b) return;
         e.preventDefault();
         const van = rondas.filter((r) => new Date(r.fecha).toDateString() === b.dataset.borrar);
-        if (!van.length || !confirm(`¿Borrar las ${van.length} rondas de ${dia(van[0].fecha).toLowerCase()}? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+        if (!van.length || !(await cartelPregunta(`¿Borrar las ${van.length} rondas de ${dia(van[0].fecha).toLowerCase()}? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`))) return;
         for (const r of van) await rondaALaPapelera(r).catch(() => {});
         pantalla.avisoDeRondas(app, van);
         pantallaRondas(app);
@@ -106,11 +107,11 @@ export async function pantallaRondas(app) {
         const van = cuales === 'video' ? conVideo : rondas;
         // «Borrar las que tienen video» es para liberar lugar: esas se borran del todo, sin papelera.
         if (cuales === 'video') {
-            if (!confirm(`¿Borrar las ${van.length} rondas que ya tienen el video hecho? Se borran del celular con su audio y su pista de efectos, para liberar lugar, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`)) return;
+            if (!(await cartelPregunta(`¿Borrar las ${van.length} rondas que ya tienen el video hecho? Se borran del celular con su audio y su pista de efectos, para liberar lugar, y no se pueden recuperar. Los videos que ya bajaste o compartiste quedan en Fotos o Archivos.`))) return;
             for (const r of van) await borrarDelTodo(r).catch(() => {});
             return pantallaRondas(app);
         }
-        if (!confirm(`¿Borrar las ${van.length} rondas? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+        if (!(await cartelPregunta(`¿Borrar las ${van.length} rondas? Van a la papelera: las podés recuperar durante ${DIAS_EN_PAPELERA} días.`))) return;
         for (const r of van) await rondaALaPapelera(r).catch(() => {});
         pantalla.avisoDeRondas(app, van);
         pantallaRondas(app);

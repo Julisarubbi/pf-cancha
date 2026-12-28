@@ -1,8 +1,9 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 const B=`http://localhost:${process.env.PU??8791}/index.html`;let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('MAL',q,JSON.stringify(d)));};
 const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 const x=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,isMobile:true,permissions:['microphone']}),p=await x.newPage();
-p.on('pageerror',e=>ok('error',false,e.stack));p.on('console',m=>m.type()==='error'&&ok('consola',false,m.text()));p.on('dialog',d=>d.accept());
+p.on('pageerror',e=>ok('error',false,e.stack));p.on('console',m=>m.type()==='error'&&ok('consola',false,m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
 const w=(n)=>p.waitForTimeout(n),ed=()=>p.evaluate(()=>JSON.parse(localStorage['pfc:parejas:ediciones']));
 await p.goto(B);await w(800);ok('tarjeta en el inicio',await p.locator('a[href="#/parejas"]').count()>0);
 await p.goto(B+'#/parejas');await p.click('[data-nueva]');await p.waitForSelector('#parejas-vista');await w(500);

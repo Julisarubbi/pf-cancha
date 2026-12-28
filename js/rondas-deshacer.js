@@ -11,6 +11,7 @@ import { dibujarTodo, pintarAciertos, dibujarOndas, refrescarMarcas } from './ro
 import { pintarPresentacion } from './rondas-presentacion.js';
 import { pintarSalida } from './rondas-video.js';
 import { correrCartel, ponerCarteles, cartelAca, elegirOpcion, ponerMedio } from './rondas-led.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Deshacer (Cmd + Z) ----------
 // Después de cada cambio, anotar() guarda cómo estaba la ronda antes (hasta 60 pasos, mientras está abierta).
@@ -35,7 +36,7 @@ export async function deshacer(adelante = false) {
         m.t = antesDe(cual);
     }
     m.sel = Math.min(m.sel, Math.max(0, r.aciertos.length - 1));
-    cambiarRonda(m.id, comoEsta(vuelve)).catch(() => alert('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
+    cambiarRonda(m.id, comoEsta(vuelve)).catch(() => cartelAviso('No se pudo guardar el cambio en este navegador (¿falta lugar?).'));
     await juegoDe(r).preparar(r).catch(() => {});
     if (m !== yo) return;
     pintarAciertos();

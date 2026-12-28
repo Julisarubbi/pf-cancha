@@ -125,6 +125,13 @@ ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCas
         }
     ok(`lo que está en js/comun.js y js/iconos.js (${comunes.size} de un renglón) no está copiado en otro archivo`, comunes.size >= 20 && copias.length === 0, copias);
 }
+// Los carteles son los de PF Cancha (js/cartel.js; PF, 28/12/2026): la app no usa los grises del navegador.
+{
+    const usan = [];
+    for (const f of readdirSync(join(RAIZ, 'js')).filter((n) => n.endsWith('.js')))
+        leer(`js/${f}`).split('\n').forEach((l, i) => /(^|[^\w.$])(alert|confirm|prompt)\(/.test(l.replace(/\/\/.*$/, '')) && usan.push(`js/${f}:${i + 1}`));
+    ok('la app avisa y pregunta con sus carteles, no con los del navegador (alert, confirm, prompt)', usan.length === 0, usan);
+}
 // Los commits van sin firma de Claude (los de esta subida: del último commit de antes hasta este).
 try {
     const DESDE = process.env.DESDE ?? '', rango = /^[0-9a-f]{7,40}$/.test(DESDE) && !/^0+$/.test(DESDE) ? [`${DESDE}..HEAD`] : ['-1'];

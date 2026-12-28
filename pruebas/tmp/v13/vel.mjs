@@ -1,8 +1,9 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import fs from 'fs';
 const B=`http://localhost:${process.env.PU??8791}/index.html`;let bien=0,mal=0;const ok=(q,c,d='')=>{c?bien++:(mal++,console.log('MAL',q,JSON.stringify(d)));};
 const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const R0=JSON.parse(fs.readFileSync('/tmp/t8/todas/falta.json','utf8')).ronda;
-for(const [W,H] of [[1152,560],[393,759]]){const cel=W<500,p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel})).newPage(),w=(n)=>p.waitForTimeout(n),q=(t)=>`${W}: ${t}`;p.on('pageerror',e=>ok(q('error'),false,e.stack));p.on('console',m=>m.type()==='error'&&ok(q('consola'),false,m.text()));p.on('dialog',d=>d.accept());
+for(const [W,H] of [[1152,560],[393,759]]){const cel=W<500,p=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:cel,isMobile:cel})).newPage(),w=(n)=>p.waitForTimeout(n),q=(t)=>`${W}: ${t}`;p.on('pageerror',e=>ok(q('error'),false,e.stack));p.on('console',m=>m.type()==='error'&&ok(q('consola'),false,m.text()));p.on('dialog',d=>d.accept()); await carteles(p);
 const mide=async(leer)=>p.evaluate(async(leer)=>{const f=new Function('return '+leer);const a=f(),t=performance.now();await new Promise(r=>setTimeout(r,1500));return (f()-a)/((performance.now()-t)/1000);},leer);
 // cargar un video
 await p.goto(B+'#/parejas');await p.click('[data-nueva]');await p.click('[data-siempre]');await w(300);await p.click('a[href$="/video"]');await p.waitForSelector('#fv-archivo',{state:'attached'}).catch(()=>{});await p.locator('input[type=file]').first().setInputFiles('/tmp/vert.mp4');await p.waitForSelector('#fv-marcas',{state:'attached',timeout:60000});await w(3000);

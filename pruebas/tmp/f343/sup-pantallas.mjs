@@ -1,10 +1,11 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; import { writeFileSync } from 'node:fs';
 const S = process.argv[2] ?? 'http://localhost:8785', B = S + '/index.html', out = '/tmp/f343'; const errores = []; let bien = 0, mal = 0; const ok = (q, c, d = '') => { c ? bien++ : (mal++, console.log('MAL:', q, typeof d === 'string' ? d.slice(0, 700) : JSON.stringify(d)?.slice(0, 700))); };
 const U = ['MUSLERA', 'NÁNDEZ', 'GIMÉNEZ', 'GODÍN', 'VALVERDE', 'UGARTE', 'BENTANCUR', 'DE LA CRUZ', 'PELLISTRI', 'NÚÑEZ', 'SUÁREZ'];
 const eI = { id: 'e1', nombre: 'Uruguay', titulo: '11 ideal de emi', conDT: true, dt: { a: { nombre: 'TABAREZ' }, b: { nombre: '' } }, formacion: '3-5-2', equipos: [{ nombre: 'URUGUAY', anio: '', bandera: 'Uruguay', color: '#9FB0DC' }, {}], duelos: U.map((n) => ({ a: { nombre: n }, b: { nombre: '' } })) };
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const ctx = await b.newContext({ viewport: { width: 1240, height: 700 }, serviceWorkers: 'block' });
 await ctx.addInitScript((a) => { if (!localStorage.getItem('pfc:ideal:ediciones')) localStorage.setItem('pfc:ideal:ediciones', JSON.stringify([a])); }, eI);
-const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); p.on('dialog', (d) => d.accept());
+const p = await ctx.newPage(); p.on('console', (m) => m.type() === 'error' && errores.push(m.text())); p.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message)); p.on('dialog', (d) => d.accept()); await carteles(p);
 const ed = () => p.evaluate(() => JSON.parse(localStorage.getItem('pfc:ideal:ediciones'))[0]); const contador = () => p.textContent('.barra-fila .contador b');
 // 0. Marcas de antes (cuando iban de a una con LO DIJO): se siguen leyendo.
 await p.goto(B + '#/ideal/e1/video'); await p.waitForSelector('#fv-archivo', { state: 'attached' }); await p.setInputFiles('#fv-archivo', '/tmp/vert.mp4'); await p.waitForTimeout(2500);

@@ -15,6 +15,7 @@ import { letraSobre, piezas as PZ, FORMAS_MARCO, FORMAS_VIEJAS, BASTONES_MIN, BA
 import { abrirCopiarEstilo, otrasEdiciones } from './falta-estilo.js';
 import { motorDe, achicar, ediciones, edicionDe, guardarEdicion, nuevoId, listo, guardarEscudosSinSenal, claveFondo, claveBandera, banderaDe, claveFoto, claveFoto2, claveFondoAcerto, claveFondoJugador, imagenesDe, escuchar, nombreDe, srcDe, banderaDeJugador } from './falta-ediciones.js';
 import { tonosCompletos, suyosDe, GRUPOS_SUYOS, esc, pipeta, HEX, M, referencias, leer, guardar, CLAVE, CLAVE_RELOJ, RELOJES, notaEn, entregar, abrirPipeta, moverOpacidad, flecha, controlOpacidad, imagenChica, htmlFondoAcerto, lienzoFondo, htmlEncuadre, pantalla } from './falta-base.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // ---------- El marco y los colores de un jugador (PF, 22/12/2026) ----------
 // «Si yo quiero hacer cada color personalizado, para cada una de las gráficas, tendría que poder cambiarlo acá»: en el
@@ -244,7 +245,7 @@ export function cambiarColores(e, de) {
             de.imgs.set(de.clave, foto);
             de.poner({ marco: { pais: '' } }); // la subida le gana al país
         } catch (err) {
-            alert(err.message || 'No se pudo subir esa imagen.');
+            cartelAviso(err.message || 'No se pudo subir esa imagen.');
         }
         de.pintar();
     })();
@@ -358,7 +359,7 @@ export async function faltaEdicion(app, id) {
         if (sacar) {
             const pos = Number(sacar.dataset.sacarJugador);
             const j = ed.jugadores[pos];
-            if (!j || !confirm(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Va a la papelera con su foto, su fondo y sus equipos: lo podés recuperar durante ${DIAS_EN_PAPELERA} días.`)) return;
+            if (!j || !(await cartelPregunta(`¿Sacar a ${j.nombre || 'este jugador'} de la edición? Va a la papelera con su foto, su fondo y sus equipos: lo podés recuperar durante ${DIAS_EN_PAPELERA} días.`))) return;
             ed.jugadores = ed.jugadores.filter((x) => x !== j);
             guardarEdicion(ed);
             const it = aLaPapelera({ tipo: 'falta-jugador', nombre: j.nombre || 'Sin nombre', edicion: ed.id, nombreEdicion: ed.nombre, pos, jugador: j });
@@ -396,7 +397,7 @@ export async function faltaEdicion(app, id) {
                 for (const [clave, foto] of imgs) await guardarFoto(clave.replace(`falta:${ed.id}:`, `falta:${nueva.id}:`), foto, { fecha: Date.now() });
                 guardarEdicion(nueva);
             } catch {
-                return alert('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
+                return cartelAviso('No se pudo duplicar: no hay lugar. Liberá espacio y probá de nuevo.');
             }
             return (location.hash = `${M.ruta}/${encodeURIComponent(nueva.id)}`);
         }
@@ -422,7 +423,7 @@ export async function faltaEdicion(app, id) {
             return pintar();
         }
         if (e.target.closest('[data-borrar-edicion]')) {
-            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con su fondo, sus jugadores y sus fotos: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con su fondo, sus jugadores y sus fotos: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`))) return;
             guardar(CLAVE, ediciones().filter((x) => x.id !== ed.id));
             const it = aLaPapelera({ tipo: 'falta-edicion', nombre: ed.nombre, edicion: ed });
             location.hash = M.ruta;
@@ -452,7 +453,7 @@ export async function faltaEdicion(app, id) {
                 delete ed.encuadre; // un fondo nuevo arranca como entra
                 guardarEdicion(ed);
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }
@@ -465,7 +466,7 @@ export async function faltaEdicion(app, id) {
                 await guardarFoto(claveFondoAcerto(ed.id), foto, { fecha: Date.now() });
                 imgs.set(claveFondoAcerto(ed.id), foto);
             } catch (err) {
-                alert(err.message || 'No se pudo subir esa imagen.');
+                cartelAviso(err.message || 'No se pudo subir esa imagen.');
             }
             return pintar();
         }

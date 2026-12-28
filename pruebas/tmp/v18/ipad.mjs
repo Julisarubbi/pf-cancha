@@ -12,10 +12,14 @@ async function pasada(puerto,{W,H,dedo},cada){const B=`http://localhost:${puerto
   const sale={};for(const h of RUTAS){await p.goto(B+'#/x');await p.goto(B+h);await p.waitForTimeout(800);sale[h]=await cada(p);}
   sale.errores=err;await ctx.close();return sale;}
 // 1. el celular y la compu, idénticos a antes
-const huella=async(p)=>{await p.evaluate(()=>document.fonts.ready);const a=await p.screenshot({animations:'disabled',caret:'hide'});return createHash('md5').update(a).digest('hex');};
+const foto=async(p)=>{await p.evaluate(()=>document.fonts.ready);const a=await p.screenshot({animations:'disabled',caret:'hide'});return createHash('md5').update(a).digest('hex');};
+// La huella de una pantalla ya quieta: con las imágenes cargadas y dos fotos seguidas iguales. Con una espera fija, en una máquina
+// cargada (o con el celular acostado, que tarda más en acomodarse) la misma pantalla salía de dos maneras y no se podía comparar:
+// el 28/12/2026, 18 de 44 con el celular acostado.
+const huella=async(p)=>{await p.waitForFunction(()=>[...document.images].every(i=>i.complete),null,{timeout:8000}).catch(()=>{});let antes='';for(let i=0;i<10;i++){const x=await foto(p);if(x===antes)return x;antes=x;await p.waitForTimeout(300);}return antes;};
 async function unaSola(puerto,{W,H,dedo},h){const B=`http://localhost:${puerto}/index.html`;const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:W,height:H},hasTouch:dedo,isMobile:dedo,deviceScaleFactor:1});const p=await ctx.newPage();
   await p.addInitScript(()=>{const fijo=new Date('2026-12-25T15:00:00Z').getTime();Date.now=()=>fijo;});await p.goto(B);await p.waitForTimeout(400);await p.evaluate(async(L)=>{const M=await import('/js/rondas.js');for(const r of L)await M.guardarRonda(r,null);},rondas);
-  await p.goto(B+'#/x');await p.goto(B+h);await p.waitForTimeout(3000);const x=await huella(p);await ctx.close();return x;}
+  await p.goto(B+'#/x');await p.goto(B+h);await p.waitForTimeout(1500);const x=await huella(p);await ctx.close();return x;}
 for(const [nombre,t] of [['el celular parado (393 × 759)',{W:393,H:759,dedo:true}],['el celular acostado (852 × 393)',{W:852,H:393,dedo:true}],['la Mac (1152 × 560)',{W:1152,H:560,dedo:false}],['la Mac (1440 × 760)',{W:1440,H:760,dedo:false}]].filter((_,i)=>!PARTE||PARTE===String(i+1))){
   const a=await pasada(ANTES,t,huella),a2=await pasada(ANTES,t,huella),n=await pasada(PU,t,huella);let firmes=0,distintas=[];
   for(const h of RUTAS){if(h==='#/reporte'||a[h]!==a2[h])continue;firmes++;if(a[h]===n[h])continue; // «Reportar un problema» muestra la versión, que cambia en cada subida

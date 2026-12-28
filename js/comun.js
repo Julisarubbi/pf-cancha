@@ -48,3 +48,12 @@ export function bezier(x1, y1, x2, y2) {
         return fy(Math.min(1, Math.max(0, t)));
     };
 }
+
+// Deja un <video> sin nada cargado. Va antes de URL.revokeObjectURL: un video que sigue mostrando esa dirección (aunque ya no
+// esté en la pantalla) le sigue pidiendo datos, y el navegador anota «Failed to load resource» por cada pedido.
+export function vaciarVideo(v) {
+    if (!v) return;
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+}

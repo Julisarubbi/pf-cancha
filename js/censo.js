@@ -27,6 +27,7 @@ import { registrarEnPapelera, aLaPapelera, avisarBorrado, recuperarItem, DIAS_EN
 import { htmlSinEdiciones } from './sin-ediciones.js';
 import { flecha, seguir } from './iconos.js';
 import { esc, sinTildes, nuevoId } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 const CRUZ = '<svg class="censo-cruz" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="24" cy="24" r="20.5" fill="#E8112D"/><path d="M16 16l16 16M32 16L16 32" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></svg>';
 const COLORES = ['#6CB4EE', '#FFB020', '#19E065', '#FF7B86', '#C79BFF', '#FFD23F', '#4DD9C6', '#FF9BD2', '#B8D65A'];
@@ -80,7 +81,7 @@ function guardarEdiciones(lista) {
         localStorage.setItem(CLAVE, JSON.stringify(lista));
         return true;
     } catch {
-        alert('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }
@@ -274,11 +275,11 @@ function pantallaDatos(app, ed) {
         } else if (d.sacar) {
             const eq = ed.equipos[Number(d.sacar)];
             const n = ed.votos.filter((v) => v.e === eq.id).length;
-            if (n && !confirm(`${eq.nombre} tiene ${n} ${n === 1 ? 'voto marcado' : 'votos marcados'}. Si lo sacás, se borran.`)) return;
+            if (n && !(await cartelPregunta(`¿Sacar a ${eq.nombre}? Tiene ${n} ${n === 1 ? 'voto marcado' : 'votos marcados'}: si lo sacás, se ${n === 1 ? 'borra' : 'borran'}.`))) return;
             ed.equipos = ed.equipos.filter((x) => x !== eq);
             ed.votos = ed.votos.filter((v) => v.e !== eq.id);
         } else if (d.borrar !== undefined) {
-            if (!confirm(`¿Borrar «${ed.nombre}»? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar «${ed.nombre}»? Va a la papelera: lo podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya guardaste quedan.`))) return;
             const item = aLaPapelera({ tipo: 'censo', nombre: ed.nombre, ed });
             guardarEdiciones(ediciones().filter((x) => x.id !== ed.id));
             location.hash = '#/censo';
@@ -315,7 +316,7 @@ function pantallaDatos(app, ed) {
             try {
                 sumar(q.trim() || 'Equipo', await escudoDeArchivo(e.target.files[0]));
             } catch {
-                alert('No se pudo usar esa imagen. Probá con otra.');
+                cartelAviso('No se pudo usar esa imagen. Probá con otra.');
             }
         }
     };
@@ -557,7 +558,7 @@ function ordenarTeclas() {
 async function buscarPersonas() {
     const yo = cs;
     if (!cs.video || cs.buscando >= 0) return;
-    if (cs.ed.votos.length && !confirm('¿Buscar de nuevo a las personas? Lo que marcaste queda; se rehacen los cortes.')) return;
+    if (cs.ed.votos.length && !(await cartelPregunta('¿Buscar de nuevo a las personas? Lo que marcaste queda; se rehacen los cortes.'))) return;
     cs.buscando = 0;
     cs.video.playbackRate = 1;
     pintarPanel();

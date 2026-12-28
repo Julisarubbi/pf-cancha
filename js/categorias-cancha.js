@@ -14,6 +14,7 @@ import { htmlIndicador, conMicrofono, elegirMicrofono, prenderMicrofono, apagarM
 import { guardarRonda, comprimirAudio, nombreNuevo } from './rondas.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
+import { cartelPregunta } from './cartel.js';
 
 const ANTES = 6000; // ms de audio antes de arrancar
 const COLA = 5000; // ms de audio después de terminar (el video sigue 1,8 s después de la última respuesta)
@@ -172,13 +173,13 @@ async function guardarLaRonda(foto, esta) {
     }
 }
 
-function tocar(e) {
+async function tocar(e) {
     if (!c) return;
     const b = e.target.closest('button, a');
     const accion = b?.dataset.accion;
     const cat = b?.dataset.cat;
     if (b?.dataset.volver !== undefined) {
-        if (c.estado === 'jugando' && respuestas().length && !confirm('¿Salir? Se pierde lo marcado de este hincha.')) return;
+        if (c.estado === 'jugando' && respuestas().length && !(await cartelPregunta('¿Salir? Se pierde lo marcado de este hincha.'))) return;
         const volver = c.volver;
         if (c.estado === 'jugando') terminarRondaMicrofono();
         salirDeCancha();

@@ -6,6 +6,7 @@ import { cambiarRonda, guardarFoto, borrarFoto, fotosQueEmpiezan } from './ronda
 import { juegoDe } from './juegos-ronda.js';
 import { esc, m, olvidarPasos, conEfectosAlEscuchar, iconoParlante, pantalla } from './rondas-base.js';
 import { dibujarTodo, pintarAciertos } from './rondas-vista.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Las caritas de las respuestas ----------
 // Cada respuesta con su cara o su escudo (juego.mini), achicados una sola vez a 96 px: en la lista y arriba de la onda.
@@ -211,7 +212,7 @@ export async function elegirFoto(e) {
         try {
             await sumarArriba(await achicarFoto(archivo), archivo.name.replace(/\.[^.]+$/, '').trim() || 'Arriba');
         } catch (error) {
-            alert(error?.message || 'No se pudo poner esa gráfica.');
+            cartelAviso(error?.message || 'No se pudo poner esa gráfica.');
         }
         return;
     }

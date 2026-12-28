@@ -10,6 +10,7 @@ import { pintarDibujoAro } from './dibujos-aro.js';
 import { limitar, leerJugadores, armarPNG, leerTanda, guardarJugadores, mul, op, conLimite, corregido, claveFoto, vistas, vistaDe, dibujar, guardarTanda, borrarJugador } from './taller-imagenes.js';
 import { ponerActual, ponerPrestada, prestada, sinTildes, cargarImagen, guardarLuego, ponerGuardarLuego, N, C, R_ARO, LADO_VISTA, esc, flecha, achicada, app, htmlMinis, conOtraFoto, fotoParaGuardar, actual, ponerPintarAjustar, ponerArmados, pintarAjustar, pantalla } from './taller-base.js';
 import { componer, invertir } from './taller-biblioteca.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // ---------- Ajustar ----------
 let conGuias = true;
@@ -181,7 +182,7 @@ export function pantallaAjustar() {
             vistas.set(j.id, Promise.resolve({ vista: vista.cv, f: vista.f }));
             cargarActual();
         } catch (err) {
-            alert(err?.message || 'No se pudo usar esa imagen.');
+            cartelAviso(err?.message || 'No se pudo usar esa imagen.');
         }
     };
     const pilaDe = (j) => (pilas.has(j.id) ? pilas.get(j.id) : pilas.set(j.id, []).get(j.id));
@@ -410,9 +411,9 @@ export function pantallaAjustar() {
         pintar();
     };
     const luzTodos = app.querySelector('[data-luz-todos]');
-    if (luzTodos) luzTodos.onclick = () => {
+    if (luzTodos) luzTodos.onclick = async () => {
         const luz = jug().luz;
-        if (!confirm(luz ? `¿Poner esta luz en los ${tanda.length} de la tanda? Reemplaza la que tenga cada uno.` : `¿Sacarle los ajustes de luz a los ${tanda.length} de la tanda?`)) return;
+        if (!(await cartelPregunta(luz ? `¿Poner esta luz en los ${tanda.length} de la tanda? Reemplaza la que tenga cada uno.` : `¿Sacarle los ajustes de luz a los ${tanda.length} de la tanda?`))) return;
         const ids = new Set(tanda.map((j) => j.id));
         for (const j of tanda) {
             pilaDe(j).push(estadoDe(j));
@@ -470,7 +471,7 @@ export function pantallaAjustar() {
         b.textContent = 'Automática';
         if (!A) {
             pintar();
-            return alert('La automática no encontró la cara en esta foto: acomodala a mano.');
+            return cartelAviso('La automática no encontró la cara en esta foto: acomodala a mano.');
         }
         recordar();
         j.A0 = limitar(A, j.w, j.h);
@@ -497,7 +498,7 @@ export function pantallaAjustar() {
         pintar();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    app.onclick = (e) => {
+    app.onclick = async (e) => {
         const b = e.target.closest('[data-jugador]');
         if (b) {
             const i = tanda.findIndex((x) => x.id === b.dataset.jugador);
@@ -524,10 +525,10 @@ export function pantallaAjustar() {
                     pantallaAjustar();
                     pantalla.cambiarDatos(tandaActual()[actual], () => pantallaAjustar());
                 })
-                .catch((err) => alert(err?.message || 'No se pudo duplicar.'));
+                .catch((err) => cartelAviso(err?.message || 'No se pudo duplicar.'));
             return;
         }
-        if (e.target.closest('[data-borrar-aca]') && confirm(`¿Borrar «${jug().nombre}» de la biblioteca? Va a la papelera: lo podés recuperar.`)) borrarConAviso(jug());
+        if (e.target.closest('[data-borrar-aca]') && await cartelPregunta(`¿Borrar «${jug().nombre}» de la biblioteca? Va a la papelera: lo podés recuperar.`)) borrarConAviso(jug());
     };
     ponerPintarAjustar(pintar);
     cargarActual();

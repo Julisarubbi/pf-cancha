@@ -1,9 +1,10 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // adentro.mjs <etiqueta> <ancho> <alto>: entra a cada juego (crea una edición, la abre, va a jugar, a cargar video, a Rondas y al corte) en ese tamaño, con el dedo, y saca una foto de cada pantalla
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const [,,etq,W,H,puerto='8791']=process.argv,B=`http://localhost:${puerto}/index.html`;
 const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:+W,height:+H},hasTouch:true,isMobile:true,deviceScaleFactor:1,permissions:['microphone'],userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'});
-const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(String(e).slice(0,160)));p.on('dialog',d=>d.accept());const w=(ms)=>p.waitForTimeout(ms);
+const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(String(e).slice(0,160)));p.on('dialog',d=>d.accept()); await carteles(p);const w=(ms)=>p.waitForTimeout(ms);
 await p.goto(B);await w(500);
 const rondas=readdirSync('/tmp/t8/todas').filter(f=>f.endsWith('.json')).map(f=>{const d=JSON.parse(readFileSync('/tmp/t8/todas/'+f,'utf8'));return d.ronda??d;});
 await p.evaluate(async(L)=>{const M=await import('/js/rondas.js');for(const r of L)await M.guardarRonda(r,null);},rondas);

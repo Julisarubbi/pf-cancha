@@ -12,6 +12,7 @@ import { leerTodo, reemplazarTodo, fotoComoTexto } from './rondas.js';
 import { puedeCompartir, bajarArchivo } from './sonidos.js';
 import { flecha } from './iconos.js';
 import { esc, aBase64, deBase64, tamano } from './comun.js';
+import { cartelPregunta } from './cartel.js';
 
 export const FORMATO_RESPALDO = 'pf-cancha-respaldo';
 const VERSION = 1;
@@ -209,7 +210,7 @@ export async function pantallaRespaldo(app) {
         }
         const cuando = datos.fecha ? new Date(datos.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'sin fecha';
         const rondas = datos.rondas.filter((r) => !r.borrada).length;
-        if (!confirm(`¿Recuperar el respaldo del ${cuando} (${rondas} ${rondas === 1 ? 'ronda' : 'rondas'}, ${datos.fotos.length} ${datos.fotos.length === 1 ? 'foto' : 'fotos'})? Reemplaza TODO lo que hay ahora en este ${enCompu() ? 'equipo' : 'celular'}. Si querés conservar lo de ahora, cancelá y usá «Sumar un respaldo».`)) return;
+        if (!(await cartelPregunta(`¿Recuperar el respaldo del ${cuando} (${rondas} ${rondas === 1 ? 'ronda' : 'rondas'}, ${datos.fotos.length} ${datos.fotos.length === 1 ? 'foto' : 'fotos'})? Reemplaza TODO lo que hay ahora en este ${enCompu() ? 'equipo' : 'celular'}. Si querés conservar lo de ahora, cancelá y usá «Sumar un respaldo».`))) return;
         try {
             await recuperarRespaldo(datos);
         } catch (err) {

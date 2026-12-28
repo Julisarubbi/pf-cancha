@@ -10,6 +10,7 @@ import { avisarBorrado } from './papelera.js';
 import { FORMAS_MARCO, FORMAS_VIEJAS, marcoDe, opacidadDe, pintarMarco, pintarFondo } from './falta-video.js';
 import { ediciones, edicionDe, guardarEdicion, delJuego, claveFondo, claveBandera, claveFondoAcerto, banderaDe } from './falta-ediciones.js';
 import { M, esc, HEX, tonosCompletos, imagenChica } from './falta-base.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Qué es el estilo de una edición ----------
 // El marco y los colores (con la bandera que se subió para el marco), y aparte el fondo (con el de cuando acierta, cuánto
@@ -43,7 +44,7 @@ async function ponerEstilo(id, otra, fotos, imgs, conFondo) {
         guardarEdicion(ed);
     } catch {
         await volverA(id, antes, imgs).catch(() => {});
-        alert('No se pudo copiar el estilo: no hay lugar. Liberá espacio y probá de nuevo.');
+        cartelAviso('No se pudo copiar el estilo: no hay lugar. Liberá espacio y probá de nuevo.');
         return null;
     }
     return antes;

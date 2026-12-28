@@ -12,6 +12,7 @@ import { rondasEnPapelera, cambiarRonda, borrarRonda, fotoComoImagen } from './r
 import { borrarPista, devolverPista, listaDePistas } from './sonidos.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 export const DIAS_EN_PAPELERA = 30;
 const CLAVE = 'pfc:papelera';
@@ -119,7 +120,7 @@ export function avisarBorrado(texto, deshacer) {
     aviso.querySelector('button').onclick = async () => {
         sacar();
         const porque = await deshacer();
-        if (porque) alert(porque);
+        if (porque) cartelAviso(porque);
     };
     const reloj = setTimeout(sacar, 8000);
     // Arriba de la barra de abajo, si la pantalla tiene una (así no tapa «A jugar»).
@@ -192,12 +193,12 @@ export async function pantallaPapelera(app) {
         if (recuperar) {
             const [t, id] = [recuperar.slice(0, 1), recuperar.slice(2)];
             const porque = t === 'r' ? await recuperarRonda(id) : await recuperarItem(id);
-            if (porque) alert(porque);
+            if (porque) cartelAviso(porque);
             return pantallaPapelera(app);
         }
         if (borrarYa) {
             const [t, id] = [borrarYa.slice(0, 1), borrarYa.slice(2)];
-            if (!confirm('¿Borrarlo ya? No se puede recuperar.')) return;
+            if (!(await cartelPregunta('¿Borrarlo ya? No se puede recuperar.'))) return;
             if (t === 'r') {
                 const r = rondas.find((x) => x.id === id);
                 if (r) await borrarRondaDelTodo(r).catch(() => {});
@@ -208,7 +209,7 @@ export async function pantallaPapelera(app) {
             return pantallaPapelera(app);
         }
         if (vaciar) {
-            if (!confirm(`¿Vaciar la papelera? Se borra${lista.length === 1 ? '' : 'n'} del todo ${lista.length === 1 ? 'lo que hay' : `las ${lista.length} cosas`} y no se puede${lista.length === 1 ? '' : 'n'} recuperar.`)) return;
+            if (!(await cartelPregunta(`¿Vaciar la papelera? Se borra${lista.length === 1 ? '' : 'n'} del todo ${lista.length === 1 ? 'lo que hay' : `las ${lista.length} cosas`} y no se puede${lista.length === 1 ? '' : 'n'} recuperar.`))) return;
             for (const it of items()) borrarItem(it);
             for (const r of rondas) await borrarRondaDelTodo(r).catch(() => {});
             return pantallaPapelera(app);

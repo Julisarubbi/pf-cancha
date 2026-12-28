@@ -10,6 +10,7 @@ import { guardarFoto, borrarFoto } from './rondas.js';
 import { abrirHoja, cerrarHoja } from './ajustes.js';
 import { flecha } from './iconos.js';
 import { esc, sinTildes } from './comun.js';
+import { cartelPregunta } from './cartel.js';
 
 let buscarTaller = '';
 
@@ -306,7 +307,7 @@ export function pantallasDeGraficas(E) {
                 const d = e.target.closest('[data-sube], [data-suma], [data-saca]')?.dataset;
                 if (!d) return;
                 if (d.saca !== undefined) {
-                    if (!confirm(`¿Sacar a ${va.nombre || 'este jugador'} de la edición? En el taller queda.`)) return;
+                    if (!(await cartelPregunta(`¿Sacar a ${va.nombre || 'este jugador'} de la edición? En el taller queda.`))) return;
                     ocupado = true;
                     await borrarFoto(claveFoto(edId, va.id)).catch(() => {});
                     cambiarEdicion(edId, (x) => (x.jugadores = x.jugadores.filter((j) => j.id !== va.id)));

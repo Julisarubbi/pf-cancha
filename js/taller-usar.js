@@ -18,6 +18,7 @@ import { armarPNG, nombrePNG, leerJugadores, claveFoto, esMatriz, guardarJugador
 import { tandaActual } from './taller-ajustar.js';
 import { aroDeTodos } from './taller-editar.js';
 import { pantallaBiblioteca } from './taller-biblioteca.js';
+import { cartelPregunta } from './cartel.js';
 
 // ---------- La tanda y guardar los PNG ----------
 export function pantallaTanda() {
@@ -163,7 +164,7 @@ async function mandarAEdicion(juego, edId, tanda, boton, decir) {
 async function mandarAlJuego(juego, tanda, boton, decir) {
     const { van, quedan } = nombresParaJuego(juego.id, tanda);
     if (!van.length) return decir(`Ninguno tiene país: en «El mejor, por país» van con el nombre del país. Elegilo en Ajustar › «Cambiar nombre o país».`, true);
-    if (quedan.length && !confirm(`No van: ${quedan.join(', ')}. ¿Sigo con los otros ${van.length}?`)) return;
+    if (quedan.length && !(await cartelPregunta(`¿Sigo con los otros ${van.length}? No van: ${quedan.join(', ')}.`, { si: 'Seguir' }))) return;
     boton.disabled = true;
     const archivos = [];
     try {

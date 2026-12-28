@@ -9,6 +9,7 @@ import { guardarFoto } from './rondas.js';
 import { s, v, esc, tcCorto, fotos, pantalla } from './categorias-base.js';
 import { src, nombreDe, cargarFotos, achicarFoto, subirFotos } from './categorias-fotos.js';
 import { guardar } from './categorias-elegido.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // La pirámide: los de arriba, en el orden en que van (el 1 en la punta, el 2 a la izquierda, el 3 a la derecha), con
 // cuándo aparece cada uno y para cambiarle la gráfica o sacarlo (PF, 16/12/2026: «si me equivoqué de gráfica…»).
@@ -37,9 +38,9 @@ function moverArriba(n, paso) {
     pantalla.pintarMarcas();
 }
 // Saca a uno de arriba: con su marca, si ya la tenía (las de los que siguen quedan, corridas un lugar).
-function sacarArriba(n) {
+async function sacarArriba(n) {
     const j = s.juego.indexOf(n);
-    if (j < 0 || !confirm(`¿Sacar a ${nombreDe(n)} de los de arriba?`)) return;
+    if (j < 0 || !(await cartelPregunta(`¿Sacar a ${nombreDe(n)} de los de arriba?`))) return;
     if (j < v.marcas.length) {
         v.marcas.splice(j, 1);
         v.marcas.forEach((a, k) => (a.i = k));
@@ -56,7 +57,7 @@ async function cambiarArriba(n, archivo) {
         await guardarFoto(n, foto, { nombre: archivo.name.replace(/\.[^.]+$/, '').trim() || nombreDe(n), fecha: Date.now() });
         await cargarFotos();
     } catch {
-        alert('No se pudo abrir esa imagen.');
+        cartelAviso('No se pudo abrir esa imagen.');
         return;
     }
     pantalla.M().preparar(pantalla.ronda()).then(() => v && (v.dibujado = '')).catch(() => {});

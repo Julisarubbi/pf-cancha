@@ -34,6 +34,7 @@ import { abrirCargarVideo, salirDeCargarVideo } from './cargar-video.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
 import { flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoOnda, iconoFin } from './iconos.js';
 import { esc, sinTildes, HEX } from './comun.js';
+import { cartelAviso, cartelPregunta } from './cartel.js';
 
 // ---------- Los dos formatos de esta pantalla ----------
 // Un formato es un formato: el pan y queso (dos equipos, un duelo por puesto) y el 11 ideal (un equipo, un jugador por
@@ -119,7 +120,7 @@ function guardarEdiciones(lista, m = M) {
         localStorage.setItem(claveDe(m), JSON.stringify(lista));
         return true;
     } catch {
-        alert('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
+        cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');
         return false;
     }
 }
@@ -543,7 +544,7 @@ function pantallaEdicion(app, ed0) {
         }
         if (b.dataset.borrar !== undefined) {
             const ed = edicionDe(ed0.id);
-            if (!confirm(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con sus fotos: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`)) return;
+            if (!(await cartelPregunta(`¿Borrar la edición «${ed.nombre}»? Va a la papelera con sus fotos: la podés recuperar durante ${DIAS_EN_PAPELERA} días. Las rondas que ya jugaste quedan.`))) return;
             const item = await borrarEdicion(ed);
             const lista = `#/${M.id}`;
             location.hash = lista;

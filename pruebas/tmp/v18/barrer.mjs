@@ -1,8 +1,9 @@
+import { carteles } from '/tmp/cartel.mjs'; // los carteles de PF Cancha: los acepta, como a los del navegador
 // barrer.mjs <etiqueta> <ancho> <alto> [puerto]: recorre las pantallas en ese tamaño, con el dedo (como un iPad), saca una foto de cada una y avisa lo que se sale o se pisa
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const [,,etq,W,H,puerto='8791']=process.argv,B=`http://localhost:${puerto}/index.html`;
 const b=await chromium.launch();const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:+W,height:+H},hasTouch:true,isMobile:true,deviceScaleFactor:1,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'});
-const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(String(e)));p.on('dialog',d=>d.accept());const w=(ms)=>p.waitForTimeout(ms);
+const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(String(e)));p.on('dialog',d=>d.accept()); await carteles(p);const w=(ms)=>p.waitForTimeout(ms);
 await p.goto(B);await w(600);
 // las rondas de muestra, para ver Rondas
 const rondas=readdirSync('/tmp/t8/todas').filter(f=>f.endsWith('.json')).map(f=>{const d=JSON.parse(readFileSync('/tmp/t8/todas/'+f,'utf8'));return d.ronda??d;});
