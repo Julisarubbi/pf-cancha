@@ -125,6 +125,18 @@ ok('la app no le pide nada a otro sitio', afueraDeCasa.length === 0, afueraDeCas
         }
     ok(`lo que está en js/comun.js y js/iconos.js (${comunes.size} de un renglón) no está copiado en otro archivo`, comunes.size >= 20 && copias.length === 0, copias);
 }
+// Los colores repetidos tienen nombre (PF, 28/12/2026): en css/app.css, un color escrito a mano no aparece 3 veces o más
+// (va una sola vez, en :root, y se usa con var(--nombre)), y ninguno es igual a uno que ya tiene nombre.
+{
+    const css = leer('css/app.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const largo = (h) => (h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h).toLowerCase();
+    const raiz = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+    const conNombre = new Map([...raiz.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{3,6})\s*;/g)].map((m) => [largo(m[2]), m[1]]));
+    const veces = new Map();
+    for (const m of css.replace(raiz, '').matchAll(/#[0-9a-fA-F]{6}(?![0-9a-fA-F])|#[0-9a-fA-F]{3}(?![0-9a-fA-F])/g)) veces.set(largo(m[0]), (veces.get(largo(m[0])) ?? 0) + 1);
+    const repetidos = [...veces].filter(([h, n]) => n >= 3 || conNombre.has(h)).map(([h, n]) => `${h} (${n} veces${conNombre.has(h) ? `: es ${conNombre.get(h)}` : ''})`);
+    ok(`en css/app.css, los colores repetidos van con su nombre (${conNombre.size} con nombre)`, conNombre.size >= 20 && repetidos.length === 0, repetidos);
+}
 // Los carteles son los de PF Cancha (js/cartel.js; PF, 28/12/2026): la app no usa los grises del navegador.
 {
     const usan = [];

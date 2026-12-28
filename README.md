@@ -1578,6 +1578,13 @@ lo que el celular guarda para andar sin señal: de ahí solo salen, achicados, l
   cada edición) y las pantallas en pleno juego en la cancha: ahí quedan 27 reglas con letra de 8 a 10 px (los rótulos de los
   costados, los torneos de los campeones, los nombres del 11…), que no se tocaron porque el lugar es justo y hay que verlo en
   un celular de verdad. Lo apagado a propósito (un botón que todavía no se puede tocar) no cuenta.
+- **Los colores repetidos, con nombre** (PF, 28/12/2026: «ponerle nombre a los colores»). En `css/app.css` había 109 colores
+  distintos escritos a mano en 374 lugares, y 8 con nombre. Los que se repetían 3 veces o más (y los que eran iguales a uno que ya tenía nombre) ahora
+  están una sola vez, en `:root`, y se usan con `var(--nombre)`: 20 nombres nuevos (`--blanco`, `--negro`, `--hundido`,
+  `--relieve`, `--queda-fondo`, `--celeste`, `--amarillo`, `--violeta`…), 273 lugares. Cambiar uno de esos colores en toda
+  la app es cambiar un renglón. Los 85 que se usan en uno o dos lugares siguen escritos ahí (102 lugares). A la vista queda idéntico, píxel
+  por píxel. `scripts/revisar.mjs` cuida que un color no vuelva a repetirse escrito a mano. La herramienta que lo hizo,
+  `pruebas/tmp/v26/colores.py`.
 - **Los cinco archivos grandes, partidos** (PF, 25/12/2026: «hacelo el 9 completo»; cada uno había llegado a casi 3000 líneas y
   ahora ninguno pasa de 700; el quinto, el taller de gráficas, tenía 2165). Los cinco quedaron armados igual:
   - **la base** (`js/camara-base.js`, `js/rondas-base.js`, `js/falta-base.js`, `js/categorias-base.js`,
