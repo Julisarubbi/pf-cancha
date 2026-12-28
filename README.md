@@ -942,7 +942,22 @@ así que al tocar pide el modo de reproducir, `modoParaSonar`, como los efectos;
 iPhone no estaba en silencio, además se cuida solo: si a los 0,7 s de tocar Reproducir el motor de audio no avanzó, la
 pantalla lo dice, queda anotado para «Reportar un problema» con el estado del audio, y al tocar de nuevo se arma un motor
 nuevo; lo mismo al volver de otra app, que es cuando el iPhone lo deja cortado); en categorías la gráfica se sigue
-viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas.
+viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas. En Cargar
+video se elige con un interruptor, **Video | Solo el sonido**, con el elegido en verde (PF, 28/12/2026: «no me daba la opción
+nunca de ver el video»: era un texto gris que no parecía un botón).
+
+**Cargar video, en el celular** (PF, 28/12/2026: «es poco práctico para ubicar a los jugadores, están muy abajo»). Con el
+mismo diseño, cambia el orden (`css/app.css`, hasta 699 px de ancho; el censo, que tiene su pantalla, queda como está): la
+línea de tiempo queda **fija arriba** al bajar, con −5 s, un cuadro, Reproducir, un cuadro y +5 s en un solo renglón, las
+dos ondas más bajas y, debajo, la velocidad, el reloj, cortar y el zoom; **enseguida va lo de marcar** («Ahora va», los
+botones del juego) y después «Así va quedando», la presentación y guardar. El cartel grande de «Solo el sonido» no está
+(lo dice el interruptor) y la explicación del paso va en un renglón, que se toca para leerla entera. En el 11 ideal, LO
+DIJO va a lo ancho y «¿Dijo a otro?» en botones de a dos: con 7 jugadores y el DT entra todo en la pantalla sin bajar.
+En el iPad y la compu queda como estaba. Lo prueba `pruebas/tmp/v28/cargar-celular.mjs`.
+
+**Las teclas de los atajos no se ven en el celular** (PF, 28/12/2026: «en el celular no tenemos la oportunidad de usar
+shortcuts»): en toda la app, con la pantalla de un celular (hasta 699 px de ancho, o hasta 599 de alto si está acostado)
+los `<kbd>` no se muestran. El iPad, que puede tener teclado, y la compu los siguen viendo.
 
 PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se
 mira el video con el tablero al lado, se marca y queda como una ronda del juego (`origen: 'video'`, con el audio del

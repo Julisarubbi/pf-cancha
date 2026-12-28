@@ -1093,7 +1093,10 @@ a { color: inherit; }
 .fv-solo-sonido span { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--queda); }
 .fv-solo-sonido b { color: var(--texto); font-size: 16px; }
 .fv-solo-sonido small { color: var(--suave); font-size: 13px; }
-.fv-ver { display: block; margin: 8px auto 0; white-space: nowrap; }
+/* Video | Solo el sonido (PF, 28/12/2026): un interruptor, con el elegido en verde. */
+.fv-modo { justify-content: center; gap: 6px; margin: 8px 0 0; }
+.fv-modo .chip { min-height: 40px; padding: 0 16px; white-space: nowrap; }
+.fv-modo .chip.activo { cursor: default; }
 .cat-der { display: flex; flex-direction: column; gap: 10px; }
 .cat-der .titulo { font-size: 32px; }
 .cat-archivo-nombre { margin: 0; font-size: 13px; color: var(--apagado); overflow-wrap: anywhere; }
@@ -2038,6 +2041,50 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
    firme»). GUARDAR Y AJUSTAR también está arriba de la línea de tiempo, al lado de CORTAR EL VIDEO: siempre a la vista. */
 .fv-pasos { display: contents; }
 .guardar-video { display: none; }
+/* En el celular (PF, 28/12/2026: «es poco práctico para ubicar a los jugadores, están muy abajo»). Mismo diseño, otro
+   orden: arriba y fijo, la línea de tiempo con Reproducir en un solo renglón; enseguida, lo de marcar; después, «Así va
+   quedando», la presentación y guardar. El censo tiene su pantalla y queda como está. */
+@media (max-width: 699px) {
+    .fv-marcar:not(.censo-marcar) .cat-cuerpo { gap: 8px; }
+    /* Con el sonido ya leído, el cartel grande de «Solo el sonido» no hace falta: lo dice el interruptor. */
+    .fv-marcar .fv-solo-sonido.listo { display: none; }
+    .fv-marcar .fv-solo-sonido { padding: 10px 12px; }
+    .fv-marcar .fv-solo-sonido span { flex-direction: row; gap: 10px; text-align: left; }
+    .fv-marcar .fv-solo-sonido small { display: none; }
+    .fv-marcar .fv-solo-sonido svg { width: 22px; height: 22px; }
+    .fv-marcar .fv-modo { margin: 0; }
+    .fv-marcar .fv-modo .chip { flex: 1; }
+    /* Con el video a la vista, más bajo: que queden a mano los botones. */
+    .fv-marcar .cat-pantalla:not(.fv-solo-sonido) { height: min(34dvh, calc((100vw - 36px) * 16 / 9)); }
+    /* La línea de tiempo, fija arriba: los cinco botones en un renglón, las dos ondas y, abajo, el reloj con lo demás. */
+    .fv-marcar:not(.censo-marcar) .cat-linea { position: sticky; top: 0; z-index: 6; flex-flow: row wrap; align-items: center; gap: 6px; margin: 0 -8px; padding: 6px 8px 8px; background: var(--fondo); box-shadow: 0 1px 0 var(--borde); }
+    .fv-marcar:not(.censo-marcar) .cat-transporte { display: contents; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > [data-saltar], .fv-marcar:not(.censo-marcar) #fv-play { order: 1; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; white-space: nowrap; }
+    .fv-marcar:not(.censo-marcar) #fv-play { flex: 1.9 1 0; }
+    .fv-marcar:not(.censo-marcar) .fv-largo { display: none; }
+    .fv-marcar:not(.censo-marcar) .cat-lejos { order: 2; height: 26px; }
+    .fv-marcar:not(.censo-marcar) .cat-cerca { order: 3; height: 84px; }
+    .fv-marcar:not(.censo-marcar) .cat-reloj { order: 4; flex: 1 1 auto; margin: 0; font-size: 13px; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > [data-accion="velocidad"], .fv-marcar:not(.censo-marcar) .cat-transporte > .cortar-video, .fv-marcar:not(.censo-marcar) .cat-zoom { order: 4; margin: 0; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > [data-accion="velocidad"], .fv-marcar:not(.censo-marcar) .cat-transporte > .cortar-video, .fv-marcar:not(.censo-marcar) .cat-zoom .ronda-chico { min-height: 40px; }
+    .fv-marcar:not(.censo-marcar) .cat-zoom .ronda-chico { width: 40px; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > .cortar-video { width: 44px; padding: 0; justify-content: center; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > .cortar-video > span { display: none; }
+    .fv-marcar:not(.censo-marcar) .cat-transporte > [data-accion="velocidad"] { min-width: 46px; padding: 0 6px; }
+    /* Lo de marcar, primero; «Así va quedando», después. */
+    .fv-marcar:not(.censo-marcar) .cat-der > .fv-s-tablero { order: 1 !important; }
+    .fv-marcar:not(.censo-marcar) .fv-pasos > .fv-s-pres { order: 2; }
+    .fv-marcar:not(.censo-marcar) .fv-pasos > .fv-s-guardar { order: 3; }
+    /* La explicación del paso, en un renglón: se toca y se lee entera. */
+    .fv-marcar:not(.censo-marcar) .fv-s-marcar > h2 { align-items: flex-start; font-size: 13px; font-weight: 600; color: var(--suave); cursor: pointer; }
+    .fv-marcar:not(.censo-marcar) .fv-s-marcar > h2:not(.abierta) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .fv-marcar:not(.censo-marcar) .fv-s-marcar > h2:not(.abierta) span { display: none; }
+    /* El 11 ideal: LO DIJO a lo ancho y «¿Dijo a otro?» en botones de a dos, para el dedo. */
+    .fv-marcar .cat-botones.pyq-marcar { grid-template-columns: minmax(0, 1fr); }
+    .fv-marcar .pyq-otros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .fv-marcar .pyq-otros span { grid-column: 1 / -1; }
+    .fv-marcar .pyq-otros .chip { min-height: 44px; padding: 0 8px; border-radius: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 @media (min-width: 1400px) {
     .pagina.fv-marcar { max-width: 1840px; }
 }
@@ -3432,4 +3479,11 @@ input.pub-escrito { height: 48px; padding: 0 12px; }
   }
   body[data-giro="izq"] > .cartel-fondo { transform: translateY(var(--alto-real, 100vh)) rotate(-90deg); }
   body[data-giro="der"] > .cartel-fondo { transform: translateX(var(--ancho-real, 100vw)) rotate(90deg); }
+}
+
+/* En el celular no hay teclado: las teclas de los atajos no se muestran (PF, 28/12/2026: «en el celular no tenemos la
+   oportunidad de usar shortcuts, por lo que no deberían aparecer eso de las teclas»). El celular, parado o acostado; el
+   iPad, que puede tener teclado, y la compu las siguen viendo. */
+@media (max-width: 699px), (max-height: 599px) {
+    kbd { display: none !important; }
 }

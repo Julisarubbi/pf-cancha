@@ -39,6 +39,7 @@ export const PRUEBAS = [
     { ...cortes('nuevo compu', 10, 'compu'), tanda: 'cortes-1' },
     { ...cortes('nuevo chica', 10, 'chica'), tanda: 'cortes-1' },
     ...['sub', 'otro', 'otro-cel', 'led', 'puesta', 'nombres', 'zoom', 'mac', 'version'].map((id) => ({ ...cortes(id, 10), tanda: 'cortes-2' })),
+    { id: 'cargar-celular', zona: 'cortes', tanda: 'cortes-1', en: '/tmp/v28', corre: ['node', 'cargar-celular.mjs'], minutos: 8 },
     { id: 'silencio', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v28', corre: ['node', 'silencio.mjs'], minutos: 6 },
     { id: 'publicar', zona: 'cortes', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'publicar.mjs'], minutos: 25 },
     // ----- Rondas y los juegos -----

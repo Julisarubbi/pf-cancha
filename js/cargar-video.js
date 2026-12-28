@@ -341,20 +341,23 @@ function pintarPantallaVideo() {
   <div class="cat-cuerpo">
     <div class="cat-izq">
       ${fv.soloSonido
-          ? `<div class="cat-pantalla fv-solo-sonido" id="fv-pantalla"><span>${iconoSonido}<b>${fv.audio ? 'Solo el sonido' : 'Leyendo el sonido…'}</b><small>${fv.audio ? 'Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.' : 'En un momento aparece la onda.'}</small></span></div>`
+          ? `<div class="cat-pantalla fv-solo-sonido${fv.audio ? ' listo' : ''}" id="fv-pantalla"><span>${iconoSonido}<b>${fv.audio ? 'Solo el sonido' : 'Leyendo el sonido…'}</b><small>${fv.audio ? 'Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.' : 'En un momento aparece la onda.'}</small></span></div>`
           : '<div class="cat-pantalla" id="fv-pantalla"><video id="fv-video" playsinline preload="auto"></video></div>'}
-      <button class="ronda-texto fv-ver" data-accion="ver">${fv.soloSonido ? 'Ver el video' : 'Solo el sonido'}</button>
+      ${/* El interruptor (PF, 28/12/2026: «no me daba la opción nunca de ver el video»: era un texto gris que no parecía un botón). El elegido, en verde; el otro es el que se toca. */''}<div class="filtros fv-modo" role="group" aria-label="Con la imagen del video o solo con su sonido">
+        <button type="button" class="chip${fv.soloSonido ? '' : ' activo'}" aria-pressed="${!fv.soloSonido}"${fv.soloSonido ? ' data-accion="ver"' : ''}>Video</button>
+        <button type="button" class="chip${fv.soloSonido ? ' activo' : ''}" aria-pressed="${fv.soloSonido}"${fv.soloSonido ? '' : ' data-accion="ver"'} title="Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.">Solo el sonido</button>
+      </div>
     </div>
     <div class="cat-linea">
       <div class="cat-transporte">
         <button class="ronda-chico" data-saltar="-5" title="5 segundos para atrás">−5 s</button>
-        <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)">◀ 1 cuadro</button>
+        <button class="ronda-chico" data-saltar="-c" title="Un cuadro para atrás (←)" aria-label="Un cuadro para atrás">◀ 1<span class="fv-largo"> cuadro</span></button>
         <button class="ronda-chico fuerte" data-accion="play" id="fv-play">${iconoPlayV}Reproducir</button>
         ${htmlVelocidad('data-accion="velocidad"')}
-        <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)">1 cuadro ▶</button>
+        <button class="ronda-chico" data-saltar="c" title="Un cuadro para adelante (→)" aria-label="Un cuadro para adelante">1<span class="fv-largo"> cuadro</span> ▶</button>
         <button class="ronda-chico" data-saltar="5" title="5 segundos para adelante">+5 s</button>
         <span class="cat-reloj" id="fv-reloj">00:00:00</span>
-        ${fv.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="fv-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg>CORTAR EL VIDEO</button>'}
+        ${fv.archivo?.type.startsWith('audio/') ? '' : '<button class="ronda-chico cortar-video" data-accion="cortar" id="fv-cortar" title="Guarda las marcas y te lleva a cortar el video, con la gráfica ya puesta" aria-label="Cortar el video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.3L20 18M8.3 15.7L20 6"/></svg><span>CORTAR<span class="fv-largo"> EL VIDEO</span></span></button>'}
         <button class="ronda-chico guardar-video" data-accion="guardar" id="fv-guardar-arriba" title="Se abre la ronda, para ajustar y armar el video">GUARDAR Y AJUSTAR</button>
         <span class="cat-zoom"><button class="ronda-chico" data-zoom="1" title="Ver más tiempo">−</button><button class="ronda-chico" data-zoom="-1" title="Ver más de cerca">+</button></span>
       </div>
@@ -448,6 +451,9 @@ function pintarPantallaVideo() {
         if (!fv) return;
         e.target.closest('button')?.blur(); // que Espacio no vuelva a tocar el último botón
         if (tocarPresentacionV(e)) return;
+        // En el celular, la explicación del paso 1 va en un renglón: al tocarla se lee entera.
+        const ayuda = e.target.closest('.fv-s-marcar > h2');
+        if (ayuda) return void ayuda.classList.toggle('abierta');
         if (M.libre && e.target.closest('#fv-libre')) {
             M.libre.tocar(e, ctxLibreV());
             return anotarV();
