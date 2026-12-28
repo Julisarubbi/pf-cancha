@@ -23,9 +23,11 @@ se pone al día sola con «Fetch origin» y «Pull origin».
 - Siempre, con la Mac prendida o no, justo antes de subir: `git fetch` y fijarse que nadie más haya subido algo a `main`. Si
   hay un commit que no es de esta copia, frenar y contarle a PF de quién es y qué cambia.
 - **Primero a la rama `revision`, después a `main`** (PF, 26/12/2026: la revisión automática). `git push -f origin
-  HEAD:refs/heads/revision` no publica nada: GitHub corre la revisión (unos 4 minutos; `gh run list -R Julisarubbi/pf-cancha -b
-  revision -L 1`), que prueba también con WebKit, el motor de Safari. Si da bien, se sube ese mismo commit a `main`. Si da mal,
-  se arregla antes: a `main` no va. La rama `revision` queda siempre (desde la nube no se puede borrar una rama) y se pisa en
+  HEAD:refs/heads/revision` no publica nada: GitHub corre la revisión (unos 13 minutos; `gh run list -R Julisarubbi/pf-cancha -b
+  revision -L 1`), que desde el 28/12/2026 corre todas las pruebas de siempre, en tandas que van a la vez, y lo que se puede,
+  también con WebKit, el motor de Safari. Si da bien, se sube ese mismo commit a `main`. Si da mal, se arregla antes: a `main`
+  no va. Las tandas que comparan con la versión publicada (`taller`, `pantallas-…`, `exportacion-…`) quedan marcadas si dan
+  distinto, sin hacer fallar la revisión: se mira qué cambió, tiene que ser solo lo que se quiso cambiar, y se le dice a PF. La rama `revision` queda siempre (desde la nube no se puede borrar una rama) y se pisa en
   cada subida: no es para trabajar en ella. PF, en GitHub Desktop, se queda en `main`.
 - Después de subir a `main`, mirar las dos corridas de GitHub de ese commit: «pages build and deployment» (la publicación) y
   «Revisar».
@@ -89,11 +91,14 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   píxel, en todos los formatos y tamaños de salida (entero, magenta 4K, transparente; falta con sus cuatro
   transiciones). Tiene que dar «Exportación idéntica a HEAD», salvo que el cambio sea justamente a la gráfica: entonces
   tienen que cambiar solo los formatos y momentos tocados, y se dice cuáles. Las rondas, una de cada juego, guardadas
-  con «Guardar en Archivos» (si no hay, se juegan con Playwright y se guardan así). Corre `git worktree`: solo en la nube.
-- **Las pruebas de siempre** están en `pruebas/` (ver `pruebas/LEEME.md`): `bash pruebas/preparar.sh` las deja en `/tmp`, donde
-  esperan estar. Una prueba nueva o corregida se guarda ahí también, en el mismo commit.
+  con «Guardar en Archivos» (si no hay, se juegan con Playwright y se guardan así). Corre `git worktree`: solo en la nube. Está en la lista de las pruebas de siempre (zona `exportacion`): la corre GitHub en cada subida a `revision`.
+- **Las pruebas de siempre** están en `pruebas/` (ver `pruebas/LEEME.md`) y las corre **`node pruebas/correr.mjs`**, que arma
+  solo todo lo que necesitan. Sin nada más, corre las zonas de lo que se tocó (minutos); con `--todo`, todas (una hora). Tiene
+  que terminar en «Pruebas: todo bien». Antes de subir a `revision` alcanza con las zonas: todas las corre GitHub ahí, antes
+  de que el cambio llegue a `main`. Una prueba nueva o corregida se guarda en `pruebas/tmp/` y se anota en `pruebas/lista.mjs`,
+  en el mismo commit. Los videos y sonidos de prueba los arma `pruebas/medios.sh`: nada con gente de verdad.
 - **`node scripts/revisar.mjs`** (no necesita instalar nada) tiene que dar «Revisión: todo bien», y **`node scripts/abre.mjs`**
-  (con Playwright), «Abre: todo bien». Son las que corre GitHub en cada subida.
+  (con Playwright), «Abre: todo bien». GitHub corre esas dos y todas las demás en cada subida.
 - **Si se toca `sw.js` o cómo llega la versión nueva (`js/app.js`):** `pruebas/tmp/v20/red.mjs` (ver `pruebas/LEEME.md`).
 - **El md5 de cada archivo**, medido después de escribirlo.
 - Cada número que se le dice a PF sale de un script, no de memoria.

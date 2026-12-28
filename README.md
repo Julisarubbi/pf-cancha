@@ -1166,17 +1166,30 @@ segundos difieren. Se corre antes de subir cada cambio, para que la exportación
 Las demás pruebas (cada pantalla y cada juego, de punta a punta, con Playwright) están en `pruebas/`: ver
 `pruebas/LEEME.md`. No son parte de la app ni entran en la lista para andar sin señal.
 
+**Cómo se corren** (PF, 28/12/2026: «pruebas más rápidas… por zonas» y «correr todas las pruebas en GitHub»). La lista de las
+pruebas de siempre es una sola, `pruebas/lista.mjs`, y las corre `node pruebas/correr.mjs`, que arma solo lo que necesitan
+(los videos de prueba, la copia con el cambio, la de la versión publicada y los servidores). Cada prueba tiene su **zona**:
+antes de subir se corren las zonas de lo que se tocó (un cambio en los juegos de ediciones no corre las de la pantalla de
+cortes), que tarda minutos en vez de la hora de todas juntas.
+
 **La revisión de cada subida** (PF, 26/12/2026) la corre GitHub sola, en cada subida a cualquier rama
-(`.github/workflows/revisar.yml`; gratis, el repo es público; tarda unos 4 minutos; no publica ni cambia nada). Tres partes:
-`node scripts/revisar.mjs` mira el repo sin abrir nada (están todos los archivos de la lista para andar sin señal y cada
-huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión; cada `.js` se puede leer;
-lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó ningún `.js` suelto; LF; la
-base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma); `node scripts/abre.mjs` abre las
-31 pantallas que no necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y
-`pruebas/tmp/v20/red.mjs`, la mala señal y la versión nueva. Las dos últimas corren con Chromium y con **WebKit, el motor de
-Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Para
-probar un cambio antes de publicarlo se sube primero a la rama `revision` (ver `CLAUDE.md`). El resultado se ve en la pestaña
-«Actions» del repo, o con `gh run list -R Julisarubbi/pf-cancha`.
+(`.github/workflows/revisar.yml`; gratis, el repo es público; no publica ni cambia nada). Desde el 28/12/2026 corre **todas**
+las pruebas de siempre, no solo tres, repartidas en 15 tandas, cada una en su máquina y todas a la vez: tarda unos
+13 minutos. Entre ellas, `node scripts/revisar.mjs`, que mira el repo sin abrir nada (están todos los archivos de la lista
+para andar sin señal y cada huella es la de su archivo, o sea que corrió `preparar-imagenes.py`; `sw.js` dice la misma versión;
+cada `.js` se puede leer; lo que un `.js` le pide a otro, está; todo lo que la app llega a pedir está en la lista; no quedó
+ningún `.js` suelto; LF; la base sigue llamándose igual; la app no le pide nada a otro sitio; los commits van sin firma; lo que
+está en `js/comun.js` y `js/iconos.js` no está copiado en otro lado); `node scripts/abre.mjs`, que abre las 31 pantallas que no
+necesitan nada guardado, en el celular, el iPad y la compu, sin errores, y después sin señal; y `pruebas/tmp/v20/red.mjs`, la
+mala señal y la versión nueva. Esas dos y las del diseño y los préstamos corren con Chromium y con **WebKit, el motor de
+Safari**, que en la máquina de trabajo no se puede instalar: es lo más parecido a un iPhone que se puede probar sin uno. Las
+tandas que comparan con la versión publicada (el taller, cada pantalla y lo que sale de ARMAR VIDEO, píxel por píxel) quedan
+marcadas si dan distinto, sin hacer fallar la revisión: tiene que cambiar solo lo que se quiso cambiar. Para probar un cambio
+antes de publicarlo se sube primero a la rama `revision` (ver `CLAUDE.md`). El resultado se ve en la pestaña «Actions» del
+repo, o con `gh run list -R Julisarubbi/pf-cancha`.
+
+Los videos y sonidos de las pruebas son de mentira, armados con ffmpeg (`pruebas/medios.sh`): el repo es público y no lleva
+nada con gente de verdad.
 
 ## Cargar video en todos los juegos
 

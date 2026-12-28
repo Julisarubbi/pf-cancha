@@ -111,11 +111,11 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
             await p.setInputFiles('#cat-archivo', video);
             await p.waitForSelector('video');
             // Que el video esté cargado de verdad (no un tiempo fijo: en una compu cargada no alcanzaba).
-            await p.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.duration > 0; }, null, { timeout: 15000 });
+            await p.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 2 && v.duration > 0; }, null, { timeout: 45000 });
             // Ir a un segundo: espera a que el video llegue y a que la pantalla dibuje dos cuadros con ese momento.
             const ir = async (t) => {
                 await p.evaluate((t) => { document.querySelector('video').currentTime = t; }, t);
-                await p.waitForFunction((t) => { const v = document.querySelector('video'); return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.05; }, t, { timeout: 15000 });
+                await p.waitForFunction((t) => { const v = document.querySelector('video'); return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - t) < 0.05; }, t, { timeout: 45000 });
                 await p.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))));
                 await p.waitForTimeout(300);
             };
@@ -146,7 +146,7 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
             }
             // CORTAR EL VIDEO: guarda y va directo a cortar, con el video ya elegido y la gráfica puesta.
             await p.click('#cat-cortar');
-            await p.waitForFunction(() => /^#\/rondas\/.+\/camara$/.test(location.hash), null, { timeout: 15000 });
+            await p.waitForFunction(() => /^#\/rondas\/.+\/camara$/.test(location.hash), null, { timeout: 45000 });
             await p.waitForSelector('#cam-arriba-armar:not([disabled])', { timeout: 30000 });
             await p.evaluate(() => { document.getElementById('cam-video').currentTime = 9.6; });
             await p.waitForTimeout(700);

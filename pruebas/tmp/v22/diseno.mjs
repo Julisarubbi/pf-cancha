@@ -1,7 +1,7 @@
 // El diseño parejo (PF, 27/12/2026): las etiquetas se leen (la letra que más se distingue de su fondo, de 11 px o más, en un
 // renglón), el título de cada pantalla a la misma altura, y las listas de ediciones vacías muestran cómo queda el juego.
 // PU=<puerto del repo> node /tmp/v22/diseno.mjs
-import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import * as playwright from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; const chromium = playwright[process.env.NAVEGADOR ?? 'chromium']; // NAVEGADOR=webkit: con el motor de Safari (en GitHub)
 const B = `http://localhost:${process.env.PU ?? '8791'}/index.html`; let bien = 0, mal = 0; const ok = (q, c, x = '') => { c ? bien++ : (mal++, console.log('MAL', q, JSON.stringify(x)?.slice(0, 600))); };
 const b = await chromium.launch();
 const SIN_ARRIBA = ['#/rondas', '#/taller', '#/formacion', '#/campeones', '#/cuenta', '#/duelos', '#/parejas', '#/calificar', '#/ideal', '#/panyqueso', '#/censo', '#/versus', '#/efectos', '#/respaldo', '#/papelera', '#/reporte', '#/svsq/celeste-y-blanca', '#/carrera/celeste-y-blanca', '#/transferencias/celeste-y-blanca'];

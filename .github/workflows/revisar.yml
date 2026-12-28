@@ -1,8 +1,18 @@
 # La revisión de cada subida (PF, 26/12/2026). No publica ni cambia nada: mira y avisa. Es gratis (el repo es público).
-#   1. scripts/revisar.mjs: que lo que anda sin señal esté completo y sea de esta versión, que no falte ningún archivo.
-#   2. scripts/abre.mjs: que cada pantalla abra sin errores, y sin señal, en Chromium y en WebKit (el motor de Safari).
-#   3. pruebas/tmp/v20/red.mjs: que abra con mala señal y que le llegue la versión nueva, en los dos.
-# Lo demás (las pruebas de siempre y la comparación de la exportación) corre antes de subir, como dice CLAUDE.md.
+# Desde el 28/12/2026 corre todas las pruebas de siempre, no solo tres: la lista es pruebas/lista.mjs, y las corre
+# pruebas/correr.mjs, el mismo que se usa antes de subir. Van repartidas en tandas, cada una en su máquina y todas a la vez:
+#   base        que esté completo (scripts/revisar.mjs) y que cada pantalla abra, con y sin señal (scripts/abre.mjs)
+#   red         con mala señal, y cómo llega la versión nueva
+#   inicio      el inicio, el diseño, los juegos de ediciones y «Para publicar»
+#   cortes-1/2  la pantalla de cortes (el video de la cámara)
+#   rondas-1/2  Rondas, todos los juegos, los formatos de categorías y en vivo en la cancha
+#   pantallas-ipad   el iPad, acostado y parado: cada pantalla con su ancho y nada que se salga
+#   taller, pantallas-1…4, exportacion-1/2    las que comparan con la versión publicada: el taller, cada pantalla (en el
+#               celular y la compu) y lo que sale de ARMAR VIDEO, píxel por píxel. Tienen que dar igual, salvo que el cambio
+#               sea justamente a eso: por eso, si dan distinto, quedan marcadas pero no hacen fallar la revisión; se mira
+#               qué cambió.
+# Con WebKit, el motor de Safari, corre lo que lo admite (base, red y parte de inicio). Los videos y sonidos de prueba los arma
+# pruebas/medios.sh con ffmpeg: son de mentira, el repo no lleva nada con gente de verdad.
 name: Revisar
 on:
   push:
@@ -13,12 +23,30 @@ concurrency:
   group: revisar-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  revisar:
-    name: Que esté completo y que abra
+  tandas:
+    name: Qué se corre
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      tandas: ${{ steps.lista.outputs.tandas }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: lista
+        run: echo "tandas=$(node pruebas/correr.mjs --tandas)" >> "$GITHUB_OUTPUT"
+  prueba:
+    name: ${{ matrix.tanda }}
+    needs: tandas
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutos }}
+    continue-on-error: ${{ matrix.compara }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.tandas.outputs.tandas) }}
     env:
-      PLAYWRIGHT: /tmp/pw/node_modules/playwright/index.mjs
+      DESDE: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,31 +54,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: El repo, sin abrir nada
-        env:
-          DESDE: ${{ github.event.before }}
-        run: node scripts/revisar.mjs
-      - name: Los navegadores de prueba
+      - name: La versión publicada, para comparar
+        run: git fetch --quiet --depth=100 origin main:refs/remotes/origin/main
+      - name: Los navegadores de prueba, ffmpeg y Pillow
         timeout-minutes: 18
         run: |
-          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null
+          # Las pruebas buscan Playwright en la carpeta de la máquina de trabajo de Claude: acá se instala en esa misma.
+          sudo mkdir -p /home/claude/.npm-global/lib && sudo chown -R "$USER" /home/claude
+          cd /home/claude/.npm-global/lib && npm init -y > /dev/null
           npm install --no-audit --no-fund playwright@1.63.0
-          # A veces la descarga se queda colgada (pasó el 27/12/2026: más de 12 minutos): con límite de tiempo y hasta tres intentos.
+          # Primero lo que se instala con apt (sin cortarlo: si se corta por la mitad deja el instalador trabado y los
+          # reintentos fallan, como pasó el 28/12/2026). Después la descarga de los navegadores, que a veces se queda colgada
+          # (pasó el 27/12/2026: más de 12 minutos): esa sí con límite de tiempo y hasta tres intentos.
+          npx playwright install-deps chromium ${{ matrix.webkit && 'webkit' || '' }}
           for i in 1 2 3; do
-            if timeout 300 npx playwright install --with-deps chromium webkit; then break; fi
+            if timeout 300 npx playwright install chromium ${{ matrix.webkit && 'webkit' || '' }}; then break; fi
             echo "Intento $i: no terminó."
             if [ "$i" = 3 ]; then exit 1; fi
             sleep 5
           done
+          command -v ffmpeg > /dev/null || sudo apt-get install -y -q ffmpeg > /dev/null
           python3 -m pip install --quiet pillow
-      - name: Que abra cada pantalla, con y sin señal
-        env:
-          NAVEGADORES: chromium,webkit
-        run: node scripts/abre.mjs
-      - name: Con mala señal, y la versión nueva
-        run: |
-          bash pruebas/tmp/v20/preparar.sh "$PWD"
-          python3 pruebas/tmp/v20/serv.py 8799 &
-          sleep 2
-          NAVEGADOR=chromium node pruebas/tmp/v20/red.mjs
-          NAVEGADOR=webkit node pruebas/tmp/v20/red.mjs
+      - name: Las pruebas
+        run: node pruebas/correr.mjs --tanda ${{ matrix.tanda }} --github --estricto

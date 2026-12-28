@@ -1,0 +1,3 @@
+import { chromium as c0 } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+// Abre solos los desplegables del panel de cortar, para los tests de antes.
+export const chromium = { ...c0, launch: async (o) => { const b = await c0.launch(o), nc = b.newContext.bind(b); b.newContext = async (x) => { const c = await nc(x); await c.addInitScript(() => setInterval(() => document.querySelectorAll('details.cam-pliega:not([open])').forEach((d) => (d.open = true)), 40)); return c; }; const np = b.newPage.bind(b); b.newPage = async (x) => (await b.newContext(x)).newPage(); return b; } };

@@ -3,7 +3,7 @@
 // colores (y el fondo, si se pide y la otra lo tiene) sin tocar el nombre, los jugadores, sus fotos ni lo propio de un
 // jugador. Se deshace. En el celular, el iPad (parado y acostado) y la compu, con 0 errores.
 // PU=<puerto del repo> node pruebas/tmp/v23/estilo.mjs   (FOTOS=<carpeta>: guarda una foto de cada paso)
-import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import * as playwright from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; const chromium = playwright[process.env.NAVEGADOR ?? 'chromium']; // NAVEGADOR=webkit: con el motor de Safari (en GitHub)
 const B = `http://localhost:${process.env.PU ?? '8791'}/index.html`, FOTOS = process.env.FOTOS; let bien = 0, mal = 0;
 const ok = (q, c, x = '') => { c ? bien++ : (mal++, console.log('MAL', q, JSON.stringify(x)?.slice(0, 700))); };
 const TAM = [['celular', 393, 852, true], ['iPad parado', 820, 1180, true], ['iPad acostado', 1180, 820, true], ['compu', 1440, 900, false]];

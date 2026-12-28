@@ -1,6 +1,6 @@
 // Los préstamos en su lugar (js/etapas.js; PF, 27/12/2026, con la ficha de James): leer, elegir y poner la carrera pegada de Wikipedia
 // en «¿Qué equipo falta?», y que en las carreras que ya vienen no haya años encimados.  PU=<puerto del repo> node /tmp/v21/prestamos.mjs
-import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import * as playwright from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; const chromium = playwright[process.env.NAVEGADOR ?? 'chromium']; // NAVEGADOR=webkit: con el motor de Safari (en GitHub)
 const B = `http://localhost:${process.env.PU ?? '8791'}/index.html`; let bien = 0, mal = 0; const ok = (q, c, x = '') => { c ? bien++ : (mal++, console.log('MAL', q, JSON.stringify(x)?.slice(0, 500))); };
 const JAMES = 'Trayectoria\nEnvigado F. C. (2006-08)\nC. A. Banfield (2008-10)\nF. C. Porto (2010-13)\nA. S. Monaco (2013-14)\nReal Madrid C. F. (2014-20)\n→ F. C. Bayern Múnich (2017-19)\nEverton F. C. (2020-21)\nAl Rayyan S. C. (2021-22)\nOlympiakos F. C. (2022-23)\nSão Paulo F. C. (2023-24)\nRayo Vallecano (2024-25)\nClub León (2025)\nMinnesota United F. C. (2026)\nAtlético Nacional (2026-act.)';
 // Como la pega PF (27/12/2026): solo el club y los años.

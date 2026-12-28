@@ -29,30 +29,59 @@ Cada prueba es un archivo de Playwright que abre la app en un navegador y compru
 | `tmp/v24/comparar-tops.mjs` | Después de `scripts/importar-tops.mjs`: compara las listas del top que vienen de MapaFut con las de antes (qué número cambió, quién entra, quién sale) y revisa que las nuevas estén bien armadas (los mismos clubes y las mismas listas con su id, 5 ítems o más, sin repetidos, de mayor a menor, los puestos en orden). `git show HEAD:js/tops-mapafut.js > /tmp/antes.js` y `node pruebas/tmp/v24/comparar-tops.mjs /tmp/antes.js "$PWD/js/tops-mapafut.js"`. |
 | `tmp/v21/prestamos.mjs` | Los préstamos en su lugar (`js/etapas.js`): pegar la carrera de Wikipedia en «¿Qué equipo falta?» y las carreras que ya vienen, sin años encimados. |
 | `tmp/v20/` | Cómo abre con mala señal y cómo llega la versión nueva (`red.mjs`, con `serv.py`, un servidor que tarda, falla o pasa a la versión que sigue, y `preparar.sh`, que arma las dos versiones): abre igual de rápido con cualquier señal, no guarda errores, la versión nueva se carga sola en el inicio y avisa en las demás pantallas, si no termina de bajar queda la anterior entera, la misma versión instalada dos veces (le pasa a Safari) no baja nada la segunda, y una instalación a medias sigue desde donde quedó. La corre también GitHub en cada subida, con Chromium y con WebKit. |
-| `tmp/v7/corre3.sh` | Corre todo junto (unos 30 minutos). |
+| `tmp/v7/corre3.sh` | Cómo se corrían antes del 28/12/2026 las de la pantalla de cortes y Rondas. Ahora las corre `pruebas/correr.mjs`. |
+| `tmp/cam/` | La ronda de muestra que siembran las pruebas de la pantalla de cortes (`antes.mjs`, `zoom.mjs`, `abre.mjs`) y dos logos de prueba (`lg/`). |
 | `tmp/t8/todas/` y `tmp/fo/ron2/` | Las rondas de muestra, una de cada juego, para `scripts/comparar-exportacion.mjs`. Van sin el audio. |
 
 ## Cómo se corren
 
-1. `bash pruebas/preparar.sh`: copia todo a `/tmp` y arma el video de prueba (`/tmp/vert.mp4`, con ffmpeg).
-2. Los servidores: uno en el repo (puerto 8791: `python3 -m http.server 8791`), otro en una copia con el cambio a probar
-   (`/tmp/v1/lote3`, puerto 8770) y otro en una copia de la versión publicada (`/tmp/v1/antes`, puerto 8765). El puerto 8793 lo
-   sirve `python3 /tmp/v7/dos.py`: da la copia con el cambio o, mientras `/tmp/v7/cual` diga «pub», la publicada (lo usa
-   `version.mjs`, que abre en la versión nueva una ronda editada en la publicada).
-3. `bash /tmp/v7/corre3.sh`, o una sola: `PU=8770 node /tmp/v5/t/led.mjs`.
+Desde el 28/12/2026 las corre `node pruebas/correr.mjs`, que arma solo todo lo que necesitan: copia las pruebas a `/tmp`
+(`pruebas/preparar.sh`), arma los videos y sonidos de prueba (`pruebas/medios.sh`, con ffmpeg), deja la copia con el cambio en
+`/tmp/v1/lote3` y la de la versión publicada en `/tmp/v1/antes`, prende los servidores que falten y al terminar los apaga.
 
-Hace falta Playwright con Chromium. Las pruebas lo buscan en `/home/claude/.npm-global/lib/node_modules/playwright/index.mjs`.
+| Comando | Qué corre |
+|---|---|
+| `node pruebas/correr.mjs` | Las zonas de lo que se tocó contra la versión publicada (`origin/main`). Es lo de todos los días. |
+| `node pruebas/correr.mjs --que` | Dice qué correría, sin correr nada. |
+| `node pruebas/correr.mjs --todo` | Todas (una hora, más o menos). |
+| `node pruebas/correr.mjs --zonas cortes,rondas` | Esas zonas. |
+| `node pruebas/correr.mjs --solo estilo,led` | Esas pruebas. |
+| `node pruebas/correr.mjs --tanda inicio` | Una tanda, como la corre GitHub. |
 
-## Lo que no está acá
+Prueba **el último commit**, no lo que esté sin commitear. Termina con «Pruebas: todo bien (N pruebas, M min)» o con la lista de
+las que fallaron, y deja el detalle en `/tmp/pruebas-resultado.json`. Con `--antes <commit>` se elige contra qué comparar.
 
-El repo es público, así que no se sube nada con gente de verdad:
+**La lista es una sola, `pruebas/lista.mjs`**, para acá y para GitHub. Cada prueba dice su **zona** (qué parte de la app
+cuida: `base`, `red`, `inicio`, `ediciones`, `cortes`, `rondas`, `formatos`, `vivo`, `taller`, `pantallas`, `exportacion`) y su
+**tanda** (con cuáles corre junta en GitHub). Abajo de la lista, `ZONAS` dice qué zonas corre cada archivo que se toca: un
+archivo de `js/` que no está en ninguna regla corre todas. Una prueba nueva se guarda en `pruebas/tmp/` y se anota ahí.
 
-- `/tmp/cam/dc.mp4` y `/tmp/v5/dc709.mp4`: 24 segundos de una grabación real de PF con un hincha. Los usan casi todas las
-  pruebas de la pantalla de cortes. Si se pierden, sirve cualquier video vertical de unos 25 segundos con alguien hablando;
-  puede hacer falta ajustar los números que esperan las pruebas de subtítulos.
-- `/tmp/cam/demo.s16`, `/tmp/cam/camara.mov`, `/tmp/v5/vert60.mp4` y `/tmp/v6/ef4.wav`: sonido y videos de prueba que no se
-  comprobó de dónde salieron.
-- El audio de las rondas de muestra: una trae la voz de un hincha. Para comparar la exportación no hace falta.
+**Lo que compara con la versión de antes** (`antes: true`: el taller, cada pantalla y la exportación, píxel por píxel) se
+cuenta aparte: tiene que dar igual, salvo que el cambio sea justamente a eso. Si da distinto dice «DISTINTO» y no «MAL»:
+se mira qué cambió, tiene que ser solo lo que se quiso cambiar, y se dice cuáles.
+
+**En GitHub** (`.github/workflows/revisar.yml`) corren todas en cada subida, cada tanda en su máquina y todas a la vez, y lo
+que lo admite también con WebKit, el motor de Safari (`webkit: true` en la lista: la prueba lee `NAVEGADOR`). Para leer lo
+que dijo una tanda: `gh api repos/Julisarubbi/pf-cancha/actions/jobs/<id>/logs` (el id sale de `gh run view <corrida> --json jobs`).
+
+Hace falta Playwright con Chromium y ffmpeg. Las pruebas buscan Playwright en
+`/home/claude/.npm-global/lib/node_modules/playwright/index.mjs` (en GitHub se instala en esa misma carpeta).
+
+Los puertos, por si hay que correr una a mano (`PU=8770 node /tmp/v5/t/led.mjs`): 8791 el repo, 8770 la copia con el cambio,
+8765 la versión publicada, 8793 `python3 /tmp/v7/dos.py` (da la copia con el cambio o, mientras `/tmp/v7/cual` diga «pub», la
+publicada: lo usa `version.mjs`) y 8799 `python3 /tmp/v20/serv.py 8799` (después de `bash /tmp/v20/preparar.sh <copia>`).
+
+## Los videos y sonidos de prueba
+
+Son todos de mentira, armados con ffmpeg por `pruebas/medios.sh` (ahí dice qué es cada uno): el repo es público y no lleva nada
+con gente de verdad. Hasta el 28/12/2026 las pruebas de la pantalla de cortes usaban 24 segundos de una grabación real de PF
+con un hincha, y la ronda de muestra, fotos de jugadores de MapaFut; estaban solo en la máquina de trabajo de Claude, que se
+borra sola, y por eso esas pruebas no podían correr en GitHub. Ahora la grabación es un degradé con una carta de ajuste y un
+reloj, la voz es ruido que se prende y se apaga sin repetirse (alcanza para poner el video en hora con el sonido de la ronda),
+y la foto es la cara dibujada de `tmp/f343/cara.jpg`. Dieron lo mismo las 39 pruebas con unos y con otros.
+
+Las rondas de muestra (`tmp/t8/todas/`, `tmp/fo/ron2/`) van sin el audio: una traía la voz de un hincha, y para comparar la
+exportación no hace falta.
 
 ## Al tocar un video en una prueba
 
