@@ -938,7 +938,10 @@ arranca con él: en CapCut se ponen los dos en el segundo 0. Lleva los cortes, e
 imagen del video (un .mov del iPhone en HDR iba a los saltos), suena el audio ya leído para la onda
 (`js/reproductor-sonido.js`), cada cuadro es exacto y al moverse suena un pedacito (y suena aunque el iPhone esté en
 silencio: PF, 28/12/2026, «no se escucha el audio»; ese sonido sale por Web Audio, que con el celular en silencio se calla,
-así que al tocar pide el modo de reproducir, `modoParaSonar`, como los efectos); en categorías la gráfica se sigue
+así que al tocar pide el modo de reproducir, `modoParaSonar`, como los efectos; y como no era eso lo que le pasaba, que el
+iPhone no estaba en silencio, además se cuida solo: si a los 0,7 s de tocar Reproducir el motor de audio no avanzó, la
+pantalla lo dice, queda anotado para «Reportar un problema» con el estado del audio, y al tocar de nuevo se arma un motor
+nuevo; lo mismo al volver de otra app, que es cuando el iPhone lo deja cortado); en categorías la gráfica se sigue
 viendo, sobre negro. Se recuerda en el celular (`pfc:cargar-video:solo-sonido`), igual para las dos pantallas.
 
 PF, 18/12/2026: «en todos los formatos agreguemos lo de cargar video». Para un video ya grabado, sin la cancha: se

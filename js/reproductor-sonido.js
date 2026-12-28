@@ -10,9 +10,15 @@
 
 import { apurar } from './velocidad.js';
 import { modoParaSonar } from './limpio.js';
+import { anotarError } from './reporte.js';
 
 const PEDACITO = 0.12; // segundos que suena al moverse de a un cuadro
 const SUAVE = 0.006; // la subida y la bajada del pedacito, para que no haga «clic»
+// Si a este tiempo de tocar Reproducir el motor de audio no arrancó, no está sonando (PF, 28/12/2026: «no se escucha el
+// audio», y el iPhone no estaba en silencio): se avisa, se anota para «Reportar un problema» y la próxima vez se arma de nuevo.
+const ESPERA = 0.7;
+// Lo que dice la pantalla cuando no sonó.
+export const NO_SONO = 'El sonido no arrancó. Tocá Reproducir otra vez. Si sigue sin sonar, pasá a ver el video: suena con el sonido del video.';
 
 export class ReproductorSonido {
     constructor({ frecuencia, muestras }) {
@@ -31,21 +37,75 @@ export class ReproductorSonido {
         this.rapidos = new Map();
         this.onplay = null;
         this.onpause = null;
+        this.alFallar = null; // la pantalla avisa que no sonó
+        this.rearmar = false; // la próxima vez, un motor de audio nuevo
+        this.vigia = 0;
+        // Al salir de la app o apagar la pantalla, el iPhone corta el audio y a veces al volver deja el motor «andando»
+        // pero mudo. Se pone en pausa (así el botón dice la verdad) y, al volver a tocar, se arma un motor nuevo.
+        this.alEsconder = () => {
+            if (document.visibilityState !== 'hidden') return;
+            this.rearmar = Boolean(this.ctx);
+            this.pause();
+        };
+        document.addEventListener('visibilitychange', this.alEsconder);
     }
     contexto() {
         // Que suene aunque el iPhone esté en silencio (PF, 28/12/2026: «no se escucha el audio»): este sonido sale por Web
         // Audio, que con el celular en silencio se calla, y el de un video no. Se pide acá, que siempre viene de un toque
         // (play u oir), como en los efectos y en la pantalla de marcar (ver modoParaSonar, en js/limpio.js).
         modoParaSonar();
+        // Un motor nuevo si el iPhone cerró el que había, si la app estuvo escondida desde la última vez o si la vez
+        // anterior no llegó a sonar. Acá siempre se llega desde un toque, que es cuando el iPhone deja arrancarlo.
+        if (this.ctx && (this.ctx.state === 'closed' || this.rearmar)) this.soltar();
+        this.rearmar = false;
         if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AC();
-            this.buffer = this.ctx.createBuffer(1, this.muestras.length, this.frecuencia);
+            const ctx = new AC();
+            this.ctx = ctx;
+            this.buffer = ctx.createBuffer(1, this.muestras.length, this.frecuencia);
             if (this.buffer.copyToChannel) this.buffer.copyToChannel(this.muestras, 0);
             else this.buffer.getChannelData(0).set(this.muestras);
+            // Si el iPhone lo corta mientras suena (una llamada, Siri, otra app), queda en pausa.
+            ctx.onstatechange = () => {
+                if (this.ctx !== ctx || ctx.state === 'running' || this.paused || ctx.currentTime - this.inicio < ESPERA) return;
+                this.rearmar = true;
+                this.pause();
+            };
         }
-        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        // Que arranque, o que siga: «suspended» es que todavía no arrancó; «interrupted», que el iPhone lo cortó.
+        if (this.ctx.state !== 'running') this.ctx.resume().catch((e) => anotarError('Solo el sonido: el audio no pudo seguir', e));
         return this.ctx;
+    }
+    // Suelta el motor de audio (el iPhone deja tener pocos a la vez).
+    soltar() {
+        clearTimeout(this.vigia);
+        this.parar();
+        try {
+            this.pedazo?.stop();
+        } catch {
+            /* ya había terminado */
+        }
+        this.pedazo = null;
+        if (this.ctx) {
+            this.ctx.onstatechange = null;
+            if (this.ctx.state !== 'closed') this.ctx.close?.().catch(() => {});
+        }
+        this.ctx = null;
+        this.buffer = null;
+        this.rapidos.clear();
+    }
+    // Después de tocar Reproducir: si el reloj del motor no avanzó, no está sonando.
+    vigilar() {
+        clearTimeout(this.vigia);
+        const ctx = this.ctx, antes = ctx.currentTime;
+        this.vigia = setTimeout(() => {
+            if (this.paused || this.ctx !== ctx) return;
+            if (ctx.state === 'running' && ctx.currentTime > antes + 0.05) return; // anda
+            anotarError('Solo el sonido: no arrancó', `estado ${ctx.state}`, `reloj ${antes.toFixed(2)} → ${ctx.currentTime.toFixed(2)}`, `modo ${navigator.audioSession?.type ?? 'no hay'}`, `${ctx.sampleRate} Hz`, `${Math.round(this.duration)} s a ${this.frecuencia}`);
+            this.rearmar = true;
+            this.pause();
+            this.alFallar?.();
+        }, ESPERA * 1000);
     }
     get currentTime() {
         if (this.paused || !this.ctx) return this.t0;
@@ -111,12 +171,23 @@ export class ReproductorSonido {
         if (!this.paused) return Promise.resolve();
         if (this.t0 >= this.duration - 0.01) this.t0 = 0;
         this.paused = false;
-        this.arrancar();
+        try {
+            this.arrancar();
+        } catch (e) {
+            // El navegador no dejó armar el sonido: se dice, en vez de quedar mudo.
+            anotarError('Solo el sonido: no se pudo armar', e);
+            this.paused = true;
+            this.rearmar = true;
+            this.alFallar?.();
+            return Promise.resolve();
+        }
+        this.vigilar();
         this.onplay?.();
         return Promise.resolve();
     }
     pause() {
         if (this.paused) return;
+        clearTimeout(this.vigia);
         this.t0 = this.currentTime;
         this.parar();
         this.paused = true;
@@ -144,8 +215,8 @@ export class ReproductorSonido {
         this.pedazo = f;
     }
     cerrar() {
-        this.parar();
-        this.ctx?.close?.().catch(() => {});
-        this.ctx = null;
+        document.removeEventListener('visibilitychange', this.alEsconder);
+        this.paused = true;
+        this.soltar();
     }
 }

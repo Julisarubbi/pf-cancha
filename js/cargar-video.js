@@ -65,7 +65,7 @@
 
 import { htmlVelocidad, ponerVelocidad, cambiarVelocidad } from './velocidad.js';
 import { leerAudioDeArchivo, guardarRonda, conEncuadre, leerRonda, comprimirAudio, nombreNuevo } from './rondas.js';
-import { ReproductorSonido } from './reproductor-sonido.js';
+import { ReproductorSonido, NO_SONO } from './reproductor-sonido.js';
 import { recordarCamara } from './camara.js';
 import { campoDeVideo, soltarVideo, htmlMarco, videoRecordado, abrirRecordado } from './elegir-video.js';
 import { cuadrosDelArchivo } from './cuadros.js';
@@ -406,6 +406,7 @@ function pintarPantallaVideo() {
             ponerVelocidad(fv.video);
         }
         if (fv.video) fv.video.onplay = fv.video.onpause = () => pintarPlayV();
+        if (fv.video) fv.video.alFallar = () => avisarV(NO_SONO);
         if (fv.video && fv.volverA) {
             irAV(fv.volverA);
             fv.volverA = 0;

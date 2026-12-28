@@ -7,12 +7,13 @@ import { luminancia } from './placas.js';
 import { cuadrosDelArchivo, cuadrosDeRonda } from './cuadros.js';
 import { ENCUADRE } from './categorias-video.js';
 import { leerAudioDeArchivo } from './rondas.js';
-import { ReproductorSonido } from './reproductor-sonido.js';
+import { ReproductorSonido, NO_SONO } from './reproductor-sonido.js';
 import { leerEncuadre, PESADO, pesoTexto, v, ponerVideo, anotar, guardarEncuadre, esc, flecha, iconoPlay, s, app, tc, tcCorto, iconoPausa, pantalla } from './categorias-base.js';
 import { ronda } from './categorias-paso1.js';
 import { M, palabraDeMarca } from './categorias-motores.js';
 import { palabrasJuego, palabrasDelTipo, src, nombreDe } from './categorias-fotos.js';
 import { conColorDeClub } from './comun.js';
+import { cartelAviso } from './cartel.js';
 
 // ---------- Paso 2: el video ----------
 async function empezarVideo(archivo) {
@@ -76,6 +77,7 @@ function ponerSonido() {
         ponerVelocidad(v.video);
     }
     if (v.video) v.video.onplay = v.video.onpause = () => pintarPlay();
+    if (v.video) v.video.alFallar = () => cartelAviso(NO_SONO);
     const cartel = document.getElementById('cat-sin-video');
     if (cartel) cartel.innerHTML = v.audio ? '<b>Solo el sonido</b><small>Sin la imagen, va más fluido. Al ir de a un cuadro suena un pedacito.</small>' : '<b>Leyendo el sonido…</b><small>En un momento aparece la onda.</small>';
     v.dibujado = '';
