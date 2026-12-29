@@ -22,7 +22,7 @@ import { htmlSinEdiciones } from './sin-ediciones.js';
 import { flecha, seguir } from './iconos.js';
 import { esc } from './comun.js';
 import { MOTOR_PYQ, M, ponerMotor, pantalla } from './panyqueso-base.js';
-import { MOTORES, edicionDe, puestosDe, listo, nuevoId, edicionLimpia, ediciones, guardarEdiciones, imgDe, conDTDe, cuenta } from './panyqueso-guardado.js';
+import { MOTORES, edicionDe, puestosDe, listo, nuevoId, edicionLimpia, ediciones, guardarEdiciones, imgDe, conDTDe, cuenta, esInsignia } from './panyqueso-guardado.js';
 import { pantallaEdicion, pantallaFoto } from './panyqueso-edicion.js';
 import { salirDePanYQueso, jugar, cargarVideo } from './panyqueso-juego.js';
 
@@ -39,6 +39,8 @@ export function pantallaPanYQueso(app, partes) {
     if (que === 'video') return listo(ed) ? cargarVideo(app, ed) : (location.hash = `#/${M.id}/${ed.id}`);
     const puesto = puestosDe(ed).find((x) => String(x.k) === k);
     if (que === 'foto' && puesto && (lado === 'a' || (M.dos && lado === 'b'))) return pantallaFoto(app, ed, puesto.k, lado);
+    // La foto de la insignia de un equipo: #/<juego>/<edición>/foto/equipo0/a (y equipo1/b, en el pan y queso).
+    if (que === 'foto' && esInsignia(k) && (k === 'equipo0' ? lado === 'a' : M.dos && lado === 'b')) return pantallaFoto(app, ed, k, lado);
     return pantallaEdicion(app, ed);
 }
 

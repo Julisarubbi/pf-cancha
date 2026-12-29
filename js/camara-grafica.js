@@ -4,7 +4,7 @@
 
 import * as CO from './camara-cortes.js';
 import * as SU from './subtitulos.js';
-import { pista, rondaCortada, s, entre, enElGancho, ponerCamaraEn, graficaEn, comoSeVe, pintarColor, losSubs, suLed, SUBS, cursor, cualSale, alCuadro, dibujarLed, bordes, clavesEnPista, losBloques, marcasEnPista, pantalla } from './camara-base.js';
+import { LIVIANA, livianaAhora, pista, rondaCortada, s, entre, enElGancho, ponerCamaraEn, graficaEn, comoSeVe, pintarColor, losSubs, suLed, SUBS, cursor, cualSale, alCuadro, dibujarLed, bordes, clavesEnPista, losBloques, marcasEnPista, pantalla } from './camara-base.js';
 import { pintarLimites, pintarLogo, pintarRaya } from './camara-logo.js';
 import { chica, irASolapa, conDedo } from './camara-elegir.js';
 
@@ -20,11 +20,38 @@ export function dondeVa() {
     const X = rondaCortada(), L = pista(), p = L.find((x) => x.i >= 0), de = (t) => p.va + t - X.seg(p.desde);
     return [de(X.inicio), de(X.fin)];
 }
+// Mientras suena, más liviana si hace falta (PF, 29/12/2026: «¿hay manera de que se vea más fluido?»; en su iPhone la vista
+// previa con la gráfica del 11 ideal iba a unos 13 cuadros por segundo). Casi todo el tiempo se va en pintar la gráfica con
+// todos sus puntos, y la pantalla del celular tiene tres por cada uno que se ve. Si la pantalla no llega a tiempo (lo mide
+// `medirVuelta`), la gráfica se pinta con menos puntos solo mientras suena: se ve un poco menos nítida y mucho más
+// fluida. En pausa vuelve entera, y el video terminado no cambia: ese se arma aparte, cuadro por cuadro.
+// (Los escalones, LIVIANA, y cuál toca ahora, livianaAhora, están en la base: los usa también la corrección de color.)
+const LENTA = 26; // milisegundos entre una vuelta y la otra: más que esto son menos de 38 por segundo, y se nota
+const VUELTAS = 12; // cuántas se miran antes de decidir
+// Se llama en cada vuelta de la pantalla, con si está sonando. Baja un escalón (o dos, si va muy lenta) y no vuelve a subir
+// hasta salir de la pantalla: si subiera, iría y vendría.
+export function medirVuelta(suena) {
+    const ahora = performance.now(), paso = ahora - (s.vueltaAntes ?? ahora);
+    s.vueltaAntes = ahora;
+    if (suena !== s.sonaba) {
+        // Empezó o paró: se cuenta de nuevo, y se pinta otra vez (entera, si paró).
+        Object.assign(s, { sonaba: suena, vueltasContadas: 0, vueltasSuma: 0, sinDibujar: true });
+        return;
+    }
+    if (!suena || paso > 400) return; // una pausa larga (otra pestaña, un salto) no es que vaya lenta
+    s.vueltasContadas++;
+    s.vueltasSuma += paso;
+    if (s.vueltasContadas < VUELTAS) return;
+    const media = s.vueltasSuma / s.vueltasContadas, antes = s.liviana ?? 0;
+    Object.assign(s, { vueltasContadas: 0, vueltasSuma: 0 });
+    if (media > LENTA) s.liviana = Math.min(LIVIANA.length - 1, antes + (media > LENTA * 1.7 ? 2 : 1));
+    if (s.liviana !== antes) s.sinDibujar = true;
+}
 export function dibujar() {
     const lienzo = document.getElementById('cam-grafica');
     if (!lienzo || !s?.preparada || !s.dura) return;
     s.sinDibujar = false;
-    const w = entre(Math.round(lienzo.clientWidth * (window.devicePixelRatio || 1)), 360, 1080), h = Math.round((w * 16) / 9);
+    const w = entre(Math.round(lienzo.clientWidth * (window.devicePixelRatio || 1) * livianaAhora()), 360, 1080), h = Math.round((w * 16) / 9);
     if (lienzo.width !== w) Object.assign(lienzo, { width: w, height: h });
     const c = lienzo.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);

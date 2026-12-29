@@ -27,7 +27,7 @@ import { alGuardar, s, ponerEstado, borrarClave, CLAVE_ARMANDO, callar, leerClav
 import { leerLogos, leerRaya, manejarRaya, subirLogo, htmlLogo } from './camara-logo.js';
 import { cerrarPublicar, htmlPublicar } from './camara-portada.js';
 import { guardar, recordarCursor, teclas, tocar, alCambiar } from './camara-cambiar.js';
-import { alCambiarTamano, dibujar, dibujarOnda } from './camara-grafica.js';
+import { alCambiarTamano, dibujar, dibujarOnda, medirVuelta } from './camara-grafica.js';
 import { elDeAntes, pintarElegir, pintarVista, elegir, chica, SOLAPAS, conDos, atender, alistarElQueSigue } from './camara-elegir.js';
 import { elegirBloque, ponerTexto, datoTexto, htmlTexto, corridoLineas, verLinea, verTapa } from './camara-subtitulos.js';
 import { pintarBotonLed, ponerNombre, pintarReloj, htmlLed, pintarLinea } from './camara-cartel.js';
@@ -206,6 +206,7 @@ function pintar() {
         if (!s) return;
         s.vuelta = requestAnimationFrame(vuelta);
         const v = s.video, t = v.currentTime;
+        medirVuelta(!v.paused && !v.seeking && !s.armando);
         if (!v.requestVideoFrameCallback && t !== s.t) {
             s.t = t;
             s.sinDibujar = true;

@@ -32,6 +32,7 @@ export const PRUEBAS = [
     // (estilo no va con WebKit: guarda fotos en la base del navegador, y el WebKit de las pruebas, que abre siempre en privado, no deja)
     { id: 'estilo', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v23', corre: ['node', 'estilo.mjs'], minutos: 12 },
     { id: 'prestamos', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v21', corre: ['node', 'prestamos.mjs'], minutos: 6, webkit: true },
+    { id: 'insignia', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v29', corre: ['node', 'insignia.mjs'], minutos: 8 },
     { id: 'orden', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v28', corre: ['node', 'orden.mjs'], minutos: 10 },
     { id: 'tanda2', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v16', corre: ['node', 'tanda2.mjs', '393', '759'], minutos: 8 },
     // ----- La pantalla de cortes (el video de la cámara) -----
@@ -40,6 +41,7 @@ export const PRUEBAS = [
     { ...cortes('nuevo chica', 10, 'chica'), tanda: 'cortes-1' },
     ...['sub', 'otro', 'otro-cel', 'led', 'puesta', 'nombres', 'zoom', 'mac', 'version'].map((id) => ({ ...cortes(id, 10), tanda: 'cortes-2' })),
     { id: 'cargar-celular', zona: 'cortes', tanda: 'cortes-1', en: '/tmp/v28', corre: ['node', 'cargar-celular.mjs'], minutos: 8 },
+    { id: 'fluido', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v29', corre: ['node', 'fluido.mjs'], minutos: 8 },
     { id: 'silencio', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v28', corre: ['node', 'silencio.mjs'], minutos: 6 },
     { id: 'publicar', zona: 'cortes', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'publicar.mjs'], minutos: 25 },
     // ----- Rondas y los juegos -----

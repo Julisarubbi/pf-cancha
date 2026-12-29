@@ -39,6 +39,12 @@ const prefijoFotos = (ed, m = M) => `${m.id}:${ed}:`;
 // La subida entera, para volver a ajustarla (ver pantallaFoto). Con otro principio, así las pantallas que leen las fotos
 // de una edición no la cargan.
 export const claveEntera = (clave) => `entera:${clave}`;
+// La insignia de un equipo, cuando es una foto subida (PF, 29/12/2026: «estaría bueno que uno pueda poner una foto cualquiera…
+// en este caso no va ni una bandera ni un escudo, sino la foto de alguien»). Va con las fotos de la edición, como la de un
+// jugador: se ajusta en la misma pantalla y viaja con la edición.
+export const puestoDeInsignia = (k) => `equipo${k}`;
+export const esInsignia = (k) => /^equipo[01]$/.test(String(k));
+export const claveInsignia = (ed, k, m = M) => claveFoto(ed, puestoDeInsignia(k), k ? 'b' : 'a', m);
 export const nuevoId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const equipoLimpio = (e, color) => ({
@@ -46,6 +52,8 @@ const equipoLimpio = (e, color) => ({
     anio: texto(e?.anio, 12),
     ...(BANDERAS.includes(e?.bandera) ? { bandera: e.bandera } : {}),
     ...(typeof e?.escudo === 'string' && escudoExiste(e.escudo) ? { escudo: e.escudo } : {}),
+    // En vez de bandera o escudo, una foto subida (está con las fotos de la edición: ver claveInsignia).
+    ...(e?.foto === true ? { foto: true } : {}),
     color: HEX.test(e?.color ?? '') ? e.color.toUpperCase() : color,
     // La letra de la placa, si PF la eligió (si no, negra o blanca, sola).
     ...(HEX.test(e?.letra ?? '') ? { letra: e.letra.toUpperCase() } : {})
@@ -175,7 +183,8 @@ export function cuenta(ed) {
 }
 export const listo = (ed) => cuenta(ed).listo;
 export const nombreEquipo = (e, k) => e.nombre.trim().toUpperCase() || (k ? 'EQUIPO 2' : 'EQUIPO 1');
-export const equipoDeRonda = (e, k) => ({ nombre: nombreEquipo(e, k), anio: e.anio.trim(), tipo: e.escudo ? 'escudo' : 'bandera', img: imgDe(e), color: e.color, ...(e.letra ? { letra: e.letra } : {}) });
+// `foto`: la foto subida para la insignia, si el equipo la usa (si no llegó, queda sin insignia: el círculo de su color).
+export const equipoDeRonda = (e, k, foto) => ({ nombre: nombreEquipo(e, k), anio: e.anio.trim(), tipo: e.foto ? 'foto' : e.escudo ? 'escudo' : 'bandera', img: e.foto ? foto ?? '' : imgDe(e), color: e.color, ...(e.letra ? { letra: e.letra } : {}) });
 export function rondaDe(ed, fotos) {
     const n = lugaresDe(ed).length;
     const lados = M.dos ? ['a', 'b'] : ['a'];
@@ -188,7 +197,7 @@ export function rondaDe(ed, fotos) {
         conDT: conDTDe(ed),
         ...(ed.orden ? { orden: ed.orden } : {}), // el orden en que los nombra, si no es el de siempre
         ...(M.dos ? { presenta: ed.pares - 1 } : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
-        equipos: ed.equipos.slice(0, lados.length).map(equipoDeRonda),
+        equipos: ed.equipos.slice(0, lados.length).map((e, k) => equipoDeRonda(e, k, fotos.get(claveInsignia(ed.id, k)))),
         // Uno por lugar, en el orden de la formación, y el DT al final. En el 11 ideal, después van los suplentes.
         duelos: [...ed.duelos.slice(0, n).map((d, k) => duelo(d, k)), ...(conDTDe(ed) ? [duelo(ed.dt, 'dt')] : []), ...suplentesDe(ed).map((x) => ({ id: x.id, ...duelo({ a: x }, x.id) }))],
         ...(suplentesDe(ed).length ? { suplentes: suplentesDe(ed).length } : {}),
@@ -209,7 +218,7 @@ export async function aspectoDeOnce(r) {
     const n = lugaresDe(ed).length;
     const lados = m.dos ? ['a', 'b'] : ['a'];
     return {
-        equipos: r.equipos.map((_, k) => equipoDeRonda(ed.equipos[k], k)),
+        equipos: r.equipos.map((_, k) => equipoDeRonda(ed.equipos[k], k, fotos.get(claveInsignia(ed.id, k, m)))),
         ...(m.dos ? {} : { titulo: ed.titulo.trim().toUpperCase() || 'MI 11 IDEAL' }),
         ...(ed.formacion === r.formacion ? {
             duelos: r.duelos.map((d, i) => {

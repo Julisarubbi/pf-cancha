@@ -28,7 +28,7 @@ await p.evaluate(async ([L, CARA]) => {
     for (const [i, r] of L.entries()) await R.guardarRonda(r, i < 2 ? ruido(i + 7) : null);
     for (const [i, nombre] of ['Jugador Uno', 'Jugador Dos', 'Jugador Tres'].entries()) await R.guardarFoto(`celeste-y-blanca:muestra-${i + 1}`, CARA, { nombre });
 }, [[...rondas.values()], CARA]);
-let ediciones = 0, hojas = 0, elegidos = 0;
+let ediciones = 0, hojas = 0, elegidos = 0, insignias = 0;
 const PANTALLAS_2 = [...PANTALLAS];
 for (const h of PANTALLAS_2) {
     await p.goto(B + '#/x'); await p.goto(B + h); await p.waitForTimeout(700);
@@ -53,11 +53,15 @@ for (const h of PANTALLAS_2) {
     const nombre = p.locator('#falta-nueva-nombre'), nueva = p.locator('[data-nueva], [data-nuevo], #falta-nueva').first();
     if (await nombre.count()) { await nombre.fill('De muestra'); await p.locator('button', { hasText: '+ Crear' }).first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(700); if ((await p.evaluate(() => location.hash)) !== h) ediciones++; }
     else if (await nueva.count() && !/\/(editar|rondas)/.test(h)) { await nueva.click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(700); if ((await p.evaluate(() => location.hash)) !== h) ediciones++; }
+    // Desde el 29/12/2026: en el 11 ideal y el pan y queso, la insignia del primer equipo es una foto (dibujada).
+    if (await p.locator('[data-tipo="0:foto"]').count()) { await p.locator('[data-tipo="0:foto"]').click({ timeout: 2000 }); await p.waitForTimeout(300); await p.locator('.pyq-insignia-foto a').first().click({ timeout: 2000 }); await p.waitForTimeout(600);
+        await p.setInputFiles('#pyq-subir', '/tmp/cam/cara.jpg'); await p.waitForFunction(() => !document.querySelector('[data-sacar]')?.hidden, null, { timeout: 15000 }).catch((e) => err.push('insignia: ' + String(e).slice(0, 120))); await p.waitForTimeout(800);
+        await p.locator('#pyq-foto-listo').click({ timeout: 2000 }); await p.waitForTimeout(700); insignias++; }
 }
 await p.goto(B + '#/respaldo'); await p.waitForTimeout(500);
 const { texto, cuenta } = await p.evaluate(async () => { const M = await import('/js/respaldo.js'); const { archivo, cuenta } = await M.armarRespaldo(); return { texto: await archivo.text(), cuenta }; });
 writeFileSync(SALE, texto);
 const d = JSON.parse(texto);
-console.log(`Respaldo de muestra: ${(texto.length / 1024).toFixed(0)} KB · ${d.rondas.length} rondas, ${d.audios.length} sonidos, ${d.fotos.length} fotos, ${Object.keys(d.local).length} claves · ${ediciones} ediciones creadas, ${hojas} ajustes cambiados, ${elegidos} cosas elegidas · errores: ${err.length}`, err.slice(0, 3), cuenta);
+console.log(`Respaldo de muestra: ${(texto.length / 1024).toFixed(0)} KB · ${d.rondas.length} rondas, ${d.audios.length} sonidos, ${d.fotos.length} fotos, ${Object.keys(d.local).length} claves · ${ediciones} ediciones creadas, ${insignias} con la insignia en foto, ${hojas} ajustes cambiados, ${elegidos} cosas elegidas · errores: ${err.length}`, err.slice(0, 3), cuenta);
 console.log(Object.keys(d.local).sort().map((k) => `${k} (${d.local[k].length})`).join('\n'));
 await b.close();

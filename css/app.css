@@ -1841,6 +1841,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .pyq-sacar { width: 34px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--suave); font-size: 20px; line-height: 1; cursor: pointer; }
 .pyq-sacar:hover { color: var(--va); }
 .pyq-mas-suplente { margin: 10px 0 4px; }
+/* La insignia del equipo, cuando es una foto subida (PF, 29/12/2026): su círculo, que se toca, y al lado qué hacer. */
+.pyq-insignia-foto { display: flex; align-items: center; gap: 12px; }
+.pyq-insignia-foto .pyq-foto { width: 64px; height: 64px; }
+.pyq-insignia-foto small { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--suave); line-height: 1.35; }
 /* «Cambiar el orden», en el 11 ideal (PF, 28/12/2026): cada jugador en un renglón, con su número en el orden en que los
    nombra, las flechas para correrlo y «Cambiar de puesto» para pasarlo a otro lugar. En el celular, los botones van abajo, a lo ancho. */
 .pyq-ordenar { flex: none; min-height: 44px; padding: 0 16px; }

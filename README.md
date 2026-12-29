@@ -418,6 +418,14 @@ rotación, así que si se acuesta el celular la página gira su contenido al rev
   nombre y sus fotos (la recortada y la subida entera, que cambian de lugar en una sola operación: `cambiarFotos`, en
   `js/rondas.js`); si ahí había otro, cambian entre ellos. Lo trae el motor (`MOTOR_IDEAL.ordena`): el pan y queso no lo
   tiene. Las ediciones y las rondas de antes no cambian. Lo prueba `pruebas/tmp/v28/orden.mjs`.
+  **La insignia del equipo puede ser una foto cualquiera** (PF, 29/12/2026: «en este caso no va ni una bandera ni un escudo,
+  sino la foto de alguien»; vale también para los dos equipos del pan y queso). En «El equipo» hay tres opciones: Bandera,
+  Escudo y **Foto**. Con Foto aparece un círculo que lleva a «La foto del equipo», la misma pantalla que la foto de un
+  jugador (se sube o se elige de la biblioteca del taller, y se acomoda), sin nombre ni placa. En la edición queda
+  `foto: true` en el equipo, y la imagen va con las fotos de la edición (`claveInsignia`: `<juego>:<edición>:equipo0:a`, y
+  `equipo1:b`), así viaja con ella. A la ronda va adentro, como las de los jugadores (`equipos[k]`: `tipo: 'foto'`, `img`
+  con la imagen), y llena el círculo como una bandera. «Traer lo que cambié en la edición» se la lleva a una ronda ya
+  guardada. Lo prueba `pruebas/tmp/v29/insignia.mjs`.
 - <a id="juego-quien-es-mas-grande"></a>**¿Quién es más grande?** (`#/parejas`, PF, 24/12/2026): parejas de escudos, todas a la vista desde el primer cuadro; en cada
   una el hincha dice cuál es más grande: el elegido crece y pasa adelante, el otro queda en gris («Iguales»: los dos en
   color). Es un formato aparte, con su motor completo. Pantallas en `js/parejas.js`: las ediciones; cada edición (hasta 16
@@ -741,6 +749,15 @@ Si alguien quiere que además suenen en el celular, en la tanda está «Video y 
 En la pestaña **Video** de cada ronda, además de ARMAR VIDEO, está «Con el video de la cámara» (PF, 22/12/2026): la gráfica
 ya puesta encima de lo que grabó la cámara, para ver cómo queda y sacar el video terminado sin pasar por CapCut. Vale para
 todos los juegos. Ruta: `#/rondas/<id>/camara`.
+
+**La vista previa, más fluida mientras suena** (PF, 29/12/2026: «¿hay manera de que se vea más fluido?»; en la grabación de
+su iPhone, con la gráfica del 11 ideal, la cámara cambiaba unas 17 veces por segundo y la gráfica unas 13). Casi todo el
+tiempo se iba en pintar la gráfica con todos sus puntos (en el celular, tres por cada uno que se ve). Ahora la pantalla
+mide cada vuelta (`medirVuelta`, en `js/camara-grafica.js`): si mientras suena tarda más de 26 ms de una a la otra, la
+gráfica (y la corrección de color, si está) se pinta con menos puntos, por escalones (`LIVIANA`: 1, 0,75, 0,55 y 0,4).
+Baja y no vuelve a subir hasta salir de la pantalla, para que no vaya y venga. En pausa se pinta siempre entera, y el
+video terminado no cambia: se arma aparte, cuadro por cuadro. Con la compu frenada 4 veces pasó de 15 a 30 vueltas por
+segundo. Lo prueba `pruebas/tmp/v29/fluido.mjs`.
 
 1. **Se elige el video** (`js/elegir-video.js`, igual en todas las pantallas que piden un video; PF, 23/12/2026: «hay que mejorarla,
    en todas las rondas, en todos los juegos»). En la compu, un marco parado (9:16) con la gráfica donde va a ir, al que se le
@@ -1705,7 +1722,8 @@ nada con gente de verdad.
   «retiradas», con su porqué). Algo nuevo que se guarda se anota ahí, en el mismo commit.
 - <a id="armado-los-respaldos-viejos-se-siguen-abriendo"></a>**Los respaldos viejos se siguen abriendo** (PF, 28/12/2026). En `pruebas/tmp/v28/` queda un respaldo de muestra de cada
   versión que se quiera cuidar (el primero, `respaldo-2026-12-28.json`: 22 rondas de 16 juegos, 2 sonidos, 13 fotos y 29
-  cosas guardadas, todo inventado y hecho con la app de verdad). `respaldo-viejo.mjs` lo abre en cada subida con
+  cosas guardadas, todo inventado y hecho con la app de verdad; el segundo, `respaldo-2026-12-29.json`, con la insignia de
+  un equipo en foto en el 11 ideal y en el pan y queso: 17 fotos). `respaldo-viejo.mjs` los abre en cada subida con
   «Reemplazar» y con «Sumar un respaldo», recorre la app y comprueba que entra todo idéntico y que nada se pierde después.
   Cuando cambie la forma de algo guardado, se suma una muestra nueva y la vieja queda: así se prueba que lo viejo se sigue
   leyendo. No cubre todavía todo: de las 67 claves, la muestra tiene 29 (las de las ediciones, el taller, los juegos del club

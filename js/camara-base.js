@@ -292,6 +292,10 @@ export function graficaEn(hojas) {
         c.drawImage(hojas.c, Math.round((ancho - w) / 2), Math.round(entre(s.lugar.y * alto - h / 2, 0, alto - h)));
     };
 }
+// Con cuántos puntos se pinta la vista previa mientras suena: 1 es entera. Baja de escalón si la pantalla no llega a
+// tiempo (medirVuelta, en js/camara-grafica.js). En pausa, siempre entera.
+export const LIVIANA = [1, 0.75, 0.55, 0.4];
+export const livianaAhora = () => (s?.video && !s.video.paused && !s.armando ? LIVIANA[s.liviana ?? 0] : 1);
 // { z, x, y } de la cámara en este momento.
 export const comoSeVe = () => (enElGancho() ? CO.encajar(CO.valorEn(s.gancho, s.t), s.sobra) : CO.escalaEn(s.tramos, s.t, s.sobra));
 // La cámara con su corrección de color: el cuadro que se está viendo, corregido, en un lienzo encima del video. Es la misma cuenta
@@ -305,7 +309,8 @@ export function pintarColor(como) {
     }
     s.faltaColor = v.readyState < 2 || v.seeking || !v.videoWidth;
     if (s.faltaColor) return; // está buscando: queda el cuadro de antes, y se dibuja apenas llegue
-    const k = Math.min(1, 1080 / Math.min(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+    // (Mientras suena, con menos puntos si la pantalla no llega a tiempo: ver medirVuelta, en js/camara-grafica.js.)
+    const k = Math.min(1, 1080 / Math.min(v.videoWidth, v.videoHeight)) * livianaAhora(), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
     let salio = false;
     try {
         s.corrector ??= correctorDeColor(c, enMac() && !s.camara?.video?.hdr);

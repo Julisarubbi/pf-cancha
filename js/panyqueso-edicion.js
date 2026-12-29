@@ -16,7 +16,7 @@ import { flecha } from './iconos.js';
 import { esc, sinTildes } from './comun.js';
 import { cartelPregunta } from './cartel.js';
 import { M, ponerGuardarFotoYa, pantalla } from './panyqueso-base.js';
-import { PARES, claveFoto, claveEntera, edicionDe, cambiarEdicion, fotosDe, lugaresDe, probadas, propiasDe, puestosDe, esSuplente, rotuloDe, jugadoresDe, cuenta, nombreEquipo, rondaDe, momentosIdeal, borrarEdicion, equipoDeRonda, ordenDe, ordenCambiado, moverEnElOrden, cambiarDePuesto } from './panyqueso-guardado.js';
+import { PARES, claveFoto, claveEntera, edicionDe, cambiarEdicion, fotosDe, lugaresDe, probadas, propiasDe, puestosDe, esSuplente, rotuloDe, jugadoresDe, cuenta, nombreEquipo, rondaDe, momentosIdeal, borrarEdicion, equipoDeRonda, ordenDe, ordenCambiado, moverEnElOrden, cambiarDePuesto, claveInsignia, esInsignia } from './panyqueso-guardado.js';
 
 // ---------- Una edición ----------
 let vistaEstado = 'duelo'; // la vista previa: 'presentacion', 'duelo' o 'final'
@@ -32,13 +32,18 @@ export function pantallaEdicion(app, ed0) {
         if (!ed) return (location.hash = `#/${M.id}`);
         const L = lugaresDe(ed);
         const P = puestosDe(ed);
-        const conEscudo = (e, k) => e.escudo !== undefined || tipoEnEdicion[k] === 'escudo';
+        // Qué lleva de insignia: una bandera, un escudo de la lista o una foto subida (PF, 29/12/2026).
+        const tipoDe = (e, k) => tipoEnEdicion[k] ?? (e.foto ? 'foto' : e.escudo !== undefined ? 'escudo' : 'bandera');
+        const chipTipo = (e, k, tipo, texto) => `<button class="chip${tipoDe(e, k) === tipo ? ' activo' : ''}" data-tipo="${k}:${tipo}" aria-pressed="${tipoDe(e, k) === tipo}">${texto}</button>`;
+        const fotoInsignia = (k) => fotos.get(claveInsignia(ed.id, k));
         const equipo = (e, k) => `<div class="pyq-equipo" style="--club:${e.color}">
   <label class="cat-campo"><span>Nombre</span><input type="text" data-equipo="${k}" data-campo="nombre" value="${esc(e.nombre)}" placeholder="${k ? 'FRANCIA' : M.dos ? 'ARGENTINA' : 'RIVER'}" maxlength="30"></label>
   <label class="cat-campo"><span>Año</span><input type="text" data-equipo="${k}" data-campo="anio" value="${esc(e.anio)}" placeholder="2022" maxlength="12" inputmode="text"></label>
-  <div class="cat-campo"><span>Bandera o escudo</span>
-    <div class="filtros"><button class="chip${conEscudo(e, k) ? '' : ' activo'}" data-tipo="${k}:bandera">Bandera</button><button class="chip${conEscudo(e, k) ? ' activo' : ''}" data-tipo="${k}:escudo">Escudo</button></div>
-    ${conEscudo(e, k)
+  <div class="cat-campo"><span>Bandera, escudo o foto</span>
+    <div class="filtros">${chipTipo(e, k, 'bandera', 'Bandera')}${chipTipo(e, k, 'escudo', 'Escudo')}${chipTipo(e, k, 'foto', 'Foto')}</div>
+    ${tipoDe(e, k) === 'foto'
+        ? `<div class="pyq-insignia-foto"><a class="pyq-foto" href="#/${M.id}/${ed.id}/foto/equipo${k}/${k ? 'b' : 'a'}" aria-label="La foto del equipo">${fotoInsignia(k) ? `<img src="${fotoInsignia(k)}" alt="">` : '<span>+ Foto</span>'}</a><small>${fotoInsignia(k) ? 'Tocá el círculo para cambiarla o acomodarla.' : 'Tocá el círculo para subir la foto que quieras, o elegirla de la biblioteca del taller.'}</small></div>`
+        : tipoDe(e, k) === 'escudo'
         ? `<select data-escudo="${k}" aria-label="Escudo"><option value="">Elegí el escudo</option>${opcionesEscudos(e.escudo)}</select>`
         : `<select data-bandera="${k}" aria-label="Bandera"><option value="">Elegí la bandera</option>${BANDERAS.map((b) => `<option${e.bandera === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`}
   </div>
@@ -228,8 +233,11 @@ export function pantallaEdicion(app, ed0) {
             const [k, tipo] = b.dataset.tipo.split(':');
             tipoEnEdicion[k] = tipo;
             cambiarEdicion(ed0.id, (ed) => {
-                if (tipo === 'bandera') delete ed.equipos[k].escudo;
-                else delete ed.equipos[k].bandera;
+                const e = ed.equipos[k];
+                if (tipo !== 'escudo') delete e.escudo;
+                if (tipo !== 'bandera') delete e.bandera;
+                if (tipo === 'foto') e.foto = true; // la foto está con las de la edición; hasta que se sube, queda el círculo de su color
+                else delete e.foto;
             });
             return pintar();
         }
@@ -397,6 +405,7 @@ function guardarAjustada(clave, { f, taller, entera, recortada }) {
     return Promise.all([circulo, otra?.catch(() => {})]); // sin lugar para la entera, queda el círculo
 }
 export function pantallaFoto(app, ed, k, lado) {
+    const deEquipo = esInsignia(k); // la foto de la insignia del equipo: sin nombre ni placa, sola en su círculo
     const cual = lado === 'a' ? 0 : 1;
     const e = ed.equipos[cual];
     const clave = claveFoto(ed.id, k, lado);
@@ -407,12 +416,12 @@ export function pantallaFoto(app, ed, k, lado) {
     app.innerHTML = `
 <section class="pagina formacion-pagina pyq-pagina-foto sumar-ancha">
   <div class="arriba"><a class="volver" href="${volver}">${flecha} ${esc(ed.nombre)}</a><p class="paso" style="margin:0">${M.rotulo}</p></div>
-  <h1 class="titulo">${esc(rotuloDe(ed, k))}</h1>
+  <h1 class="titulo">${deEquipo ? 'La foto del equipo' : esc(rotuloDe(ed, k))}</h1>
   <p class="bajada">${esc(nombreEquipo(e, cual))}${e.anio.trim() ? ` ${esc(e.anio.trim())}` : ''}</p>
   <div class="pyq-foto-arriba pyq-ajuste">
     <div class="foto-ajuste" id="pyq-ajuste"></div>
     <div class="pyq-foto-datos">
-      <label class="cat-campo"><span>Nombre en la placa</span><input type="text" id="pyq-foto-nombre" value="${esc(jugadoresDe(ed, k)[lado].nombre)}" maxlength="30"></label>
+      ${deEquipo ? '<p class="cat-bloque-nota">Va en el cartel de arriba y en el círculo chico de cada jugador, donde iría la bandera o el escudo.</p>' : `<label class="cat-campo"><span>Nombre en la placa</span><input type="text" id="pyq-foto-nombre" value="${esc(jugadoresDe(ed, k)[lado].nombre)}" maxlength="30"></label>`}
       <div class="pyq-foto-botones"><label class="boton gris pyq-subir"><span id="pyq-subir-texto">Subir foto</span><input type="file" accept="image/*" id="pyq-subir" hidden></label><button class="boton gris" data-sacar hidden>Sacar la foto</button></div>
       <p class="cat-bloque-nota" id="pyq-foto-estado" aria-live="polite"></p>
       <a class="boton" href="${volver}" id="pyq-foto-listo">Listo</a>
@@ -433,7 +442,7 @@ export function pantallaFoto(app, ed, k, lado) {
     };
     // El ajuste, sobre la ficha tal como sale en el video: con su aro, su insignia y la placa, que tapa la parte de abajo.
     const eq = equipoDeRonda(e, cual);
-    const p = esSuplente(k) ? null : fichasDe({ formacion: ed.formacion, conDT: true }).at(k === 'dt' ? -1 : k);
+    const p = deEquipo || esSuplente(k) ? null : fichasDe({ formacion: ed.formacion, conDT: true }).at(k === 'dt' ? -1 : k);
     const letra = p ? p.tam / p.r : 0.38;
     const nombre = () => document.getElementById('pyq-foto-nombre')?.value ?? '';
     let actual = null; // { f, taller?, entera?, recortada? }
@@ -449,14 +458,36 @@ export function pantallaFoto(app, ed, k, lado) {
     };
     ponerGuardarFotoYa(guardarYa);
     const ajuste = montarAjuste(document.getElementById('pyq-ajuste'), {
-        marco: { ancho: 3.1, alto: 2.5, x: 1.55, y: 1.2 },
-        dibujar: (c, x, y, r, foto) => PIEZAS.ficha(c, x, y, r, { nombre: nombre() }, eq, { tam: letra * r, py: y + r * 0.86, foto, dt: k === 'dt', sup: esSuplente(k), tope: r * 2.5 }),
+        marco: deEquipo ? { ancho: 2.5, alto: 2.5, x: 1.25, y: 1.25 } : { ancho: 3.1, alto: 2.5, x: 1.55, y: 1.2 },
+        // La del equipo, como sale en el cartel: en su círculo, con el borde blanco.
+        dibujar: deEquipo ? (c, x, y, r, foto) => {
+            c.save();
+            c.beginPath();
+            c.arc(x, y, r * 1.06, 0, Math.PI * 2);
+            c.fillStyle = '#FFFFFF';
+            c.fill();
+            c.beginPath();
+            c.arc(x, y, r, 0, Math.PI * 2);
+            c.clip();
+            if (foto) c.drawImage(foto, x - r, y - r, 2 * r, 2 * r);
+            else {
+                c.fillStyle = e.color;
+                c.fillRect(x - r, y - r, 2 * r, 2 * r);
+            }
+            c.restore();
+        } : (c, x, y, r, foto) => PIEZAS.ficha(c, x, y, r, { nombre: nombre() }, eq, { tam: letra * r, py: y + r * 0.86, foto, dt: k === 'dt', sup: esSuplente(k), tope: r * 2.5 }),
         alCambiar: () => {
             clearTimeout(espera);
             espera = setTimeout(guardarYa, 400);
         }
     });
     prepararPanYQueso({ equipos: [eq] }).then(ajuste.pintar);
+    // Si la insignia del equipo es una foto, el círculo chico de la ficha la muestra también acá.
+    if (e.foto && !deEquipo) fotosQueEmpiezan(claveInsignia(ed.id, cual)).then(([f]) => {
+        if (!f?.foto || !document.getElementById('pyq-ajuste')) return;
+        eq.img = f.foto;
+        return prepararPanYQueso({ equipos: [eq] }).then(ajuste.pintar);
+    }).catch(() => {});
     const mostrar = (x) => {
         if (!document.getElementById('pyq-ajuste')) return;
         actual = x;
