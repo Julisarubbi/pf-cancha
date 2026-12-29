@@ -65,7 +65,7 @@ export function pantallaCategorias(a, tipo, como = {}) {
             s.presentacion = s.presentacion.filter((n) => s.juego.indexOf(n) > 0);
         }
         return calcularTonosAuto();
-    }).then(() => s && pintarElegir());
+    }).then(() => s && !v && app.querySelector(':scope > .cat-pagina') && pintarElegir()); // si ya se fue a otra pantalla, no se pinta encima
 }
 
 // Una gráfica recién armada (js/armar-grafica.js) entra al juego: al medio, o al final de los rivales.

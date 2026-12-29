@@ -142,6 +142,10 @@ Más grande o más chico, Mejor o peor y la pirámide: 1, la gráfica principal 
 círculo o el jugador), con su botón «+ Subir su PNG» cuando va con gráficas; 2, los colores; 3, los rivales o los
 escalones. En los demás: 1, los escudos y la placa (o el video, en la grilla); 2, los que le preguntaste. Los botones
 van siempre en una línea.
+Lo que termina tarde (un nombre que se estaba sumando, un color que se estaba calculando) solo vuelve a pintar el paso 1
+si el paso 1 es lo que está en pantalla (`repintar`, en `js/categorias-paso1.js`): si ya se abrió el video o la cancha, se
+guarda y nada más. El 29/12/2026 la revisión de GitHub falló por eso (en una compu lenta, el paso 1 tapaba la pantalla
+del video). Lo prueba `pruebas/tmp/v29/carrera.mjs`.
 Arriba de los colores (pirámide y barra) está «Tomar los colores de», «Una bandera» o «Un club» (ver más abajo). En
 Mejor o peor y la pirámide, a cada PNG que se sube se le saca el aire transparente de alrededor (`achicarFoto`). Las gráficas se guardan hasta 1400 de lado
 (PF las exporta en 3375 × 3375): lo más grande que se dibuja una es la de la grilla agrandada, 700 de 1080, que en el

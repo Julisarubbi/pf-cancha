@@ -51,29 +51,36 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
         }
         if (fila[que] !== 'bien') falla = true;
     };
-    const elegir = async () => {
+    // `otraVez`: se vuelve al paso 1 con lo elegido ya guardado. No se escribe nada de nuevo (escribir un nombre mientras
+    // el anterior se está sumando era una carrera, y en GitHub a veces se perdía): solo se comprueba que sigue elegido.
+    const elegir = async (otraVez = false) => {
         await p.goto(BASE + F.hash);
         await p.waitForSelector('.cat-pagina');
+        await p.waitForSelector('#cat-archivo', { state: 'attached' }); // el paso 1, ya pintado
         // Cada formato tiene su dirección y no se puede pasar a otro desde el paso 1 (PF, 16/12/2026).
         if (await p.$('[data-estilo], [data-estilo-escala]')) throw new Error('el paso 1 deja pasar a otro formato');
         // La pirámide: los escalones se escriben juntos y quedan elegidos, en orden, antes que los demás.
-        if (F.escalones) {
+        if (F.escalones && !otraVez) {
             await p.fill('#cat-nombre-texto', F.escalones);
             await p.click('#cat-nombre button');
             const cuantos = F.escalones.split(',').length;
             await p.waitForFunction((n) => document.querySelectorAll('.cat-orden-item').length >= n, cuantos);
         }
-        if (F.nombres) {
+        if (F.nombres && !otraVez) {
             // En la pirámide, solo el jugador (lo escrito se suma elegido, y los escalones ya son los 3).
             for (const n of [...(F.escalones ? [] : ['Uno Prueba', 'Dos Prueba', 'Tres Prueba']), ...(F.circulo ? [F.circulo] : [])]) {
+                // Cuántos hay con ese nombre antes: en el segundo y el tercer paso ya están los del primero, y hay que esperar a
+                // que se sume uno más (si no, se seguía de largo con el nombre todavía sumándose).
+                const cuantos = (n) => [...document.querySelectorAll('[data-escudo] small, #cat-propio option')].filter((x) => (x.firstChild?.textContent ?? x.textContent) === n).length;
+                const antes = await p.evaluate(cuantos, n);
                 await p.fill('#cat-nombre-texto', n);
                 await p.click('#cat-nombre button');
                 // Aparece entre las tarjetas (o, si ya es el del círculo de «Mejor o peor», en su lista).
-                await p.waitForFunction((n) => [...document.querySelectorAll('[data-escudo] small, #cat-propio option')].some((x) => (x.firstChild?.textContent ?? x.textContent) === n), n);
+                await p.waitForFunction(([n, antes]) => [...document.querySelectorAll('[data-escudo] small, #cat-propio option')].filter((x) => (x.firstChild?.textContent ?? x.textContent) === n).length > antes, [n, antes]);
             }
         }
         // «Mejor o peor»: el del círculo se elige aparte (y sale de los rivales).
-        if (F.circulo) {
+        if (F.circulo && !otraVez) {
             const v = await p.$$eval('#cat-propio option', (xs, n) => xs.find((x) => x.textContent === n)?.value, F.circulo);
             await p.selectOption('#cat-propio', v);
             await p.waitForTimeout(400);
@@ -107,7 +114,9 @@ for (const F of FORMATOS.filter((f) => !process.env.FORMATO || f.nombre === proc
     });
     if (video) {
         await paso('pantalla del video', async () => {
-            await elegir();
+            await elegir(true);
+            const quedan = await p.$$eval('.cat-orden-item', (xs) => xs.length);
+            if (quedan < 3) throw new Error(`al volver al paso 1 quedaron ${quedan} elegidos`);
             await p.setInputFiles('#cat-archivo', video);
             await p.waitForSelector('video');
             // Que el video esté cargado de verdad (no un tiempo fijo: en una compu cargada no alcanzaba).

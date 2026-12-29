@@ -53,6 +53,7 @@ export const PRUEBAS = [
     // ----- Los respaldos viejos: el de muestra de cada versión guardada se sigue abriendo, entero -----
     { id: 'respaldo-viejo', zona: 'rondas', tanda: 'rondas-2', en: '/tmp/v28', corre: ['node', 'respaldo-viejo.mjs'], minutos: 12 },
     // ----- Los formatos de categorías -----
+    { id: 'carrera', zona: 'formatos', tanda: 'rondas-2', en: '/tmp/v29', corre: ['node', 'carrera.mjs'], minutos: 4 },
     { id: 'formatos', zona: 'formatos', tanda: 'rondas-2', en: 'NUEVA', corre: ['node', 'scripts/probar-formatos.mjs', '/tmp/vert.mp4'], con: { PLAYWRIGHT: PW, PFC_URL: `${U}/index.html` }, minutos: 20, bien: /Todos los formatos, bien/ },
     // ----- En vivo en la cancha (con el micrófono falso) -----
     { id: 'tanda3 celular', zona: 'vivo', tanda: 'rondas-2', en: '/tmp/v16', corre: ['node', 'tanda3.mjs', '844', '390'], minutos: 8 },

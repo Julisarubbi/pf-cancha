@@ -367,6 +367,10 @@ async function renombrar(clave, nombre) {
 function repintar(arriba = false) {
     const y = window.scrollY;
     guardar();
+    // Solo si el paso 1 es lo que está en pantalla. Lo que termina tarde (un nombre que se estaba sumando, un color que se
+    // estaba calculando) no lo pinta encima de la pantalla del video ni de la cancha: se guarda y nada más. (El 29/12/2026
+    // la revisión de GitHub falló por esto: en una compu lenta, el nombre terminaba de sumarse con el video ya abierto.)
+    if (!document.getElementById('cat-archivo')) return;
     pintarElegir();
     window.scrollTo(0, arriba ? 0 : y);
 }
