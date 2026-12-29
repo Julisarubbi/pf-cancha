@@ -104,6 +104,18 @@ a { color: inherit; }
 @media (min-width: 700px) and (max-width: 1023px) and (min-height: 600px) { .pagina { max-width: 720px; padding-left: 28px; padding-right: 28px; } }
 .arriba { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .marca { margin: 0; font-family: Anton, Impact, sans-serif; font-size: 18px; letter-spacing: 1px; }
+/* Deshacer y rehacer en las ediciones (js/pasos-edicion.js; PF, 29/12/2026): dos botones arriba a la derecha, en la barra,
+   que en la pantalla de una edición queda fija al bajar (con el fondo de la página, hasta el borde de arriba). */
+.arriba.con-pasos { position: sticky; top: env(safe-area-inset-top); z-index: 40; gap: 10px; }
+.arriba.con-pasos::before { content: ''; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-20px - env(safe-area-inset-top)); bottom: 0; background: var(--fondo); }
+.arriba.con-pasos > .paso { flex: 1; text-align: right; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arriba.con-pasos > .volver { flex: none; }
+/* En la compu, la vista previa que queda quieta al bajar arranca debajo de la barra. */
+.pagina:has(> .arriba.con-pasos) :is(.falta-vista-caja, .duelos-ve) { top: 56px; }
+.pasos-ed { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); }
+.pasos-ed button { width: 40px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--texto); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.pasos-ed button:disabled { opacity: 0.3; cursor: default; }
+.pasos-ed button:not(:disabled):active { background: var(--relieve); }
 .volver { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--suave); text-decoration: none; padding: 10px 0; }
 .paso { margin: 22px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--apagado); }
 .titulo { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: 1.05; }
@@ -846,7 +858,7 @@ a { color: inherit; }
 .ronda-cerca-arriba .ronda-ayuda { flex: 1; min-width: 0; min-height: 0; }
 .ronda-cerca-arriba .ronda-chico { flex: none; min-height: 34px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .ronda-cerca-arriba .ronda-chico:disabled { opacity: 0.35; cursor: default; }
-.ronda-lupa { flex: none; display: flex; gap: 4px; }
+.ronda-lupa, .ronda-vuelta { flex: none; display: flex; gap: 4px; }
 .ronda-lupa .ronda-chico { width: 38px; padding: 0; font-size: 18px; }
 .pres-empieza .ronda-chico { margin-left: auto; }
 .ronda-atajos { font-size: 12px; color: var(--apagado); display: none; }
@@ -926,6 +938,11 @@ a { color: inherit; }
   .ronda-tab small { font-size: 11px; line-height: 1; }
   .ronda-gana > span, .ronda-momento > span { width: 68px; }
   .ronda-momento kbd, .ronda-gana kbd, .ronda-led kbd { display: none; }
+  /* Si los botones de un momento no entran al lado de su tiempo (el de «+ Presentación»), bajan a su renglón, a la derecha:
+     antes apretaban el tiempo, que quedaba partido letra por letra («0,2 / s / la / cancha»). */
+  .ronda-momento { flex-wrap: wrap; }
+  .ronda-momento > b { flex: 1 1 110px; }
+  .ronda-momento > div { margin-left: auto; }
   .ronda-sonido.ronda-chico { padding: 0; width: 42px; height: 42px; font-size: 0; gap: 0; }
   .ronda-play { gap: 2px; }
   .ronda-resp-texto { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -934,7 +951,11 @@ a { color: inherit; }
   .ronda-cerca-arriba:has(.ronda-led) { flex-wrap: wrap; }
   .ronda-cerca-arriba .ronda-led { order: 9; flex: 1 0 100%; min-height: 44px; }
   .ronda-caja .ronda-led { width: calc(100% - 24px); box-sizing: border-box; }
-  #ronda-deshacer span { display: none; }
+  /* En el celular, la ayuda va en su renglón y abajo los botones, con su nombre: «Deshacer» y «Rehacer» a la izquierda,
+     la lupa a la derecha (PF, 29/12/2026: no los encontraba; antes era un ícono solo entre los otros). */
+  .ronda-cerca-arriba { flex-wrap: wrap; }
+  .ronda-cerca-arriba .ronda-ayuda { flex: 1 0 100%; }
+  .ronda-cerca-arriba .ronda-lupa { margin-left: auto; }
   .pres-empieza .ronda-etq { flex: none; width: auto; min-width: 0; }
 }
 @media (min-width: 960px) {
@@ -1521,6 +1542,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* El aviso de versión nueva: en la fila de arriba, en el lugar de la marca (así no tapa «← Juegos»). */
 .arriba.con-version { gap: 10px; }
 .arriba.con-version > :not(.volver):not(.version-nueva) { display: none; }
+/* Los botones de deshacer de una edición siguen a la vista con el aviso de versión nueva (va después de la regla de arriba, con
+   su mismo peso: con un :not más, esa regla le ganaba al ARMAR de la pantalla de cortes). */
+.arriba.con-pasos.con-version > .pasos-ed { display: inline-flex; }
+.arriba.con-pasos.con-version > .version-nueva span { display: none; } /* queda «Actualizar»: con los dos botones no entra todo */
 .arriba.con-version .volver { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .arriba.con-version .volver svg { vertical-align: -4px; margin-right: 6px; }
 .version-nueva { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 4px 0 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }

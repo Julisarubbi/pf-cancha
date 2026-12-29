@@ -32,6 +32,7 @@ import { htmlSinEdiciones } from './sin-ediciones.js';
 import { icono, flecha, seguir, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoFin, iconoAjustar, iconoSacar, iconoArriba, iconoAbajo } from './iconos.js';
 import { esc, sinTildes, nuevoId, HEX } from './comun.js';
 import { cartelAviso, cartelPregunta } from './cartel.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 
 const iconoOnda = icono('<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>', 22);
 
@@ -80,7 +81,7 @@ function ediciones() {
 }
 function guardarEdiciones(lista) {
     try {
-        localStorage.setItem(CLAVE, JSON.stringify(lista));
+        guardarEdicionesConPasos(CLAVE, lista); // guarda y anota el paso, para deshacer (js/pasos-edicion.js)
         return true;
     } catch {
         cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');

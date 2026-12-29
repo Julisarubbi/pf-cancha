@@ -9,6 +9,7 @@ import { flecha, seguir } from './iconos.js';
 import { esc, nuevoId } from './comun.js';
 import { cartelAviso } from './cartel.js';
 import { TITULO, srcDe, CRUZ, ROTULO, BAJADA, pantalla } from './censo-base.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 
 // ---------- Lo guardado ----------
 const CLAVE = 'pfc:censo:ediciones';
@@ -51,7 +52,7 @@ export function ediciones() {
 }
 export function guardarEdiciones(lista) {
     try {
-        localStorage.setItem(CLAVE, JSON.stringify(lista));
+        guardarEdicionesConPasos(CLAVE, lista); // guarda y anota el paso, para deshacer (js/pasos-edicion.js)
         return true;
     } catch {
         cartelAviso('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');

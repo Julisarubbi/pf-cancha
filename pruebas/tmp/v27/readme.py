@@ -22,7 +22,7 @@ sec = collections.OrderedDict()
 for k, i in enumerate(cab): sec[L[i][3:]] = L[i:(cab[k + 1] if k + 1 < len(cab) else len(L))]
 GRUPOS = [
  ('Para usarla', ['Juegos', 'Pista de efectos', 'Rondas guardadas y video limpio', 'Con el video de la cámara', 'Cargar video en todos los juegos', 'Formatos con fondo magenta o transparentes (Grande, Mediano, Chico)', 'Grilla de gráficas', 'Más grande o más chico', 'Taller de gráficas', 'En la compu']),
- ('Lo que la cuida', ['Batería', 'Sin señal', 'Reportar un problema', 'Papelera', 'Compartir y recibir', 'Respaldo']),
+ ('Lo que la cuida', ['Batería', 'Sin señal', 'Reportar un problema', 'Papelera', 'Deshacer y rehacer', 'Compartir y recibir', 'Respaldo']),
  ('Mantener los datos', ['Actualizar los planteles', 'Actualizar los tops', 'Actualizar las carreras y los escudos']),
  ('Para programar', ['Pruebas', 'Cómo está armado']),
 ]

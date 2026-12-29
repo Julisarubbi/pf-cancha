@@ -11,6 +11,7 @@ import { tonosDe, marcoDe } from './falta-video.js';
 import { esc, flecha, MOTOR_FALTA, M, ponerMotor, notaEn, entregar, CLAVE, pantalla } from './falta-base.js';
 import { ediciones, guardarEdicion, nuevoId, MOTORES, delJuego, edicionDe, motorDe, claveFoto, claveFoto2, claveFondoAcertoJugador, claveBanderaJugador, claveFondoJugador } from './falta-ediciones.js';
 import { htmlSinEdiciones } from './sin-ediciones.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 
 // ---------- Lista de ediciones ----------
 export function faltaEdiciones(app, juego = 'falta') {
@@ -146,7 +147,7 @@ async function guardarRecibida(ed, imagenes, reemplazar) {
         const todas = ediciones();
         const i = todas.findIndex((x) => x.id === ed.id);
         i >= 0 ? (todas[i] = ed) : todas.push(ed);
-        localStorage.setItem(CLAVE, JSON.stringify(todas));
+        guardarEdicionesConPasos(CLAVE, todas);
     } catch (err) {
         if (!reemplazar) for (const c of puestas) borrarFoto(c).catch(() => {});
         throw err;

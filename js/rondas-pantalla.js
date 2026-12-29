@@ -28,6 +28,7 @@ import { pintarSalida } from './rondas-video.js';
 import { iconoCuadro } from './iconos.js';
 
 const iconoDeshacer = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L4 8l4 4"/><path d="M4 8h10a6 6 0 0 1 0 12H8"/></svg>';
+const iconoRehacer = iconoDeshacer.replace('<svg ', '<svg style="transform:scaleX(-1)" ');
 const iconoInicio = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3" height="14" rx="1" fill="currentColor"/><path d="M20 5v14L9 12z" fill="currentColor"/></svg>';
 
 // «Se borró la ronda de Hincha 3 · Deshacer» (o «Se borraron 4 rondas»): las saca de la papelera.
@@ -133,7 +134,7 @@ function pintar(app) {
         <div class="ronda-cerca-arriba">
           <p class="ronda-ayuda" id="ronda-ayuda"></p>
           ${juego.carteles ? botonLed : ''}
-          <button class="ronda-chico" id="ronda-deshacer" title="Deshacer el último cambio (Cmd + Z)" disabled>${iconoDeshacer}<span>Deshacer</span></button>
+          <div class="ronda-vuelta"><button class="ronda-chico" id="ronda-deshacer" title="Deshacer el último cambio (Cmd + Z)" disabled>${iconoDeshacer}<span>Deshacer</span></button><button class="ronda-chico" id="ronda-rehacer" title="Rehacer lo que deshiciste (Cmd + Shift + Z)" disabled>${iconoRehacer}<span>Rehacer</span></button></div>
           <div class="ronda-lupa"><button class="ronda-chico" data-lupa="0.6" title="Alejar la onda (−)" aria-label="Alejar la onda">−</button><button class="ronda-chico" data-lupa="1.667" title="Acercar la onda (+)" aria-label="Acercar la onda">+</button></div>
         </div>
         <canvas class="ronda-zoom" id="ronda-zoom" aria-label="La onda de cerca: tocá donde dice el nombre"></canvas>

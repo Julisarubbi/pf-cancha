@@ -11,6 +11,7 @@ import { registrarEnPapelera, aLaPapelera } from './papelera.js';
 import { HEX } from './comun.js';
 import { cartelAviso } from './cartel.js';
 import { MOTOR_PYQ, M } from './panyqueso-base.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 
 // ---------- Los dos formatos de esta pantalla ----------
 // Un formato es un formato: el pan y queso (dos equipos, un duelo por puesto) y el 11 ideal (un equipo, un jugador por
@@ -98,7 +99,7 @@ export function ediciones(m = M) {
 }
 export function guardarEdiciones(lista, m = M) {
     try {
-        localStorage.setItem(claveDe(m), JSON.stringify(lista));
+        guardarEdicionesConPasos(claveDe(m), lista); // guarda y anota el paso, para deshacer (js/pasos-edicion.js)
         return true;
     } catch {
         cartelAviso('No se pudo guardar: el celular no tiene lugar. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');

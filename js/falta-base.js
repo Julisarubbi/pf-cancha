@@ -12,6 +12,7 @@ import { CLAVES_JUNTOS } from './juntos-video.js';
 import { prepararFalta, dibujarFalta, marcoDe, tonosDe, OPACIDAD_MAX, cajaFondo, OPACIDAD_MIN, pintarFondo } from './falta-video.js';
 import { flecha, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoOnda, iconoSi, iconoNo, iconoOjo, iconoSigue, iconoComentario } from './iconos.js';
 import { esc, notaEn } from './comun.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 export { flecha, iconoVolver, iconoCompartir, iconoOtro, iconoBajar, iconoOnda, iconoSi, iconoNo, iconoOjo, iconoSigue, iconoComentario, esc, notaEn };
 
 // Lo que una parte le pide a las de más arriba (a otra parte o a la pantalla). Cada archivo anota acá, al cargarse, las funciones suyas
@@ -28,7 +29,9 @@ export function leer(clave, porDefecto) {
 }
 export function guardar(clave, valor) {
     try {
-        localStorage.setItem(clave, JSON.stringify(valor));
+        // Las ediciones se guardan anotando el paso, para deshacer (js/pasos-edicion.js).
+        if (clave === CLAVE) guardarEdicionesConPasos(clave, valor);
+        else localStorage.setItem(clave, JSON.stringify(valor));
     } catch {
         /* sin lugar para guardar: no pasa nada */
     }

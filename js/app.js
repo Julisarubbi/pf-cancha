@@ -49,6 +49,7 @@ import { abrirCargarVideo } from './cargar-video.js';
 import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
+import { enchufarPasosDeEdicion } from './pasos-edicion.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -672,6 +673,7 @@ function ir() {
     }
     return jugadores(partes[1]);
 }
+enchufarPasosDeEdicion(app); // deshacer y rehacer en las ediciones (js/pasos-edicion.js); antes que `ir`, a propósito
 addEventListener('hashchange', ir);
 ir();
 

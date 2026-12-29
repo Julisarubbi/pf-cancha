@@ -168,8 +168,9 @@ export function anotar() {
     pintarPasos();
 }
 export function pintarPasos() {
-    const b = document.getElementById('ronda-deshacer');
+    const b = document.getElementById('ronda-deshacer'), otro = document.getElementById('ronda-rehacer');
     if (b) b.disabled = !m?.pasos.length;
+    if (otro) otro.disabled = !m?.pasosAdelante?.length;
 }
 // La onda de cerca va del toque 3 segundos para atrás hasta 0,8 después (más, si la marca quedó afuera).
 // La onda de cerca: alrededor de la marca elegida (y de cuándo aparece su escudo, en los juegos que lo usan). Queda

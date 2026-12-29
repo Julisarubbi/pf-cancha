@@ -32,6 +32,7 @@ export const PRUEBAS = [
     // (estilo no va con WebKit: guarda fotos en la base del navegador, y el WebKit de las pruebas, que abre siempre en privado, no deja)
     { id: 'estilo', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v23', corre: ['node', 'estilo.mjs'], minutos: 12 },
     { id: 'prestamos', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v21', corre: ['node', 'prestamos.mjs'], minutos: 6, webkit: true },
+    { id: 'pasos', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v30', corre: ['node', 'pasos.mjs'], minutos: 12 },
     { id: 'insignia', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v29', corre: ['node', 'insignia.mjs'], minutos: 8 },
     { id: 'orden', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v28', corre: ['node', 'orden.mjs'], minutos: 10 },
     { id: 'tanda2', zona: 'ediciones', tanda: 'inicio', en: '/tmp/v16', corre: ['node', 'tanda2.mjs', '393', '759'], minutos: 8 },
@@ -85,6 +86,7 @@ export const ZONAS = [
     [/^js\/(rondas|juegos-ronda)[\w-]*\.js$/, ['rondas', 'vivo', 'cortes']],
     [/^js\/(app|reporte)\.js$/, ['red', 'inicio', 'rondas']],
     [/^js\/(respaldo|sumar-respaldo)\.js$/, ['rondas', 'inicio']],
+    [/^js\/pasos-edicion\.js$/, ['ediciones', 'pantallas']],
     [/^css\//, ['inicio', 'ediciones', 'pantallas']],
     [/^scripts\/(preparar-imagenes\.py|revisar\.mjs|abre\.mjs|guardado\.json)$/, ['red']],
     [/^(js\/|index\.html|manifest|scripts\/)/, 'todo'],

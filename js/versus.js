@@ -21,6 +21,7 @@ import { htmlSinEdiciones } from './sin-ediciones.js';
 import { flecha, seguir } from './iconos.js';
 import { esc, sinTildes } from './comun.js';
 import { cartelAviso, cartelPregunta } from './cartel.js';
+import { guardarEdicionesConPasos } from './pasos-edicion.js';
 
 const TITULO = 'Versus';
 const ROTULO = 'VERSUS';
@@ -64,7 +65,7 @@ function ediciones() {
 }
 function guardarEdiciones(lista) {
     try {
-        localStorage.setItem(CLAVE, JSON.stringify(lista));
+        guardarEdicionesConPasos(CLAVE, lista); // guarda y anota el paso, para deshacer (js/pasos-edicion.js)
         return true;
     } catch {
         cartelAviso('No se pudo guardar: no queda lugar en este equipo. Liberá espacio (por ejemplo, borrando rondas que ya tienen video) y probá de nuevo.');

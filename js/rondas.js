@@ -204,11 +204,20 @@ export async function leerRonda(id) {
 }
 export const leerAudio = (id) => hacer([AUDIOS], 'readonly', (tx) => tx.objectStore(AUDIOS).get(id));
 
+// Se lee y se guarda en una sola operación: dos cambios seguidos a la misma ronda no se pisan. (Antes eran dos, y el
+// segundo cambio podía guardar la ronda como la había leído, sin el primero: el 29/12/2026 apareció en una prueba, con un
+// cambio hecho justo cuando la lista le anotaba el peso a la ronda.)
 export async function cambiarRonda(id, cambios) {
-    const r = await leerRonda(id);
-    if (!r) return null;
-    const nueva = { ...r, ...cambios };
-    await hacer([RONDAS], 'readwrite', (tx) => tx.objectStore(RONDAS).put(nueva));
+    await ponerPendiente();
+    let nueva = null;
+    await hacer([RONDAS], 'readwrite', (tx) => {
+        const almacen = tx.objectStore(RONDAS);
+        almacen.get(id).onsuccess = (e) => {
+            if (!e.target.result) return;
+            nueva = { ...e.target.result, ...cambios };
+            almacen.put(nueva);
+        };
+    });
     return nueva;
 }
 
@@ -277,7 +286,17 @@ export async function fotosDe(claves) {
     }
     return fotos;
 }
+// Avisa que cambió una foto guardada: el deshacer de las ediciones (js/pasos-edicion.js) empieza de nuevo, porque los
+// pasos de antes apuntaban a las fotos de antes (las fotos no vuelven al deshacer).
+const avisarFoto = () => {
+    try {
+        globalThis.dispatchEvent?.(new Event('pfc-foto-cambiada'));
+    } catch {
+        /* sin ventana (una prueba suelta): no hay a quién avisar */
+    }
+};
 export function guardarFoto(clave, foto, extra = {}) {
+    avisarFoto();
     let imagen = foto;
     try {
         imagen = imagenDe(foto);
@@ -345,7 +364,7 @@ export async function pasarFotosViejas() {
     }
     return pasadas;
 }
-export const borrarFoto = (clave) => hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave));
+export const borrarFoto = (clave) => (avisarFoto(), hacer([FOTOS], 'readwrite', (tx) => tx.objectStore(FOTOS).delete(clave)));
 // Una foto como imagen (Blob), sin pasarla a texto: el taller de gráficas guarda las fotos originales, que son grandes, y
 // las dibuja directo (js/taller.js). Si no está, null.
 export async function fotoComoImagen(clave) {
@@ -355,6 +374,7 @@ export async function fotoComoImagen(clave) {
 // Cambia dos fotos de lugar, tal como están, en una sola operación: la de `una` queda en `otra` y al revés. Si una de las
 // dos no está, la otra pasa sola. Para pasar a un jugador a otro puesto con su foto (PF, 28/12/2026).
 export function cambiarFotos(una, otra) {
+    avisarFoto();
     return hacer([FOTOS], 'readwrite', (tx) => {
         const almacen = tx.objectStore(FOTOS);
         almacen.get(una).onsuccess = (e) => {

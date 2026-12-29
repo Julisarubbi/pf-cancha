@@ -23,6 +23,7 @@ export async function tocar(e) {
     const tab = e.target.closest('[data-tab]')?.dataset.tab;
     if (tab) return abrirTab(tab);
     if (e.target.closest('#ronda-deshacer')) return deshacer();
+    if (e.target.closest('#ronda-rehacer')) return deshacer(true);
     const lupa = e.target.closest('[data-lupa]')?.dataset.lupa;
     if (lupa) return acercarOnda(Number(lupa));
     const accion = e.target.closest('[data-accion]')?.dataset.accion;

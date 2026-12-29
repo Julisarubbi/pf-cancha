@@ -29,6 +29,7 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 - [Sin señal](#sec-sin-senal)
 - [Reportar un problema](#sec-reportar-un-problema)
 - [Papelera](#sec-papelera)
+- [Deshacer y rehacer](#sec-deshacer-y-rehacer)
 - [Compartir y recibir](#sec-compartir-y-recibir)
 - [Respaldo](#sec-respaldo)
 
@@ -708,7 +709,8 @@ adelante y el botón verde (o Espacio), que pasa desde el cursor y pausa ahí mi
 un cuadro (con Mayús, 10), M pone la respuesta en el cursor, A cuándo aparece, ↑ y ↓ cambian de respuesta (marcando,
 Espacio es AHORA). Cmd + Z (o «Deshacer») vuelve atrás hasta 60 cambios, y con Mayús los rehace: marcas, quién ganó,
 presentación, flecha y ajustes, mientras la ronda está abierta; «Volver a marcar todas» es un solo paso, y al cambiar
-una foto se empieza de nuevo. Al elegir una respuesta, el cursor queda 1,5 s antes de su marca, o apenas entró lo suyo, para que
+una foto se empieza de nuevo. Los dos botones, «Deshacer» y «Rehacer», van con su nombre arriba de la onda de cerca (PF,
+29/12/2026: en el celular «Deshacer» era un ícono solo entre los demás y «Rehacer» no tenía botón, y no los encontraba). Al elegir una respuesta, el cursor queda 1,5 s antes de su marca, o apenas entró lo suyo, para que
 en el tablero se vea esa y no la anterior. Con el dedo, un toque mueve el cursor.
 
 Los pasos van en pestañas (PF, 22/12/2026), iguales en todos los juegos; cada uno muestra solo las que usa:
@@ -1400,6 +1402,37 @@ llegó o se subió otra con el mismo nombre (quedarían dos iguales): primero ha
 El aviso «Deshacer» (`avisarBorrado`) se va al cambiar de pantalla; lo borrado sigue en la papelera. También aparece,
 sin papelera, al sacar la foto de una ronda y al tocar «Volver a los números de la lista» o «Volver a la elección
 automática» en el Top.
+
+<a id="sec-deshacer-y-rehacer"></a>
+
+## Deshacer y rehacer
+
+PF, 29/12/2026: «cuando uno edita, ya sea en la ronda como en la edición, debería estar la opción de volver para atrás, de
+deshacer, y de rehacer… capaz que sin querer muevo cuándo aparece un jugador, y para volver tengo que arrastrarlo todo».
+
+- **En la ronda** ya estaba (`js/rondas-deshacer.js`, hasta 60 pasos, Cmd + Z): ahora los dos botones están a la vista, con
+  su nombre (ver «Rondas guardadas y video limpio»).
+- **En la pantalla de cortes**, los dos botones redondos de la barra (`js/camara-cambiar.js`).
+- **En las ediciones** (`js/pasos-edicion.js`), en los doce juegos que las tienen: ¿Qué equipo falta?, ¿Quién es?, Adivinar
+  la transferencia, ¿Dónde jugaron juntos?, el pan y queso, el 11 ideal, el censo, Versus, Mano a mano, ¿Quién es más
+  grande?, 5, 4, 3, 2, 1 y Calificá del 1 al 10. Dos botones arriba a la derecha, en la barra de la pantalla, que en la
+  edición queda fija al bajar (así están siempre a mano); en la compu, también Cmd + Z y Cmd + Mayús + Z, fuera de un campo
+  de texto. Cómo anda: cada juego guarda sus ediciones con `guardarEdicionesConPasos(clave, lista)`, que antes de guardar
+  se queda con cómo estaba la edición que cambia. Al deshacer, vuelve esa edición entera, la pantalla se pinta de nuevo como
+  al entrar y queda donde estaba. Las reglas:
+  - Cuenta lo que se cambia desde la pantalla de la edición (`#/<juego>/<id>`). Si la edición cambia desde otra pantalla
+    (jugando, cargando un video, en la foto de un jugador), sus pasos se olvidan: deshacer no se lleva puesto ese trabajo.
+  - Lo que se escribe seguido (un nombre, letra por letra; algo que se arrastra) es un solo paso: dos cambios a menos de
+    0,9 s son el mismo.
+  - Lo que la pantalla acomoda sola al abrirse, antes de que se toque nada, no es un paso.
+  - Las fotos no vuelven (están aparte, en la base del celular). Cuando cambia una foto (js/rondas.js avisa con
+    `pfc-foto-cambiada`), los pasos de la edición abierta se olvidan y se empieza de nuevo, como en la ronda.
+  - Hasta 60 pasos por edición, mientras la app está abierta: no se guardan en el celular. Una edición borrada vuelve
+    desde la papelera, no desde acá.
+  Un juego nuevo con ediciones guarda con `guardarEdicionesConPasos` y se anota en `TIPOS`, en ese archivo.
+- Lo prueba `pruebas/tmp/v30/pasos.mjs`, en el celular y en la compu.
+- De paso: `cambiarRonda` (`js/rondas.js`) lee y guarda en una sola operación. Antes eran dos, y de dos cambios hechos a
+  la vez a la misma ronda se podía perder uno.
 
 <a id="sec-compartir-y-recibir"></a>
 
