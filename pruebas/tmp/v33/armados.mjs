@@ -48,6 +48,8 @@ const HUELLA = "async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-
 const delHecho = (p) => p.evaluate(`(async () => { const s = (await import('/js/camara-base.js')).s; return (${HUELLA})(s.hecho.archivo); })()`);
 const delGuardado = (p, id) => p.evaluate(`(async () => { const a = await (await import('/js/armados.js')).archivoDeArmado(${JSON.stringify(id)}); return a ? { nombre: a.name, tipo: a.type, bytes: a.size, md5: await (${HUELLA})(a) } : null; })()`);
 const bajada = async (p, tocar) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), tocar()]); return { nombre: d.suggestedFilename(), md5: md5(readFileSync(await d.path())) }; };
+// Espera a que algo pase, preguntando de a ratos (p.waitForFunction no espera lo que devuelve una función async: sigue enseguida).
+const hasta = async (f, ms = 10000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await f().catch(() => false)) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
 const ancho = (p) => p.evaluate(() => ({ pagina: document.documentElement.scrollWidth, ventana: innerWidth }));
 
 // ---------- En la compu ----------
@@ -64,7 +66,7 @@ const ancho = (p) => p.evaluate(() => ({ pagina: document.documentElement.scroll
     ok('1. con el video armado en pantalla, la caja «Ya armaste este video» no se muestra (ya está el terminado)', await p.locator('#cam-ya-armado').isHidden());
     // 2.
     const b1 = await bajada(p, () => p.locator('[data-cam="bajar"]').click());
-    await p.waitForFunction(async () => (await (await import('/js/armados.js')).listaDeArmados())[0]?.bajado > 0, null, { timeout: 10000 }).catch(() => {});
+    await hasta(async () => (await lista(p))[0]?.bajado > 0);
     ok('2. BAJAR EL VIDEO baja ese archivo y lo deja anotado como bajado', b1.md5 === h && (await lista(p))[0].bajado > 0, [b1, await lista(p)]);
     // 5. Cambiarle solo el sonido: el guardado pasa a ser el nuevo. (La cámara como se grabó y sin efectos: se puede en cualquier navegador.)
     await p.evaluate(async () => { const B = await import('/js/camara-base.js'); B.s.vol.efectos = 0; await B.pantalla.soloElSonido(); });
@@ -132,7 +134,7 @@ const ancho = (p) => p.evaluate(() => ({ pagina: document.documentElement.scroll
     ok('9. el terminado ofrece solo ENVIAR EL VIDEO', (await p.locator('[data-cam="enviar"]').count()) === 1 && (await p.locator('[data-cam="bajar"]').count()) === 0);
     // 5. Armar de nuevo pisa el anterior.
     await p.evaluate(() => document.querySelector('[data-cam="enviar"]').click());
-    await p.waitForFunction(async () => (await (await import('/js/armados.js')).listaDeArmados())[0]?.bajado > 0, null, { timeout: 10000 }).catch(() => {});
+    await hasta(async () => (await lista(p))[0]?.bajado > 0);
     ok('9. ENVIAR abre el menú de compartir con el video, y queda anotado como bajado', (await p.evaluate(() => window.__enviados.length)) === 1 && (await lista(p))[0].bajado > 0, await lista(p));
     await p.evaluate(() => document.querySelector('[data-cam="cambiar"]').click()); await p.waitForTimeout(700); await p.evaluate(async () => { (await import('/js/camara-base.js')).s.calidad = '1080'; });
     await p.evaluate(async () => { const B = await import('/js/camara-base.js'); B.pantalla.pintarPanel(); });

@@ -99,7 +99,7 @@ export async function elegir(archivo) {
     const antes = s.ronda.camara;
     let sigue = antes && antes.peso === archivo.size;
     Object.assign(s, {
-        archivo, url: URL.createObjectURL(archivo), camara: null, dura: 0, error: '', hecho: null, urlHecho: null, armando: false,
+        archivo, url: URL.createObjectURL(archivo), camara: null, abierta: false, dura: 0, error: '', hecho: null, urlHecho: null, armando: false,
         lugar: lugarGuardado(), corre: sigue ? antes.corre : 0, tramos: null, gancho: null, enGancho: false, encuadres: { ...CO.ENCUADRES, ...(antes?.encuadres ?? {}) }, pasos: [], futuros: [], onda: null, ventana: 8, cual: 0, cuadros: null,
         vol: volumenGuardado(antes), color: colorGuardado(antes), como: sigue ? 'guardado' : 'buscando', calidad: null, ...logoGuardado(antes), ...textoGuardado(antes), ...publicarGuardado(antes)
     });
@@ -146,6 +146,7 @@ export async function elegir(archivo) {
         s.camara = null; // va con el <video>
     }
     if (s !== yo || s.archivo !== archivo) return;
+    s.abierta = true; // ya se sabe cómo se lee la cámara (la fila de armados espera esto: js/fila-armados.js)
     if (s.camara?.video) s.cuadros = Float64Array.from(s.camara.video.tabla.t).sort();
     // Una ronda de la cancha que nunca se cortó: recién acá se sabe a cuántos cuadros va el video (js/cuadros.js).
     if (s.juego.cuadros && s.camara?.video && !s.ronda.cuadros && s.ronda.origen !== 'video' && !antes) s.ronda.cuadros = cuadrosDe(s.camara.video.cps);

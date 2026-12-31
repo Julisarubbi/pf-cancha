@@ -41,6 +41,7 @@ function ponerOscura(yo) {
 <p class="cam-oscura-por" id="cam-por">0 %</p>
 <div class="ronda-avance"><i id="cam-avance" style="width:0%"></i></div>
 <p class="ronda-tiempo" id="cam-tiempo"></p>
+<p class="cam-oscura-freno" id="cam-oscura-freno" role="status" hidden>${conDedo() ? 'El celular' : 'La compu'} va más lento que al empezar${conDedo() ? ' (puede estar caliente)' : ''}: sigue armando, pero va a tardar más.</p>
 <p class="cam-oscura-nota">${conDedo() ? 'La pantalla queda oscura para gastar menos batería. Si salís de la app, el armado se frena y sigue cuando vuelvas.' : 'Podés usar otras ventanas o minimizar esta: el armado sigue.'}</p>
 <div class="cam-oscura-botones"><button class="cam-oscura-boton" data-oscura="pausar">Pausar</button><button class="cam-oscura-boton" data-oscura="cancelar">Cancelar</button></div>
 <div class="cam-oscura-avisos"><button class="cam-oscura-texto" data-oscura="sonido"></button>${hayNotificaciones() ? '<button class="cam-oscura-texto" data-oscura="noti"></button>' : ''}<p class="cam-oscura-nota" id="cam-oscura-aviso" role="status"></p></div>
@@ -66,7 +67,12 @@ function ponerOscura(yo) {
             return pintarOscura(yo);
         }
         // Cancelar tira lo armado: se pregunta antes (PF, 31/12/2026: que no se pierda por tocar sin querer). Mientras, sigue armando.
-        if (que === 'cancelar' && (await cartelPregunta('¿Cancelar el armado? Se pierde lo que lleva armado: después hay que armarlo de nuevo.', { si: 'Cancelar el armado', no: 'Seguir armando', peligro: true }))) yo.cancelar = true;
+        if (que !== 'cancelar') return;
+        if (yo.enFila) {
+            if (!(await cartelPregunta('¿Cancelar la fila? Se pierde lo que lleva armado de este video. Los que ya se armaron quedan guardados, y los que faltan siguen en la fila.', { si: 'Cancelar la fila', no: 'Seguir armando', peligro: true }))) return;
+            yo.enFila.cancelar?.();
+            yo.cancelar = true;
+        } else if (await cartelPregunta('¿Cancelar el armado? Se pierde lo que lleva armado: después hay que armarlo de nuevo.', { si: 'Cancelar el armado', no: 'Seguir armando', peligro: true })) yo.cancelar = true;
     };
     (yo.app?.querySelector('.cam-pagina') ?? document.body).append(o);
     pintarOscura(yo);
@@ -76,24 +82,45 @@ function pintarOscura(yo) {
     if (!o) return;
     const [por, cuanto = ''] = textoFalta(yo).split(' · ');
     o.classList.toggle('en-pausa', Boolean(yo.pausado));
-    o.querySelector('#cam-oscura-titulo').textContent = yo.pausado ? 'En pausa' : yo.deQue === 'prueba' ? 'Armando la prueba' : 'Armando el video';
+    o.querySelector('#cam-oscura-titulo').textContent = yo.pausado ? 'En pausa' : yo.deQue === 'prueba' ? 'Armando la prueba' : yo.enFila ? `Armando el video ${yo.enFila.n} de ${yo.enFila.de}` : 'Armando el video';
     o.querySelector('#cam-por').textContent = por;
     o.querySelector('#cam-avance').style.width = `${Math.round((yo.avance ?? 0) * 100)}%`;
     o.querySelector('#cam-tiempo').textContent = yo.pausado ? (conDedo() ? 'Podés bloquear el celular o usar otra app. Al volver, tocá «Seguir».' : 'Tocá «Seguir» para continuar.') : cuanto;
     o.querySelector('[data-oscura="pausar"]').textContent = yo.pausado ? 'Seguir' : 'Pausar';
+    o.querySelector('#cam-oscura-freno').hidden = !yo.frenado || Boolean(yo.pausado);
     const aviso = comoAvisa(), noti = o.querySelector('[data-oscura="noti"]');
     o.querySelector('[data-oscura="sonido"]').textContent = `Sonido al terminar: ${aviso.sonido ? 'sí' : 'no'}`;
     if (noti) noti.textContent = `Notificación al terminar: ${aviso.noti ? 'sí' : 'no'}`;
     avisoAlAvanzar(por);
 }
+// ¿Se frenó el aparato? (PF, 31/12/2026: «cuando el iPhone se calienta, baja la velocidad solo… la app no puede leer la
+// temperatura, pero sí notar que va más lento que al empezar y avisarte».) Se mira lo que tarda cada cuadro sin contar la
+// gráfica (que depende de cuánto se mueve) ni las pausas: leer la cámara, dibujarla, armar el cuadro y esperar al compresor.
+// Una marca cada 60 cuadros; el ritmo del comienzo es el de los cuadros 60 a 240 (el arranque no cuenta), y se compara con el
+// de los últimos 180. Si tarda más de una vez y media (y más de 4 ms por cuadro), se avisa en la pantalla oscura mientras dure,
+// y queda anotado cuánto llegó a frenarse.
+const FRENO = 1.6;
+const veces = (x) => x.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function mirarRitmo(yo, e) {
+    if (!e?.cuadros) return;
+    const R = (yo.ritmo ??= { marcas: [], base: 0, peor: 0 }), ms = e.leer + e.camara + e.cuadro + e.espera;
+    if (R.marcas.length && e.cuadros - R.marcas.at(-1).n < 60) return;
+    R.marcas.push({ n: e.cuadros, ms });
+    if (R.marcas.length < 8) return;
+    const tramo = (a, b) => (b.ms - a.ms) / Math.max(1, b.n - a.n);
+    R.base ||= tramo(R.marcas[1], R.marcas[4]);
+    const ahora = tramo(R.marcas.at(-4), R.marcas.at(-1)), veces = R.base > 0 ? ahora / R.base : 0;
+    yo.frenado = veces > FRENO && ahora - R.base > 4 ? veces : 0;
+    R.peor = Math.max(R.peor, yo.frenado);
+}
 // Lo que queda anotado de cada armado, para «Reportar un problema»: cuánto tardó y en qué se fue el tiempo.
-function anotarElArmado(r, dura, hecho, cuenta, rotulo = '') {
+function anotarElArmado(r, dura, hecho, cuenta, rotulo = '', freno = 0) {
     const e = hecho.etapas ?? {}, seg = (ms) => `${Math.round((ms ?? 0) / 100) / 10} s`, total = (e.total ?? 0) - (e.pausa ?? 0);
     anotarArmado([
         `${rotulo}${r.juego} · ${e.ancho} × ${e.alto} a ${e.cps} · video de ${minutos(dura)} · tardó ${tiempoDe(total)} (${(total / 1000 / Math.max(0.1, dura)).toFixed(2)} veces lo que dura)`,
         `${hecho.forma} · ${e.cuadros ?? '?'} cuadros · gráfica: ${cuenta?.quietos ?? '?'} quietos, ${cuenta?.dibujados ?? '?'} dibujados${cuenta?.dudosos ? `, ${cuenta.dudosos} sin mirar` : ''}`,
         `leer ${seg(e.leer)}, cámara ${seg(e.camara)}, gráfica ${seg(e.grafica)}, cuadro ${seg(e.cuadro)}, espera ${seg(e.espera)}, sonido ${seg(e.sonido)}`,
-        `${e.retomadas ? `retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})` : 'sin interrupciones'}${e.pausa ? ` · en pausa ${seg(e.pausa)}` : ''} · ${(hecho.archivo.size / 1e6).toFixed(1)} MB`
+        `${e.retomadas ? `retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})` : 'sin interrupciones'}${e.pausa ? ` · en pausa ${seg(e.pausa)}` : ''}${freno ? ` · se frenó: llegó a tardar ${veces(freno)} veces lo del comienzo por cuadro` : ''} · ${(hecho.archivo.size / 1e6).toFixed(1)} MB`
     ].join(' · '));
 }
 // ---------- La revisión antes de armar ----------
@@ -143,12 +170,14 @@ async function seguirConAvisos(yo) {
 
 // El terminado queda guardado en el aparato hasta que se baja (js/armados.js; PF, 31/12/2026): si se sale sin bajarlo, no hay
 // que armarlo de nuevo. Si no entra, se dice. Armar de nuevo (o cambiarle el sonido) pisa el anterior.
+// Devuelve cómo quedó: 'si', 'lugar' (no entra) o 'no'.
 async function guardarEnLaApp(yo, hecho) {
     const r = yo.ronda, como = await guardarArmado(yo.id, hecho.archivo, { texto: hecho.texto, titulo: tituloDe(r), hincha: r.nombre || '' });
     hecho.enLaApp = como || 'si';
-    if (s !== yo) return;
+    if (s !== yo) return hecho.enLaApp;
     await traerArmado().catch(() => {});
     if (s === yo && s.hecho === hecho) pantalla.pintarEnLaApp();
+    return hecho.enLaApp;
 }
 // Un pedazo del terminado, de `desde` a `hasta` (en segundos del terminado): las partes de la cámara que lo arman, cada una
 // con `de`, de cuál de las partes de siempre viene.
@@ -164,12 +193,19 @@ function recorte(partes, desde, hasta) {
 }
 // Arma el video. Con `prueba` ({ desde, hasta, calidad }, en segundos del terminado) arma solo ese pedazo, para mirarlo o para
 // medir cuánto tarda este aparato: no pasa por la revisión, no queda como el video de la ronda ni guardado, y no avisa al
-// terminar. Devuelve { segundos (lo que tardó, sin las pausas), dura, archivo, ancho, alto }, o null si no se armó.
-async function armar({ otroCamino = false, prueba = null } = {}) {
+// terminar. Con `fila` ({ n, de, calidad, cancelar }), es uno de la fila de armados (js/fila-armados.js): la revisión no
+// pregunta (lo que diría va en `avisos`) y el aviso lo da la fila, al final. Devuelve { segundos (lo que tardó, sin las
+// pausas), dura, archivo, ancho, alto, avisos, guardado (una promesa: cómo quedó guardado) }, o null si no se armó.
+async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
     if (s.armando || s.revisando) return null;
-    const yo = s, { ronda: r, juego } = s, calidad = prueba?.calidad ?? s.calidad;
+    const yo = s, { ronda: r, juego } = s, calidad = prueba?.calidad ?? fila?.calidad ?? s.calidad;
     s.video.pause();
-    if (!prueba) {
+    let avisos = [];
+    if (fila) {
+        avisos = await avisosAntesDeArmar().catch(() => []);
+        if (s !== yo) return null;
+        if (s.hecho) volverAAjustar();
+    } else if (!prueba) {
         avisoAlEmpezar(); // en este mismo toque: el sonido de que terminó (js/aviso-armado.js)
         // La revisión antes de armar: si hay algo para mirar, pregunta; con «Revisar», no arma.
         s.revisando = true;
@@ -179,7 +215,7 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
         if (s.hecho) volverAAjustar();
     }
     let salio = 'mal', medida = null;
-    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
+    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', enFila: fila, ritmo: null, frenado: 0, cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
     // Si el celular cierra la página en el medio (en el iPhone, cuando el 4K no entra en la memoria), no hay error que atajar: queda
     // anotado que se estaba armando, y al volver a entrar se avisa y se ofrece el 1080.
     guardarClave(CLAVE_ARMANDO, { id: s.id, calidad, hora: Date.now() });
@@ -187,7 +223,7 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
     pantalla.pintarPanel();
     ponerOscura(yo);
     // Irse de la pantalla (o cerrar la pestaña) en pleno armado tira lo hecho: se pregunta antes (js/guardia.js).
-    const soltar = cuidarSalida(() => cartelPregunta('¿Salir y cancelar el armado? Se pierde lo que lleva armado: después hay que armarlo de nuevo.', { si: 'Salir', no: 'Seguir armando', peligro: true }));
+    const soltar = cuidarSalida(() => cartelPregunta(fila ? '¿Salir y cancelar la fila? Se pierde lo que lleva armado de este video; los que ya se armaron quedan guardados.' : '¿Salir y cancelar el armado? Se pierde lo que lleva armado: después hay que armarlo de nuevo.', { si: 'Salir', no: 'Seguir armando', peligro: true }));
     const alCerrar = (e) => {
         e.preventDefault();
         e.returnValue = '';
@@ -220,7 +256,8 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
             },
             cortar: () => yo.cancelar || yo.cortado,
             pausado: () => yo.pausado,
-            alAvanzar: (x) => {
+            alAvanzar: (x, etapas) => {
+                mirarRitmo(yo, etapas);
                 // Cuánto falta, por lo que tardó hasta acá sin contar la pausa ni el rato en que la página estuvo congelada.
                 const ahora = performance.now(), paso = ahora - yo.ultimoAvance;
                 if (paso < 3000) yo.activo += paso;
@@ -230,15 +267,15 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
                 pintarOscura(yo);
             }
         }).finally(() => borrarClave(CLAVE_ARMANDO));
-        anotarElArmado(r, dura, hecho, hojas.capa?.cuenta, prueba ? 'prueba · ' : '');
+        anotarElArmado(r, dura, hecho, hojas.capa?.cuenta, prueba ? 'prueba · ' : '', yo.ritmo?.peor ?? 0);
         salio = 'bien';
         const tardo = (hecho.etapas?.total ?? 0) - (hecho.etapas?.pausa ?? 0);
-        medida = { segundos: tardo / 1000, dura, archivo: hecho.archivo, ancho, alto };
+        medida = { segundos: tardo / 1000, dura, archivo: hecho.archivo, ancho, alto, avisos, guardado: null };
         if (s === yo && !prueba) {
             s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}`, vol: { ...s.vol }, grafica: { ...hojas.capa?.cuenta }, tardo: tiempoDe(tardo) };
             r.video = true;
             cambiarRonda(s.id, { video: true }).catch(() => {});
-            guardarEnLaApp(yo, s.hecho);
+            medida.guardado = guardarEnLaApp(yo, s.hecho);
             // El terminado, para mirarlo ahí mismo.
             s.urlHecho = URL.createObjectURL(hecho.archivo);
             const v = Object.assign(document.createElement('video'), { id: 'cam-hecho', controls: true, playsInline: true, preload: 'auto', src: s.urlHecho });
@@ -258,7 +295,7 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
         soltar();
         removeEventListener('beforeunload', alCerrar);
         document.getElementById('cam-oscura')?.remove();
-        if (!prueba) avisoAlTerminar(s === yo ? salio : 'cancelado', `${r.nombre || 'Hincha'} · ${tituloDe(r)}`);
+        if (!prueba && !fila) avisoAlTerminar(s === yo ? salio : 'cancelado', `${r.nombre || 'Hincha'} · ${tituloDe(r)}`);
     }
     if (s !== yo) return null;
     s.armando = false;
@@ -273,7 +310,6 @@ async function armar({ otroCamino = false, prueba = null } = {}) {
 // «Armar 10 segundos de prueba» (PF, 31/12/2026: «armar un pedacito de prueba… en la calidad final, para ver cómo queda de
 // verdad antes de armar todo»): los 10 segundos alrededor de donde está el cursor, tal cual van a salir. Se mira ahí mismo, y
 // dice cuánto tardaría el video entero a ese ritmo.
-const veces = (x) => x.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 async function probar() {
     if (s.armando || s.revisando || !s.dura) return;
     const yo = s, total = CO.cuantoDura(loQueVa()), largo = Math.min(10, total), desde = entre(cursor() - largo / 2, 0, total - largo);

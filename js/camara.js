@@ -823,7 +823,7 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 etapas.espera += etapas.reloj - t3;
                 etapas.cuadros++;
                 if (k++ % 4 === 0) {
-                    alAvanzar(Math.min(1, (va + t - desde) / dura));
+                    alAvanzar(Math.min(1, (va + t - desde) / dura), etapas); // (y en qué se va el tiempo, para notar si el aparato se frenó)
                     await cederTurno();
                 }
             };

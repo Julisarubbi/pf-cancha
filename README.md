@@ -839,6 +839,24 @@ es la idea»). Nada de esto cambia un cuadro del video.
   cuánto se mueve la gráfica en ese pedazo. Las pruebas quedan anotadas en «Reportar un problema» («prueba · …»). Las dos
   cosas las prueba `pruebas/tmp/v33/prueba.mjs`.
 - **El video terminado queda guardado** hasta que se baja: ver «Videos armados».
+- **La fila de armados** (`js/fila-armados.js`; PF: «elegís varias rondas, lo dejás enchufado y las arma una atrás de la
+  otra»). En «El video que sale», «Sumar a la fila de armados» anota la ronda con su video y su calidad; la fila vive
+  mientras la página esté abierta (en el iPhone no hay cómo acordarse de un video: si la página se cierra, la fila se
+  pierde; los videos ya armados, no). «Armar la fila» abre cada ronda en su pantalla de cortes, igual que a mano, y la arma:
+  sale lo mismo que tocando ARMAR ahí (los cuadros, idénticos). La revisión antes de armar no pregunta (no hay nadie
+  mirando): lo que diría queda anotado al lado del video. Cada uno queda en «Videos armados»; al final va ahí, dice cómo
+  salió cada uno y el aviso suena una sola vez. Si uno falla, sigue con el próximo. Si uno no se puede guardar (no hay
+  lugar), frena ahí con ese video en pantalla, para bajarlo. «Cancelar» pregunta por la fila: lo que falta sigue esperando.
+  `fila-armados.js` pide la pantalla de cortes recién al armar (`import()`): lo cargan pantallas livianas. Lo prueba
+  `pruebas/tmp/v33/fila.mjs`.
+- **Si el aparato se frena** (`mirarRitmo`, en `js/camara-armar.js`; PF: «cuando el iPhone se calienta, baja la velocidad
+  solo… la app no puede leer la temperatura, pero sí notar que va más lento que al empezar»): compara lo que tarda cada
+  cuadro (sin la gráfica, que depende de cuánto se mueve, ni las pausas) al comienzo y en los últimos 180 cuadros. Si pasa a
+  tardar más de una vez y media, lo dice en la pantalla oscura mientras dure, y queda anotado en «Reportar un problema»
+  cuánto llegó a frenarse. Hacen falta 480 cuadros para empezar a mirar. En un iPhone caliente de verdad no se pudo probar.
+- **Al enviar, el texto queda copiado**: «ENVIAR EL VIDEO» copia en el mismo toque el texto de «Portada y texto» (lo que
+  arranca, la pregunta y los hashtags) y lo dice, para pegarlo al subir el video. Estas dos las prueba
+  `pruebas/tmp/v33/freno.mjs`.
 
 1. **Se elige el video** (`js/elegir-video.js`, igual en todas las pantallas que piden un video; PF, 23/12/2026: «hay que mejorarla,
    en todas las rondas, en todos los juegos»). En la compu, un marco parado (9:16) con la gráfica donde va a ir, al que se le
@@ -1499,6 +1517,8 @@ lo bajes»: antes, si se salía de la pantalla sin bajarlo, había que armarlo d
 - Se van solos: los que ya se bajaron o enviaron, a los 7 días; y los de una ronda que ya no está. Los demás quedan hasta
   que se borran. `limpiarArmados` corre al abrir la app y al abrir la lista.
 - En «cuánto ocupa PF Cancha» (`js/espacio.js`) van aparte, con su enlace: si no, se contaban como «La app».
+- Arriba de la lista va **la fila de armados** (`js/fila-armados.js`), cuando tiene algo: las rondas que esperan, con «Sacar» y
+  el botón para armarlas, y cómo salió cada una de las que ya pasaron.
 - Lo prueba `pruebas/tmp/v33/armados.mjs`.
 
 <a id="sec-deshacer-y-rehacer"></a>

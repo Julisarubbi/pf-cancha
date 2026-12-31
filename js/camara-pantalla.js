@@ -33,6 +33,7 @@ import { elegirBloque, ponerTexto, datoTexto, htmlTexto, corridoLineas, verLinea
 import { pintarBotonLed, ponerNombre, pintarReloj, htmlLed, pintarLinea } from './camara-cartel.js';
 import { pasarCorte, manejarEntera, manejarLinea, manejarOnda, arrastrarEnElVideo } from './camara-completa.js';
 import { botonEfectos, notaRinde } from './camara-armar.js';
+import { enEspera, estaEnFila, laFila } from './fila-armados.js';
 import { vaciarVideo } from './comun.js';
 
 const iconoAmpliar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -307,6 +308,7 @@ ${s.hecho.tardo ? `<p class="ronda-nota cam-tardo">Se armó en ${esc(s.hecho.tar
 <p class="ronda-nota${['lugar', 'no'].includes(s.hecho.enLaApp) ? ' rojo' : ''}" id="cam-en-la-app">${notaEnLaApp()}</p>
 <div class="limpio-botones">${soloEnviar(a) ? enviar : bajar + (puedeCompartir(a) ? enviar : '')}</div>
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
+<p class="ronda-nota" id="cam-texto-copiado" role="status"></p>
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
 ${s.hecho.mudo ? '<p class="ronda-nota rojo">Salió sin sonido: no se pudo leer el de este video.</p>' : ''}
 ${htmlPublicar()}
@@ -354,6 +356,7 @@ ${desplegable('sale', 'El video que sale', `${s.calidad === '4k' ? '4K' : '1080'
   <p class="ronda-nota">Sale terminado, para subir: ${s.calidad === '4k' ? '2160 × 3840' : '1080 × 1920'}, a ${cps} cuadros por segundo como la cámara.${s.camara?.video?.hdr ? ' Grabaste en HDR: sale en colores normales, para que se vea igual en todos lados.' : ''}</p>
   <div class="cam-pruebas"><button class="ronda-chico" data-cam="probar">Armar 10 s de prueba, desde acá</button><button class="ronda-chico" data-cam="medir">¿Cuánto tarda en ${conDedo() ? 'este celular' : 'esta compu'}?</button></div>
   <p class="ronda-nota" id="cam-rinde">${notaRinde() || 'La prueba es un pedazo tal cual va a salir, para mirarlo antes de armar todo. Lo otro arma 5 segundos en 1080 y en 4K y dice cuánto tardaría el video entero.'}</p>
+  ${htmlFila()}
   ${elegidor('Elegir otro video', 'ronda-texto cam-otro')}`)}
 ${htmlPublicar()}
 ${cajaYaArmado(' data-en="mas"')}
@@ -367,6 +370,12 @@ ${dondeSeMarco(s.id) ? `<a class="cam-bloque cam-celu cam-a-marcas" data-en="mas
     verTapa();
 }
 
+// La fila de armados (js/fila-armados.js), en «El video que sale»: sumar esta ronda y, si hay alguna, armarlas.
+function htmlFila() {
+    const n = enEspera(), esta = estaEnFila(s.id);
+    return `<div class="cam-pruebas"><button class="ronda-chico" data-cam="${esta ? 'fila-sacar' : 'fila-sumar'}">${esta ? 'Sacar de la fila' : 'Sumar a la fila de armados'}</button>${n ? `<button class="ronda-chico fuerte" data-cam="fila-armar">Armar la fila (${n})</button>` : ''}</div>
+  <p class="ronda-nota" id="cam-fila-nota">${n ? `En la fila: ${laFila().filter((x) => x.estado === 'espera').map((x) => esc(x.titulo)).join(', ')}. Abrí otra ronda con su video para sumarla, o armalas ahora. <a href="#/armados">Ver la fila</a>` : 'La fila arma varios videos uno atrás del otro: sumá este, abrí otra ronda con su video y sumala también. Conviene dejarlo enchufado.'}</p>`;
+}
 // El terminado queda en el aparato hasta que se baja (js/armados.js): acá dice si quedó.
 function notaEnLaApp() {
     const como = s.hecho?.enLaApp;

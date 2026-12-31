@@ -3,15 +3,16 @@
 // base (js/camara-base.js) y de las partes de más abajo; lo que necesita de más arriba lo pide por `pantalla`, el registro de la base.
 
 import { cambiarRonda, dejarPendiente, sinPendiente } from './rondas.js';
-import { valorRetoque, ponerRetoque } from './juegos-ronda.js';
+import { valorRetoque, ponerRetoque, tituloDe } from './juegos-ronda.js';
 import { duracionDeRonda, recordarEncuadre } from './rondas-pantalla.js';
 import * as CO from './camara-cortes.js';
 import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { compartirArchivo, bajarArchivo } from './sonidos.js';
 import { s, foto, enElGancho, suLed, irA, guardarLuego, sonarEfectos, callar, entre, guardarClave, pieza, camaraAca, ponerCamara, pintarClaves, textoEscala, anotar, ponerAltura, EFECTOS, CLAVE_VOLUMEN, porciento, pintarSoloSonido, datoSonido, ponerDato, ponerVolumen, CLAVE_COLOR, datoColor, CLAVE_CURSOR, losBloques, CLAVE_TABLERO, losRetoques, cuadro, cualSale, alCuadro, avisito, CLAVE_ATRIBUTOS, leerClave, ponerPieza, clavesEnPista, irAPista, borrarClave, CLAVE_GUIAS, CLAVE_COSTADOS, CLAVE_CALIDAD, CLAVE_ARMANDO, cursor, marcasEnPista, deCerca, reproducir, probarEfecto, soloLosEfectos, PASO, pantalla, traerArmado } from './camara-base.js';
 import { marcarBajado } from './armados.js';
+import { sumarALaFila, sacarDeLaFila, armarLaFila } from './fila-armados.js';
 import { CLAVE_LOGO, borrarLogo, elegirLogo, pintarBloqueLogo, ponerRaya } from './camara-logo.js';
-import { abrirPublicar, publicarParaGuardar } from './camara-portada.js';
+import { abrirPublicar, publicarParaGuardar, textoParaPublicar } from './camara-portada.js';
 import { vestirNombres, tocarLed } from './camara-cartel.js';
 import { dibujarOnda } from './camara-grafica.js';
 import { escribirFrase, ponerTexto, elegirBloque, ponerFrase, irALinea, cortarTexto, tocarTexto } from './camara-subtitulos.js';
@@ -333,6 +334,14 @@ export function tocar(e) {
     if (d.cam === 'sin-gancho') return sinGancho();
     if (d.cam === 'armar') return void pantalla.armar();
     if (d.cam === 'probar') return void pantalla.probar();
+    // La fila de armados (js/fila-armados.js): esta ronda, con su video y como está ahora.
+    if (d.cam === 'fila-sumar') {
+        guardar(); // lo que la fila arma es lo guardado de la ronda
+        sumarALaFila({ id: s.id, archivo: s.archivo, calidad: s.calidad, titulo: `${s.ronda.nombre || 'Hincha'} · ${tituloDe(s.ronda)}` });
+        return pantalla.pintarPanel();
+    }
+    if (d.cam === 'fila-sacar') return sacarDeLaFila(s.id), pantalla.pintarPanel();
+    if (d.cam === 'fila-armar') return guardar(), void armarLaFila();
     if (d.cam === 'medir') return void pantalla.medir();
     // Sin tocar lo elegido para las próximas: solo este video sale en 1080.
     if (d.cam === 'armar-1080') return (s.calidad = '1080'), void pantalla.armar();
@@ -348,7 +357,13 @@ export function tocar(e) {
     if (d.cam === 'solo-sonido') return void pantalla.soloElSonido();
     if (d.cam === 'publicar') return abrirPublicar();
     if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo), seBajo();
-    if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo).then(seBajo);
+    if (d.cam === 'enviar') {
+        // El texto para publicar (lo de «Portada y texto») queda copiado en el mismo toque, para pegarlo al subir el video
+        // (PF, 31/12/2026: «compartir directo al terminar, con el texto y los hashtags ya copiados»).
+        const texto = textoParaPublicar(), nota = document.getElementById('cam-texto-copiado');
+        if (texto) navigator.clipboard?.writeText(texto).then(() => nota && (nota.textContent = 'El texto para publicar quedó copiado: pegalo al subir el video.'), () => {});
+        return compartirArchivo(s.hecho.archivo).then(seBajo);
+    }
 }
 export function teclas(e) {
     if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], input[type="number"], textarea')) return;

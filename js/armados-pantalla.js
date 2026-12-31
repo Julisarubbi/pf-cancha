@@ -8,6 +8,7 @@ import { megas } from './espacio.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
 import { cartelPregunta, cartelAviso } from './cartel.js';
+import { laFila, sacarDeLaFila, limpiarFila, armarLaFila, filaCorriendo } from './fila-armados.js';
 
 const DIBUJO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg>';
 
@@ -29,6 +30,15 @@ export async function pantallaArmados(app) {
     if (location.hash !== '#/armados') return;
     const aca = matchMedia('(pointer: fine)').matches ? 'esta compu' : 'este celular';
     const total = lista.reduce((a, x) => a + x.peso, 0), bajados = lista.filter((x) => x.bajado);
+    // La fila de armados (js/fila-armados.js): las rondas que esperan y cómo salieron las que ya pasaron.
+    const fila = laFila(), esperan = fila.filter((x) => x.estado === 'espera'), pasaron = fila.filter((x) => ['listo', 'fallo'].includes(x.estado));
+    const htmlFila = !fila.length ? '' : `<div class="armados-fila">
+  <p class="armados-fila-titulo">La fila de armados</p>
+  <ol class="armados-fila-lista">${fila.map((x) => `<li class="${x.estado}"><span><b>${esc(x.titulo)}</b><small>${x.calidad === '4k' ? '4K' : '1080'} · ${x.estado === 'espera' ? 'espera' : x.estado === 'armando' ? 'armando…' : x.estado === 'listo' ? 'armado' : 'no se pudo'}${x.nota ? ` · ${esc(x.nota)}` : ''}</small></span>${x.estado === 'espera' ? `<button class="ronda-texto rojo" data-fila-sacar="${esc(x.id)}">Sacar</button>` : ''}</li>`).join('')}</ol>
+  ${esperan.length ? `<button class="boton" data-fila-armar>ARMAR ${esperan.length === 1 ? 'EL QUE ESPERA' : `LOS ${esperan.length} QUE ESPERAN`}</button>
+  <p class="ronda-nota">Uno atrás del otro, con la pantalla oscura: conviene dejarlo enchufado. Para sumar otro, abrí su ronda con su video y tocá «Sumar a la fila de armados». Si se cierra la página, la fila se pierde; los videos ya armados, no.</p>` : ''}
+  ${pasaron.length ? '<button class="ronda-texto" data-fila-limpiar>Sacar de la lista los que ya pasaron</button>' : ''}
+</div>`;
     const filas = lista.map((x) => {
         const a = archivos.get(x.id), enviar = `<button class="boton" data-enviar="${esc(x.id)}">Enviar</button>`, bajar = `<button class="boton" data-bajar="${esc(x.id)}">Bajar</button>`;
         return `<div class="papelera-item armado" data-armado="${esc(x.id)}">
@@ -42,6 +52,7 @@ export async function pantallaArmados(app) {
   <div class="arriba"><a class="volver" href="#/rondas">${flecha} Rondas</a><p class="marca">PF CANCHA</p></div>
   <div class="papelera-cabeza"><div><h1 class="titulo">Videos armados</h1>
   <p class="bajada">Cada video que armás queda guardado en ${aca} hasta que lo bajes: si saliste sin bajarlo, no hace falta armarlo de nuevo. Los que ya bajaste se borran solos a los ${DIAS_BAJADO} días.</p></div></div>
+  ${htmlFila}
   ${lista.length ? `<p class="armados-total">${lista.length === 1 ? 'Hay 1 video, que ocupa' : `Hay ${lista.length} videos, que ocupan`} <b>${megas(total)}</b> en ${aca}.</p>
   <div class="papelera-lista">${filas}</div>
   ${bajados.length ? `<button class="ronda-texto rojo papelera-vaciar" data-vaciar>Borrar ${bajados.length === 1 ? 'el que ya bajé' : `los ${bajados.length} que ya bajé`}</button>` : ''}` : `<p class="papelera-vacia">${DIBUJO}No hay videos armados guardados. Cuando armes uno, queda acá hasta que lo bajes.</p>`}
@@ -50,6 +61,10 @@ export async function pantallaArmados(app) {
     app.onclick = async (e) => {
         const de = (que) => e.target.closest(`[data-${que}]`)?.dataset[que];
         const enviar = de('enviar'), bajar = de('bajar'), ver = de('ver'), borrar = de('borrar');
+        const sacar = e.target.closest('[data-fila-sacar]')?.dataset.filaSacar;
+        if (sacar) return sacarDeLaFila(sacar), otraVez();
+        if (e.target.closest('[data-fila-limpiar]')) return limpiarFila(), otraVez();
+        if (e.target.closest('[data-fila-armar]')) return filaCorriendo() ? undefined : void armarLaFila();
         if (enviar && archivos.get(enviar)) {
             if (await compartirArchivo(archivos.get(enviar))) await marcarBajado(enviar), otraVez();
             return;
