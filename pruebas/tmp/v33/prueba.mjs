@@ -96,7 +96,7 @@ const iguales = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
     const antes = (await estado(p)).anotados.length; dichos.length = 0; responde = () => true;
     await tocar(p, 'probar'); await p.waitForSelector('#cam-oscura', { timeout: 20000 }); await p.waitForTimeout(700); await p.locator('[data-oscura="cancelar"]').click();
     await p.waitForFunction(() => !document.getElementById('cam-oscura'), null, { timeout: 20000 }); await p.waitForTimeout(300); e = await estado(p);
-    ok('4. cancelar una prueba: pregunta, y no muestra ni anota nada', dichos.some((x) => /Cancelar el armado/.test(x)) && (await p.locator('#cam-prueba').count()) === 0 && e.anotados.length === antes && !e.armando, [dichos, e.anotados.length, antes]);
+    ok('4. cancelar una prueba: pregunta, no muestra nada, y queda anotada como cancelada', dichos.some((x) => /Cancelar el armado/.test(x)) && (await p.locator('#cam-prueba').count()) === 0 && e.anotados.length === antes + 1 && /^prueba · ideal · 1080 × 1920 · cancelado con «Cancelar»/.test(e.anotados.at(-1)) && !e.armando, [dichos, e.anotados.length, antes]);
     // 3. Cuánto tarda.
     await irA(p, 5); await tocar(p, 'medir');
     await p.waitForFunction(() => /más o menos/.test(document.getElementById('cam-rinde')?.textContent ?? ''), null, { timeout: 300000 });

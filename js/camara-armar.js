@@ -114,14 +114,34 @@ function mirarRitmo(yo, e) {
     R.peor = Math.max(R.peor, yo.frenado);
 }
 // Lo que queda anotado de cada armado, para «Reportar un problema»: cuánto tardó y en qué se fue el tiempo.
-function anotarElArmado(r, dura, hecho, cuenta, rotulo = '', freno = 0) {
+function anotarElArmado(r, dura, hecho, cuenta, rotulo = '', freno = 0, marca = 0, tapada = '') {
     const e = hecho.etapas ?? {}, seg = (ms) => `${Math.round((ms ?? 0) / 100) / 10} s`, total = (e.total ?? 0) - (e.pausa ?? 0);
     anotarArmado([
         `${rotulo}${r.juego} · ${e.ancho} × ${e.alto} a ${e.cps} · video de ${minutos(dura)} · tardó ${tiempoDe(total)} (${(total / 1000 / Math.max(0.1, dura)).toFixed(2)} veces lo que dura)`,
         `${hecho.forma} · ${e.cuadros ?? '?'} cuadros · gráfica: ${cuenta?.quietos ?? '?'} quietos, ${cuenta?.dibujados ?? '?'} dibujados${cuenta?.dudosos ? `, ${cuenta.dudosos} sin mirar` : ''}`,
         `leer ${seg(e.leer)}, cámara ${seg(e.camara)}, gráfica ${seg(e.grafica)}, cuadro ${seg(e.cuadro)}, espera ${seg(e.espera)}, sonido ${seg(e.sonido)}`,
-        `${e.retomadas ? `retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})` : 'sin interrupciones'}${e.pausa ? ` · en pausa ${seg(e.pausa)}` : ''}${freno ? ` · se frenó: llegó a tardar ${veces(freno)} veces lo del comienzo por cuadro` : ''} · ${(hecho.archivo.size / 1e6).toFixed(1)} MB`
-    ].join(' · '));
+        `${e.retomadas ? `retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})` : 'sin interrupciones'}${e.pausa ? ` · en pausa ${seg(e.pausa)}` : ''}${freno ? ` · se frenó: llegó a tardar ${veces(freno)} veces lo del comienzo por cuadro` : ''}${tapada} · ${(hecho.archivo.size / 1e6).toFixed(1)} MB`
+    ].join(' · '), marca);
+}
+// Lo mismo para un armado que no terminó, o que todavía está en marcha (PF, 31/12/2026: de un armado cancelado no quedaba nada
+// anotado). Se anota al empezar y se pisa cada 5 segundos, al taparse la página y al final: si la página se cierra en el medio
+// (el iPhone, cuando no le alcanza la memoria o la app queda atrás mucho rato), queda lo último que se supo.
+//   yo.anotado: la marca del renglón · yo.reloj: cuándo empezó · yo.tapadas: [{ desde, hasta }] cada vez que la página quedó atrás
+function tapadaComo(yo) {
+    const t = yo.tapadas ?? [];
+    if (!t.length) return '';
+    const total = t.reduce((a, x) => a + ((x.hasta || Date.now()) - x.desde), 0);
+    return ` · la app quedó atrás ${t.length === 1 ? '1 vez' : `${t.length} veces`} (${Math.round(total / 1000)} s${t.at(-1).hasta ? '' : ', y sigue atrás'})`;
+}
+function anotarComoVa(yo, como) {
+    const e = yo.etapas, seg = Math.round((Date.now() - yo.reloj) / 1000), por = Math.floor((yo.avance ?? 0) * 100);
+    yo.anotado = anotarArmado([
+        `${yo.rotulo}${yo.ronda.juego} · ${yo.tamano}`,
+        como ?? `en marcha: iba por el ${por} % a los ${seg} s (si quedó así, la página se cerró antes de terminar)`,
+        ...(como ? [`al ${por} %, a los ${seg} s`] : []),
+        ...(e?.cuadros ? [`${e.cuadros} cuadros`] : []),
+        ...(e?.retomadas ? [`retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})`] : [])
+    ].join(' · ') + (yo.pausado ? ' · en pausa' : '') + tapadaComo(yo), yo.anotado);
 }
 // ---------- La revisión antes de armar ----------
 // Lo que obligaría a armar de nuevo, dicho antes de esperar (PF, 31/12/2026: «al tocar ARMAR, la app mira lo típico que obliga a
@@ -215,7 +235,7 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         if (s.hecho) volverAAjustar();
     }
     let salio = 'mal', medida = null;
-    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', enFila: fila, ritmo: null, frenado: 0, cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
+    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', enFila: fila, ritmo: null, frenado: 0, etapas: null, tapadas: [], anotado: 0, reloj: Date.now(), ultimaNota: Date.now(), rotulo: prueba ? 'prueba · ' : fila ? `fila ${fila.n} de ${fila.de} · ` : '', tamano: calidad === '4k' ? '2160 × 3840' : '1080 × 1920', cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
     // Si el celular cierra la página en el medio (en el iPhone, cuando el 4K no entra en la memoria), no hay error que atajar: queda
     // anotado que se estaba armando, y al volver a entrar se avisa y se ofrece el 1080.
     guardarClave(CLAVE_ARMANDO, { id: s.id, calidad, hora: Date.now() });
@@ -229,6 +249,14 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         e.returnValue = '';
     };
     addEventListener('beforeunload', alCerrar);
+    // Lo que va pasando queda anotado para «Reportar un problema»: también si se cancela, falla o la página se cierra.
+    anotarComoVa(yo);
+    const alTapar = () => {
+        if (document.visibilityState === 'hidden') yo.tapadas.push({ desde: Date.now(), hasta: 0 });
+        else if (yo.tapadas.length && !yo.tapadas.at(-1).hasta) yo.tapadas.at(-1).hasta = Date.now();
+        anotarComoVa(yo);
+    };
+    document.addEventListener('visibilitychange', alTapar);
     try {
         await juego.preparar(r);
         const subs = losSubs();
@@ -257,17 +285,22 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
             cortar: () => yo.cancelar || yo.cortado,
             pausado: () => yo.pausado,
             alAvanzar: (x, etapas) => {
+                yo.etapas = etapas;
                 mirarRitmo(yo, etapas);
                 // Cuánto falta, por lo que tardó hasta acá sin contar la pausa ni el rato en que la página estuvo congelada.
                 const ahora = performance.now(), paso = ahora - yo.ultimoAvance;
                 if (paso < 3000) yo.activo += paso;
                 yo.ultimoAvance = ahora;
                 yo.avance = x;
+                if (Date.now() - yo.ultimaNota > 5000) {
+                    yo.ultimaNota = Date.now();
+                    anotarComoVa(yo);
+                }
                 if (x >= 0.05 && yo.activo > 3000 && (!yo.falta || ahora - yo.falta.cuando > 1000)) yo.falta = { segundos: (yo.activo * (1 - x)) / x / 1000, cuando: ahora };
                 pintarOscura(yo);
             }
         }).finally(() => borrarClave(CLAVE_ARMANDO));
-        anotarElArmado(r, dura, hecho, hojas.capa?.cuenta, prueba ? 'prueba · ' : '', yo.ritmo?.peor ?? 0);
+        anotarElArmado(r, dura, hecho, hojas.capa?.cuenta, yo.rotulo, yo.ritmo?.peor ?? 0, yo.anotado, tapadaComo(yo));
         salio = 'bien';
         const tardo = (hecho.etapas?.total ?? 0) - (hecho.etapas?.pausa ?? 0);
         medida = { segundos: tardo / 1000, dura, archivo: hecho.archivo, ancho, alto, avisos, guardado: null };
@@ -284,6 +317,7 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
     } catch (e) {
         borrarClave(CLAVE_ARMANDO);
         if (e?.codigo === MOTIVO.CANCELADO) salio = 'cancelado';
+        anotarComoVa(yo, salio === 'cancelado' ? `cancelado ${yo.cortado ? 'al salir de la pantalla' : fila ? 'con «Cancelar la fila»' : 'con «Cancelar»'}` : `falló: ${String(e?.codigo ?? e?.name ?? '')} ${String(e?.message ?? e).slice(0, 160)}`.trim());
         if (s === yo && e?.codigo !== MOTIVO.CANCELADO) {
             console.warn('No se pudo armar el video con la cámara.', e);
             s.error = e?.codigo === MOTIVO.NO_PUEDE && calidad === '4k'
@@ -293,6 +327,7 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         }
     } finally {
         soltar();
+        document.removeEventListener('visibilitychange', alTapar);
         removeEventListener('beforeunload', alCerrar);
         document.getElementById('cam-oscura')?.remove();
         if (!prueba && !fila) avisoAlTerminar(s === yo ? salio : 'cancelado', `${r.nombre || 'Hincha'} · ${tituloDe(r)}`);

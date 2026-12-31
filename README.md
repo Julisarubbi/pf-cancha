@@ -807,6 +807,13 @@ es la idea»). Nada de esto cambia un cuadro del video.
   últimos 12): el juego, el tamaño, cuánto tardó, en qué se fue el tiempo (leer la cámara, dibujarla, la gráfica, armar el
   cuadro, esperar al compresor), cuántos cuadros quedaron quietos, si se retomó y por qué, y cuánto estuvo en pausa. Lo que
   falta se calcula sin contar la pausa ni el rato congelada.
+- **También queda anotado el que no termina** (PF mandó un reporte, el 31/12/2026, de un armado que canceló en su iPhone:
+  no había quedado nada, y no se podía saber hasta dónde había llegado). Apenas empieza se anota un renglón «en marcha: iba
+  por el N % a los S s», que se pisa cada 5 segundos, al quedar la app atrás y al final (`anotarComoVa`; `anotarArmado`
+  devuelve la marca del renglón, y con esa marca el texto nuevo reemplaza al anterior). Termina en el renglón de siempre, o
+  en «cancelado con «Cancelar»», «cancelado al salir de la pantalla» o «falló: …», con el porcentaje, los segundos y los
+  cuadros. Si la página se cierra en el medio, queda el último «en marcha», que avisa que no terminó. Y cada vez que la app
+  quedó atrás: cuántas veces y cuánto. En el reporte van bajo «ARMADOS DE VIDEO». Lo prueba `pruebas/tmp/v33/anotado.mjs`.
 - Lo prueba `pruebas/tmp/v32/armado.mjs`: los cuadros que entran al compresor son los mismos, punto por punto, con la
   gráfica quieta y sin ella, con una pausa en el medio y con cada interrupción (el compresor se cierra, la cámara se cierra
   o deja de entregar, la página congelada); la pantalla oscura, las preguntas, los relojes frenados y lo anotado.

@@ -63,7 +63,16 @@ const datos = new Map();
 export const anotarDato = (que, texto) => void datos.set(que, { hora: Date.now(), texto: String(texto).slice(0, LARGO) });
 // Cuánto tardó cada video armado y en qué se fue el tiempo (PF, 31/12/2026: la batería al armar). Como no hay forma de probar
 // en su iPhone desde acá, con esto se ve si cada mejora sirvió de verdad. Se guarda, así se puede mirar otro día.
-export const anotarArmado = (texto) => escribir(ARMADOS, [...leer(ARMADOS), { hora: Date.now(), texto: String(texto).slice(0, LARGO) }].slice(-MAX_ARMADOS));
+// También los que no terminan (PF mandó un reporte, el 31/12/2026, de un armado cancelado: no había quedado nada anotado). Se
+// anota al empezar y se va pisando el mismo renglón: `anotarArmado(texto)` devuelve su marca (la hora), y con esa marca el
+// texto nuevo reemplaza al anterior. Si la página se cierra en el medio, queda lo último que se supo.
+export function anotarArmado(texto, marca = 0) {
+    const lista = leer(ARMADOS), i = marca ? lista.findIndex((x) => x.hora === marca) : -1, hora = i >= 0 ? marca : Date.now();
+    if (i >= 0) lista[i] = { hora, texto: String(texto).slice(0, LARGO) };
+    else lista.push({ hora, texto: String(texto).slice(0, LARGO) });
+    escribir(ARMADOS, lista.slice(-MAX_ARMADOS));
+    return hora;
+}
 const anotarPaso = () => {
     const lista = leer(PASOS);
     if (lista.at(-1)?.ruta === ruta()) return;
@@ -116,7 +125,7 @@ async function armarReporte() {
         `ÚLTIMAS PANTALLAS (${pasos.length})`,
         ...pasos.map((p) => `${hora(p.hora)}  ${p.ruta}`),
         '',
-        ...(armados.length ? [`VIDEOS ARMADOS (${armados.length})`, ...armados.map((a) => `${hora(a.hora)}  ${a.texto}`), ''] : []),
+        ...(armados.length ? [`ARMADOS DE VIDEO (${armados.length})`, ...armados.map((a) => `${hora(a.hora)}  ${a.texto}`), ''] : []),
         ...(datos.size ? [`DATOS DE ESTA VEZ (${datos.size})`, ...[...datos].map(([que, d]) => `${hora(d.hora)}  ${que}: ${d.texto}`), ''] : []),
         `ERRORES Y AVISOS (${errores.length})`,
         ...(errores.length ? errores.map((e) => `${hora(e.hora)}  [${e.ruta}]${e.veces > 1 ? ` ×${e.veces}` : ''}  ${e.texto}`) : ['Ninguno anotado.'])

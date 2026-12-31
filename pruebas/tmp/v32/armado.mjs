@@ -115,7 +115,9 @@ await deNuevo(p); dichos.length = 0; responde = () => true; await empezar(p); aw
 await p.locator('[data-oscura="cancelar"]').click(); await p.waitForFunction(() => !document.getElementById('cam-oscura'), null, { timeout: 20000 });
 const cancelado = await p.evaluate(async () => { const B = await import('/js/camara-base.js'); return { armando: B.s.armando, hecho: Boolean(B.s.hecho), error: B.s.error, listo: document.querySelectorAll('.cam-listo').length, boton: !document.getElementById('cam-arriba-armar').disabled }; });
 ok('con «Cancelar el armado», corta sin dar error y se puede armar de nuevo', !cancelado.armando && !cancelado.hecho && !cancelado.error && cancelado.listo === 0 && cancelado.boton, cancelado);
-ok('un armado cancelado no queda anotado como armado', (await p.evaluate(() => JSON.parse(localStorage.getItem('pfc:reporte:armados')).length)) === 4);
+// (Desde el 31/12/2026 queda anotado también el que no termina, con cómo terminó: de un armado cancelado en el iPhone de PF no había quedado nada.)
+const trasCancelar = await p.evaluate(() => JSON.parse(localStorage.getItem('pfc:reporte:armados')).map((x) => x.texto));
+ok('un armado cancelado queda anotado como cancelado, con hasta dónde llegó, y no como armado', trasCancelar.length === 5 && /^ideal · 1080 × 1920 · cancelado con «Cancelar» · al \d+ %, a los \d+ s/.test(trasCancelar.at(-1)) && !/tardó/.test(trasCancelar.at(-1)), trasCancelar.at(-1));
 
 // ---------- 4. Si se corta en el medio, se retoma ----------
 const conFalla = async (que, poner, { espera = 720 } = {}) => {
@@ -159,7 +161,7 @@ console.log(`  el armado en 1080 tardó ${(tNormal / 1000).toFixed(1)} s; con lo
 await p.goto(B + '#/reporte'); await p.waitForTimeout(1500);
 await p.waitForFunction(() => /PF CANCHA · REPORTE/.test(document.getElementById('reporte-texto')?.value ?? ''), null, { timeout: 20000 });
 const reporte = await p.evaluate(() => document.getElementById('reporte-texto').value);
-ok('«Reportar un problema» trae los videos armados, con cuánto tardó cada uno', /VIDEOS ARMADOS \(\d+\)/.test(reporte) && /ideal · 1080 × 1920 a 30 · video de 0:24,0 · tardó/.test(reporte), reporte.slice(0, 900));
+ok('«Reportar un problema» trae los videos armados, con cuánto tardó cada uno', /ARMADOS DE VIDEO \(\d+\)/.test(reporte) && /ideal · 1080 × 1920 a 30 · video de 0:24,0 · tardó/.test(reporte), reporte.slice(0, 900));
 ok('en la compu: 0 errores', err.length === 0, err); }
 
 // ====================== En el celular ======================

@@ -50,6 +50,7 @@ export const PRUEBAS = [
     { id: 'prueba', zona: 'cortes', tanda: 'cortes-3', en: '/tmp/v33', corre: ['node', 'prueba.mjs'], minutos: 10 },
     { id: 'fila', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'fila.mjs'], minutos: 14 },
     { id: 'freno', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'freno.mjs'], minutos: 8 },
+    { id: 'anotado', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'anotado.mjs'], minutos: 8 },
     { id: 'fluido', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v29', corre: ['node', 'fluido.mjs'], minutos: 8 },
     { id: 'silencio', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v28', corre: ['node', 'silencio.mjs'], minutos: 6 },
     { id: 'publicar', zona: 'cortes', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'publicar.mjs'], minutos: 25 },
