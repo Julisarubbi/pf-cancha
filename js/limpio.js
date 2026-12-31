@@ -9,6 +9,8 @@
 // El video trae de audio el micrófono del celular, para que CapCut lo sincronice con la cámara (Sincronizar). La
 // pista de efectos corregida va aparte, del mismo largo y desde el mismo segundo 0.
 
+import { marcarFija } from './grafica-quieta.js';
+
 // ---------- Ajustes ----------
 const CLAVE_MIC = 'pfc:limpio:microfono';
 
@@ -772,7 +774,7 @@ export function enGris(im, lado = 240) {
         d.data[i] = d.data[i + 1] = d.data[i + 2] = g;
     }
     x.putImageData(d, 0, 0);
-    return c;
+    return marcarFija(c); // no cambia más: la gráfica quieta la puede dar por igual (js/grafica-quieta.js)
 }
 
 // La entrada con rebote del escudo (de 0,75 a 1 en 0,22 s, pasándose un poco).

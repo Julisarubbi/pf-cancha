@@ -765,6 +765,53 @@ Baja y no vuelve a subir hasta salir de la pantalla, para que no vaya y venga. E
 video terminado no cambia: se arma aparte, cuadro por cuadro. Con la compu frenada 4 veces pasó de 15 a 30 vueltas por
 segundo. Lo prueba `pruebas/tmp/v29/fluido.mjs`.
 
+**Armar el video: que gaste menos batería y que no se pierda** (PF, 31/12/2026: «¿hay manera de que la exportación se pueda
+hacer en segundo plano y/o consuma menos batería?»; y, de entrada, la condición: «bajaríamos la calidad del video final y no
+es la idea»). Nada de esto cambia un cuadro del video.
+
+- **La gráfica quieta no se dibuja de nuevo** (`js/grafica-quieta.js`). La gráfica de cada juego va en una capa aparte que se
+  pega encima de la cámara. Antes se dibujaba entera en cada cuadro, aunque la cancha estuviera quieta varios segundos.
+  Ahora, antes de dibujar, el motor dibuja sobre un «espía» de 1 × 1 punto que anota cada cosa que le piden; si la lista es
+  idéntica a la del cuadro que ya está en la capa, y ese cuadro ya se dibujó dos veces seguidas con esa lista, la capa
+  queda como está (dos veces, porque el contexto se acuerda de lo que le dejó puesto el cuadro anterior: un motor que no
+  pone todo de nuevo podría sacar el primer cuadro de un tramo quieto distinto del segundo; del segundo en adelante ya no
+  cambia). Lo que no se puede asegurar no se da por quieto: un lienzo aparte del motor sin anotar (`marcarFija` anota los que se arman una vez y no cambian más), un trazo
+  aparte, mirar los puntos, una imagen que todavía no cargó. Los grupos que se borran de a poco (`enGrupo`, en
+  `js/sombras.js`) le cuentan al espía lo que llevan adentro. Vale para la vista previa también. En la compu de pruebas, en
+  4K, un cuadro quieto pasó de 50 ms a 3 ms de gráfica; cuánto se nota en total depende de cuánto se mueve la gráfica.
+  Lo dice el motor: uno que todavía no se comprobó con una ronda de muestra lleva `quieta: false` y se dibuja siempre (hoy,
+  ¿Quién es más grande?, 5, 4, 3, 2, 1 y ¿Dónde jugaron juntos?). Lo prueba `pruebas/tmp/v32/quieta.mjs`: con una ronda de
+  cada juego, cuadro por cuadro, la capa es idéntica, punto por punto, a otra que se dibuja en todos los cuadros, como antes.
+  En GitHub corre también con WebKit, el motor de Safari. Ese WebKit (el de Linux) no dibuja dos veces exactamente igual: uno
+  o dos puntos del borde de una figura cambian solos de un dibujo al otro, con la mejora o sin ella (se vio con dos capas de
+  la misma historia), así que ahí se aceptan hasta 16 puntos distintos por cuadro, de 518.400. En un iPhone de verdad no se
+  pudo medir.
+- **La pantalla oscura** (`js/camara-armar.js`): mientras arma, negro puro con el avance, cuánto falta, «Pausar» y
+  «Cancelar». En los iPhone con pantalla OLED lo negro casi no gasta.
+- **No se pierde lo armado** (`armarSobreCamara`, en `js/camara.js`). Lo comprimido va al archivo de a un grupo entero (de un
+  cuadro clave al siguiente: hay uno cada 2 segundos y en cada corte). Si el armado se interrumpe, se tira el grupo que
+  estaba a medias, se abre un compresor nuevo y se sigue desde ese cuadro clave. Se retoma cuando: el compresor o la cámara
+  fallan o dejan de responder (6 y 5 segundos sin moverse), la cámara entrega muchos menos cuadros de los que tiene, o la
+  página estuvo tapada más de 1,5 s sin avanzar nada (el iPhone la congela al salir de la app o bloquear; al volver, los
+  cuadros a medio camino no son de fiar). Tres veces seguidas sin avanzar, y se da por perdido, como antes. El tramo
+  retomado se comprime de nuevo con el mismo compresor y los mismos cuadros: se ve igual.
+- **«Pausar»**: frena en el cuadro siguiente y suelta la pantalla prendida, así se puede bloquear el celular; «Seguir»
+  retoma (si en el medio la página estuvo congelada, desde el último grupo entero).
+- **En la compu sigue con la ventana atrás**: las esperas del armado ya no usan relojes (`setTimeout`), que en una pestaña de
+  atrás van a uno por segundo; lo despiertan el compresor y la cámara, y el turno se cede con `MessageChannel`.
+- **Preguntar antes de tirar lo hecho**: «Cancelar» pregunta, y también «volver» en el navegador o cerrar la pestaña
+  (`js/guardia.js`: como un «volver» no se puede frenar, se vuelve a poner la dirección de la pantalla, sin dibujarla de
+  nuevo, y se pregunta; lo usa `ir()`, en `js/app.js`).
+- **Cuánto tardó**: al terminar dice «Se armó en…», y queda anotado para «Reportar un problema» (`pfc:reporte:armados`, los
+  últimos 12): el juego, el tamaño, cuánto tardó, en qué se fue el tiempo (leer la cámara, dibujarla, la gráfica, armar el
+  cuadro, esperar al compresor), cuántos cuadros quedaron quietos, si se retomó y por qué, y cuánto estuvo en pausa. Lo que
+  falta se calcula sin contar la pausa ni el rato congelada.
+- Lo prueba `pruebas/tmp/v32/armado.mjs`: los cuadros que entran al compresor son los mismos, punto por punto, con la
+  gráfica quieta y sin ella, con una pausa en el medio y con cada interrupción (el compresor se cierra, la cámara se cierra
+  o deja de entregar, la página congelada); la pantalla oscura, las preguntas, los relojes frenados y lo anotado.
+- **Sin probar en un iPhone de verdad**: qué hace el iPhone con el compresor al congelar la página no se pudo ver desde acá.
+  Lo anotado en el reporte («retomado 1 vez (…)») dice qué pasó en cada armado.
+
 1. **Se elige el video** (`js/elegir-video.js`, igual en todas las pantallas que piden un video; PF, 23/12/2026: «hay que mejorarla,
    en todas las rondas, en todos los juegos»). En la compu, un marco parado (9:16) con la gráfica donde va a ir, al que se le
    arrastra el video, y a la derecha lo que hay que hacer. El video no se guarda en PF Cancha (pesa mucho y ya está en Fotos).
@@ -1379,7 +1426,8 @@ calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 
 `#/reporte` (`js/reporte.js`; PF, 24/12/2026: de viaje sin la compu, si algo falla en el iPhone no hay cómo ver qué pasó). La
 app anota sola los errores del navegador, lo que avisa por la consola y las últimas pantallas por las que se pasó
-(`pfc:reporte:errores`, los últimos 20, y `pfc:reporte:pasos`, las últimas 12). La pantalla muestra todo junto, con la
+(`pfc:reporte:errores`, los últimos 20, y `pfc:reporte:pasos`, las últimas 12) y, desde el 31/12/2026, cuánto tardó cada
+video armado y en qué (`pfc:reporte:armados`, los últimos 12). La pantalla muestra todo junto, con la
 versión, el equipo y el espacio usado, y se copia o se envía para pegarlo en el chat. No sale del equipo. Se llega desde el
 inicio, en «Para la edición». El archivo se carga primero en `js/app.js`, así anota también lo que falle al cargar los demás.
 

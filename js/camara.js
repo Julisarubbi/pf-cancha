@@ -301,13 +301,19 @@ export async function puedeAbrir(camara) {
         return false;
     }
 }
-async function pasarCuadros(camara, desde, hasta, usar) {
+// `revisar()`: se llama en cada espera; si tira, se corta ahí (cancelaron, o hay que retomar). Lo que falla de la cámara (leer el
+// archivo, abrir un cuadro, que deje de entregar) sale marcado `deLaCamara`: el armado lo retoma (ver armarSobreCamara).
+async function pasarCuadros(camara, desde, hasta, usar, revisar = () => {}) {
     const { tabla: T, config } = camara.video;
     const leer = lectorDe(camara.archivo, T);
     let i = 0;
     for (let k = 0; k < T.n && T.dts[k] <= desde; k++) if (T.clave[k] && T.t[k] <= desde + 1e-4) i = k;
+    // Cuántos cuadros tienen que salir: si salen muchos menos, la cámara dejó de entregar sin avisar.
+    let esperados = 0, usados = 0;
+    for (let k = 0; k < T.n; k++) if (T.t[k] >= desde - 1e-4 && T.t[k] < hasta - 1e-4) esperados++;
+    const deCamara = (e) => Object.assign(new Error(`La cámara: ${String(e?.message ?? e)}`), { deLaCamara: true });
     const listos = [];
-    let error = null, avisar = null, hecho = false;
+    let error = null, avisar = null, hecho = false, quieta = 0;
     const despertar = () => avisar?.();
     const deco = new VideoDecoder({
         output: (f) => {
@@ -319,29 +325,50 @@ async function pasarCuadros(camara, desde, hasta, usar) {
             despertar();
         }
     });
-    const esperar = () => new Promise((ok) => {
-        const reloj = setTimeout(ok, 40);
-        avisar = () => {
-            clearTimeout(reloj);
-            avisar = null;
-            ok();
-        };
-    });
+    // Espera a que salga un cuadro (o 40 ms). Si pasan 5 segundos de espera sin que salga ninguno, la cámara no responde.
+    const esperar = async () => {
+        const vencio = await new Promise((ok) => {
+            const reloj = setTimeout(() => {
+                avisar = null;
+                ok(true);
+            }, 40);
+            avisar = () => {
+                clearTimeout(reloj);
+                avisar = null;
+                ok(false);
+            };
+        });
+        revisar();
+        quieta = vencio ? quieta + 1 : 0;
+        if (quieta > 125) throw deCamara('dejó de entregar cuadros');
+    };
     // Los cuadros abiertos ocupan lugares contados del chip: se usan y se sueltan enseguida.
     const usarListos = async () => {
         while (listos.length) {
             const f = listos.shift(), t = f.timestamp / 1e6;
+            quieta = 0;
             try {
-                if (t >= desde - 1e-4 && t < hasta - 1e-4) await usar(f, t);
+                if (t >= desde - 1e-4 && t < hasta - 1e-4) {
+                    usados++;
+                    await usar(f, t);
+                }
             } finally {
                 f.close();
             }
         }
     };
+    const conLaCamara = async (hacer) => {
+        try {
+            return await hacer();
+        } catch (e) {
+            throw deCamara(e);
+        }
+    };
     try {
-        deco.configure({ ...config, optimizeForLatency: false });
+        await conLaCamara(() => deco.configure({ ...config, optimizeForLatency: false }));
         for (; i < T.n && T.dts[i] < hasta && !error; i++) {
-            deco.decode(new EncodedVideoChunk({ type: T.clave[i] ? 'key' : 'delta', timestamp: Math.round(T.t[i] * 1e6), duration: Math.round(T.dura[i] * 1e6), data: await leer(i) }));
+            const k = i;
+            await conLaCamara(async () => deco.decode(new EncodedVideoChunk({ type: T.clave[k] ? 'key' : 'delta', timestamp: Math.round(T.t[k] * 1e6), duration: Math.round(T.dura[k] * 1e6), data: await leer(k) })));
             await usarListos();
             while (deco.decodeQueueSize > 6 && !error) {
                 await esperar();
@@ -356,8 +383,9 @@ async function pasarCuadros(camara, desde, hasta, usar) {
             await esperar();
             await usarListos();
         }
-        if (error) throw error;
+        if (error) throw deCamara(error);
         await usarListos();
+        if (usados < esperados - Math.max(3, Math.round(esperados * 0.02))) throw deCamara(`entregó ${usados} cuadros de ${esperados}`);
     } finally {
         for (const f of listos) f.close();
         try {
@@ -368,7 +396,8 @@ async function pasarCuadros(camara, desde, hasta, usar) {
     }
 }
 // Lo mismo con un <video>, saltando de a un cuadro: más lento, pero anda con todo lo que el navegador reproduce.
-async function pasarConVideo(archivo, desde, hasta, cps, usar) {
+// `primero`: desde qué cuadro de ese pedazo (para retomar un armado desde el medio).
+async function pasarConVideo(archivo, desde, hasta, cps, usar, primero = 0) {
     const url = URL.createObjectURL(archivo);
     const v = Object.assign(document.createElement('video'), { src: url, muted: true, playsInline: true, preload: 'auto' });
     v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none';
@@ -380,7 +409,7 @@ async function pasarConVideo(archivo, desde, hasta, cps, usar) {
     });
     try {
         if (v.readyState < 2) await cuando('loadeddata');
-        for (let k = 0; desde + k / cps < hasta - 1e-4; k++) {
+        for (let k = primero; desde + k / cps < hasta - 1e-4; k++) {
             const t = desde + k / cps, salto = cuando('seeked');
             v.currentTime = Math.min(v.duration - 0.001, t + 0.0005);
             await salto;
@@ -564,7 +593,7 @@ async function ponerSonido(muxer, { copia, pcm, conSonido }, partes, mal) {
             const trozo = new AudioData({ format: 'f32-planar', sampleRate: SONIDO, numberOfFrames: m, numberOfChannels: ch, timestamp: Math.round((i / SONIDO) * 1e6), data: datos });
             enc.encode(trozo);
             trozo.close();
-            while (enc.encodeQueueSize > 40) await respirar();
+            while (enc.encodeQueueSize > 40) await cederTurno();
         }
         await enc.flush();
         enc.close();
@@ -594,7 +623,13 @@ export async function cambiarSonido({ terminado, archivo, camara, partes, efecto
     const { conOtroSonido } = await import('./mp4-sonido.js');
     return { ...sonido.como, archivo: await conOtroSonido(terminado, pista, `${nombre}.mp4`) };
 }
-const respirar = () => new Promise((ok) => setTimeout(ok, 0));
+// Deja pasar un momento sin el freno de los relojes en las pestañas de atrás (ahí setTimeout va a uno por segundo): así, en la
+// compu, el armado sigue a su ritmo con la ventana atrás o minimizada.
+const cederTurno = () => new Promise((ok) => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = () => ok();
+    canal.port2.postMessage(0);
+});
 
 // ¿El navegador pasó los niveles de la cámara al lienzo tal cual? Se compara la luz del cuadro con la del lienzo: si alguno los
 // convierte a los de la pantalla (quedan más claros, como en `comoEnLaMac`), ya no van con la curva de la cámara.
@@ -633,15 +668,20 @@ async function quedaronIguales(imagen) {
 //   color: la corrección de color de la cámara, de 0 a 100 (js/color-camara.js).
 //   cortar(): true para cancelarlo. otroCamino: ir de a un cuadro con el <video>, aunque se pueda directo.
 // Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo }.
-export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, volumen = 1, sujeta = false, color = 0, nombre, otroCamino = false, alAvanzar = () => {}, cortar = () => false }) {
+export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, volumen = 1, sujeta = false, color = 0, nombre, otroCamino = false, pausado = () => false, alAvanzar = () => {}, cortar = () => false }) {
     const dura = partes.reduce((s, x) => s + x.hasta - x.desde, 0);
     const cps = Math.max(10, Math.min(60, camara?.video?.cps ?? 30));
     const config = await configSalida(camara, ancho, alto, cps);
     if (!config) throw falla(MOTIVO.NO_PUEDE, 'no puede comprimir un video de ese tamaño');
-    const despierto = await mantenerDespierto();
+    let despierto = await mantenerDespierto();
+    // En qué se fue el tiempo, en milisegundos (para «Cuánto tardó»): leer la cámara, dibujarla, la gráfica, armar el cuadro y
+    // dárselo al compresor, y esperar al compresor. Con el lienzo en el chip, el dibujo se termina de hacer al armar el cuadro.
+    const etapas = {}, empezo = performance.now();
+    const medido = () => ({ ...Object.fromEntries(Object.entries(etapas).filter(([q]) => q !== 'reloj').map(([q, v]) => [q, typeof v === 'number' ? Math.round(v) : v])), total: Math.round(performance.now() - empezo), cps: Math.round(cps * 100) / 100, ancho, alto });
     try {
         // El sonido, primero.
         const sonido = await sonidoDelTerminado({ archivo, camara, partes, efectos, volumen, sujeta, dura });
+        etapas.sonido = performance.now() - empezo;
         const { copia, conSonido, como } = sonido;
         const corregir = color > 0 ? correctorDeLienzo(ancho, alto) : null;
         const { Muxer, StreamTarget } = await import('./vendor/mp4-muxer.js');
@@ -657,68 +697,220 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
             const mal = (e) => (error ??= e);
             await ponerSonido(muxer, sonido, partes, mal);
             let suCurva = false; // el terminado se muestra con la curva de luz de la cámara
-            const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta)), error: mal });
-            enc.configure(config);
             const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
             const c = lienzo.getContext('2d', { alpha: false });
             let k = 0, ultimaClave = -Infinity, ultimo = 0, corte = false;
-            // `va`: en qué segundo del terminado arranca el pedazo que empieza en `desde`.
-            const usar = async (imagen, t, desde, va, i) => {
-                if (error) throw error;
+            Object.assign(etapas, { leer: 0, camara: 0, grafica: 0, cuadro: 0, espera: 0, pausa: 0, cuadros: 0, retomadas: 0, motivos: [], reloj: performance.now() });
+
+            // ---------- Para que no se pierda lo armado (PF, 31/12/2026) ----------
+            // Lo comprimido va al archivo de a un grupo entero: desde un cuadro clave hasta el siguiente (hay uno cada 2 segundos y
+            // en cada corte). Si el armado se interrumpe (el iPhone congela la página al salir de la app y al volver el compresor ya
+            // no responde; el compresor o la cámara fallan; se quedan sin responder), se tira el grupo que estaba a medias, se abre
+            // un compresor nuevo y se sigue desde ese cuadro clave: lo que ya estaba en el archivo, queda.
+            let enc = null, grupo = [], firme = null, retomar = '', oculto = null, primera = null;
+            const cuadros = new Map(); // cada cuadro que entró al compresor, por su tiempo: dónde retomar si abre un grupo
+            const alArchivo = () => {
+                for (const [trozo, meta] of grupo) muxer.addVideoChunk(trozo, meta);
+                grupo = [];
+            };
+            const bytesDe = (d) => (d ? new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength).slice() : null);
+            const nuevoCompresor = () => {
+                const este = new VideoEncoder({
+                    output: (trozo, meta) => {
+                        if (este !== enc || error) return; // de un compresor que ya se dejó
+                        // Un compresor nuevo tiene que comprimir de la misma forma que el primero: el archivo lleva una sola.
+                        const forma = bytesDe(meta?.decoderConfig?.description);
+                        if (forma && !primera) primera = forma;
+                        else if (forma && (forma.length !== primera.length || forma.some((x, j) => x !== primera[j]))) return mal(Object.assign(new Error('El compresor nuevo comprime de otra forma.'), { deNuevo: true }));
+                        const lugar = trozo.type === 'key' ? cuadros.get(trozo.timestamp) : null;
+                        if (lugar) {
+                            alArchivo(); // el grupo anterior quedó entero
+                            firme = lugar;
+                            for (const ts of cuadros.keys()) {
+                                if (ts >= trozo.timestamp) break;
+                                cuadros.delete(ts);
+                            }
+                        }
+                        grupo.push([trozo, suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta)]);
+                    },
+                    error: (e) => este === enc && mal(e)
+                });
+                este.configure(config);
+                return este;
+            };
+            const cerrar = () => {
+                try {
+                    enc?.close();
+                } catch {
+                    /* ya estaba cerrado */
+                }
+            };
+            // Si la página estuvo tapada un rato y en ese rato no avanzó nada, estuvo congelada (el iPhone): al volver, los
+            // cuadros que quedaron a medio camino no son de fiar, y se retoma desde el último grupo entero. En la compu, con la
+            // pestaña atrás, el armado sigue andando y no se retoma nada.
+            const alVer = () => {
+                if (document.visibilityState === 'hidden') oculto = { cuando: Date.now(), k };
+                else if (oculto) {
+                    if (Date.now() - oculto.cuando > 1500 && k - oculto.k < 3) retomar ||= 'volvió de estar tapada';
+                    oculto = null;
+                }
+            };
+            const revisar = () => {
                 if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
+                if (retomar) throw Object.assign(new Error(retomar), { seRetoma: true });
+            };
+            // Espera a que el compresor tenga lugar. Lo despierta el compresor mismo (así no depende de los relojes, que en una
+            // pestaña de atrás van a uno por segundo); si en 6 segundos no se movió, no responde.
+            const lugarEnElCompresor = async () => {
+                let largo = enc.encodeQueueSize, desde = performance.now();
+                while (enc.encodeQueueSize > 4 && !error) {
+                    await new Promise((ok) => {
+                        const fin = () => {
+                            clearTimeout(reloj);
+                            este.removeEventListener?.('dequeue', fin);
+                            ok();
+                        };
+                        const este = enc, reloj = setTimeout(fin, 12);
+                        este.addEventListener?.('dequeue', fin);
+                    });
+                    revisar();
+                    if (enc.encodeQueueSize < largo) desde = performance.now();
+                    largo = enc.encodeQueueSize;
+                    if (performance.now() - desde > 6000) throw Object.assign(new Error('El compresor dejó de responder.'), { seRetoma: true });
+                }
+            };
+            const usar = async (imagen, t, desde, va, i, n) => {
+                if (error) throw error;
+                revisar();
+                if (pausado()) {
+                    // En pausa no se pide que la pantalla quede prendida: se puede bloquear el celular.
+                    const t0 = performance.now();
+                    await despierto?.release?.().catch(() => {});
+                    while (pausado() && !cortar()) await new Promise((ok) => setTimeout(ok, 150));
+                    despierto = await mantenerDespierto();
+                    etapas.pausa += performance.now() - t0;
+                    etapas.reloj = performance.now();
+                    revisar();
+                }
                 if (!k) suCurva = !camara?.video?.hdr && !camara?.video?.srgb && (await quedaronIguales(imagen));
+                const t0 = performance.now();
+                etapas.leer += t0 - etapas.reloj; // desde que se entregó el cuadro anterior: leer el archivo y abrir el cuadro
                 dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0, escala(t, i));
                 corregir?.(c, color);
+                const t1 = performance.now();
                 dibujar(c, t, i);
+                const t2 = performance.now();
                 const ts = k ? Math.max(ultimo + 1, Math.round((va + t - desde) * 1e6)) : 0;
                 const cuadro = new VideoFrame(lienzo, { timestamp: ts, duration: Math.round(1e6 / cps) });
                 const clave = corte || ts - ultimaClave >= 2e6; // en cada corte cambia toda la imagen
                 corte = false;
                 if (clave) ultimaClave = ts;
-                enc.encode(cuadro, { keyFrame: clave });
-                cuadro.close();
+                cuadros.set(ts, { i, t, n, k, ultimo }); // cómo estaba todo justo antes de este cuadro
+                try {
+                    enc.encode(cuadro, { keyFrame: clave });
+                } catch (e) {
+                    throw Object.assign(new Error(`El compresor: ${String(e?.message ?? e)}`), { seRetoma: true, delCompresor: true }); // ya estaba cerrado
+                } finally {
+                    cuadro.close();
+                }
                 ultimo = ts;
-                while (enc.encodeQueueSize > 4 && !error) await new Promise((ok) => setTimeout(ok, 2));
+                const t3 = performance.now();
+                await lugarEnElCompresor();
+                etapas.reloj = performance.now();
+                etapas.camara += t1 - t0;
+                etapas.grafica += t2 - t1;
+                etapas.cuadro += t3 - t2;
+                etapas.espera += etapas.reloj - t3;
+                etapas.cuadros++;
                 if (k++ % 4 === 0) {
                     alAvanzar(Math.min(1, (va + t - desde) / dura));
-                    await respirar();
+                    await cederTurno();
                 }
             };
-            try {
+            // Una vuelta: desde el comienzo o desde el último grupo entero (`firme`), hasta el final.
+            const recorrer = async () => {
+                const p = firme;
+                error = null;
+                grupo = [];
+                cuadros.clear();
+                ({ k, ultimo } = p ?? { k: 0, ultimo: 0 });
+                ultimaClave = -Infinity;
+                enc = nuevoCompresor();
                 let va = 0;
                 for (const [i, { desde, hasta }] of partes.entries()) {
-                    const este = (imagen, t) => usar(imagen, t, desde, va, i);
-                    corte = true;
-                    await (directo ? pasarCuadros(camara, desde, hasta, este) : pasarConVideo(archivo, desde, hasta, cps, este));
+                    if (!p || i >= p.i) {
+                        const sigue = p && i === p.i ? p : null;
+                        let n = sigue ? sigue.n : 0;
+                        const este = (imagen, t) => usar(imagen, t, desde, va, i, n++);
+                        corte = true;
+                        await (directo ? pasarCuadros(camara, sigue ? sigue.t : desde, hasta, este, revisar) : pasarConVideo(archivo, desde, hasta, cps, este, sigue ? sigue.n : 0));
+                    }
                     va += hasta - desde;
                 }
                 if (!k) throw new Error('No salió ningún cuadro.');
-                await enc.flush();
+                // El compresor termina lo que le queda. Si no responde, también se retoma.
+                let reloj = 0;
+                try {
+                    await Promise.race([enc.flush(), new Promise((_, no) => (reloj = setTimeout(() => no(Object.assign(new Error('El compresor no terminó.'), { seRetoma: true, delCompresor: true })), 20000)))]);
+                } finally {
+                    clearTimeout(reloj);
+                }
                 if (error) throw error;
+                alArchivo();
+            };
+            document.addEventListener('visibilitychange', alVer);
+            try {
+                for (let sinAvanzar = 0; ;) {
+                    const antes = firme;
+                    try {
+                        await recorrer();
+                        break;
+                    } catch (e) {
+                        const delCompresor = Boolean(error) || Boolean(e?.delCompresor);
+                        cerrar();
+                        // Se retoma lo que se puede retomar: falló el compresor o la cámara, alguno dejó de responder, o la página
+                        // volvió de estar congelada. Tres veces seguidas sin avanzar nada, y se da por perdido, como antes.
+                        sinAvanzar = firme !== antes ? 0 : sinAvanzar + 1;
+                        if (e?.codigo === MOTIVO.CANCELADO || (error ?? e)?.deNuevo || !(delCompresor || e?.seRetoma || e?.deLaCamara) || sinAvanzar >= 3) {
+                            e.comprimiendo = delCompresor; // falló al comprimir, no al abrir la cámara
+                            if ((error ?? e)?.deNuevo) e.deNuevo = true;
+                            throw e;
+                        }
+                        etapas.retomadas++;
+                        if (etapas.motivos.length < 6) etapas.motivos.push(String((error ?? e)?.message ?? error ?? e).slice(0, 80));
+                        retomar = '';
+                        oculto = null;
+                        await cederTurno();
+                    }
+                }
                 muxer.finalize();
                 alAvanzar(1);
                 return destino.archivo(`${nombre}.mp4`);
-            } catch (e) {
-                e.comprimiendo = Boolean(error); // falló al comprimir, no al abrir la cámara
-                throw e;
             } finally {
-                try {
-                    enc.close();
-                } catch {
-                    /* ya estaba cerrado */
-                }
+                document.removeEventListener('visibilitychange', alVer);
+                cerrar();
+            }
+        };
+        // Si un compresor nuevo comprime de otra forma que el primero (no debería), lo armado hasta ahí no sirve: de nuevo, una vez.
+        const dosVeces = async (directo) => {
+            try {
+                return await pasada(directo);
+            } catch (e) {
+                if (!e?.deNuevo) throw e;
+                console.warn('El armado empieza de nuevo: el compresor cambió su forma de comprimir.');
+                return pasada(directo);
             }
         };
         if (!otroCamino && (await puedeAbrir(camara))) {
             try {
-                return { ...como, archivo: await pasada(true), forma: 'directo' };
+                return { ...como, archivo: await dosVeces(true), forma: 'directo', etapas: medido() };
             } catch (e) {
                 if (e.codigo === MOTIVO.CANCELADO) throw e;
                 if (e.comprimiendo) throw falla(MOTIVO.NO_PUEDE, e.message);
                 console.warn('La cámara no se pudo abrir directo; va de a un cuadro.', e);
             }
         }
-        return { ...como, archivo: await pasada(false), forma: 'de a un cuadro' };
+        return { ...como, archivo: await dosVeces(false), forma: 'de a un cuadro', etapas: medido() };
     } finally {
         despierto?.release?.().catch(() => {});
     }

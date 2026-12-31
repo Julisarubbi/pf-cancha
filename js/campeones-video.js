@@ -6,6 +6,7 @@
 import { CAMPEONES } from './listas.js';
 import { quietoAsi } from './nitidez.js';
 import { cargarImagen, enGris, rebote } from './limpio.js';
+import { marcarFija } from './grafica-quieta.js';
 
 const W = 694;
 const H = 390;
@@ -65,7 +66,7 @@ export async function prepararTablero(items = CAMPEONES.items) {
     b.fillStyle = CELESTE;
     b.fillRect(0, 0, W, B);
     b.fillRect(0, H - B, W, B);
-    preparado = { base };
+    preparado = { base: marcarFija(base) }; // no cambia más: la gráfica quieta la puede dar por igual (js/grafica-quieta.js)
     return preparado;
 }
 

@@ -50,6 +50,7 @@ import { prepararSvsq, dibujarSvsq } from './svsq-video.js';
 import { flecha } from './iconos.js';
 import { esc } from './comun.js';
 import { enchufarPasosDeEdicion } from './pasos-edicion.js';
+import { frenaSalida } from './guardia.js';
 
 const app = document.getElementById('app');
 const PUESTOS = [['ARQUERO', 'Arqueros'], ['DEFENSOR', 'Defensores'], ['MEDIOCAMPISTA', 'Medios'], ['DELANTERO', 'Delanteros']];
@@ -515,6 +516,7 @@ function avisarVersionNueva() {
 new MutationObserver(() => versionNueva && avisarVersionNueva()).observe(app, { childList: true });
 
 function ir() {
+    if (frenaSalida()) return; // una pantalla que no se puede dejar a medias (armando un video): se queda y pregunta (js/guardia.js)
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     // Qué pantallas se usan con el celular acostado; en las demás, si se acuesta el celular, el contenido se gira
     // y queda como parado (ver js/pantalla.js).

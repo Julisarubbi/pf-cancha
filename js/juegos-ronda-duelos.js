@@ -145,6 +145,7 @@ export const parejas = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: PAR.ENCUADRE_PAREJAS,
+    quieta: false, // la gráfica quieta (js/grafica-quieta.js) no se usa acá hasta tener una ronda de muestra que la compruebe (pruebas/tmp/v32/quieta.mjs)
     textoY: 560, // dónde van los subtítulos de entrada: arriba de los escudos y del título (se mueven a mano)
     preparar: (r) => PAR.prepararParejas(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => PAR.dibujarParejasVideo(c, t, r, marcas, opciones),
@@ -233,6 +234,7 @@ export const cuenta = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: CU.ENCUADRE_CUENTA,
+    quieta: false, // la gráfica quieta (js/grafica-quieta.js) no se usa acá hasta tener una ronda de muestra que la compruebe (pruebas/tmp/v32/quieta.mjs)
     textoY: 600, // dónde van los subtítulos de entrada: arriba de la pirámide (se mueven a mano)
     preparar: (r) => CU.prepararCuenta(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => CU.dibujarCuentaVideo(c, t, r, marcas, opciones),

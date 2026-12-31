@@ -9,6 +9,7 @@
 
 import { cargarImagen } from './limpio.js';
 import { bezier, pintarFondo } from './svsq-video.js';
+import { marcarFija } from './grafica-quieta.js';
 
 const W = 390;
 const E = 1080 / W;
@@ -42,7 +43,7 @@ export async function prepararTop(r) {
     g.addColorStop(1, 'rgba(0,0,0,0.52)');
     c.fillStyle = g;
     c.fillRect(0, 0, W, W);
-    base = { clave, lienzo };
+    base = { clave, lienzo: marcarFija(lienzo) }; // no cambia más (js/grafica-quieta.js)
 }
 
 // ---------- Texto ----------

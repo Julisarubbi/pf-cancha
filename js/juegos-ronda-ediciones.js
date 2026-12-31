@@ -134,6 +134,7 @@ export const juntos = {
     magenta: true,
     transparente: { ancho: 1080, alto: 1920 },
     encuadre: ENCUADRE_JUNTOS,
+    quieta: false, // la gráfica quieta (js/grafica-quieta.js) no se usa acá hasta tener una ronda de muestra que la compruebe (pruebas/tmp/v32/quieta.mjs)
     preparar: (r) => prepararJuntos(r),
     dibujar: (c, t, r, marcas = r.aciertos, opciones) => dibujarJuntosVideo(c, t, r, marcas, opciones),
     // Hasta que las figuritas se van (al final), o 2,5 s después de la última respuesta.

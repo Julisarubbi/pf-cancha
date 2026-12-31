@@ -13,6 +13,7 @@
 import { estiloDe } from './estilos.js';
 import { cargarImagen } from './limpio.js';
 import { ritmoDe, ritmoQueEntra } from './cuadros.js';
+import { marcarFija } from './grafica-quieta.js';
 
 const W = 390, H = 316;
 const E = 1080 / W; // 2,769 (875 / 316 también)
@@ -156,7 +157,7 @@ export async function prepararSvsq(r) {
         c.roundRect(10.5, y + 0.5, 369, 145, 13.5);
         c.stroke();
     }
-    actual = { slug: r.slug, base, k };
+    actual = { slug: r.slug, base: marcarFija(base), k }; // no cambia más (js/grafica-quieta.js)
 }
 
 // ---------- Piezas ----------

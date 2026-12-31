@@ -12,6 +12,7 @@ import { cargarImagen } from './limpio.js';
 import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
 import { seMuestra, SELLOS } from './respuestas.js';
 import { bezier } from './comun.js';
+import { marcarFija } from './grafica-quieta.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
@@ -106,7 +107,7 @@ function negraDe(im) {
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#000';
     x.fillRect(0, 0, l.width, l.height);
-    return l;
+    return marcarFija(l); // no cambia más (js/grafica-quieta.js)
 }
 
 async function imagen(src, conNegra = false) {
@@ -164,7 +165,7 @@ export async function prepararCarrera(r) {
     }
     c.fillStyle = 'rgba(255,255,255,0.64)';
     c.fillRect(TX, TY, TW, TH);
-    actual = { clave, base };
+    actual = { clave, base: marcarFija(base) }; // no cambia más (js/grafica-quieta.js)
 }
 
 // ---------- Piezas ----------

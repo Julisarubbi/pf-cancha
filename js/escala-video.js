@@ -25,6 +25,7 @@ import { placaDe, luminancia } from './placas.js';
 import { conSuNombre, pintarVolando, EN_EL_MEDIO } from './grafica-nombre.js';
 import { ritmoDe } from './cuadros.js';
 import { HEX } from './comun.js';
+import { marcarFija } from './grafica-quieta.js';
 
 export { tiempos, cuantosPasan, presentacionQuePasa };
 export { minimoRespuesta, maximoRespuesta, limitesAparece, apareceDe, limitesPresentacion, inicioVideo } from './categorias-video.js';
@@ -207,7 +208,7 @@ function forma(c, S, liso, caja, clave, pintar) {
         x.translate(-px0, -py0);
         pintar(x);
         if (formasEnBloques) enBloques(cv, B);
-        formas.set(k, cv);
+        formas.set(k, marcarFija(cv)); // se guarda y no cambia más (js/grafica-quieta.js)
         if (formas.size > 80) formas.delete(formas.keys().next().value);
     }
     c.drawImage(cv, px0, py0);

@@ -20,6 +20,7 @@ import { cargarImagen } from './limpio.js';
 import { ritmoDe, cambioA, avanza, filaDeEscudos } from './ritmo.js';
 import { seMuestra, SELLOS } from './respuestas.js';
 import { HEX, bezier } from './comun.js';
+import { marcarFija } from './grafica-quieta.js';
 
 const W = 694, H = 390;
 const EX = 1920 / W, EY = 1080 / H;
@@ -242,7 +243,7 @@ export async function prepararFalta(r) {
         const opacidad = Number(f.slice(0, c1));
         const est = (await imagen(f.slice(c2 + 1)))?.im;
         pintarFondo(c, est, opacidad, encuadreDeTexto(f.slice(c1 + 1, c2)));
-        bases.set(clave, base);
+        bases.set(clave, marcarFija(base)); // no cambia más (js/grafica-quieta.js)
         while (bases.size > 16) bases.delete(bases.keys().next().value);
     }
 }

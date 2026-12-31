@@ -7,6 +7,7 @@
 import { velocidad } from './velocidad.js';
 import { tituloDe, rondaEnOtroTiempo, camposRetoques } from './juegos-ronda.js';
 import { duracionDeRonda, inicioDe, escalado, eventosDelVideo, sello } from './rondas-pantalla.js';
+import { capaQuieta } from './grafica-quieta.js';
 import * as CO from './camara-cortes.js';
 import { dondeSeMarco } from './cargar-video.js';
 import { archivoDePista, bajarArchivo, soloEnviar } from './sonidos.js';
@@ -260,36 +261,24 @@ export function rondaCortada(gancho = false) {
     Object.assign(m.X.r, { escala: r.escala, posY: r.posY, ...losRetoques(r) }); // estas se mueven acá
     return m.X;
 }
+// La gráfica va en una capa aparte, que se pone encima de la cámara. Si de un cuadro al otro el motor dibujaría lo mismo,
+// la capa no se dibuja de nuevo (js/grafica-quieta.js): sale el mismo cuadro con menos trabajo. `hojas.capa.cuenta` dice
+// cuántos se dibujaron y cuántos quedaron como estaban.
 export function graficaEn(hojas) {
-    const hoja = (w, h) => {
-        if (!hojas.c || hojas.c.width !== w || hojas.c.height !== h) {
-            hojas.c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-            hojas.x = hojas.c.getContext('2d');
-            hojas.vista = null;
-        }
-        const x = hojas.x;
-        x.setTransform(1, 0, 0, 1, 0, 0);
-        x.globalAlpha = 1;
-        x.globalCompositeOperation = 'source-over';
-        x.clearRect(0, 0, w, h);
-        return x;
-    };
-    const { juego } = s;
+    const capa = (hojas.capa ??= capaQuieta());
+    const { juego } = s, mirar = juego.quieta !== false; // lo dice el motor: los que no se comprobaron se dibujan siempre
     return (c, t, ancho, alto, gancho = false) => {
         const { r, seg, inicio, previa, fin } = rondaCortada(gancho), enRonda = seg(t);
         if (enRonda < inicio - previa - 1e-4 || enRonda > fin) return;
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.imageSmoothingQuality = 'high';
         if (juego.encuadre) {
-            juego.dibujar(hoja(ancho, alto), enRonda, r, r.aciertos, { fondo: false });
-            c.drawImage(hojas.c, 0, 0);
+            c.drawImage(capa.con(ancho, alto, (x) => juego.dibujar(x, enRonda, r, r.aciertos, { fondo: false }), { mirar }), 0, 0);
             return;
         }
-        const w = Math.round(s.lugar.k * ancho), k = w / juego.ancho, h = Math.round(juego.alto * k), x = hoja(w, h);
-        hojas.vista ??= escalado(x, k, juego.ancho, juego.alto);
-        x.setTransform(k, 0, 0, k, 0, 0);
-        juego.dibujar(hojas.vista, enRonda, r, r.aciertos);
-        c.drawImage(hojas.c, Math.round((ancho - w) / 2), Math.round(entre(s.lugar.y * alto - h / 2, 0, alto - h)));
+        const w = Math.round(s.lugar.k * ancho), k = w / juego.ancho, h = Math.round(juego.alto * k);
+        const hoja = capa.con(w, h, (x) => juego.dibujar(x, enRonda, r, r.aciertos), { mirar, antes: (x) => x.setTransform(k, 0, 0, k, 0, 0), vista: (x) => escalado(x, k, juego.ancho, juego.alto) });
+        c.drawImage(hoja, Math.round((ancho - w) / 2), Math.round(entre(s.lugar.y * alto - h / 2, 0, alto - h)));
     };
 }
 // Con cuántos puntos se pinta la vista previa mientras suena: 1 es entera. Baja de escalón si la pantalla no llega a

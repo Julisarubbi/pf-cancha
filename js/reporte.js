@@ -2,14 +2,14 @@
 // los errores que tira el navegador, lo que avisa por la consola y las últimas pantallas por las que se pasó; en #/reporte se ve todo
 // junto, con la versión y el equipo, y se copia para pegarlo en el chat. No sale del celular: no se manda a ningún lado.
 //
-// Se guarda en este equipo: pfc:reporte:errores ([{ hora, ruta, texto }], los últimos 20) y pfc:reporte:pasos ([{ hora, ruta }], las
-// últimas 12 pantallas). Este archivo se carga primero (js/app.js), así anota también lo que falle al cargar los demás.
+// Se guarda en este equipo: pfc:reporte:errores ([{ hora, ruta, texto }], los últimos 20), pfc:reporte:pasos ([{ hora, ruta }], las
+// últimas 12 pantallas) y pfc:reporte:armados ([{ hora, texto }], los últimos 12 videos armados: cuánto tardó cada uno y en qué). Este archivo se carga primero (js/app.js), así anota también lo que falle al cargar los demás.
 
 // (Lo que mide el espacio se carga recién al armar el reporte: acá arriba no se trae nada, para escuchar los errores antes que todo.)
 
 import { flecha } from './iconos.js';
 
-const ERRORES = 'pfc:reporte:errores', PASOS = 'pfc:reporte:pasos', MAX_ERRORES = 20, MAX_PASOS = 12, LARGO = 700;
+const ERRORES = 'pfc:reporte:errores', PASOS = 'pfc:reporte:pasos', ARMADOS = 'pfc:reporte:armados', MAX_ERRORES = 20, MAX_PASOS = 12, MAX_ARMADOS = 12, LARGO = 700;
 const leer = (clave) => {
     try {
         const v = JSON.parse(localStorage.getItem(clave));
@@ -61,6 +61,9 @@ export function anotarError(que, ...partes) {
 // cómo estaba el audio la última vez que se tocó Reproducir en «Solo el sonido» (PF, 28/12/2026: «no se escucha el audio»).
 const datos = new Map();
 export const anotarDato = (que, texto) => void datos.set(que, { hora: Date.now(), texto: String(texto).slice(0, LARGO) });
+// Cuánto tardó cada video armado y en qué se fue el tiempo (PF, 31/12/2026: la batería al armar). Como no hay forma de probar
+// en su iPhone desde acá, con esto se ve si cada mejora sirvió de verdad. Se guarda, así se puede mirar otro día.
+export const anotarArmado = (texto) => escribir(ARMADOS, [...leer(ARMADOS), { hora: Date.now(), texto: String(texto).slice(0, LARGO) }].slice(-MAX_ARMADOS));
 const anotarPaso = () => {
     const lista = leer(PASOS);
     if (lista.at(-1)?.ruta === ruta()) return;
@@ -93,7 +96,7 @@ async function version() {
     }
 }
 async function armarReporte() {
-    const errores = leer(ERRORES), pasos = leer(PASOS);
+    const errores = leer(ERRORES), pasos = leer(PASOS), armados = leer(ARMADOS);
     let espacio = 'no se pudo medir';
     try {
         const { megas, espacioUsado } = await import('./espacio.js'), e = await espacioUsado();
@@ -113,6 +116,7 @@ async function armarReporte() {
         `ÚLTIMAS PANTALLAS (${pasos.length})`,
         ...pasos.map((p) => `${hora(p.hora)}  ${p.ruta}`),
         '',
+        ...(armados.length ? [`VIDEOS ARMADOS (${armados.length})`, ...armados.map((a) => `${hora(a.hora)}  ${a.texto}`), ''] : []),
         ...(datos.size ? [`DATOS DE ESTA VEZ (${datos.size})`, ...[...datos].map(([que, d]) => `${hora(d.hora)}  ${que}: ${d.texto}`), ''] : []),
         `ERRORES Y AVISOS (${errores.length})`,
         ...(errores.length ? errores.map((e) => `${hora(e.hora)}  [${e.ruta}]${e.veces > 1 ? ` ×${e.veces}` : ''}  ${e.texto}`) : ['Ninguno anotado.'])

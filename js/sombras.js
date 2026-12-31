@@ -18,6 +18,20 @@ export function enGrupo(c, alfa, { x0, y0, x1, y1 }, aire, dibujar) {
     const a = Math.max(0, Math.floor(Math.min(...X) - aire)), b = Math.max(0, Math.floor(Math.min(...Y) - aire));
     const w = Math.min(c.canvas.width, Math.ceil(Math.max(...X) + aire)) - a, h = Math.min(c.canvas.height, Math.ceil(Math.max(...Y) + aire)) - b;
     if (!(w > 0 && h > 0)) return;
+    // Con el espía de js/grafica-quieta.js, que solo anota lo que el motor pide para saber si el cuadro cambió: no hay hoja que
+    // pegar; se anota el grupo (dónde, cuánto se ve) y, adentro, lo que lleva.
+    if (c.soloAnota) {
+        c.anotar('grupo', alfa, a, b, w, h);
+        c.save();
+        try {
+            c.setTransform(m.a, m.b, m.c, m.d, m.e - a, m.f - b);
+            dibujar(c);
+        } finally {
+            c.restore();
+            c.anotar('fin del grupo');
+        }
+        return;
+    }
     const x = (hojas[nivel] ??= document.createElement('canvas').getContext('2d')), hoja = x.canvas;
     if (hoja.width < w || hoja.height < h) Object.assign(hoja, { width: Math.max(hoja.width, w), height: Math.max(hoja.height, h) });
     x.setTransform(1, 0, 0, 1, 0, 0);

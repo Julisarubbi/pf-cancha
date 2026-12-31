@@ -15,7 +15,7 @@
 import { htmlVelocidad, ponerVelocidad } from './velocidad.js';
 import { leerRonda, leerAudio, audioComoNumeros } from './rondas.js';
 import { juegoDe, valorRetoque } from './juegos-ronda.js';
-import { duracionDeRonda, eventosDelVideo, inicioDe, htmlNombres, textoFalta } from './rondas-pantalla.js';
+import { duracionDeRonda, eventosDelVideo, inicioDe, htmlNombres } from './rondas-pantalla.js';
 import { camaraDe, pesoPorSegundo } from './camara.js';
 import * as CO from './camara-cortes.js';
 import { cuadrosDe, cuadrosDeRonda } from './cuadros.js';
@@ -294,17 +294,15 @@ function pintarPanel() {
         return;
     }
     if (s.armando) {
-        caja.innerHTML = `<button class="boton" disabled>ARMANDO…</button>
-<div class="ronda-avance"><i id="cam-avance" style="width:${Math.round((s.avance ?? 0) * 100)}%"></i></div>
-<p class="ronda-tiempo" id="cam-tiempo">${textoFalta(s)}</p>
-<p class="ronda-nota">${matchMedia('(pointer: fine)').matches ? 'Dejá esta pestaña abierta y a la vista hasta que termine.' : 'No bloquees el celular ni salgas de esta pantalla hasta que termine.'}</p>
-<button class="ronda-texto" data-cam="cancelar">Cancelar</button>`;
+        // Lo que se ve mientras arma (el avance, «Pausar» y «Cancelar») está en la pantalla oscura: js/camara-armar.js.
+        caja.innerHTML = '<button class="boton" disabled>ARMANDO…</button>';
         return;
     }
     if (s.hecho) {
         const a = s.hecho.archivo;
         const bajar = `<button class="limpio-boton" data-cam="bajar">BAJAR EL VIDEO</button>`, enviar = `<button class="limpio-boton" data-cam="enviar">ENVIAR EL VIDEO</button>`;
         caja.innerHTML = `<p class="cam-listo">Listo: ${esc(s.hecho.texto)} · ${pesoDe(a.size)}</p>
+${s.hecho.tardo ? `<p class="ronda-nota cam-tardo">Se armó en ${esc(s.hecho.tardo)}.</p>` : ''}
 <div class="limpio-botones">${soloEnviar(a) ? enviar : bajar + (puedeCompartir(a) ? enviar : '')}</div>
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
