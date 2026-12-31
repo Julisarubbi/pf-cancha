@@ -12,6 +12,7 @@
     "pfc:calificar:ediciones",
     "pfc:camara:armando",
     "pfc:camara:atributos",
+    "pfc:camara:aviso",
     "pfc:camara:calidad",
     "pfc:camara:color",
     "pfc:camara:costados",
@@ -20,6 +21,7 @@
     "pfc:camara:linea",
     "pfc:camara:logo",
     "pfc:camara:publicar",
+    "pfc:camara:rinde",
     "pfc:camara:tablero",
     "pfc:camara:texto",
     "pfc:camara:volumen",
@@ -98,6 +100,10 @@
       "fotos",
       "rondas"
     ],
+    "pf-cancha-armados": [
+      "datos",
+      "videos"
+    ],
     "pf-cancha-videos": [
       "videos"
     ]
@@ -111,6 +117,7 @@
     "pf-cancha-top"
   ],
   "rutas": [
+    "armados",
     "calificar",
     "campeones",
     "carrera",

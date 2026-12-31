@@ -1,10 +1,11 @@
 // Cuánto ocupa PF Cancha en el equipo (PF, 23/12/2026: «me gustaba ver cuánto espacio consume la app, y cómo iba
 // aumentando»). Va arriba en «Pistas de efectos» y en «Rondas guardadas»: el total, una barra y de qué es cada parte.
-//   El total lo dice el navegador (navigator.storage.estimate). Las rondas, las fotos y la papelera se suman de lo
-//   guardado; lo que queda es la app con sus imágenes, para andar sin señal. Un navegador que no dice el total muestra
+//   El total lo dice el navegador (navigator.storage.estimate). Las rondas, las fotos, los videos armados (js/armados.js)
+//   y la papelera se suman de lo guardado; lo que queda es la app con sus imágenes, para andar sin señal. Un navegador que no dice el total muestra
 //   solo lo guardado. No manda nada a ningún lado.
 
 import { listaDeRondas, rondasEnPapelera, pesoDeRonda, pesoDeFotos } from './rondas.js';
+import { listaDeArmados } from './armados.js';
 
 // Para leer: «850 KB», «2,9 MB».
 export function megas(bytes) {
@@ -20,10 +21,12 @@ const suma = async (rondas) => {
 
 // { total, partes: [{ id, nombre, bytes }] }, sin las partes vacías. `total` es null si el navegador no lo dice.
 export async function espacioUsado() {
-    const [rondas, borradas, fotos] = await Promise.all([listaDeRondas(), rondasEnPapelera(), pesoDeFotos()]);
+    const [rondas, borradas, fotos, armados] = await Promise.all([listaDeRondas(), rondasEnPapelera(), pesoDeFotos(), listaDeArmados()]);
     const partes = [
         { id: 'rondas', nombre: rondas.length === 1 ? '1 ronda' : `${rondas.length} rondas`, bytes: await suma(rondas) },
         { id: 'fotos', nombre: 'Fotos', bytes: fotos.enUso },
+        // Los videos terminados que quedaron guardados hasta bajarlos (js/armados.js): se ven y se borran en #/armados.
+        { id: 'armados', nombre: armados.length === 1 ? '1 video armado' : `${armados.length} videos armados`, bytes: armados.reduce((a, x) => a + x.peso, 0), ir: '#/armados' },
         { id: 'papelera', nombre: 'Papelera', bytes: (await suma(borradas)) + fotos.enPapelera }
     ];
     const guardado = partes.reduce((a, x) => a + x.bytes, 0);
@@ -50,7 +53,7 @@ export async function pintarEspacio() {
         const aca = matchMedia('(pointer: fine)').matches ? 'en esta compu' : 'en este celular';
         caja.innerHTML = `<p class="espacio-total">${total ? 'PF Cancha ocupa' : 'Lo guardado ocupa'} <b>${megas(todo)}</b> ${aca}</p>`;
         if (partes.length > 1) caja.innerHTML += `<div class="espacio-barra" aria-hidden="true">${partes.map((x) => `<i class="${x.id}" style="flex-grow:${(x.bytes / todo).toFixed(4)}"></i>`).join('')}</div>
-<p class="espacio-partes">${partes.map((x) => `<span class="${x.id}">${x.nombre} · ${megas(x.bytes)}</span>`).join('')}</p>`;
+<p class="espacio-partes">${partes.map((x) => (x.ir ? `<a class="${x.id}" href="${x.ir}">${x.nombre} · ${megas(x.bytes)}</a>` : `<span class="${x.id}">${x.nombre} · ${megas(x.bytes)}</span>`)).join('')}</p>`;
         caja.hidden = false;
     } catch {
         /* sin base: no se muestra */

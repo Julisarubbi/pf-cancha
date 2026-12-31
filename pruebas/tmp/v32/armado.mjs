@@ -72,7 +72,7 @@ await p.waitForTimeout(1500);
 const oscura = await p.evaluate(() => { const o = document.getElementById('cam-oscura'), r = o.getBoundingClientRect(), tapa = [[10, 10], [innerWidth / 2, innerHeight / 2], [innerWidth - 10, innerHeight - 10], [innerWidth / 2, 20]].every(([x, y]) => o.contains(document.elementFromPoint(x, y)));
     return { tapa, entera: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, fondo: getComputedStyle(o).backgroundColor, titulo: document.getElementById('cam-oscura-titulo').textContent, por: document.getElementById('cam-por').textContent, botones: [...o.querySelectorAll('[data-oscura]')].map((x) => x.textContent), nota: o.querySelector('.cam-oscura-nota').textContent, panel: document.querySelector('#cam-panel .boton[disabled], .cam-panel .boton[disabled]')?.textContent ?? document.querySelector('button.boton[disabled]')?.textContent }; });
 ok('mientras arma, la pantalla oscura tapa todo, en negro', oscura.tapa && oscura.entera && oscura.fondo === 'rgb(0, 0, 0)', oscura);
-ok('dice que está armando, cuánto va, y tiene «Pausar» y «Cancelar»', oscura.titulo === 'Armando el video' && /^\d+ %$/.test(oscura.por) && oscura.botones.join('|') === 'Pausar|Cancelar', oscura);
+ok('dice que está armando, cuánto va, y tiene «Pausar» y «Cancelar»', oscura.titulo === 'Armando el video' && /^\d+ %$/.test(oscura.por) && oscura.botones.slice(0, 2).join('|') === 'Pausar|Cancelar', oscura); // (después van los del aviso al terminar: pruebas/tmp/v33/aviso.mjs)
 ok('en la compu avisa que se pueden usar otras ventanas', /otras ventanas/.test(oscura.nota), oscura.nota);
 const C = await terminar(p), tNormal = Date.now() - t0;
 ok('con la gráfica quieta: los 720 cuadros son idénticos, punto por punto', C.c.n === 720 && mismos(A.c.m, C.c.m), [C.c.n, Object.keys(C.c.m).length]);
@@ -168,7 +168,7 @@ await empezar(p); await p.waitForTimeout(1200);
 const o = await p.evaluate(() => { const x = document.getElementById('cam-oscura'), r = x.getBoundingClientRect(); return { entera: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, tapa: [[10, 10], [innerWidth / 2, innerHeight / 2], [innerWidth - 10, innerHeight - 10]].every(([a, b]) => x.contains(document.elementFromPoint(a, b))), nota: x.querySelector('.cam-oscura-nota').textContent, botones: [...x.querySelectorAll('[data-oscura]')].map((q) => { const c = q.getBoundingClientRect(); return [Math.round(c.width), Math.round(c.height), c.right <= innerWidth]; }), ancho: document.documentElement.scrollWidth }; });
 ok('en el celular, la pantalla oscura tapa todo y no ensancha la página', o.entera && o.tapa && o.ancho <= 393, o);
 ok('en el celular dice lo de la batería y que al salir se frena y sigue', /batería/.test(o.nota) && /se frena y sigue cuando vuelvas/.test(o.nota), o.nota);
-ok('los botones son cómodos para el dedo', o.botones.length === 2 && o.botones.every(([w, h, entra]) => w >= 100 && h >= 44 && entra), o.botones);
+ok('los botones son cómodos para el dedo', o.botones.length === 3 && o.botones.every(([w, h, entra]) => w >= 100 && h >= 44 && entra), o.botones); // Pausar, Cancelar y «Sonido al terminar»
 await p.locator('[data-oscura="pausar"]').tap(); await p.waitForTimeout(500);
 ok('en pausa, en el celular, dice que se puede bloquear', /bloquear el celular/.test(await p.locator('#cam-tiempo').textContent()));
 await p.locator('[data-oscura="pausar"]').tap();

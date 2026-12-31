@@ -215,6 +215,7 @@ export function htmlInicio() {
   <div class="inicio-bloque bloque-edicion">
   <h2 class="rotulo">Para la edición</h2>
   <a class="enlace-pistas" href="#/efectos"><span><b>Pistas de efectos</b><small>Los sonidos de cada hincha, para la edición</small></span>${seguir}</a>
+  <a class="enlace-pistas" href="#/armados"><span><b>Videos armados</b><small>Los terminados quedan acá hasta que los bajes</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/respaldo"><span><b>Respaldo</b><small>Para guardar todo o pasarlo de la compu al celular</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/papelera"><span><b>Papelera</b><small>Lo que borraste, por 30 días: lo podés recuperar</small></span>${seguir}</a>
   <a class="enlace-pistas" href="#/reporte"><span><b>Reportar un problema</b><small>Si algo falló: copiás lo que la app anotó y lo pegás en el chat</small></span>${seguir}</a>

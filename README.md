@@ -29,6 +29,7 @@ Está publicada con GitHub Pages en `https://julisarubbi.github.io/pf-cancha/`.
 - [Sin señal](#sec-sin-senal)
 - [Reportar un problema](#sec-reportar-un-problema)
 - [Papelera](#sec-papelera)
+- [Videos armados](#sec-videos-armados)
 - [Deshacer y rehacer](#sec-deshacer-y-rehacer)
 - [Compartir y recibir](#sec-compartir-y-recibir)
 - [Respaldo](#sec-respaldo)
@@ -812,6 +813,33 @@ es la idea»). Nada de esto cambia un cuadro del video.
 - **Sin probar en un iPhone de verdad**: qué hace el iPhone con el compresor al congelar la página no se pudo ver desde acá.
   Lo anotado en el reporte («retomado 1 vez (…)») dice qué pasó en cada armado.
 
+**Antes y después de armar** (PF, 31/12/2026: «avancemos con todas»; las del segundo grupo). Tampoco tocan el video.
+
+- **La revisión antes de armar** (`avisosAntesDeArmar`, en `js/camara-armar.js`): al tocar ARMAR mira lo que obligaría a
+  armar de nuevo y, si hay algo, lo pregunta antes («Antes de armar, mirá esto», con «Revisar» y «Armar igual»). Sin nada
+  para mirar, arma directo. Con los mismos avisos que ya se aceptaron en esa ronda, no pregunta otra vez. Mira: lo que le
+  falta a la gráfica según su juego (`faltan`: la foto o la gráfica de alguno); una respuesta que quedó en un pedazo
+  sacado (la gráfica la muestra justo en el corte), antes de donde empieza el video o después de donde termina; el video
+  sin sonido o con su volumen en 0; la gráfica que no se pudo ubicar sola con el sonido; y el lugar. Del lugar, una página
+  no puede saber cuánto queda libre en el aparato: solo cuánto le queda de lo que el navegador le deja usar, y avisa si el
+  video no entra ahí. «Un nombre que no entra» no está: cada motor ya achica los nombres largos. Lo prueba
+  `pruebas/tmp/v33/revision.mjs`.
+- **El aviso al terminar** (`js/aviso-armado.js`): un sonido corto (tres notas si salió bien, dos graves si falló), que se
+  prepara en el toque de ARMAR (en el iPhone el sonido solo arranca desde un toque) y se apaga desde la pantalla oscura
+  («Sonido al terminar: sí / no»). Donde se puede, el celular vibra. En la compu, mientras arma, el título de la pestaña
+  lleva el avance; si termina con la pestaña atrás queda en «✓ Listo» hasta que se vuelve, y si se pidió («Notificación al
+  terminar», que pide el permiso al navegador), sale una notificación. En el iPhone una página no puede mandar
+  notificaciones. Lo elegido queda en `pfc:camara:aviso`. Lo prueba `pruebas/tmp/v33/aviso.mjs`.
+- **Armar 10 segundos de prueba** («El video que sale»): arma los 10 segundos alrededor del cursor, en la calidad elegida, y
+  los muestra ahí mismo, con cuánto tardó y cuánto tardaría el video entero a ese ritmo. Es el mismo armado, con las partes
+  recortadas (`armar({ prueba })`): sus cuadros son los mismos, punto por punto, que los de ese pedazo en el video entero.
+  No queda como el video de la ronda ni guardado.
+- **¿Cuánto tarda en este celular?** (ahí mismo): arma 5 segundos en 1080 y los mismos 5 en 4K, y guarda cuántas veces lo
+  que dura el video tarda cada uno (`pfc:camara:rinde`); después lo dice para el video abierto. Es aproximado: depende de
+  cuánto se mueve la gráfica en ese pedazo. Las pruebas quedan anotadas en «Reportar un problema» («prueba · …»). Las dos
+  cosas las prueba `pruebas/tmp/v33/prueba.mjs`.
+- **El video terminado queda guardado** hasta que se baja: ver «Videos armados».
+
 1. **Se elige el video** (`js/elegir-video.js`, igual en todas las pantallas que piden un video; PF, 23/12/2026: «hay que mejorarla,
    en todas las rondas, en todos los juegos»). En la compu, un marco parado (9:16) con la gráfica donde va a ir, al que se le
    arrastra el video, y a la derecha lo que hay que hacer. El video no se guarda en PF Cancha (pesa mucho y ya está en Fotos).
@@ -1450,6 +1478,28 @@ llegó o se subió otra con el mismo nombre (quedarían dos iguales): primero ha
 El aviso «Deshacer» (`avisarBorrado`) se va al cambiar de pantalla; lo borrado sigue en la papelera. También aparece,
 sin papelera, al sacar la foto de una ronda y al tocar «Volver a los números de la lista» o «Volver a la elección
 automática» en el Top.
+
+<a id="sec-videos-armados"></a>
+
+## Videos armados
+
+`#/armados` (`js/armados.js`, `js/armados-pantalla.js`; PF, 31/12/2026: «guardar el video terminado adentro de la app hasta que
+lo bajes»: antes, si se salía de la pantalla sin bajarlo, había que armarlo de nuevo).
+
+- Cada video que se arma sobre la cámara queda guardado en el aparato, en su propia base (`pf-cancha-armados`, con los
+  almacenes `datos` y `videos`), aparte de lo guardado: pesa mucho y **no va en el respaldo**. Uno por ronda: armar de
+  nuevo (o cambiarle solo el sonido) pisa el anterior. Al terminar, la pantalla dice si quedó; si no entra en el aparato,
+  lo dice en rojo y el video recién armado se puede bajar igual, como siempre.
+- Si se sale sin bajarlo (o el iPhone cierra la página), al volver a la ronda está **«Ya armaste este video»**, con su botón
+  para enviarlo o bajarlo sin elegir de nuevo el video de la cámara: en el paso de elegir el video y, con el video
+  abierto, en el panel (entre lo de «Más»).
+- La pantalla «Videos armados» (se entra desde el inicio, en «Para la edición», y desde «Rondas guardadas», en lo que
+  ocupa la app) los lista con su peso y cuándo se armaron, para enviarlos, bajarlos, mirarlos o borrarlos, y dice cuánto
+  ocupan en total. En la compu y en el iPad acostado van a lo ancho, en tarjetas, como la papelera.
+- Se van solos: los que ya se bajaron o enviaron, a los 7 días; y los de una ronda que ya no está. Los demás quedan hasta
+  que se borran. `limpiarArmados` corre al abrir la app y al abrir la lista.
+- En «cuánto ocupa PF Cancha» (`js/espacio.js`) van aparte, con su enlace: si no, se contaban como «La app».
+- Lo prueba `pruebas/tmp/v33/armados.mjs`.
 
 <a id="sec-deshacer-y-rehacer"></a>
 

@@ -19,6 +19,8 @@ import { estiloDe } from './estilos.js';
 import { carreraClubes, carreraTanda, carreraJugar, carreraVideo, salirDeCarrera } from './carrera.js';
 import { faltaEdiciones, faltaEdicion, faltaJugador, faltaJugar, faltaVideo, salirDeFalta } from './falta.js';
 import { pantallaPapelera, limpiarPapelera } from './papelera.js';
+import { pantallaArmados } from './armados-pantalla.js';
+import { limpiarArmados } from './armados.js';
 import { pantallaRespaldo, recordarRespaldo } from './respaldo.js';
 import { avisarInstalar } from './instalar.js';
 import { pantallaTaller } from './taller.js';
@@ -661,6 +663,11 @@ function ir() {
         salirDelJuego();
         return pantallaPapelera(app);
     }
+    // Los videos armados que quedaron guardados en el aparato (js/armados.js).
+    if (partes[0] === 'armados') {
+        salirDelJuego();
+        return pantallaArmados(app);
+    }
     // Reportar un problema (js/reporte.js): lo que la app anotó, para copiarlo.
     if (partes[0] === 'reporte') {
         salirDelJuego();
@@ -711,3 +718,5 @@ navigator.storage?.persist?.().catch(() => {});
 setTimeout(() => pasarFotosViejas(), 4000);
 // Lo que lleva más de 30 días en la papelera se borra del todo.
 setTimeout(() => limpiarPapelera(), 6000);
+// Los videos armados que ya se bajaron hace más de 7 días, o cuya ronda ya no está, se van.
+setTimeout(() => limpiarArmados().catch(() => {}), 8000);

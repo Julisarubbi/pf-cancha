@@ -8,7 +8,8 @@ import { duracionDeRonda, recordarEncuadre } from './rondas-pantalla.js';
 import * as CO from './camara-cortes.js';
 import { dondeSeMarco, seguirMarcando } from './cargar-video.js';
 import { compartirArchivo, bajarArchivo } from './sonidos.js';
-import { s, foto, enElGancho, suLed, irA, guardarLuego, sonarEfectos, callar, entre, guardarClave, pieza, camaraAca, ponerCamara, pintarClaves, textoEscala, anotar, ponerAltura, EFECTOS, CLAVE_VOLUMEN, porciento, pintarSoloSonido, datoSonido, ponerDato, ponerVolumen, CLAVE_COLOR, datoColor, CLAVE_CURSOR, losBloques, CLAVE_TABLERO, losRetoques, cuadro, cualSale, alCuadro, avisito, CLAVE_ATRIBUTOS, leerClave, ponerPieza, clavesEnPista, irAPista, borrarClave, CLAVE_GUIAS, CLAVE_COSTADOS, CLAVE_CALIDAD, CLAVE_ARMANDO, cursor, marcasEnPista, deCerca, reproducir, probarEfecto, soloLosEfectos, PASO, pantalla } from './camara-base.js';
+import { s, foto, enElGancho, suLed, irA, guardarLuego, sonarEfectos, callar, entre, guardarClave, pieza, camaraAca, ponerCamara, pintarClaves, textoEscala, anotar, ponerAltura, EFECTOS, CLAVE_VOLUMEN, porciento, pintarSoloSonido, datoSonido, ponerDato, ponerVolumen, CLAVE_COLOR, datoColor, CLAVE_CURSOR, losBloques, CLAVE_TABLERO, losRetoques, cuadro, cualSale, alCuadro, avisito, CLAVE_ATRIBUTOS, leerClave, ponerPieza, clavesEnPista, irAPista, borrarClave, CLAVE_GUIAS, CLAVE_COSTADOS, CLAVE_CALIDAD, CLAVE_ARMANDO, cursor, marcasEnPista, deCerca, reproducir, probarEfecto, soloLosEfectos, PASO, pantalla, traerArmado } from './camara-base.js';
+import { marcarBajado } from './armados.js';
 import { CLAVE_LOGO, borrarLogo, elegirLogo, pintarBloqueLogo, ponerRaya } from './camara-logo.js';
 import { abrirPublicar, publicarParaGuardar } from './camara-portada.js';
 import { vestirNombres, tocarLed } from './camara-cartel.js';
@@ -207,8 +208,19 @@ function tocarClave(que) {
     cambio();
 }
 
+// Bajado o enviado: el que quedó guardado en el aparato (js/armados.js) ya se puede ir solo, a los 7 días.
+function seBajo(si = true) {
+    const yo = s;
+    if (si) marcarBajado(yo.id).then(() => s === yo && traerArmado()).catch(() => {});
+}
 export function tocar(e) {
     if (e.target.closest('[data-marcas]')) return void seguirMarcando(dondeSeMarco(s.id));
+    // El video ya armado que quedó guardado (también antes de elegir el video de la cámara).
+    const armado = e.target.closest('[data-cam^="armado-"]')?.dataset.cam;
+    if (armado) {
+        if (!s?.armado) return;
+        return armado === 'armado-bajar' ? (bajarArchivo(s.armado.archivo), seBajo()) : void compartirArchivo(s.armado.archivo).then(seBajo);
+    }
     const b = e.target.closest('[data-cam], [data-logo], [data-corre], [data-cuadro], [data-efectos], [data-color], [data-calidad], [data-lupa], [data-suave], [data-encuadre], [data-ir], [data-parte], [data-sub], [data-frase], [data-cps], [data-led], [data-retoque], [data-bloque]');
     if (!b || !s?.dura) return;
     const d = b.dataset;
@@ -320,6 +332,8 @@ export function tocar(e) {
     }
     if (d.cam === 'sin-gancho') return sinGancho();
     if (d.cam === 'armar') return void pantalla.armar();
+    if (d.cam === 'probar') return void pantalla.probar();
+    if (d.cam === 'medir') return void pantalla.medir();
     // Sin tocar lo elegido para las próximas: solo este video sale en 1080.
     if (d.cam === 'armar-1080') return (s.calidad = '1080'), void pantalla.armar();
     if (d.cam === 'olvidar-corte') {
@@ -333,8 +347,8 @@ export function tocar(e) {
     if (d.cam === 'solo-efectos') return void soloLosEfectos();
     if (d.cam === 'solo-sonido') return void pantalla.soloElSonido();
     if (d.cam === 'publicar') return abrirPublicar();
-    if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo);
-    if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo);
+    if (d.cam === 'bajar') return bajarArchivo(s.hecho.archivo), seBajo();
+    if (d.cam === 'enviar') return compartirArchivo(s.hecho.archivo).then(seBajo);
 }
 export function teclas(e) {
     if (!s?.dura || s.armando || s.hecho || e.target.matches?.('input[type="text"], input[type="number"], textarea')) return;

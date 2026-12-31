@@ -220,6 +220,25 @@ export function sonar(tipo) {
     }
 }
 
+// El aviso de que un video terminó de armarse (js/aviso-armado.js): no va a ninguna pista ni depende de «Video y celu».
+// `prepararAviso` se llama en el toque que arranca el armado (en el iPhone, el sonido solo arranca desde un toque).
+export function prepararAviso() {
+    contexto();
+}
+export function sonarAviso(bien) {
+    const c = contexto();
+    if (!c) return;
+    const t = c.currentTime + 0.05;
+    if (bien) {
+        tono(c, t, { frec: 880, dura: 0.14, tipo: 'sine', vol: 0.25 });
+        tono(c, t, { frec: 1175, desde: 0.13, dura: 0.14, tipo: 'sine', vol: 0.25 });
+        tono(c, t, { frec: 1760, desde: 0.26, dura: 0.45, tipo: 'sine', vol: 0.25 });
+    } else {
+        tono(c, t, { frec: 330, dura: 0.2, tipo: 'sine', vol: 0.25 });
+        tono(c, t, { frec: 220, desde: 0.2, dura: 0.45, tipo: 'sine', vol: 0.25 });
+    }
+}
+
 // Los archivos, listos para sonar en el celular (solo si se prendió «Video y celu»).
 const enVivo = new Map();
 function cargarEnVivo(c) {
@@ -353,8 +372,9 @@ export function puedeCompartir(archivo) {
 // aunque después se guardara en otro lado; ENVIAR abre el menú de compartir, que también tiene «Guardar en Archivos»
 // (PF, 18/12/2026). En la compu, los dos.
 export const soloEnviar = (archivo) => !matchMedia('(pointer: fine)').matches && puedeCompartir(archivo);
+// Devuelve una promesa: true si se envió, false si cerró el menú sin elegir (no pasa nada).
 export function compartirArchivo(archivo) {
-    navigator.share({ files: [archivo] }).catch(() => { /* lo cerró sin elegir: no pasa nada */ });
+    return navigator.share({ files: [archivo] }).then(() => true, () => false);
 }
 
 // Bajar: en la compu va a Descargas; en el iPhone, a Archivos › Descargas.

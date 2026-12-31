@@ -9,7 +9,7 @@ import * as CO from './camara-cortes.js';
 import { cuadrosDe } from './cuadros.js';
 import { videoRecordado, abrirRecordado, campoDeVideo, soltarVideo, htmlMarco, recuerdaVideos } from './elegir-video.js';
 import * as SU from './subtitulos.js';
-import { s, esc, cabeza, elegidor, entre, graficaEn, CLAVE_TABLERO, leerClave, CLAVE_CALIDAD, CLAVE_ARMANDO, soloEsto, partePorDefecto, textoGuardado, repartirFrase, irA, dondeEstaba, EFECTOS, VOLUMEN_MAX, CLAVE_VOLUMEN, CLAVE_COLOR, guardarLuego, SEGURO, deCerca, altoFrase, comoSeVe, pintarColor, pintarPlay, saltar, sonarEfectos, callar, pista, enElGancho, ponerCamaraEn, pantalla } from './camara-base.js';
+import { s, esc, cabeza, elegidor, entre, graficaEn, CLAVE_TABLERO, leerClave, CLAVE_CALIDAD, CLAVE_ARMANDO, soloEsto, partePorDefecto, textoGuardado, repartirFrase, irA, dondeEstaba, EFECTOS, VOLUMEN_MAX, CLAVE_VOLUMEN, CLAVE_COLOR, guardarLuego, SEGURO, deCerca, altoFrase, comoSeVe, pintarColor, pintarPlay, saltar, sonarEfectos, callar, pista, enElGancho, ponerCamaraEn, pantalla, cajaYaArmado, pintarYaArmado } from './camara-base.js';
 import { cargarLogo, logoGuardado } from './camara-logo.js';
 import { publicarGuardado } from './camara-portada.js';
 import { vaciarVideo } from './comun.js';
@@ -33,6 +33,7 @@ export function pintarElegir(error = '') {
   <div class="ev-cuerpo">
     ${htmlMarco('cam-archivo')}
     <div class="ev-lado">
+      ${cajaYaArmado()}
       <div class="ev-caja">
         ${mismo ? `<p class="ev-cual">Esta ronda es del video <b>${esc(mismo)}</b></p>` : '<p class="ev-cual">Elegí el video que grabó la cámara en esta ronda.</p>'}
         ${cortes ? `<p class="ronda-nota"><b class="cam-guardados">Tus cortes están guardados</b> (${quedan === 1 ? 'sale 1 pedazo' : `salen ${quedan} pedazos`}): seguís donde estabas.</p>` : ''}
@@ -58,6 +59,7 @@ export function pintarElegir(error = '') {
             pintarElegir(e.message);
         });
     };
+    pintarYaArmado();
     pintarVista();
 }
 // En el marco, la gráfica como queda al final, donde va a ir.

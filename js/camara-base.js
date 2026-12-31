@@ -10,7 +10,9 @@ import { duracionDeRonda, inicioDe, escalado, eventosDelVideo, sello } from './r
 import { capaQuieta } from './grafica-quieta.js';
 import * as CO from './camara-cortes.js';
 import { dondeSeMarco } from './cargar-video.js';
-import { archivoDePista, bajarArchivo, soloEnviar } from './sonidos.js';
+import { archivoDePista, bajarArchivo, soloEnviar, puedeCompartir } from './sonidos.js';
+import { armadoDe, archivoDeArmado, cuandoFue } from './armados.js';
+import { megas } from './espacio.js';
 import { modoParaSonar } from './limpio.js';
 import { correctorDeColor, enMac } from './color-camara.js';
 import * as SU from './subtitulos.js';
@@ -104,6 +106,7 @@ export const VOLUMEN_MAX = 2; // el doble de como se grabó
 // Los juegos con tablero (falta, carrera, campeones…) no tienen tamaño ni altura propios: van en un cuadro sobre la cámara,
 // abajo, para no taparle la cara al hincha. Se acuerda del último lugar que se usó.
 export const CLAVE_TABLERO = 'pfc:camara:tablero', CLAVE_TEXTO = 'pfc:camara:texto'; // el del texto: { tam, y, frases: { <juego>: [...] } }
+export const CLAVE_RINDE = 'pfc:camara:rinde'; // cuánto tarda este aparato en armar (js/camara-armar.js)
 export const CLAVE_ATRIBUTOS = 'pfc:camara:atributos', CLAVE_GUIAS = 'pfc:camara:guias', CLAVE_COSTADOS = 'pfc:camara:costados', CLAVE_VOLUMEN = 'pfc:camara:volumen', CLAVE_COLOR = 'pfc:camara:color', CLAVE_CALIDAD = 'pfc:camara:calidad';
 // Qué se estaba armando (por si el celular cerró la página en el medio) y dónde quedó el cursor de cada ronda (para volver ahí al recargar).
 export const CLAVE_ARMANDO = 'pfc:camara:armando', CLAVE_CURSOR = 'pfc:camara:cursor';
@@ -616,3 +619,26 @@ export async function soloLosEfectos() {
     }
 }
 export const NOTA_EFECTOS = 'Duran lo mismo que el video: en CapCut, poné los dos arrancando juntos.';
+
+// ---------- El video ya armado, guardado en el aparato ----------
+// Cada video que se arma queda en el aparato (js/armados.js) hasta que se baja: si se sale sin bajarlo, al volver a la ronda
+// se ofrece ahí mismo, sin armarlo de nuevo (PF, 31/12/2026). Va en el paso de elegir el video (en el iPhone, al volver, se
+// cae ahí) y en el panel, entre lo de «Más».
+export async function traerArmado() {
+    const yo = s, dato = await armadoDe(s.id), archivo = dato && (await archivoDeArmado(s.id));
+    if (s !== yo) return;
+    s.armado = dato && archivo ? { ...dato, archivo } : null;
+    pintarYaArmado();
+}
+export const cajaYaArmado = (mas = '') => `<div class="cam-ya-armado" id="cam-ya-armado"${mas} hidden></div>`;
+export function pintarYaArmado() {
+    const caja = document.getElementById('cam-ya-armado'), x = s?.armado;
+    if (!caja) return;
+    caja.hidden = !x || Boolean(s.hecho || s.armando);
+    if (caja.hidden) return void (caja.innerHTML = '');
+    const a = x.archivo, enviar = '<button class="limpio-boton" data-cam="armado-enviar">ENVIAR EL VIDEO</button>', bajar = '<button class="limpio-boton" data-cam="armado-bajar">BAJAR EL VIDEO</button>';
+    caja.innerHTML = `<p class="cam-ya-titulo">Ya armaste este video</p>
+<p class="ronda-nota">${esc(x.texto || '')}${x.texto ? ' · ' : ''}${megas(x.peso)} · ${cuandoFue(x.fecha)}${x.bajado ? ' · ya lo bajaste' : ''}. Quedó guardado acá: no hace falta armarlo de nuevo${s.dura ? ', salvo que hayas cambiado algo' : ''}.</p>
+<div class="limpio-botones">${soloEnviar(a) ? enviar : bajar + (puedeCompartir(a) ? enviar : '')}</div>
+<a class="ronda-texto" href="#/armados">Todos los videos armados</a>`;
+}
