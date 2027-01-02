@@ -309,6 +309,7 @@ ${s.hecho.tardo ? `<p class="ronda-nota cam-tardo">Se armó en ${esc(s.hecho.tar
 <div class="limpio-botones">${soloEnviar(a) ? enviar : bajar + (puedeCompartir(a) ? enviar : '')}</div>
 ${soloEnviar(a) ? '<p class="ronda-nota">En el menú que se abre, «Guardar video» lo deja en Fotos.</p>' : ''}
 <p class="ronda-nota" id="cam-texto-copiado" role="status"></p>
+${s.hecho.parcial ? '<div class="cam-de-cero"><p class="ronda-nota">Lo que no cambió se copió tal cual del armado anterior: es el mismo video, sin volver a comprimirlo. Si algo no quedó como esperabas, armalo entero.</p><button class="ronda-texto" data-cam="armar-de-cero">Armarlo entero de nuevo</button></div>' : ''}
 ${s.hecho.sinEfectos ? '<p class="ronda-nota rojo">Salió sin los efectos: este navegador no puede mezclar el sonido. En el iPhone hace falta el sistema al día.</p>' : ''}
 ${s.hecho.mudo ? '<p class="ronda-nota rojo">Salió sin sonido: no se pudo leer el de este video.</p>' : ''}
 ${htmlPublicar()}

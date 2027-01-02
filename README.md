@@ -846,6 +846,42 @@ es la idea»). Nada de esto cambia un cuadro del video.
   cuánto se mueve la gráfica en ese pedazo. Las pruebas quedan anotadas en «Reportar un problema» («prueba · …»). Las dos
   cosas las prueba `pruebas/tmp/v33/prueba.mjs`.
 - **El video terminado queda guardado** hasta que se baja: ver «Videos armados».
+- **Armar de nuevo solo lo que cambió** (`js/tramos-video.js`, `armarSobreCamara` en `js/camara.js`; PF, 31/12/2026: «si
+  después de armar corregís una marca… hoy se arma todo otra vez», y el 1/1/2027, «avanzá»). El video armado está hecho de
+  tramos: cada uno arranca en un cuadro clave (hay uno cada 2 segundos y en cada corte) y se puede abrir solo. Junto al
+  video guardado queda la lista de sus tramos (`tramos`, en `datos` de `pf-cancha-armados`): de cada uno, el segundo de la
+  cámara donde arranca, cuántos cuadros tiene y su **huella**, que sale de la de cada cuadro: qué cuadro de la cámara es,
+  cómo va encuadrado (zoom y posición) y qué lleva dibujado encima. Lo de encima es la lista de pedidos que anota el espía
+  de la gráfica quieta (`js/grafica-quieta.js`) para la gráfica, el logo y los subtítulos; para que valga otro día,
+  `huellaEstable` cambia el número de cada imagen por una cuenta de sus puntos y anota qué letras de las que se piden
+  faltan cargar. Al tocar ARMAR de nuevo, primero se mira sin dibujar qué huella tendría cada cuadro («Mirando qué
+  cambió», un instante) y se arma un plan (`planDeTramos`): donde arranca un tramo viejo con la misma huella, ese tramo
+  **se copia del video anterior tal cual, los mismos bytes**, sin abrir la cámara ni comprimir; lo demás se arma como
+  siempre, y después de un pedazo cambiado se vuelve a copiar apenas arranca un tramo viejo que sirve. El sonido se pone
+  siempre de nuevo. Lo que se copia no pierde nada (no se vuelve a comprimir) y lo que se arma es, punto por punto, lo
+  mismo que entra al compresor armando todo.
+  - Sirve si se corrige una marca, se agrega o cambia un subtítulo, se cambia el zoom de un pedazo, se recorta el comienzo
+    o el final, se saca o se devuelve un pedazo, o se cambia solo el sonido (ahí no entra ni un cuadro). Sacar un pedazo
+    corre los demás en el tiempo: igual se copian, porque la huella no depende de en qué momento del video cae el tramo.
+  - No se aprovecha nada, y se arma todo como antes, si cambió algo de lo que vale para todo el video: el archivo de la
+    cámara, el tamaño (1080 o 4K), el color, cómo se leyó la cámara (directo o de a un cuadro), cómo comprime el aparato, o
+    **la versión de la app** (`js/version.js`: con otra versión puede haber cambiado cómo se dibuja la cámara o una letra,
+    y eso el espía no lo ve). Tampoco en la prueba de 10 segundos, con «el otro camino», ni en los juegos cuyo motor lleva
+    `quieta: false` (no tienen huella). Lo que no se puede asegurar, se arma.
+  - Si armar por pedazos falla (el video guardado está roto, el compresor de hoy comprime de otra forma), se arma todo,
+    sin decir nada. Si se corta en el medio, se retoma desde el último tramo entero, como siempre. Cancelar deja el video
+    guardado como estaba.
+  - **Cada tramo se dibuja de cero**: en cada cuadro clave el lienzo y la capa de la gráfica quedan como recién hechos
+    (`capa.deCero()`, `alEmpezarTramo`). Así lo que sale en un tramo depende solo de lo que se dibuja en él, y copiarlo es
+    lo mismo que armarlo. No cambia ni un punto del video: lo comprueban `quieta.mjs` (cada motor, arrancando de cero cada
+    60 cuadros) y `tramos.mjs` (el video entero con y sin eso, `usarLimpieza`).
+  - En la pantalla: «Se armó en 9 s: se volvió a armar solo lo que cambió, 0:08,0 de 0:24,0» (o «la imagen no cambió, así
+    que se copió del armado anterior») y, abajo de los botones de bajar, **«Armarlo entero de nuevo»**, por si algo no
+    quedó como se esperaba. En «Reportar un problema» queda «solo lo que cambió: N de M tramos…».
+  - Con los cortes, los tramos se van partiendo (cada copia conserva sus cuadros clave): hay algún cuadro clave de más,
+    que no se nota. «Armarlo entero de nuevo» los deja parejos otra vez.
+  - Lo prueba `pruebas/tmp/v34/tramos.mjs`: en la ronda de prueba, de 24 s, armar de nuevo sin cambios pasó de 24 s a
+    medio segundo, y con una marca corregida, a 9 s.
 - **La fila de armados** (`js/fila-armados.js`; PF: «elegís varias rondas, lo dejás enchufado y las arma una atrás de la
   otra»). En «El video que sale», «Sumar a la fila de armados» anota la ronda con su video y su calidad; la fila vive
   mientras la página esté abierta (en el iPhone no hay cómo acordarse de un video: si la página se cierra, la fila se
@@ -1481,7 +1517,7 @@ calculado por lo que tardó hasta ahora (PF, 17/12/2026).
 app anota sola los errores del navegador, lo que avisa por la consola y las últimas pantallas por las que se pasó
 (`pfc:reporte:errores`, los últimos 20, y `pfc:reporte:pasos`, las últimas 12) y, desde el 31/12/2026, cuánto tardó cada
 video armado y en qué (`pfc:reporte:armados`, los últimos 12). La pantalla muestra todo junto, con la
-versión, el equipo y el espacio usado, y se copia o se envía para pegarlo en el chat. No sale del equipo. Se llega desde el
+versión (la que está corriendo en ese aparato, `js/version.js`, y la publicada si es otra: así se ve si falta actualizar), el equipo y el espacio usado, y se copia o se envía para pegarlo en el chat. No sale del equipo. Se llega desde el
 inicio, en «Para la edición». El archivo se carga primero en `js/app.js`, así anota también lo que falle al cargar los demás.
 
 <a id="sec-papelera"></a>
@@ -1513,7 +1549,9 @@ lo bajes»: antes, si se salía de la pantalla sin bajarlo, había que armarlo d
 
 - Cada video que se arma sobre la cámara queda guardado en el aparato, en su propia base (`pf-cancha-armados`, con los
   almacenes `datos` y `videos`), aparte de lo guardado: pesa mucho y **no va en el respaldo**. Uno por ronda: armar de
-  nuevo (o cambiarle solo el sonido) pisa el anterior. Al terminar, la pantalla dice si quedó; si no entra en el aparato,
+  nuevo (o cambiarle solo el sonido) pisa el anterior. Desde el 1/1/2027 lleva también la lista de sus tramos (`tramos`),
+  para armar de nuevo solo lo que cambie (ver «Armar de nuevo solo lo que cambió», en la pantalla de cortes); uno guardado
+  antes no la tiene, y se arma entero. Al terminar, la pantalla dice si quedó; si no entra en el aparato,
   lo dice en rojo y el video recién armado se puede bajar igual, como siempre.
 - Si se sale sin bajarlo (o el iPhone cierra la página), al volver a la ronda está **«Ya armaste este video»**, con su botón
   para enviarlo o bajarlo sin elegir de nuevo el video de la cámara: en el paso de elegir el video y, con el video
@@ -1946,5 +1984,6 @@ nada con gente de verdad.
 - `js/estilos.js`: cómo se viste cada club (fondo, aro de la foto, placa del apellido, marco de la carrera).
 - `js/planteles.js`, `js/carreras.js` e `img/`: lo que traen los scripts. No se editan a mano.
 - `sw.js` y `sw-archivos.js`: lo que hace que ande sin señal.
+- `js/version.js`: la versión de la app, para la app misma (la escribe `scripts/preparar-imagenes.py`, igual que las otras dos).
 - `fonts/`: Anton, Plus Jakarta Sans y Alfa Slab One (la de los formatos con fondo magenta), con licencia SIL Open
   Font License.

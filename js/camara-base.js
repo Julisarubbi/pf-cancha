@@ -7,7 +7,7 @@
 import { velocidad } from './velocidad.js';
 import { tituloDe, rondaEnOtroTiempo, camposRetoques } from './juegos-ronda.js';
 import { duracionDeRonda, inicioDe, escalado, eventosDelVideo, sello } from './rondas-pantalla.js';
-import { capaQuieta } from './grafica-quieta.js';
+import { capaQuieta, huellaEstable } from './grafica-quieta.js';
 import * as CO from './camara-cortes.js';
 import { dondeSeMarco } from './cargar-video.js';
 import { archivoDePista, bajarArchivo, soloEnviar, puedeCompartir } from './sonidos.js';
@@ -270,19 +270,34 @@ export function rondaCortada(gancho = false) {
 export function graficaEn(hojas) {
     const capa = (hojas.capa ??= capaQuieta());
     const { juego } = s, mirar = juego.quieta !== false; // lo dice el motor: los que no se comprobaron se dibujan siempre
-    return (c, t, ancho, alto, gancho = false) => {
+    // Lo que se le pide a la capa en el momento t, y dónde va pegada: null si en ese momento no va la gráfica.
+    const pedido = (t, ancho, alto, gancho) => {
         const { r, seg, inicio, previa, fin } = rondaCortada(gancho), enRonda = seg(t);
-        if (enRonda < inicio - previa - 1e-4 || enRonda > fin) return;
+        if (enRonda < inicio - previa - 1e-4 || enRonda > fin) return null;
+        if (juego.encuadre) return { w: ancho, h: alto, x: 0, y: 0, pintar: (x) => juego.dibujar(x, enRonda, r, r.aciertos, { fondo: false }), como: { mirar } };
+        const w = Math.round(s.lugar.k * ancho), k = w / juego.ancho, h = Math.round(juego.alto * k);
+        return {
+            w, h, x: Math.round((ancho - w) / 2), y: Math.round(entre(s.lugar.y * alto - h / 2, 0, alto - h)),
+            pintar: (x) => juego.dibujar(x, enRonda, r, r.aciertos), como: { mirar, antes: (x) => x.setTransform(k, 0, 0, k, 0, 0), vista: (x) => escalado(x, k, juego.ancho, juego.alto) }
+        };
+    };
+    const dibujar = (c, t, ancho, alto, gancho = false) => {
+        const p = pedido(t, ancho, alto, gancho);
+        if (!p) return;
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.imageSmoothingQuality = 'high';
-        if (juego.encuadre) {
-            c.drawImage(capa.con(ancho, alto, (x) => juego.dibujar(x, enRonda, r, r.aciertos, { fondo: false }), { mirar }), 0, 0);
-            return;
-        }
-        const w = Math.round(s.lugar.k * ancho), k = w / juego.ancho, h = Math.round(juego.alto * k);
-        const hoja = capa.con(w, h, (x) => juego.dibujar(x, enRonda, r, r.aciertos), { mirar, antes: (x) => x.setTransform(k, 0, 0, k, 0, 0), vista: (x) => escalado(x, k, juego.ancho, juego.alto) });
-        c.drawImage(hoja, Math.round((ancho - w) / 2), Math.round(entre(s.lugar.y * alto - h / 2, 0, alto - h)));
+        c.drawImage(capa.con(p.w, p.h, p.pintar, p.como), p.x, p.y);
     };
+    // La huella de la gráfica en ese momento, que vale de una sesión a otra (para armar de nuevo solo lo que cambió: ver
+    // huellaEstable, en js/grafica-quieta.js). `ya`: la capa se acaba de dibujar para ese mismo momento, y su lista ya está;
+    // si no, se mira sin dibujar. null si no se puede asegurar.
+    dibujar.huella = (t, ancho, alto, gancho = false, ya = false) => {
+        const p = pedido(t, ancho, alto, gancho);
+        if (!p) return 'sin';
+        const h = huellaEstable(ya ? capa.lista : capa.mirarSolo(p.w, p.h, p.pintar, p.como));
+        return h && `${p.w},${p.h},${p.x},${p.y}:${h}`;
+    };
+    return dibujar;
 }
 // Con cuántos puntos se pinta la vista previa mientras suena: 1 es entera. Baja de escalón si la pantalla no llega a
 // tiempo (medirVuelta, en js/camara-grafica.js). En pausa, siempre entera.

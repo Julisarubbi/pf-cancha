@@ -9,6 +9,8 @@
 // segundos de la cámara (como los cortes: si se corta algo, los subtítulos siguen a lo que se dice).
 // Acá están las cuentas y el dibujo; la pantalla, en js/camara-pantalla.js (solapa «Texto»).
 
+import { marcarFija } from './grafica-quieta.js';
+
 export const LETRA = '800 100px "Montserrat Subtitulos"';
 export const cargarLetra = () => document.fonts?.load(LETRA, '¿SE VA O ÁÑ?').catch(() => {}) ?? Promise.resolve();
 // tam e y, con los números de CapCut (y, para arriba, en un proyecto 4K).
@@ -189,7 +191,7 @@ function hoja(texto, em) {
     c.strokeText(texto, x, y);
     c.fillStyle = '#fff';
     c.fillText(texto, x, y);
-    const h = { cv, medio: y - alto / 2, ancho: izq + der, x: aire + (izq + der) / 2 };
+    const h = { cv: marcarFija(cv), medio: y - alto / 2, ancho: izq + der, x: aire + (izq + der) / 2 }; // (fija: la hoja no cambia más; para la huella del cuadro)
     if (hechas.size > 60) hechas.clear();
     hechas.set(clave, h);
     return h;

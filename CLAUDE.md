@@ -79,9 +79,9 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   celular acostado se gira y queda como parada. Una pantalla que se acomoda al tamaño de la pantalla usa
   `medidas()`, de `js/pantalla.js`, que con el contenido girado da las medidas de parado.
 - **`python3 scripts/preparar-imagenes.py`** (hace falta Pillow) en cada cambio que se publica: le pone una versión
-  nueva a `sw.js` y a `sw-archivos.js`; si no, los celulares siguen con la versión vieja. Desde la nube no hay
-  `scripts/imagenes-pedidas.json` y el script deja las imágenes como están; revisar con `git diff` que en `sw.js` y
-  `sw-archivos.js` solo cambie la versión.
+  nueva a `sw.js`, a `sw-archivos.js` y a `js/version.js`; si no, los celulares siguen con la versión vieja. Desde la nube no
+  hay `scripts/imagenes-pedidas.json` y el script deja las imágenes como están; revisar con `git diff` que en `sw.js`,
+  `sw-archivos.js` y `js/version.js` solo cambie la versión.
 - **Probarlo en el navegador**, con un servidor local (`python3 -m http.server`) y Playwright:
   - con el celular parado, 390 × 844, y acostado, 844 × 390, en los juegos que se juegan acostados;
   - en el iPad, con el dedo: acostado, 1180 × 820 (va el diseño ancho, el de la compu), y parado, 820 × 1180 (la columna del
@@ -93,6 +93,11 @@ Los mensajes de commit van sin firma de Claude: nada de `Co-Authored-By: Claude 
   compartidas o de un `*-video.js`: recorre los cuatro formatos por el paso 1, la cancha, la ronda y la pantalla del
   video, y tiene que dar «Todos los formatos, bien». Sin video a mano: `ffmpeg -f lavfi -i testsrc=size=1080x1920:rate=30
   -f lavfi -i sine -t 25 -c:v libx264 -pix_fmt yuv420p -c:a aac vert.mp4`.
+- **Lo que se dibuja sobre la cámara al armar** (la gráfica, el logo, los subtítulos: `encima`, en `js/camara-armar.js`) es
+  lo mismo que se mira para la huella de cada cuadro, con la que se decide qué tramos se copian del armado anterior
+  (`js/tramos-video.js`: armar de nuevo solo lo que cambió). Algo nuevo que se dibuje ahí va adentro de `encima`, no
+  aparte: si no entra en la huella, se copiarían tramos viejos. Después de tocar eso o `js/camara.js`,
+  `pruebas/tmp/v34/tramos.mjs`.
 - **`node scripts/comparar-exportacion.mjs <carpeta con rondas .json>`** antes de subir cualquier cambio (PF, 18/12/2026:
   que la exportación no pierda calidad nunca): compara lo que sale de ARMAR VIDEO contra el último commit, píxel por
   píxel, en todos los formatos y tamaños de salida (entero, magenta 4K, transparente; falta con sus cuatro

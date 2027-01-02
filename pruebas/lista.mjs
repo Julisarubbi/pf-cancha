@@ -42,7 +42,7 @@ export const PRUEBAS = [
     { ...cortes('nuevo chica', 10, 'chica'), tanda: 'cortes-1' },
     ...['sub', 'otro', 'otro-cel', 'led', 'puesta', 'nombres', 'zoom', 'mac', 'version'].map((id) => ({ ...cortes(id, 10), tanda: 'cortes-2' })),
     { id: 'cargar-celular', zona: 'cortes', tanda: 'cortes-1', en: '/tmp/v28', corre: ['node', 'cargar-celular.mjs'], minutos: 8 },
-    { id: 'quieta', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v32', corre: ['node', 'quieta.mjs'], minutos: 12, webkit: true },
+    { id: 'quieta', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v32', corre: ['node', 'quieta.mjs'], minutos: 15, webkit: true },
     { id: 'armado', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v32', corre: ['node', 'armado.mjs'], minutos: 12 },
     { id: 'armados', zona: 'cortes', tanda: 'cortes-3', en: '/tmp/v33', corre: ['node', 'armados.mjs'], minutos: 10 },
     { id: 'aviso', zona: 'cortes', tanda: 'cortes-3', en: '/tmp/v33', corre: ['node', 'aviso.mjs'], minutos: 10 },
@@ -51,6 +51,7 @@ export const PRUEBAS = [
     { id: 'fila', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'fila.mjs'], minutos: 14 },
     { id: 'freno', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'freno.mjs'], minutos: 8 },
     { id: 'anotado', zona: 'cortes', tanda: 'cortes-4', en: '/tmp/v33', corre: ['node', 'anotado.mjs'], minutos: 8 },
+    { id: 'tramos', zona: 'cortes', tanda: 'cortes-5', en: '/tmp/v34', corre: ['node', 'tramos.mjs'], minutos: 22 },
     { id: 'fluido', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v29', corre: ['node', 'fluido.mjs'], minutos: 8 },
     { id: 'silencio', zona: 'cortes', tanda: 'cortes-2', en: '/tmp/v28', corre: ['node', 'silencio.mjs'], minutos: 6 },
     { id: 'publicar', zona: 'cortes', tanda: 'inicio', en: '/tmp/v19', corre: ['node', 'publicar.mjs'], minutos: 25 },
@@ -82,13 +83,14 @@ export const PRUEBAS = [
 // Es para tener una respuesta rápida acá; antes de publicar, GitHub las corre todas igual.
 export const ZONAS = [
     [/^(README\.md|CLAUDE\.md|pruebas\/LEEME\.md|\.github\/|pruebas\/(lista|correr)\.mjs|pruebas\/(preparar|medios)\.sh)/, []],
-    [/^(sw\.js|sw-archivos\.js)$/, []], // cambian en cada subida, solo la versión: lo cuida «base»
+    [/^(sw\.js|sw-archivos\.js|js\/version\.js)$/, []], // cambian en cada subida, solo la versión: lo cuida «base»
     [/^pruebas\/tmp\//, 'la prueba'], // se corre esa prueba, si es de las de siempre
     [/^js\/(tops-mapafut|carreras|transferencias|planteles|listas|campeones-datos)[\w-]*\.js$/, ['rondas']],
     [/^js\/(instalar|inicio|sin-ediciones)\.js$/, ['inicio', 'pantallas']],
     [/^js\/(falta|juntos|quien|pase|etapas|carrera-pegada)[\w-]*\.js$/, ['ediciones', 'rondas', 'exportacion']],
     [/^js\/(camara|cargar-video|color-camara|subtitulos|cuadros|cortes|reproductor-sonido)[\w-]*\.js$/, ['cortes', 'exportacion']],
     [/^js\/(grafica-quieta|guardia|sombras)\.js$/, ['cortes', 'formatos', 'rondas', 'exportacion']],
+    [/^js\/tramos-video\.js$/, ['cortes']], // (las cuentas de armar solo lo que cambió: no es el video de un formato)
     [/^js\/(armados|armados-pantalla|aviso-armado|fila-armados|espacio)\.js$/, ['cortes', 'inicio', 'rondas', 'pantallas']],
     [/^js\/taller[\w-]*\.js$/, ['taller', 'ediciones', 'rondas']],
     [/^js\/(panyqueso|ideal)[\w-]*\.js$/, ['ediciones', 'rondas', 'vivo', 'exportacion', 'pantallas']],

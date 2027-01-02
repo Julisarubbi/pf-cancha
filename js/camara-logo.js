@@ -5,6 +5,7 @@
 import { s, esc, entre, leerClave, guardarClave, guardarLuego, avisito, deslizar } from './camara-base.js';
 import { guardarFoto, borrarFoto, fotosQueEmpiezan } from './rondas.js';
 import { cartelPregunta } from './cartel.js';
+import { marcarFija } from './grafica-quieta.js';
 
 export const CLAVE_LOGO = 'pfc:camara:logo';
 const CLAVE_RAYA = 'pfc:camara:linea';
@@ -157,7 +158,7 @@ export function dibujarLogo(c, ancho, alto) {
     const im = s?.logoIm;
     if (!im) return;
     const [w, h] = medidaLogo(im, s.logo, s.logoTam, ancho, alto).map((x) => Math.max(1, Math.round(x)));
-    if (s.logoHoja?.im !== im || s.logoHoja.w !== w || s.logoHoja.h !== h) s.logoHoja = { im, w, h, c: achicado(im, w, h) };
+    if (s.logoHoja?.im !== im || s.logoHoja.w !== w || s.logoHoja.h !== h) s.logoHoja = { im, w, h, c: marcarFija(achicado(im, w, h)) }; // (fija: no cambia más; para la huella del cuadro)
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(s.logoHoja.c, Math.round((ancho - w) / 2), esCompleto(im) ? 0 : Math.round(LOGO.y * alto - h / 2));
 }

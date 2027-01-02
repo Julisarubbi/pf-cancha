@@ -11,6 +11,8 @@
 //      Un lienzo anotado como fijo, sí. Una imagen que no cargó no es la misma que cargada.
 //   3. Si la ronda cambia (el tamaño, un nombre), la capa se dibuja de nuevo; al ir para atrás en el tiempo, también sale bien.
 //   4. Apagada (`usarQuieta(false)`), todo se dibuja siempre.
+//   5. (Con Chromium.) Otra capa que arranca de cero cada 60 cuadros (`deCero`), como al armar el video desde el 1/1/2027,
+//      da lo mismo, punto por punto, en todos los cuadros de todas las rondas: ningún motor dibuja con lo que dejó el anterior.
 //   PU=<puerto> node quieta.mjs [juego]      (MAS=/una.json,/otra.json suma rondas sueltas)
 //   NAVEGADOR=webkit: con el motor de Safari, que es donde más se usa (en GitHub). El WebKit de las pruebas abre en privado y
 //   no deja guardar en la base del navegador: una ronda que no se puede preparar por eso se saltea y se dice (con Chromium, no).
@@ -40,7 +42,7 @@ await p.evaluate(async (fotos) => { const R = await import('/js/rondas.js'); for
 let quietosEnTotal = 0, probadas = 0, salteadas = 0;
 for (const { de, r } of rondas) {
     if (solo && r.juego !== solo) continue;
-    const sale = await p.evaluate(async ({ r, todos, cada, tolera }) => {
+    const sale = await p.evaluate(async ({ r, todos, cada, tolera, conLimpia }) => {
         const Q = await import('/js/grafica-quieta.js'), J = await import('/js/juegos-ronda.js'), RV = await import('/js/rondas-vista.js'), RB = await import('/js/rondas-base.js');
         const juego = J.juegoDe(r);
         try { await juego.preparar(r); } catch (e) { return { juego: r.juego, noPreparo: String(e?.message ?? e).slice(0, 200) }; }
@@ -56,12 +58,23 @@ for (const { de, r } of rondas) {
         // `willReadFrequently` se dibuja por otro camino y sus bordes salen apenas distintos (GitHub, 31/12/2026: daba distinto
         // en todos los juegos, por la prueba y no por la capa).
         const siempre = Q.capaQuieta();
+        // Y otra que arranca de cero cada 60 cuadros (`deCero`: el contexto como nuevo y nada guardado), como al armar el
+        // video, que dibuja cada tramo de cero (js/camara.js) para poder copiar después los tramos que no cambien
+        // (js/tramos-video.js). Tiene que dar lo mismo: ningún motor dibuja con lo que dejó puesto el cuadro anterior.
+        const limpia = conLimpia ? Q.capaQuieta() : null;
         const lee = (l) => new Uint32Array(l.getContext('2d').getImageData(0, 0, w, h).data.buffer);
         const punto = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24].join(',');
-        let cuadros = 0, comparados = 0, distintos = 0, peor = null, vacios = 0, ultimo = 0, conRuido = 0, ruido = 0;
+        let cuadros = 0, comparados = 0, distintos = 0, peor = null, vacios = 0, ultimo = 0, conRuido = 0, ruido = 0, sucios = 0, peorLimpia = null;
         for (let k = 0; k / 30 <= dura; k += cada, cuadros++) {
             const t = k / 30, antes = capa.cuenta.quietos, l = capa.con(w, h, pintar(t), como());
             const z0 = siempre.con(w, h, pintar(t), { ...como(), mirar: false });
+            if (limpia) {
+                if (cuadros % 60 === 0) limpia.deCero();
+                const c0 = lee(limpia.con(w, h, pintar(t), como())), z = lee(z0);
+                let n = 0;
+                for (let i = 0; i < c0.length; i++) if (c0[i] !== z[i]) n++;
+                if (n) { sucios++; peorLimpia ??= { t, puntos: n }; }
+            }
             const quieto = capa.cuenta.quietos !== antes;
             if (!quieto) ultimo = t;
             if (!quieto && !todos) continue; // se dibujó, como siempre (con Chromium se compara igual)
@@ -75,12 +88,13 @@ for (const { de, r } of rondas) {
             } else if (n) { conRuido++; ruido = Math.max(ruido, n); } // (solo con WebKit: lo que el navegador cambia solo)
             if (quieto && !pintados) vacios++;
         }
-        return { juego: r.juego, w, h, encuadre: Boolean(juego.encuadre), cuadros, comparados, ...capa.cuenta, distintos, peor, vacios, conRuido, ruido };
-    }, { r, todos: !WEBKIT, cada: WEBKIT ? 2 : 1, tolera: WEBKIT ? 16 : 0 });
+        return { juego: r.juego, w, h, encuadre: Boolean(juego.encuadre), cuadros, comparados, ...capa.cuenta, distintos, peor, vacios, conRuido, ruido, sucios, peorLimpia };
+    }, { r, todos: !WEBKIT, cada: WEBKIT ? 2 : 1, tolera: WEBKIT ? 16 : 0, conLimpia: !WEBKIT });
     if (sale.noPreparo) { console.log(`  ${de.padEnd(24)} ${sale.juego.padEnd(11)} no se pudo preparar: ${sale.noPreparo}`); salteadas++; ok(`${de}: se pudo preparar`, WEBKIT, sale); continue; }
     probadas++; quietosEnTotal += sale.quietos;
     console.log(`  ${de.padEnd(24)} ${sale.juego.padEnd(11)} ${String(sale.cuadros).padStart(5)} cuadros · quietos ${String(sale.quietos).padStart(5)} · dibujados ${String(sale.dibujados).padStart(5)} · sin mirar ${String(sale.dudosos).padStart(5)}${sale.distintos ? ' · DISTINTOS ' + sale.distintos : ''}${sale.conRuido ? ` · ${sale.conRuido} con hasta ${sale.ruido} ${sale.ruido === 1 ? 'punto' : 'puntos'} de diferencia` : ''}`);
     ok(`${de}: la capa es ${WEBKIT ? 'la misma (salvo lo que este WebKit cambia solo)' : 'idéntica, punto por punto,'} a la que se dibuja en todos los cuadros como antes (${sale.comparados} comparados)`, sale.distintos === 0 && sale.comparados >= sale.quietos && (WEBKIT || sale.conRuido === 0), sale);
+    if (!WEBKIT) ok(`${de}: arrancando de cero cada 60 cuadros sale lo mismo, punto por punto`, sale.sucios === 0, sale.peorLimpia);
     ok(`${de}: se dibujó o se dejó cada cuadro`, sale.quietos + sale.dibujados === sale.cuadros && sale.dudosos <= sale.dibujados, sale);
 }
 if (!solo) ok('hay cuadros quietos de verdad en las rondas de muestra', quietosEnTotal > (WEBKIT ? 1000 : 2000) && probadas >= 12, { quietosEnTotal, probadas, salteadas });

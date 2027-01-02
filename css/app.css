@@ -2952,6 +2952,8 @@ canvas.falta-fondo-lienzo.de-edicion { cursor: default; touch-action: auto; }
 .cam-otro { display: inline-block; align-self: flex-start; }
 .cam-listo { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--queda); }
 .cam-en-linea { padding: 0; font-size: inherit; text-decoration: underline; }
+/* «Armarlo entero de nuevo», cuando se armó solo lo que cambió (js/tramos-video.js). */
+.cam-de-cero .ronda-texto { min-height: 44px; text-decoration: underline; }
 .cam-pagina.hecho :is(.cam-linea, .cam-mandos, .cam-onda, .cam-cortes) { display: none; }
 /* En el celular, todo en una pantalla, como en CapCut: arriba el video, que ocupa lo que queda; la línea de tiempo; y abajo, al
    alcance del pulgar, las herramientas de la solapa elegida (PF, 23/12/2026: «que no esté todo tan abajo para elegir»). */

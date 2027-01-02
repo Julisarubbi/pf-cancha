@@ -19,6 +19,7 @@ import { cartelPregunta } from './cartel.js';
 import { cuidarSalida } from './guardia.js';
 import { anotarArmado } from './reporte.js';
 import { guardarArmado } from './armados.js';
+import { huellaEstable, mirarSuelto } from './grafica-quieta.js';
 import { comoAvisa, ponerAviso, hayNotificaciones, cambiarNotificacion, avisoAlEmpezar, avisoAlAvanzar, avisoAlTerminar } from './aviso-armado.js';
 import { tituloDe } from './juegos-ronda.js';
 
@@ -82,7 +83,7 @@ function pintarOscura(yo) {
     if (!o) return;
     const [por, cuanto = ''] = textoFalta(yo).split(' · ');
     o.classList.toggle('en-pausa', Boolean(yo.pausado));
-    o.querySelector('#cam-oscura-titulo').textContent = yo.pausado ? 'En pausa' : yo.deQue === 'prueba' ? 'Armando la prueba' : yo.enFila ? `Armando el video ${yo.enFila.n} de ${yo.enFila.de}` : 'Armando el video';
+    o.querySelector('#cam-oscura-titulo').textContent = yo.pausado ? 'En pausa' : yo.mirando !== null && yo.mirando !== undefined ? 'Mirando qué cambió' : yo.deQue === 'prueba' ? 'Armando la prueba' : `${yo.enFila ? `Armando el video ${yo.enFila.n} de ${yo.enFila.de}` : 'Armando el video'}${yo.soloLoQueCambio ? ': solo lo que cambió' : ''}`;
     o.querySelector('#cam-por').textContent = por;
     o.querySelector('#cam-avance').style.width = `${Math.round((yo.avance ?? 0) * 100)}%`;
     o.querySelector('#cam-tiempo').textContent = yo.pausado ? (conDedo() ? 'Podés bloquear el celular o usar otra app. Al volver, tocá «Seguir».' : 'Tocá «Seguir» para continuar.') : cuanto;
@@ -113,13 +114,20 @@ function mirarRitmo(yo, e) {
     yo.frenado = veces > FRENO && ahora - R.base > 4 ? veces : 0;
     R.peor = Math.max(R.peor, yo.frenado);
 }
+// Cuando se armó solo lo que cambió (js/tramos-video.js): cuánto del video hubo que armar de nuevo, para «Se armó en…».
+function deLoQueCambio(hecho) {
+    const p = hecho.parcial, cps = hecho.etapas?.cps || 30;
+    if (!p) return '';
+    if (!p.cuadros) return ': la imagen no cambió, así que se copió del armado anterior';
+    return `: se volvió a armar solo lo que cambió, ${minutos(p.cuadros / cps)} de ${minutos(p.deCuadros / cps)}`;
+}
 // Lo que queda anotado de cada armado, para «Reportar un problema»: cuánto tardó y en qué se fue el tiempo.
 function anotarElArmado(r, dura, hecho, cuenta, rotulo = '', freno = 0, marca = 0, tapada = '') {
     const e = hecho.etapas ?? {}, seg = (ms) => `${Math.round((ms ?? 0) / 100) / 10} s`, total = (e.total ?? 0) - (e.pausa ?? 0);
     anotarArmado([
         `${rotulo}${r.juego} · ${e.ancho} × ${e.alto} a ${e.cps} · video de ${minutos(dura)} · tardó ${tiempoDe(total)} (${(total / 1000 / Math.max(0.1, dura)).toFixed(2)} veces lo que dura)`,
-        `${hecho.forma} · ${e.cuadros ?? '?'} cuadros · gráfica: ${cuenta?.quietos ?? '?'} quietos, ${cuenta?.dibujados ?? '?'} dibujados${cuenta?.dudosos ? `, ${cuenta.dudosos} sin mirar` : ''}`,
-        `leer ${seg(e.leer)}, cámara ${seg(e.camara)}, gráfica ${seg(e.grafica)}, cuadro ${seg(e.cuadro)}, espera ${seg(e.espera)}, sonido ${seg(e.sonido)}`,
+        `${hecho.forma}${hecho.parcial ? ` · solo lo que cambió: ${hecho.parcial.armados} de ${hecho.parcial.de} tramos, ${hecho.parcial.cuadros} de ${hecho.parcial.deCuadros} cuadros (mirar ${seg(e.mirar)})` : e.entero ? ` · entero: ${e.entero}` : ''} · ${e.cuadros ?? '?'} cuadros · gráfica: ${cuenta?.quietos ?? '?'} quietos, ${cuenta?.dibujados ?? '?'} dibujados${cuenta?.dudosos ? `, ${cuenta.dudosos} sin mirar` : ''}`,
+        `leer ${seg(e.leer)}, cámara ${seg(e.camara)}, gráfica ${seg(e.grafica)}, cuadro ${seg(e.cuadro)}${e.huella ? ` (huella ${seg(e.huella)})` : ''}, espera ${seg(e.espera)}, sonido ${seg(e.sonido)}`,
         `${e.retomadas ? `retomado ${e.retomadas} ${e.retomadas === 1 ? 'vez' : 'veces'} (${(e.motivos ?? []).join('; ')})` : 'sin interrupciones'}${e.pausa ? ` · en pausa ${seg(e.pausa)}` : ''}${freno ? ` · se frenó: llegó a tardar ${veces(freno)} veces lo del comienzo por cuadro` : ''}${tapada} · ${(hecho.archivo.size / 1e6).toFixed(1)} MB`
     ].join(' · '), marca);
 }
@@ -192,7 +200,7 @@ async function seguirConAvisos(yo) {
 // que armarlo de nuevo. Si no entra, se dice. Armar de nuevo (o cambiarle el sonido) pisa el anterior.
 // Devuelve cómo quedó: 'si', 'lugar' (no entra) o 'no'.
 async function guardarEnLaApp(yo, hecho) {
-    const r = yo.ronda, como = await guardarArmado(yo.id, hecho.archivo, { texto: hecho.texto, titulo: tituloDe(r), hincha: r.nombre || '' });
+    const r = yo.ronda, como = await guardarArmado(yo.id, hecho.archivo, { texto: hecho.texto, titulo: tituloDe(r), hincha: r.nombre || '', ...(hecho.tramos ? { tramos: hecho.tramos } : {}) }); // (con sus tramos, para armar de nuevo solo lo que cambie)
     hecho.enLaApp = como || 'si';
     if (s !== yo) return hecho.enLaApp;
     await traerArmado().catch(() => {});
@@ -216,7 +224,7 @@ function recorte(partes, desde, hasta) {
 // terminar. Con `fila` ({ n, de, calidad, cancelar }), es uno de la fila de armados (js/fila-armados.js): la revisión no
 // pregunta (lo que diría va en `avisos`) y el aviso lo da la fila, al final. Devuelve { segundos (lo que tardó, sin las
 // pausas), dura, archivo, ancho, alto, avisos, guardado (una promesa: cómo quedó guardado) }, o null si no se armó.
-async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
+async function armar({ otroCamino = false, prueba = null, fila = null, deCero = false } = {}) {
     if (s.armando || s.revisando) return null;
     const yo = s, { ronda: r, juego } = s, calidad = prueba?.calidad ?? fila?.calidad ?? s.calidad;
     s.video.pause();
@@ -235,7 +243,7 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         if (s.hecho) volverAAjustar();
     }
     let salio = 'mal', medida = null;
-    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', enFila: fila, ritmo: null, frenado: 0, etapas: null, tapadas: [], anotado: 0, reloj: Date.now(), ultimaNota: Date.now(), rotulo: prueba ? 'prueba · ' : fila ? `fila ${fila.n} de ${fila.de} · ` : '', tamano: calidad === '4k' ? '2160 × 3840' : '1080 × 1920', cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
+    Object.assign(s, { armando: true, deQue: prueba ? 'prueba' : 'video', enFila: fila, ritmo: null, frenado: 0, etapas: null, mirando: null, soloLoQueCambio: null, tapadas: [], anotado: 0, reloj: Date.now(), ultimaNota: Date.now(), rotulo: prueba ? 'prueba · ' : fila ? `fila ${fila.n} de ${fila.de} · ` : '', tamano: calidad === '4k' ? '2160 × 3840' : '1080 × 1920', cancelar: false, pausado: false, avance: 0, falta: null, activo: 0, ultimoAvance: performance.now(), empezo: performance.now(), error: '', error4k: false, seCorto: false });
     // Si el celular cierra la página en el medio (en el iPhone, cuando el 4K no entra en la memoria), no hay error que atajar: queda
     // anotado que se estaba armando, y al volver a entrar se avisa y se ofrece el 1080.
     guardarClave(CLAVE_ARMANDO, { id: s.id, calidad, hora: Date.now() });
@@ -271,6 +279,22 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         const eventos = prueba ? entero.eventos.filter((e) => e.t >= prueba.desde - 1e-6 && e.t < prueba.hasta).map((e) => ({ ...e, t: e.t - prueba.desde })) : entero.eventos;
         const pista = vol && eventos.length ? await muestrasDePista(eventos, dura) : null;
         const hojas = {}, grafica = graficaEn(hojas);
+        // Lo que va encima de la cámara y de la gráfica: el logo y los subtítulos. Es una sola función para dibujarlo y para
+        // sacar su huella: lo nuevo que se dibuje acá va adentro, así entra solo en la huella (ver CLAUDE.md).
+        const encima = (x, t, enGancho) => {
+            dibujarLogo(x, ancho, alto);
+            if (!enGancho) for (const sub of subs) SU.dibujarSubtitulo(x, sub, t, ancho, alto);
+        };
+        // La huella de lo que lleva cada cuadro sobre la cámara (la gráfica y lo de encima), para armar de nuevo solo lo que
+        // cambió (js/tramos-video.js). Lo de encima se mira con el espía, sin dibujar nada.
+        const firmar = (t, i, ya) => {
+            const enGancho = Boolean(gancho) && !de(i), g = grafica.huella(t, ancho, alto, enGancho, ya);
+            if (g === null) return null;
+            const e = huellaEstable(mirarSuelto(ancho, alto, (x) => encima(x, t, enGancho)));
+            return e && `${g}|${e}`;
+        };
+        // El armado anterior de esta ronda que quedó guardado (js/armados.js): de ahí se copian los tramos que no cambiaron.
+        const anterior = !prueba && !deCero && !otroCamino && s.armado?.tramos ? { archivo: s.armado.archivo, tramos: s.armado.tramos } : null;
         const hecho = await armarSobreCamara({
             archivo: s.archivo, camara: s.camara, partes, ancho, alto, otroCamino,
             nombre: `${prueba ? 'prueba' : 'terminado'}-${r.juego}-${sello(r.fecha)}${calidad === '4k' ? '-4k' : ''}`,
@@ -279,14 +303,24 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
             dibujar: (c, t, i) => {
                 const enGancho = Boolean(gancho) && !de(i);
                 grafica(c, t, ancho, alto, enGancho);
-                dibujarLogo(c, ancho, alto);
-                if (!enGancho) for (const sub of subs) SU.dibujarSubtitulo(c, sub, t, ancho, alto);
+                encima(c, t, enGancho);
             },
             cortar: () => yo.cancelar || yo.cortado,
             pausado: () => yo.pausado,
-            alAvanzar: (x, etapas) => {
+            firmar: prueba ? null : firmar, anterior,
+            alEmpezarTramo: () => hojas.capa?.deCero(),
+            alPlanear: (plan) => {
+                yo.soloLoQueCambio = plan;
+                pintarOscura(yo);
+            },
+            alAvanzar: (x, etapas, fase) => {
+                if (fase === 'mirando') {
+                    yo.mirando = x;
+                    return pintarOscura(yo);
+                }
+                yo.mirando = null;
                 yo.etapas = etapas;
-                mirarRitmo(yo, etapas);
+                if (!yo.soloLoQueCambio) mirarRitmo(yo, etapas); // (armando por pedazos, el ritmo va a los saltos: no dice nada)
                 // Cuánto falta, por lo que tardó hasta acá sin contar la pausa ni el rato en que la página estuvo congelada.
                 const ahora = performance.now(), paso = ahora - yo.ultimoAvance;
                 if (paso < 3000) yo.activo += paso;
@@ -305,7 +339,7 @@ async function armar({ otroCamino = false, prueba = null, fila = null } = {}) {
         const tardo = (hecho.etapas?.total ?? 0) - (hecho.etapas?.pausa ?? 0);
         medida = { segundos: tardo / 1000, dura, archivo: hecho.archivo, ancho, alto, avisos, guardado: null };
         if (s === yo && !prueba) {
-            s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}`, vol: { ...s.vol }, grafica: { ...hojas.capa?.cuenta }, tardo: tiempoDe(tardo) };
+            s.hecho = { ...hecho, texto: `${ancho} × ${alto}, ${minutos(dura)}`, vol: { ...s.vol }, grafica: { ...hojas.capa?.cuenta }, tardo: tiempoDe(tardo) + deLoQueCambio(hecho) };
             r.video = true;
             cambiarRonda(s.id, { video: true }).catch(() => {});
             medida.guardado = guardarEnLaApp(yo, s.hecho);

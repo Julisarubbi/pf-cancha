@@ -333,6 +333,7 @@ export function tocar(e) {
     }
     if (d.cam === 'sin-gancho') return sinGancho();
     if (d.cam === 'armar') return void pantalla.armar();
+    if (d.cam === 'armar-de-cero') return void pantalla.armar({ deCero: true }); // sin aprovechar el armado anterior (js/tramos-video.js)
     if (d.cam === 'probar') return void pantalla.probar();
     // La fila de armados (js/fila-armados.js): esta ronda, con su video y como está ahora.
     if (d.cam === 'fila-sumar') {

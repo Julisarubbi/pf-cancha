@@ -12,6 +12,8 @@ import { tipo, cajas, hija, buscarNombre, configAac } from './audio-mp4.js';
 import { leerAudioDeArchivo } from './rondas.js';
 import { configAAC, mantenerDespierto, conSuRango, conCurvaDeCamara } from './limpio.js';
 import { correctorDeLienzo, comoEnLaMac } from './color-camara.js';
+import { tramosDe, planDeTramos, hayTramos } from './tramos-video.js';
+import { VERSION } from './version.js';
 
 const PEDAZO = 4 << 20;
 
@@ -541,6 +543,15 @@ export function sujetar(canales, tope = 0.97) {
     return canales;
 }
 export const MOTIVO = { NO_PUEDE: 'NO_PUEDE', CANCELADO: 'CANCELADO' };
+// Para las pruebas: con `false`, los tramos no se dibujan de cero (como antes del 1/1/2027), para comprobar que sale lo mismo.
+let limpiarTramos = true;
+export const usarLimpieza = (si) => (limpiarTramos = Boolean(si));
+const enBase64 = (bytes) => {
+    let texto = '';
+    for (const b of bytes) texto += String.fromCharCode(b);
+    return btoa(texto);
+};
+const deBase64 = (texto) => Uint8Array.from(atob(texto), (c) => c.charCodeAt(0));
 const falla = (codigo, texto) => Object.assign(new Error(texto), { codigo });
 // El sonido del terminado. Sin efectos ni cortes y con su volumen, el de la cámara va copiado (`copia`); si no, se arma (`pcm`) y se
 // comprime de nuevo (`conSonido`: cómo). `como`: si salió sin los efectos o mudo.
@@ -667,8 +678,15 @@ async function quedaronIguales(imagen) {
 //   volumen: el del sonido de la cámara (1, como se grabó). sujeta: los efectos se subieron, y se sujetan los picos.
 //   color: la corrección de color de la cámara, de 0 a 100 (js/color-camara.js).
 //   cortar(): true para cancelarlo. otroCamino: ir de a un cuadro con el <video>, aunque se pueda directo.
-// Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo }.
-export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, volumen = 1, sujeta = false, color = 0, nombre, otroCamino = false, pausado = () => false, alAvanzar = () => {}, cortar = () => false }) {
+//   firmar(t, i, ya): la huella de lo que se le dibuja encima a ese cuadro, que vale de una sesión a otra (o null). Con ella,
+//     el video sale con la lista de sus tramos (`tramos`), para armar de nuevo solo lo que cambió (js/tramos-video.js).
+//   anterior: { archivo, tramos } del armado anterior de esta ronda: los tramos que no cambiaron se copian de ahí.
+//   alPlanear({ armados, de }): avisa que va a armar solo lo que cambió (o null, si al final arma todo).
+//   alEmpezarTramo(): justo antes de dibujar cada cuadro clave; ahí, quien dibuja deja lo suyo de cero (la capa de la gráfica).
+//   alAvanzar(x, etapas, fase): con fase 'mirando', x es cuánto lleva de mirar qué cambió.
+// Devuelve { archivo, forma ('directo' o 'de a un cuadro'), sinEfectos, mudo, etapas, tramos, parcial }.
+//   parcial: null si se armó todo; si no, { armados, de (tramos), cuadros, deCuadros }.
+export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, dibujar, escala = () => undefined, efectos = null, volumen = 1, sujeta = false, color = 0, nombre, otroCamino = false, pausado = () => false, alAvanzar = () => {}, cortar = () => false, firmar = null, anterior = null, alPlanear = () => {}, alEmpezarTramo = () => {} }) {
     const dura = partes.reduce((s, x) => s + x.hasta - x.desde, 0);
     const cps = Math.max(10, Math.min(60, camara?.video?.cps ?? 30));
     const config = await configSalida(camara, ancho, alto, cps);
@@ -685,7 +703,73 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
         const { copia, conSonido, como } = sonido;
         const corregir = color > 0 ? correctorDeLienzo(ancho, alto) : null;
         const { Muxer, StreamTarget } = await import('./vendor/mp4-muxer.js');
-        const pasada = async (directo) => {
+
+        // ---------- Armar de nuevo solo lo que cambió (js/tramos-video.js) ----------
+        // La huella de un cuadro: cuál de la cámara es, cómo va encuadrado y lo que lleva encima. `ya`: se acaba de dibujar.
+        const huellaDe = (t, i, ya) => {
+            const encima = firmar?.(t, i, ya);
+            if (encima === null || encima === undefined) return null;
+            const e = escala(t, i);
+            return `${Math.round(t * 1e6)}|${e ? `${e.z},${e.x},${e.y}` : ''}|${encima}`;
+        };
+        // Con qué se armó: si algo de esto es distinto, del armado anterior no se aprovecha nada. (`app`: la versión de la app.
+        // Con otra versión puede haber cambiado cómo se dibuja la cámara, la corrección de color o una letra, y eso el espía
+        // de la gráfica no lo ve: lo armado con otra versión se arma de nuevo entero, una vez.)
+        const baseDe = (directo) => ({ v: 1, app: VERSION, camara: `${archivo.name}|${archivo.size}|${archivo.lastModified}`, ancho, alto, cps, color, como: directo ? 'directo' : 'de a un cuadro', giro: directo ? camara.video.giro : 0, config: JSON.stringify(config) });
+        const CLAVES_BASE = ['v', 'app', 'camara', 'ancho', 'alto', 'cps', 'color', 'como', 'giro', 'config'];
+        let mirando = 0; // lo que tardó en mirar qué cambió
+        // Los segundos de la cámara de cada cuadro de una parte, como los va a entregar.
+        const tiemposDe = (directo, { desde, hasta }) => {
+            const ts = [];
+            if (directo) {
+                const { tabla: Tc } = camara.video;
+                for (let q = 0; q < Tc.n; q++) {
+                    const t = Math.round(Tc.t[q] * 1e6) / 1e6;
+                    if (t >= desde - 1e-4 && t < hasta - 1e-4) ts.push(t);
+                }
+                ts.sort((a, b) => a - b);
+            } else for (let q = 0; desde + q / cps < hasta - 1e-4; q++) ts.push(desde + q / cps);
+            return ts;
+        };
+        // El plan: qué tramos del armado anterior se copian y cuáles se arman. null si no hay nada para aprovechar.
+        const planear = async (directo) => {
+            const viejo = anterior?.tramos;
+            if (!hayTramos() || !firmar || !anterior?.archivo || viejo?.v !== 1 || !viejo.descripcion || !viejo.meta?.descripcion || !Array.isArray(viejo.tramos)) return null;
+            // (Por qué no se pudo armar solo lo que cambió queda anotado, para «Reportar un problema»: `etapas.entero`.)
+            const no = (porque) => {
+                etapas.entero = porque;
+                return null;
+            };
+            const base = baseDe(directo), otras = CLAVES_BASE.filter((q) => base[q] !== viejo[q]);
+            if (otras.length) return no(`cambió ${otras.join(', ')}`);
+            const empieza = performance.now();
+            // El video anterior, por dentro: dónde está cada cuadro comprimido. Tienen que estar todos y en orden.
+            const V = (await abrirCamara(anterior.archivo))?.video?.tabla;
+            if (!V || V.n !== viejo.tramos.reduce((a, x) => a + x.n, 0)) return no('el video guardado no se pudo leer');
+            for (let m = 0; m < V.n; m++) if (Math.abs(V.t[m] - V.dts[m]) > 1e-6) return no('el video guardado tiene los cuadros en otro orden');
+            // La huella de cada cuadro que va a salir, mirando sin dibujar.
+            const tiempos = partes.map((x) => tiemposDe(directo, x)), total = tiempos.reduce((a, x) => a + x.length, 0), H = [];
+            let van = 0;
+            for (const [i, ts] of tiempos.entries()) {
+                H.push([]);
+                for (const t of ts) {
+                    H[i].push(huellaDe(t, i, false));
+                    if (++van % 40 === 0) {
+                        if (cortar()) throw falla(MOTIVO.CANCELADO, 'cancelado');
+                        alAvanzar(van / total, null, 'mirando');
+                        await cederTurno();
+                    }
+                }
+            }
+            const plan = planDeTramos({ partes, tiempos: (i) => tiempos[i], huella: (t, i, p) => H[i][p], cps, viejos: viejo.tramos });
+            mirando = performance.now() - empieza;
+            if (!plan.copiados) return no('cambió todo');
+            if (plan.tramos.some((x) => x.viejo >= 0 && !V.clave[x.muestra])) return no('el video guardado no arranca donde dice su lista');
+            const meta = { codec: viejo.meta.codec, codedWidth: viejo.meta.codedWidth, codedHeight: viejo.meta.codedHeight, description: deBase64(viejo.meta.descripcion), ...(viejo.meta.colorSpace ? { colorSpace: viejo.meta.colorSpace } : {}) };
+            return { ...plan, viejo, V, leer: lectorDe(anterior.archivo, V), tiempos, meta, porTs: new Map(plan.tramos.map((x, g) => [x.ts[0], g])) };
+        };
+
+        const pasada = async (directo, plan = null) => {
             const destino = destinoEnPedazos(StreamTarget);
             const muxer = new Muxer({
                 target: destino.target, fastStart: false, firstTimestampBehavior: 'offset',
@@ -696,21 +780,27 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
             let error = null;
             const mal = (e) => (error ??= e);
             await ponerSonido(muxer, sonido, partes, mal);
-            let suCurva = false; // el terminado se muestra con la curva de luz de la cámara
+            let suCurva = plan ? Boolean(plan.viejo.curva) : false; // el terminado se muestra con la curva de luz de la cámara
+            const anotados = new Map(); // de cada cuadro comprimido: [t de la cámara, ¿clave?, huella] (para la lista de tramos)
+            let metaDelArchivo = null, hechos = 0, escritos = 0; // hechos: cuántos tramos del plan ya están en el archivo
             const lienzo = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ancho, alto) : Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
             const c = lienzo.getContext('2d', { alpha: false });
             let k = 0, ultimaClave = -Infinity, ultimo = 0, corte = false;
-            Object.assign(etapas, { leer: 0, camara: 0, grafica: 0, cuadro: 0, espera: 0, pausa: 0, cuadros: 0, retomadas: 0, motivos: [], reloj: performance.now() });
+            Object.assign(etapas, { leer: 0, camara: 0, grafica: 0, cuadro: 0, huella: 0, espera: 0, pausa: 0, cuadros: 0, pegados: 0, mirar: mirando, retomadas: 0, motivos: [], reloj: performance.now() });
 
             // ---------- Para que no se pierda lo armado (PF, 31/12/2026) ----------
             // Lo comprimido va al archivo de a un grupo entero: desde un cuadro clave hasta el siguiente (hay uno cada 2 segundos y
             // en cada corte). Si el armado se interrumpe (el iPhone congela la página al salir de la app y al volver el compresor ya
             // no responde; el compresor o la cámara fallan; se quedan sin responder), se tira el grupo que estaba a medias, se abre
             // un compresor nuevo y se sigue desde ese cuadro clave: lo que ya estaba en el archivo, queda.
-            let enc = null, grupo = [], firme = null, retomar = '', oculto = null, primera = null;
+            let enc = null, grupo = [], firme = null, retomar = '', oculto = null, primera = plan ? deBase64(plan.viejo.descripcion) : null;
             const cuadros = new Map(); // cada cuadro que entró al compresor, por su tiempo: dónde retomar si abre un grupo
             const alArchivo = () => {
-                for (const [trozo, meta] of grupo) muxer.addVideoChunk(trozo, meta);
+                for (const [trozo, meta] of grupo) {
+                    // (Al copiar tramos, el archivo lleva la forma del anterior: la misma, la de su primer cuadro.)
+                    muxer.addVideoChunk(trozo, plan && !escritos ? { ...meta, decoderConfig: plan.meta } : meta);
+                    escritos++;
+                }
                 grupo = [];
             };
             const bytesDe = (d) => (d ? new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength).slice() : null);
@@ -726,12 +816,15 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                         if (lugar) {
                             alArchivo(); // el grupo anterior quedó entero
                             firme = lugar;
+                            if (plan) hechos = plan.porTs.get(trozo.timestamp) ?? hechos; // los tramos de antes de este ya están
                             for (const ts of cuadros.keys()) {
                                 if (ts >= trozo.timestamp) break;
                                 cuadros.delete(ts);
                             }
                         }
-                        grupo.push([trozo, suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta)]);
+                        const ajustada = suCurva ? conCurvaDeCamara(conSuRango(meta)) : conSuRango(meta);
+                        if (!metaDelArchivo && ajustada?.decoderConfig?.description) metaDelArchivo = ajustada.decoderConfig;
+                        grupo.push([trozo, ajustada]);
                     },
                     error: (e) => este === enc && mal(e)
                 });
@@ -779,7 +872,8 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                     if (performance.now() - desde > 6000) throw Object.assign(new Error('El compresor dejó de responder.'), { seRetoma: true });
                 }
             };
-            const usar = async (imagen, t, desde, va, i, n) => {
+            // `fijo` ({ ts, clave }): al armar solo lo que cambió, el momento y si es cuadro clave los dice el plan.
+            const usar = async (imagen, t, desde, va, i, n, fijo = null) => {
                 if (error) throw error;
                 revisar();
                 if (pausado()) {
@@ -792,19 +886,32 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                     etapas.reloj = performance.now();
                     revisar();
                 }
-                if (!k) suCurva = !camara?.video?.hdr && !camara?.video?.srgb && (await quedaronIguales(imagen));
+                if (!k && !plan) suCurva = !camara?.video?.hdr && !camara?.video?.srgb && (await quedaronIguales(imagen));
                 const t0 = performance.now();
                 etapas.leer += t0 - etapas.reloj; // desde que se entregó el cuadro anterior: leer el archivo y abrir el cuadro
+                const ts = fijo ? fijo.ts : k ? Math.max(ultimo + 1, Math.round((va + t - desde) * 1e6)) : 0;
+                const clave = fijo ? fijo.clave : corte || ts - ultimaClave >= 2e6; // en cada corte cambia toda la imagen
+                corte = false;
+                if (clave) {
+                    ultimaClave = ts;
+                    // Cada tramo se dibuja de cero: el lienzo y la capa de la gráfica, como recién hechos. Así lo que sale en un
+                    // tramo depende solo de lo que se dibuja en él, y uno que no cambió se puede copiar del armado anterior.
+                    if (limpiarTramos) {
+                        lienzo.width = ancho;
+                        alEmpezarTramo();
+                    }
+                }
                 dibujarCamara(c, imagen, ancho, alto, directo ? camara.video.giro : 0, escala(t, i));
                 corregir?.(c, color);
                 const t1 = performance.now();
                 dibujar(c, t, i);
                 const t2 = performance.now();
-                const ts = k ? Math.max(ultimo + 1, Math.round((va + t - desde) * 1e6)) : 0;
                 const cuadro = new VideoFrame(lienzo, { timestamp: ts, duration: Math.round(1e6 / cps) });
-                const clave = corte || ts - ultimaClave >= 2e6; // en cada corte cambia toda la imagen
-                corte = false;
-                if (clave) ultimaClave = ts;
+                if (firmar && !plan) {
+                    const h0 = performance.now();
+                    anotados.set(ts, [t, clave, huellaDe(t, i, true)]); // (para la lista de tramos: lo que tarda va contado en «cuadro»)
+                    etapas.huella += performance.now() - h0;
+                }
                 cuadros.set(ts, { i, t, n, k, ultimo }); // cómo estaba todo justo antes de este cuadro
                 try {
                     enc.encode(cuadro, { keyFrame: clave });
@@ -823,9 +930,66 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 etapas.espera += etapas.reloj - t3;
                 etapas.cuadros++;
                 if (k++ % 4 === 0) {
-                    alAvanzar(Math.min(1, (va + t - desde) / dura), etapas); // (y en qué se va el tiempo, para notar si el aparato se frenó)
+                    alAvanzar(Math.min(1, fijo ? ts / 1e6 / dura : (va + t - desde) / dura), etapas); // (y en qué se va el tiempo, para notar si el aparato se frenó)
                     await cederTurno();
                 }
+            };
+            // ---------- Con el plan: se copian los tramos que no cambiaron y se arman los demás ----------
+            // Va de a un tramo, en orden. Los que se copian salen del video anterior tal cual (los mismos bytes), con su momento
+            // nuevo. Los que se arman van de a corridas (seguidos y de la misma parte): se abre la cámara una vez, con cuadro
+            // clave donde dice el plan, y al final el compresor termina lo suyo antes de seguir copiando. Si se interrumpe, se
+            // retoma desde el primer tramo que todavía no está en el archivo (`hechos`).
+            const esperarAlCompresor = async () => {
+                let reloj = 0;
+                try {
+                    await Promise.race([enc.flush(), new Promise((_, no) => (reloj = setTimeout(() => no(Object.assign(new Error('El compresor no terminó.'), { seRetoma: true, delCompresor: true })), 20000)))]);
+                } finally {
+                    clearTimeout(reloj);
+                }
+                if (error) throw error;
+                alArchivo();
+            };
+            const recorrerPlan = async () => {
+                error = null;
+                grupo = [];
+                cuadros.clear();
+                for (let g = hechos; g < plan.tramos.length;) {
+                    const tr = plan.tramos[g];
+                    if (tr.viejo >= 0) {
+                        for (let q = 0; q < tr.n; q++) {
+                            const m = tr.muestra + q, datos = (await plan.leer(m)).slice();
+                            muxer.addVideoChunkRaw(datos, plan.V.clave[m] ? 'key' : 'delta', tr.ts[q], plan.durar, escritos ? undefined : { decoderConfig: plan.meta });
+                            escritos++;
+                        }
+                        etapas.pegados += tr.n;
+                        etapas.reloj = performance.now(); // (copiar no es «leer la cámara»: no se le cuenta al cuadro que sigue)
+                        k += tr.n;
+                        hechos = ++g;
+                        revisar();
+                        alAvanzar(Math.min(1, tr.ts.at(-1) / 1e6 / dura), etapas);
+                        await cederTurno();
+                        continue;
+                    }
+                    let fin = g;
+                    while (fin + 1 < plan.tramos.length && plan.tramos[fin + 1].viejo < 0 && plan.tramos[fin + 1].i === tr.i) fin++;
+                    const lista = [];
+                    for (let x = g; x <= fin; x++) plan.tramos[x].ts.forEach((ts, q) => lista.push({ ts, clave: q === 0, t: plan.tiempos[tr.i][plan.tramos[x].p + q] }));
+                    enc = nuevoCompresor();
+                    let q = 0;
+                    const este = (imagen, t) => {
+                        const f = lista[q++];
+                        if (!f || Math.abs(f.t - t) > 2e-5) throw Object.assign(new Error('La cámara entregó otro cuadro que el esperado.'), { deLaCamara: true });
+                        return usar(imagen, t, 0, 0, tr.i, 0, f);
+                    };
+                    const hastaAca = lista.at(-1).t + 2e-4;
+                    await (directo ? pasarCuadros(camara, lista[0].t, hastaAca, este, revisar) : pasarConVideo(archivo, partes[tr.i].desde, hastaAca, cps, este, tr.p));
+                    if (q < lista.length) throw Object.assign(new Error(`La cámara entregó ${q} cuadros de ${lista.length}.`), { deLaCamara: true });
+                    await esperarAlCompresor();
+                    cerrar();
+                    enc = null;
+                    hechos = g = fin + 1;
+                }
+                if (!k) throw new Error('No salió ningún cuadro.');
             };
             // Una vuelta: desde el comienzo o desde el último grupo entero (`firme`), hasta el final.
             const recorrer = async () => {
@@ -861,16 +1025,16 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
             document.addEventListener('visibilitychange', alVer);
             try {
                 for (let sinAvanzar = 0; ;) {
-                    const antes = firme;
+                    const antes = plan ? hechos : firme;
                     try {
-                        await recorrer();
+                        await (plan ? recorrerPlan() : recorrer());
                         break;
                     } catch (e) {
                         const delCompresor = Boolean(error) || Boolean(e?.delCompresor);
                         cerrar();
                         // Se retoma lo que se puede retomar: falló el compresor o la cámara, alguno dejó de responder, o la página
                         // volvió de estar congelada. Tres veces seguidas sin avanzar nada, y se da por perdido, como antes.
-                        sinAvanzar = firme !== antes ? 0 : sinAvanzar + 1;
+                        sinAvanzar = (plan ? hechos : firme) !== antes ? 0 : sinAvanzar + 1;
                         if (e?.codigo === MOTIVO.CANCELADO || (error ?? e)?.deNuevo || !(delCompresor || e?.seRetoma || e?.deLaCamara) || sinAvanzar >= 3) {
                             e.comprimiendo = delCompresor; // falló al comprimir, no al abrir la cámara
                             if ((error ?? e)?.deNuevo) e.deNuevo = true;
@@ -885,7 +1049,15 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 }
                 muxer.finalize();
                 alAvanzar(1);
-                return destino.archivo(`${nombre}.mp4`);
+                // La lista de tramos del video que salió, para la próxima vez.
+                const forma = metaDelArchivo ?? plan?.meta ?? null;
+                const lista = plan ? plan.tramos.map(({ t, n, f }) => ({ t, n, f })) : firmar ? tramosDe(anotados) : null;
+                const tramos = lista && primera && forma?.description ? {
+                    ...baseDe(directo), curva: suCurva, descripcion: enBase64(primera),
+                    meta: plan ? plan.viejo.meta : { codec: forma.codec, codedWidth: forma.codedWidth, codedHeight: forma.codedHeight, descripcion: enBase64(new Uint8Array(forma.description.buffer ?? forma.description, forma.description.byteOffset ?? 0, forma.description.byteLength)), ...(forma.colorSpace ? { colorSpace: { primaries: forma.colorSpace.primaries, transfer: forma.colorSpace.transfer, matrix: forma.colorSpace.matrix, fullRange: forma.colorSpace.fullRange } } : {}) },
+                    tramos: lista
+                } : null;
+                return { archivo: destino.archivo(`${nombre}.mp4`), tramos };
             } finally {
                 document.removeEventListener('visibilitychange', alVer);
                 cerrar();
@@ -901,16 +1073,40 @@ export async function armarSobreCamara({ archivo, camara, partes, ancho, alto, d
                 return pasada(directo);
             }
         };
+        // Primero, solo lo que cambió, si hay un armado anterior que sirva. Si eso no sale (y no es que lo cancelaron), se arma
+        // todo, como siempre.
+        const armar = async (directo) => {
+            let plan = null;
+            try {
+                plan = await planear(directo);
+            } catch (e) {
+                if (e?.codigo === MOTIVO.CANCELADO) throw e;
+                console.warn('No se pudo mirar qué cambió: se arma todo.', e);
+                etapas.entero = `no se pudo mirar qué cambió (${String(e?.message ?? e).slice(0, 80)})`;
+            }
+            if (plan) {
+                try {
+                    alPlanear({ armados: plan.tramos.length - plan.copiados, de: plan.tramos.length });
+                    return { ...(await pasada(directo, plan)), parcial: { armados: plan.tramos.length - plan.copiados, de: plan.tramos.length, cuadros: plan.cuadros - plan.cuadrosCopiados, deCuadros: plan.cuadros } };
+                } catch (e) {
+                    if (e?.codigo === MOTIVO.CANCELADO) throw e;
+                    console.warn('No se pudo armar solo lo que cambió: se arma todo.', e);
+                    etapas.entero = `por pedazos no salió (${String(e?.message ?? e).slice(0, 80)})`;
+                    alPlanear(null);
+                }
+            }
+            return { ...(await dosVeces(directo)), parcial: null };
+        };
         if (!otroCamino && (await puedeAbrir(camara))) {
             try {
-                return { ...como, archivo: await dosVeces(true), forma: 'directo', etapas: medido() };
+                return { ...como, ...(await armar(true)), forma: 'directo', etapas: medido() };
             } catch (e) {
                 if (e.codigo === MOTIVO.CANCELADO) throw e;
                 if (e.comprimiendo) throw falla(MOTIVO.NO_PUEDE, e.message);
                 console.warn('La cámara no se pudo abrir directo; va de a un cuadro.', e);
             }
         }
-        return { ...como, archivo: await dosVeces(false), forma: 'de a un cuadro', etapas: medido() };
+        return { ...como, ...(await armar(false)), forma: 'de a un cuadro', etapas: medido() };
     } finally {
         despierto?.release?.().catch(() => {});
     }

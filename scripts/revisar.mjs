@@ -38,6 +38,7 @@ const lista = {};
 new Function('self', leer('sw-archivos.js'))(lista);
 const { VERSION, ARCHIVOS = [], HUELLAS = {} } = lista, archivoDe = (a) => (a === './' ? 'index.html' : a);
 ok('sw-archivos.js trae la versión, la lista y las huellas', /^pfc-\d{14}$/.test(VERSION ?? '') && ARCHIVOS.length > 100 && Object.keys(HUELLAS).length >= ARCHIVOS.length, [`versión ${VERSION}, ${ARCHIVOS.length} archivos, ${Object.keys(HUELLAS).length} huellas`]);
+ok('js/version.js dice la misma versión (la que sabe la app)', leer('js/version.js').match(/export const VERSION = '(pfc-\d{14})';/)?.[1] === VERSION, [leer('js/version.js').match(/VERSION = \S+/)?.[0] ?? 'sin versión', VERSION]);
 ok('sw.js dice la misma versión', leer('sw.js').match(/\/\/ versión: (pfc-\d{14})/)?.[1] === VERSION, [leer('sw.js').match(/\/\/ versión: \S+/)?.[0] ?? 'sin versión', VERSION]);
 ok('no hay archivos repetidos en la lista', new Set(ARCHIVOS).size === ARCHIVOS.length, ARCHIVOS.filter((a, i) => ARCHIVOS.indexOf(a) !== i));
 const faltan = ARCHIVOS.filter((a) => !existsSync(en(archivoDe(a))));

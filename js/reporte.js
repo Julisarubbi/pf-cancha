@@ -8,6 +8,7 @@
 // (Lo que mide el espacio se carga recién al armar el reporte: acá arriba no se trae nada, para escuchar los errores antes que todo.)
 
 import { flecha } from './iconos.js';
+import { VERSION } from './version.js';
 
 const ERRORES = 'pfc:reporte:errores', PASOS = 'pfc:reporte:pasos', ARMADOS = 'pfc:reporte:armados', MAX_ERRORES = 20, MAX_PASOS = 12, MAX_ARMADOS = 12, LARGO = 700;
 const leer = (clave) => {
@@ -97,12 +98,16 @@ for (const nivel of ['error', 'warn']) {
 
 // ---------- La pantalla ----------
 const hora = (ms) => new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// La versión que está corriendo en este aparato (js/version.js) y, si se puede leer y es otra, la publicada: así se sabe si
+// falta actualizar.
 async function version() {
+    let publicada = '';
     try {
-        return (await (await fetch('./sw.js', { cache: 'no-store' })).text()).match(/pfc-\d{14}/)?.[0] ?? 'no se sabe';
+        publicada = (await (await fetch('./sw.js', { cache: 'no-store' })).text()).match(/pfc-\d{14}/)?.[0] ?? '';
     } catch {
-        return 'no se pudo leer (sin señal)';
+        /* sin señal: queda la de este aparato */
     }
+    return `${VERSION}${publicada && publicada !== VERSION ? ` · publicada: ${publicada} (a este aparato le falta actualizar)` : ''}`;
 }
 async function armarReporte() {
     const errores = leer(ERRORES), pasos = leer(PASOS), armados = leer(ARMADOS);
